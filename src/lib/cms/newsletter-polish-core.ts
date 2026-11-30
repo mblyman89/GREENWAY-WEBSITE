@@ -281,11 +281,17 @@ export function designFrameAt<D extends Pick<BannerDesign, "boxes" | "buttons" |
 }
 
 /** Server-side guard for the uploaded frames and their delays. */
-export function checkGifFrames(count: number, delays: unknown): { ok: true; delays: number[] } | { ok: false; error: string } {
+/** D292: a recorded GIF (Newsletter Studio films the smoke, motion and entrances). */
+export const DESIGN_REC_MAX_FRAMES = 36;
+export const DESIGN_REC_MIN_MS = 60;
+
+export function checkGifFrames(count: number, delays: unknown, rec = false): { ok: true; delays: number[] } | { ok: false; error: string } {
+  const max = rec ? DESIGN_REC_MAX_FRAMES : DESIGN_GIF_MAX_FRAMES;
+  const minMs = rec ? DESIGN_REC_MIN_MS : DESIGN_GIF_STEP_MIN_MS;
   if (!Number.isInteger(count) || count < DESIGN_GIF_MIN_FRAMES) return { ok: false, error: `A moving picture needs at least ${DESIGN_GIF_MIN_FRAMES} frames.` };
-  if (count > DESIGN_GIF_MAX_FRAMES) return { ok: false, error: `At most ${DESIGN_GIF_MAX_FRAMES} frames.` };
+  if (count > max) return { ok: false, error: `At most ${max} frames.` };
   if (!Array.isArray(delays) || delays.length !== count) return { ok: false, error: "The frame timings are missing." };
-  const out = delays.map((v) => Math.round(Math.min(DESIGN_GIF_HOLD_MS, Math.max(DESIGN_GIF_STEP_MIN_MS, Number(v) || DESIGN_GIF_STEP_MIN_MS))));
+  const out = delays.map((v) => Math.round(Math.min(DESIGN_GIF_HOLD_MS, Math.max(minMs, Number(v) || minMs))));
   return { ok: true, delays: out };
 }
 
@@ -423,6 +429,7 @@ export function __runNewsletterPolishCoreTests(): { passed: number; failed: numb
   ok("frames check too many", !checkGifFrames(11, Array(11).fill(400)).ok);
   ok("frames check mismatch", !checkGifFrames(3, [1, 2]).ok);
   const cg = checkGifFrames(2, [99999, -5]);
+  ok("rec frames allowed", checkGifFrames(30, Array(30).fill(80), true).ok && !checkGifFrames(30, Array(30).fill(80)).ok);
   ok("frames check clamps", cg.ok && cg.delays[0] === DESIGN_GIF_HOLD_MS && cg.delays[1] === DESIGN_GIF_STEP_MIN_MS);
 
   return { passed, failed };

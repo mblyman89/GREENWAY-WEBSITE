@@ -54,7 +54,7 @@ export async function createCanvasNewsletterAction(formData: FormData): Promise<
     after: { slug, title },
   });
   revalidatePath("/admin/newsletter");
-  redirect(`/admin/newsletter/canvas/${post.id}`);
+  redirect(`/admin/newsletter?id=${post.id}`); // D292: opens in Newsletter Studio
 }
 
 export type SaveCanvasOut = { ok: true; doc: CanvasDoc; approvalVoided: boolean; notice: string | null } | Fail;

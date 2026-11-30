@@ -68,6 +68,8 @@ export type DesignedBannerProps = {
   frameClassName?: string;
   /** R61-S3: extra inline style on the frame (cards: glowCardStyle). */
   frameExtraStyle?: CSSProperties;
+  /** D292: Newsletter Studio GIF recorder (smoke keeps each frame so it can be copied). */
+  capture?: boolean;
 };
 
 const css = (s: Record<string, string>) => s as unknown as CSSProperties;
@@ -85,6 +87,7 @@ export function DesignedBanner({
   zone,
   frameClassName,
   frameExtraStyle,
+  capture = false,
 }: DesignedBannerProps) {
   // R61-S3: card designs (Type cards / Specials cards) scale with the card.
   const card = !!design.frame.card;
@@ -182,7 +185,7 @@ export function DesignedBanner({
         {overlay ? <div style={css(overlay)} aria-hidden="true" /> : null}
         {/* R58: smoke / fog / haze (lazy, client-only) + words that fade in after it. */}
         {plan.length || design.intro ? <BannerEntrances plan={plan} intro={design.intro} /> : null}
-        {design.smoke ? <BannerSmoke layers={design.smoke} still={!!design.frame.print} /> : null}
+        {design.smoke ? <BannerSmoke layers={design.smoke} still={!!design.frame.print} capture={capture} /> : null}
         {(design.elements ?? []).map((el) =>
           el.hidden ? null : el.kind === "anim" && el.anim ? (
             // R60: Lottie / Rive layer — a lazy client island; described for screen readers only when the owner wrote an alt.

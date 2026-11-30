@@ -27,11 +27,13 @@ export type BannerSmokeProps = {
   replayKey?: number;
   /** D263: print designs show one still frame (paper doesn't move). */
   still?: boolean;
+  /** D292: Newsletter Studio records the moving smoke into a GIF (keeps each drawn frame, no WebGPU). */
+  capture?: boolean;
 };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export default function BannerSmokeClient({ layers, replayKey = 0, still: stillProp = false }: BannerSmokeProps) {
+export default function BannerSmokeClient({ layers, replayKey = 0, still: stillProp = false, capture = false }: BannerSmokeProps) {
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
   const gpuRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +46,7 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
     const host = back?.parentElement;
     if (!back || !host) return;
     const still = stillProp || reducedMotion();
-    const gpuHit = !still && typeof navigator !== "undefined" && "gpu" in navigator ? layers.find((l) => l.kind === "hit") : undefined;
+    const gpuHit = !still && !capture && typeof navigator !== "undefined" && "gpu" in navigator ? layers.find((l) => l.kind === "hit") : undefined;
     let gpuReady = false;
     let gpu: ShaderInstance | null = null;
     let gpuTimers: number[] = [];
@@ -53,7 +55,7 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
     const mk = (c: HTMLCanvasElement | null, ls: SmokeLayer[]) => {
       if (!c || !ls.length) return null;
       try {
-        const g = new GlSmoke(c, { still });
+        const g = new GlSmoke(c, { still, capture });
         g.setLayers(ls);
         return g;
       } catch {
@@ -94,7 +96,7 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
     let wasShown = !slide || slide.getAttribute("data-gw-slide") !== "hidden";
     const sync = () => {
       const shown = !slide || slide.getAttribute("data-gw-slide") !== "hidden";
-      const go = onScreen && shown && document.visibilityState === "visible";
+      const go = capture || (onScreen && shown && document.visibilityState === "visible"); // D292: the GIF recorder draws offscreen
       if (shown && !wasShown) replay();
       wasShown = shown;
       if (go) {
