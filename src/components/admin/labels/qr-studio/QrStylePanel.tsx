@@ -43,9 +43,9 @@ function Swatch({ art, active, label, onClick }: { art: QrArt; active: boolean; 
       title={label}
       onClick={onClick}
       aria-pressed={active}
-      className={`flex flex-col items-center gap-1 rounded-md p-1 text-[10px] leading-tight ${active ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] ring-1 ring-[var(--admin-accent)]" : "bg-black/30 text-white/70 hover:bg-white/10"}`}
+      className={`flex min-w-0 flex-col items-center gap-1 rounded-md p-1 text-[10px] leading-tight ${active ? "bg-[var(--admin-accent-soft)] text-[var(--admin-accent)] ring-1 ring-[var(--admin-accent)]" : "bg-black/30 text-white/70 hover:bg-white/10"}`}
     >
-      <span className="block h-12 w-12 rounded bg-white p-0.5" dangerouslySetInnerHTML={{ __html: svg }} />
+      <span className="block aspect-square w-full max-w-12 rounded bg-white p-0.5 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       <span className="line-clamp-2 text-center">{label}</span>
     </button>
   );
@@ -164,7 +164,7 @@ export function QrStylePanel({ art, onChange }: { art: QrArt; onChange: (a: QrAr
           </div>
           <div>
             <span className={studioLabel}>Dot shape</span>
-            <div className="grid grid-cols-6 gap-1">
+            <div className="grid grid-cols-4 gap-1 sm:grid-cols-6">
               {MODULE_SHAPES.map((m) => (
                 <Swatch key={m.id} art={{ ...art, module: m.id }} active={art.module === m.id} label={m.label} onClick={() => set({ module: m.id })} />
               ))}
@@ -173,7 +173,7 @@ export function QrStylePanel({ art, onChange }: { art: QrArt; onChange: (a: QrAr
           <NumberSlider label="Shape size inside each square" value={art.moduleScale} min={50} max={100} unit="%" onChange={(moduleScale) => set({ moduleScale })} hint="Smaller = airier, more designer. Bigger = sturdier scans." />
           <div>
             <span className={studioLabel}>Corner eye frame</span>
-            <div className="grid grid-cols-6 gap-1">
+            <div className="grid grid-cols-4 gap-1 sm:grid-cols-6">
               {EYE_FRAMES.map((m) => (
                 <Swatch key={m.id} art={{ ...art, eyeFrame: m.id }} active={art.eyeFrame === m.id} label={m.label} onClick={() => set({ eyeFrame: m.id })} />
               ))}
@@ -181,7 +181,7 @@ export function QrStylePanel({ art, onChange }: { art: QrArt; onChange: (a: QrAr
           </div>
           <div>
             <span className={studioLabel}>Corner eye centre</span>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
               {EYE_BALLS.map((m) => (
                 <Swatch key={m.id} art={{ ...art, eyeBall: m.id }} active={art.eyeBall === m.id} label={m.label} onClick={() => set({ eyeBall: m.id })} />
               ))}

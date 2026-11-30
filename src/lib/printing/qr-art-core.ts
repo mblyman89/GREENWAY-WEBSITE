@@ -380,6 +380,13 @@ export type QrArtBuild =
       hole: { x: number; y: number; w: number; shape: "square" | "circle" } | null;
       knockedOut: number;
       darkModules: number;
+      /**
+       * Behind-logo mode: a small white square at the centre of every LIGHT
+       * module. Decoders sample module centres, so this keeps them clean
+       * while the artwork still shows between them (the "halftone QR"
+       * technique, Chu et al., ACM SIGGRAPH Asia 2013).
+       */
+      clearPath: string;
     }
   | { ok: false; error: string };
 
@@ -504,7 +511,15 @@ export function buildQrArt(art: QrArt, tokens: { n?: string; data?: string; date
     .filter(([ar, ac]) => !inHole(ar, ac))
     .map(([ar, ac]) => alignMark(art.eyeFrame, ac - 2, ar - 2))
     .join("");
-  return { ok: true, payload, size: n, version: q.version, level, modulesPath: parts.join(""), eyeFramePath, eyeBallPath, alignPath, hole, knockedOut: knocked, darkModules: darkCount };
+  let clearPath = "";
+  if (art.logo.mode === "behind" && art.logo.src) {
+    const k = 0.46;
+    const o = (1 - k) / 2;
+    const cp: string[] = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (!q.modules[r][c] && !inEye(r, c) && !inAlign(r, c)) cp.push(`M${f(c + o)} ${f(r + o)}h${k}v${k}h-${k}z`);
+    clearPath = cp.join("");
+  }
+  return { ok: true, payload, size: n, version: q.version, level, modulesPath: parts.join(""), eyeFramePath, eyeBallPath, alignPath, hole, knockedOut: knocked, darkModules: darkCount, clearPath };
 }
 
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -541,6 +556,7 @@ export function qrArtMarkup(b: Extract<QrArtBuild, { ok: true }>, art: QrArt, op
     const op = Math.max(0.05, lg.tone / 100);
     out.push(`<image href="${escAttr(lg.src)}" x="${f((n - w) / 2)}" y="${f((n - w) / 2)}" width="${f(w)}" height="${f(w)}" preserveAspectRatio="xMidYMid meet" opacity="${f(op)}"/>`);
   }
+  if (b.clearPath) out.push(`<path d="${b.clearPath}" fill="#fff"/>`);
   const halo = art.halo ? ` stroke="#fff" stroke-width="0.28" stroke-linejoin="round" paint-order="stroke"` : "";
   out.push(`<path d="${b.modulesPath}" fill="${fg}"${halo}/>`);
   out.push(`<path d="${b.eyeFramePath}" fill="${eye}"${halo}/>`);

@@ -508,6 +508,8 @@ export const STARTERS: { id: StarterId; label: string; blurb: string }[] = [
 
 export function starterDesign(id: StarterId, stockId = DEFAULT_STOCK_ID, lengthIn = 3): QrLabelDesign {
   const landscape = id === "qr-side";
+  // Side text needs room beside a full-height QR: at least 4" of tape.
+  if (landscape) lengthIn = Math.max(lengthIn, 4);
   const base = sanitizeDesign({ stockId, lengthIn, landscape, name: STARTERS.find((s) => s.id === id)?.label ?? "QR label" });
   const a = safeArea(base);
   const side = Math.min(a.w, a.h);
@@ -614,6 +616,33 @@ export function designChecks(d: QrLabelDesign, k: LabelTokens): DesignWarn[] {
   return out;
 }
 
+/**
+ * "Make it scan": gentle fixes for a QR that fails the scan check, smallest
+ * visual change first. The studio tries each on the real printer-dot image
+ * and keeps the first that reads (so the look changes as little as possible).
+ */
+export function scanFixes(a: QrArt): { label: string; art: QrArt }[] {
+  const out: { label: string; art: QrArt }[] = [];
+  const push = (label: string, p: Partial<QrArt>) => out.push({ label, art: sanitizeQrArt({ ...a, ...p, logo: { ...a.logo, ...(p.logo ?? {}) } }) });
+  if (a.moduleScale < 100) push("Bigger dot shapes", { moduleScale: 100 });
+  if (a.quiet < 4) push("Standard quiet zone", { quiet: 4 });
+  if (!["square", "rounded", "circle"].includes(a.eyeBall)) push("Rounded eye centres", { eyeBall: "rounded" });
+  if (a.eyeFrame === "dots" || a.eyeFrame === "leaf") push("Rounded eye frames", { eyeFrame: "rounded" });
+  if (a.logo.mode === "center" && a.logo.src && a.logo.sizePct > 16) push("Smaller centre logo", { logo: { ...a.logo, sizePct: 16 } });
+  if (a.logo.mode === "behind" && a.logo.src && a.logo.tone > 25) push("Lighter logo behind", { logo: { ...a.logo, tone: 25 } });
+  if (a.level !== "auto" && a.level !== "H") push("More error correction (H)", { level: "H" });
+  // Combined: keep the dot shape, make everything else as sturdy as possible.
+  push("Sturdy version of this style", {
+    moduleScale: 100,
+    quiet: Math.max(a.quiet, 4),
+    eyeBall: ["square", "rounded", "circle"].includes(a.eyeBall) ? a.eyeBall : "rounded",
+    eyeFrame: a.eyeFrame === "dots" || a.eyeFrame === "leaf" ? "rounded" : a.eyeFrame,
+    logo: { ...a.logo, sizePct: a.logo.mode === "center" ? Math.min(a.logo.sizePct, 16) : a.logo.sizePct, tone: Math.min(a.logo.tone, 25) },
+  });
+  if (a.module !== "rounded" && a.module !== "square") push("Rounded squares (the sturdiest designer shape)", { module: "rounded", moduleScale: 100, quiet: Math.max(a.quiet, 4) });
+  return out;
+}
+
 export function designChars(d: QrLabelDesign): number {
   return JSON.stringify(d).length;
 }
@@ -640,6 +669,11 @@ export function __runQrLabelTests(): { passed: number; failed: number } {
   { let on = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) on += inkBit(128, 255, x, y, true) ? 1 : 0; ok(on >= 7 && on <= 9, "50% grey dithers to about half the dots"); }
   ok(inkBit(139, 255, 0, 0, false) && !inkBit(141, 255, 0, 0, false), "hard mode matches the D289 cut-off");
   { const dl = { ...starterDesign("qr-side") }; ok(renderDesign(dl, { n: "1", data: "", date: "" }, { print: true, flat: true }).indexOf("rotate(90)") < 0 && renderDesign(dl, { n: "1", data: "", date: "" }, { print: true }).includes("rotate(90)"), "flat print stays in design space"); }
+  {
+    const fx = scanFixes(sanitizeQrArt({ ...DEFAULT_QR_ART, module: "star", eyeBall: "star", moduleScale: 80, quiet: 2 }));
+    ok(fx[0].art.moduleScale === 100 && fx.some((x) => x.art.eyeBall === "rounded") && fx[fx.length - 1].art.module === "rounded", "scan fixes go from small to big changes");
+    ok(starterDesign("qr-side").lengthIn >= 4, "side-text starter gets room for its text");
+  }
   const sa = safeArea({ stockId: DEFAULT_STOCK_ID, lengthIn: 3, landscape: false });
   ok(sa.x > 0 && sa.y > 0 && sa.x + sa.w < sz.W && sa.y + sa.h < sz.H, "safe area inside the label");
 
