@@ -64,6 +64,7 @@ import {
   fieldsFor,
   layoutLabel,
   layoutToSvg,
+  type TextRotate,
   type BarcodePlacement,
   type Density,
   type EdgeMargin,
@@ -346,6 +347,12 @@ const DENSITIES: Array<{ value: Density; label: string; title?: string }> = [
   { value: "large", label: "Large" },
   { value: "regular", label: "Regular" },
   { value: "compact", label: "Compact" },
+];
+const ROTATIONS: Array<{ value: string; label: string }> = [
+  { value: "0", label: "Normal" },
+  { value: "90", label: "\u21bb 90\u00b0" },
+  { value: "180", label: "180\u00b0" },
+  { value: "270", label: "\u21ba 90\u00b0" },
 ];
 const EDGES: Array<{ value: EdgeMargin; label: string; title: string }> = [
   { value: "standard", label: "Standard ¹⁄₁₆″", title: "Safe for every printer and roll" },
@@ -1044,6 +1051,10 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
             <div className="mt-3">
               <p className="mb-1.5 text-xs font-semibold text-[var(--admin-text-muted)]">Edge margin</p>
               <Segmented label="Edge margin" value={template.edge} options={EDGES} onChange={(v) => updateT({ edge: v })} />
+            </div>
+            <div className="mt-3">
+              <p className="mb-1.5 text-xs font-semibold text-[var(--admin-text-muted)]">Rotate text</p>
+              <Segmented label="Rotate text" value={String(template.textRotate ?? 0)} options={ROTATIONS} onChange={(v) => updateT({ textRotate: Number(v) as TextRotate })} />
             </div>
           </Panel>
 

@@ -311,7 +311,12 @@ export type LabelTemplate = {
    * shrinks, then lines drop, around it. Ignored for 1D barcodes.
    */
   qrSize: number;
+  /** D291: turn the text 0 / 90 / 180 / 270 degrees (the barcode stays put). */
+  textRotate?: TextRotate;
 };
+
+export type TextRotate = 0 | 90 | 180 | 270;
+export const TEXT_ROTATIONS: TextRotate[] = [0, 90, 180, 270];
 
 /** D289: QR size slider steps (0 = Auto). */
 export const QR_SIZE_MIN = 30;
@@ -355,6 +360,7 @@ export function defaultTemplate(subject: LabelSubject, stock: LabelStock): Label
     edge: "standard",
     customText: "",
     qrSize: 0,
+    textRotate: 0,
   };
 }
 
@@ -394,6 +400,7 @@ export function sanitizeTemplate(raw: unknown, base: LabelTemplate): LabelTempla
     edge: pick(r.edge, EDGES, base.edge),
     customText,
     qrSize: "qrSize" in r ? clampQrSize(r.qrSize) : clampQrSize(base.qrSize),
+    textRotate: (TEXT_ROTATIONS as unknown[]).includes(r.textRotate) ? (r.textRotate as TextRotate) : TEXT_ROTATIONS.includes(base.textRotate ?? 0) ? (base.textRotate ?? 0) : 0,
   };
 }
 
@@ -477,6 +484,8 @@ export type TextBlock = {
   fontPt: number;
   bold: boolean;
   align: "left" | "center";
+  /** D291: rotation (degrees) about cx, cy (inches). */
+  rot?: { deg: number; cx: number; cy: number };
 };
 
 export type BarcodeBlock = {
@@ -606,6 +615,28 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
 
     // Text first (for bottom placement, text claims height from the top).
     const layText = (x: number, w: number, maxH: number, center: boolean) => {
+      // D291: rotated text. 90/270 lay out in a box with width and height
+      // swapped, centred on the real box, then turned into place.
+      const deg = t.textRotate ?? 0;
+      if (deg === 0) return layFlat(x, w, maxH, center);
+      const cx = ox + x + w / 2;
+      if (deg === 180) {
+        const r = layFlat(x, w, maxH, center);
+        for (const b of r.out) b.rot = { deg, cx, cy: oy + r.used / 2 };
+        return r;
+      }
+      const cy = oy + maxH / 2;
+      const r = layFlat(x, maxH, w, center);
+      const dx = cx - maxH / 2 - (ox + x);
+      const dy = cy - w / 2 - oy + Math.max(0, (w - r.used) / 2);
+      for (const b of r.out) {
+        b.xIn += dx;
+        b.yIn += dy;
+        b.rot = { deg, cx, cy };
+      }
+      return { ...r, used: r.out.length ? maxH : 0 };
+    };
+    const layFlat = (x: number, w: number, maxH: number, center: boolean) => {
       let y = 0;
       const out: TextBlock[] = [];
       for (const it of keep) {
@@ -681,7 +712,10 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
       if (r.overflow) return { ok: false, blocks: [], warn, bc, codeTextPt };
       // Vertically centre the text column.
       const dy = Math.max(0, (H - r.used) / 2);
-      for (const b of r.out) b.yIn += dy;
+      for (const b of r.out) {
+        b.yIn += dy;
+        if (b.rot) b.rot.cy += dy;
+      }
       blocks.push(...r.out);
     }
     void textH;
@@ -785,12 +819,14 @@ export function layoutToSvg(layout: LabelLayout, opts: { outline?: boolean } = {
       const lineH = em * LINE_H;
       const anchor = b.align === "center" ? "middle" : "start";
       const x = b.align === "center" ? b.xIn + b.wIn / 2 : b.xIn;
+      if (b.rot) parts.push(`<g transform="rotate(${b.rot.deg} ${u(b.rot.cx)} ${u(b.rot.cy)})">`);
       b.lines.forEach((line, i) => {
         const baseline = b.yIn + i * lineH + (LINE_H - 1) * em * 0.5 + em * 0.8;
         parts.push(
           `<text x="${u(x)}" y="${u(baseline)}" font-family="Arial, Helvetica, sans-serif" font-size="${u(em)}" font-weight="${b.bold ? 700 : 400}" text-anchor="${anchor}" fill="#000">${esc(line)}</text>`,
         );
       });
+      if (b.rot) parts.push("</g>");
     } else {
       parts.push(nest(b.svg, b.xIn, b.yIn, b.wIn, b.hIn));
       if (b.codeText) {
@@ -936,6 +972,7 @@ export function __runLabelLayoutTests(): { passed: number; failed: number } {
   ok(q.severity !== "block" && !!qb && qb.xIn < 0.2 && qb.codeText === null, "QR auto-left on 2x1, no HRI under QR");
   ok(q.blocks.some((b) => b.kind === "text" && b.xIn > qb!.xIn + qb!.wIn - 1e-9), "text sits right of QR");
   // D289: QR size control. 100 % = the biggest square the label holds.
+  ok(sanitizeTemplate({ textRotate: 90 }, t2).textRotate === 90 && sanitizeTemplate({ textRotate: 45 }, t2).textRotate === 0, "textRotate sanitized");
   ok(clampQrSize(0) === 0 && clampQrSize(-5) === 0 && clampQrSize("x") === 0, "qrSize 0 = auto");
   ok(clampQrSize(12) === 30 && clampQrSize(101) === 100 && clampQrSize(72) === 70, "qrSize clamps + 5 % steps");
   ok(sanitizeTemplate({ qrSize: 85 }, t2).qrSize === 85 && sanitizeTemplate({}, t2).qrSize === 0, "qrSize sanitized, old designs auto");

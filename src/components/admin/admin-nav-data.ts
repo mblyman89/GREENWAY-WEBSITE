@@ -94,6 +94,7 @@ export const adminNav: AdminNavItem[] = [
   // MKTG & ADV: promos, content, email, creative
   { label: "Digital Assets", href: "/admin/media", permission: "media.manage", icon: "\ud83d\uddbc\ufe0f", group: "MKTG & ADV" }, // 🖼️ R69: the Media Library, renamed and moved from Website to the first MKTG & ADV slot (same /admin/media route, so no links break)
   { label: "Marketing & Advertising", href: "/admin/marketing", permission: "content.edit", icon: "\ud83d\udce3", group: "MKTG & ADV" }, // 📣 megaphone
+  { label: "QR Label Studio", href: "/admin/labels/qr-studio", permission: "inventory.manage", icon: "\u25a6", group: "MKTG & ADV" }, // D291: moved to MKTG & ADV. D290: design your own QR codes + labels and print them on the Brother. Same gate as Equipment and the other label tools.
   { label: "Promotions", href: "/admin/promotions", permission: "promotions.manage", icon: "\ud83c\udff7\ufe0f", group: "MKTG & ADV" }, // 🏷️ deal tag
   { label: "Blog & Newsletter", href: "/admin/blog", permission: "blog.manage", icon: "\ud83d\udcdd", group: "MKTG & ADV" }, // 📝 writing
   { label: "Email Newsletter", href: "/admin/newsletter", permission: "blog.manage", icon: "\u2709\ufe0f", group: "MKTG & ADV" }, // ✉️ email
@@ -221,7 +222,6 @@ export const adminNav: AdminNavItem[] = [
   { label: "General Ledger", href: "/admin/books/ledger", permission: "books.view", icon: "\ud83d\udcd2", group: "Accounting" }, // ledger book
   { label: "Chart of Accounts", href: "/admin/books/accounts", permission: "books.view", icon: "\ud83d\uddc3\ufe0f", group: "Accounting" }, // card file index
   { label: "Equipment", href: "/admin/equipment", permission: "inventory.manage", icon: "\ud83d\udda8\ufe0f", group: "Admin" }, // 🖨️ hardware
-  { label: "QR Label Studio", href: "/admin/labels/qr-studio", permission: "inventory.manage", icon: "\u25a6", group: "Admin" }, // D290: design your own QR codes + labels and print them on the Brother. Same gate as Equipment and the other label tools.
   { label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal limits
   // SLICE 18A. Gated on inventory.manage, NOT settings.manage like the row
   // above: this page lists work whose only fix is the editor on the lot detail
