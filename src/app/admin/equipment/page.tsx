@@ -146,6 +146,12 @@ export default async function EquipmentPage({
           >
             <span aria-hidden>🏷️</span> Label Printer
           </Link>
+          <Link
+            href="/admin/labels/qr-studio"
+            className="flex items-center gap-2 rounded-t-[var(--admin-radius)] border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-[var(--admin-text-muted)] transition hover:text-[var(--admin-text)]"
+          >
+            <span aria-hidden>▦</span> QR Label Studio
+          </Link>
         </nav>
       </div>
 
