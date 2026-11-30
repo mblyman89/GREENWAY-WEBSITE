@@ -52,7 +52,22 @@ function ago(iso: string | null): string {
   return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 }
 
-export function DirectPrint({ stock, plan, title, disabled, onPrinted }: { stock: LabelStock; plan: JobPlan; title: string; disabled: boolean; onPrinted: () => void }) {
+export function DirectPrint({
+  stock,
+  plan,
+  title,
+  disabled,
+  onPrinted,
+  halftone = false,
+}: {
+  stock: LabelStock;
+  plan: JobPlan;
+  title: string;
+  disabled: boolean;
+  onPrinted: () => void;
+  /** D290: greys print as a fine dot screen instead of a hard cut-off. */
+  halftone?: boolean;
+}) {
   const { toast } = useToast();
   const [opts, setOpts] = useState<DirectPrintOptions>(DEFAULT_DIRECT_OPTIONS);
   const [status, setStatus] = useState<DirectStatus | null>(null);
@@ -105,7 +120,7 @@ export function DirectPrint({ stock, plan, title, disabled, onPrinted }: { stock
       const g = rasterGeometry(media, stock.feedIn, opts.hiRes);
       const pages = [];
       for (const p of plan.items) {
-        pages.push({ raster: await rasterizeLabelSvg(p.svg, media, g), lines: g.lines, copies: p.copies });
+        pages.push({ raster: await rasterizeLabelSvg(p.svg, media, g, halftone), lines: g.lines, copies: p.copies });
       }
       setBusy("Sending to the Pi…");
       const r = await queueDirectLabelPrintAction({ title, mediaKey: media.key, feedIn: stock.feedIn, options: opts, pages });

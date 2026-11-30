@@ -396,11 +396,28 @@ function renderEl(el: DesignElement, k: LabelTokens, opts: { print: boolean; uid
   return `<g transform="rotate(${el.rot} ${m(el.x + el.w / 2)} ${m(el.y + el.h / 2)})">${body}</g>`;
 }
 
-export type RenderOpts = { print?: boolean; guides?: boolean; outline?: boolean };
+export type RenderOpts = { print?: boolean; guides?: boolean; outline?: boolean; flat?: boolean };
+
+/** Bayer 4x4 ordered-dither thresholds (0-255), the classic halftone screen. */
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => ((v + 0.5) / 16) * 255);
+/**
+ * One printer dot: true = black. Hard mode matches the D289 rasterizer
+ * (lum < 140). Halftone keeps solid black solid and pure white white, and
+ * turns greys into a fine 4x4 ordered-dither screen (so a light logo behind a
+ * QR prints as a pale texture instead of vanishing).
+ */
+export function inkBit(lum: number, alpha: number, x: number, y: number, halftone: boolean): boolean {
+  if (alpha <= 127) return false;
+  if (!halftone) return lum < 140;
+  if (lum < 40) return true;
+  if (lum > 245) return false;
+  return lum < BAYER4[(y & 3) * 4 + (x & 3)];
+}
 
 /**
  * The label as SVG. `print` = final artwork, oriented as the roll comes out of
  * the printer (landscape designs are turned 90 deg). Otherwise design space.
+ * `flat` = print ink but kept in design space (the scan check uses it).
  */
 export function renderDesign(d: QrLabelDesign, k: LabelTokens, o: RenderOpts = {}): string {
   const stock = designStock(d);
@@ -418,7 +435,7 @@ export function renderDesign(d: QrLabelDesign, k: LabelTokens, o: RenderOpts = {
         : `<rect x="${m(0.005)}" y="${m(0.005)}" width="${m(W - 0.01)}" height="${m(H - 0.01)}" rx="${m(stock.form === "die-cut" ? 0.06 : 0)}" fill="none" stroke="#9ca3af" stroke-width="8"/>`,
     );
   }
-  if (o.print && d.landscape) {
+  if (o.print && d.landscape && !o.flat) {
     const PW = stock.acrossIn;
     const PH = stock.feedIn;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}in" height="${PH}in" viewBox="0 0 ${m(PW)} ${m(PH)}"><g transform="translate(${m(PW)} 0) rotate(90)">${parts}</g></svg>`;
@@ -619,6 +636,10 @@ export function __runQrLabelTests(): { passed: number; failed: number } {
   const sz = designSize({ stockId: DEFAULT_STOCK_ID, lengthIn: 3, landscape: false });
   const szL = designSize({ stockId: DEFAULT_STOCK_ID, lengthIn: 3, landscape: true });
   ok(Math.abs(sz.W - 62 / 25.4) < 0.01 && sz.H === 3 && szL.W === 3 && Math.abs(szL.H - sz.W) < 1e-6, "landscape swaps the design space");
+  ok(inkBit(0, 255, 0, 0, true) && !inkBit(255, 255, 3, 3, true) && !inkBit(0, 0, 0, 0, false), "halftone keeps black black, white white, clear clear");
+  { let on = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) on += inkBit(128, 255, x, y, true) ? 1 : 0; ok(on >= 7 && on <= 9, "50% grey dithers to about half the dots"); }
+  ok(inkBit(139, 255, 0, 0, false) && !inkBit(141, 255, 0, 0, false), "hard mode matches the D289 cut-off");
+  { const dl = { ...starterDesign("qr-side") }; ok(renderDesign(dl, { n: "1", data: "", date: "" }, { print: true, flat: true }).indexOf("rotate(90)") < 0 && renderDesign(dl, { n: "1", data: "", date: "" }, { print: true }).includes("rotate(90)"), "flat print stays in design space"); }
   const sa = safeArea({ stockId: DEFAULT_STOCK_ID, lengthIn: 3, landscape: false });
   ok(sa.x > 0 && sa.y > 0 && sa.x + sa.w < sz.W && sa.y + sa.h < sz.H, "safe area inside the label");
 

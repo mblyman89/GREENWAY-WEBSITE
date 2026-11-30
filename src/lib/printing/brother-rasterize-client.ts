@@ -10,6 +10,7 @@ import {
   type BrotherMedia,
   type RasterGeometry,
 } from "@/lib/printing/brother-raster-core";
+import { inkBit } from "@/lib/printing/qr-label-core";
 
 function loadSvg(svg: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -21,7 +22,7 @@ function loadSvg(svg: string): Promise<HTMLImageElement> {
 }
 
 /** One label SVG → base64 Brother raster lines for its printable area. */
-export async function rasterizeLabelSvg(svg: string, media: BrotherMedia, g: RasterGeometry): Promise<string> {
+export async function rasterizeLabelSvg(svg: string, media: BrotherMedia, g: RasterGeometry, halftone = false): Promise<string> {
   const img = await loadSvg(svg);
   const fullW = g.fullWidthDots;
   const fullH = g.fullLengthDots * g.yScale;
@@ -37,9 +38,10 @@ export async function rasterizeLabelSvg(svg: string, media: BrotherMedia, g: Ras
   ctx.drawImage(img, -g.offsetXDots, -g.offsetYDots * g.yScale, fullW, fullH);
   const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const bits = new Uint8Array(canvas.width * canvas.height);
+  const W = canvas.width;
   for (let i = 0, j = 0; j < bits.length; i += 4, j++) {
     const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-    bits[j] = px[i + 3] > 127 && lum < 140 ? 1 : 0;
+    bits[j] = inkBit(lum, px[i + 3], j % W, (j / W) | 0, halftone) ? 1 : 0;
   }
   // Brother 2.3.4 minimum length: pad lines at the end are left blank.
   if (g.padLines > 0) bits.fill(0, (canvas.height - g.padLines) * canvas.width);
