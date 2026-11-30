@@ -47,3 +47,54 @@ job" → save as a preset.
 Continuous Tape Format → Settings → New: width/length in mm as Label Studio shows, feed 3 mm. Continuous: tick
 Cut Every; die-cut: clear it and pick the DK paper size. In Chrome's dialog pick that paper size, Margins None,
 Scale 100%.
+
+## Direct printing through the shop Pi (D289)
+
+Owner: "is it possible to have the back office set the settings for the size? ... I want to use the pi for this."
+
+Label Studio now has a **Print on Brother** button. The back office draws each label at the Brother's own 300 dpi
+grid and builds a Brother raster job (Brother "QL-1100/1110NWB/1115NWB Raster Command Reference",
+https://download.brother.com/welcome/docp100366/cv_ql1100_eng_raster_100.pdf, and pklaus/brother_ql,
+https://github.com/pklaus/brother_ql). The roll width, label length, cut mode and quality are commands *inside* the
+job, so there is no paper size to choose anywhere. The job waits in `label_print_jobs`; the shop Pi
+(`pi-agent/greenway_label_printer.py`) picks it up within ~3 seconds and sends it to the Brother on TCP port 9100,
+then reports printed / failed back. The browser print dialog is still there as a fallback.
+
+Extra settings this unlocks (Label Studio, saved per computer): cut after each label / every N labels / once at the end
+/ no cut, best-quality mode, 600 dpi lengthwise (sharper small text and barcodes on continuous tape), a test label, and a
+live status badge (what roll is loaded, cover open, out of labels). A job for the wrong roll is stopped before it
+prints. Copies of the same label are sent once and repeated, so long runs stay small.
+
+**QR size:** Label Studio -> layout -> "QR size" slider (Auto, or 30-100% of the biggest square that fits). If a size is
+too small to scan at the printer's resolution, it grows itself to the smallest scannable size.
+
+### Putting the agent on the Pi (no git clone)
+
+The Pi never needs the repo. Exactly like the receipt printer (`/printer/install-printer.sh`), the website serves the
+two files the Pi needs from `public/label-printer/`, and one command downloads, checks and installs them:
+
+```
+curl -fsSL https://greenwaywebsite1.vercel.app/label-printer/install-label-printer.sh | sudo bash -s -- \
+  --site https://greenwaywebsite1.vercel.app --token TOKEN-FROM-EQUIPMENT-LABEL-PRINTER
+```
+
+Re-run the same command to upgrade. `--uninstall` removes it. `--printer-ip 192.168.x.y` is optional. Use the
+vercel.app address: the main domain is behind a security gateway the Pi can't pass. Useful commands on the Pi:
+`journalctl -u greenway-label-printer -f`, `sudo greenway-label-printer status`, `sudo greenway-label-printer find`.
+
+### Setup checklist
+
+1. Run migration 0373 (docs/MIGRATIONS_TO_RUN.md).
+2. Back office -> Equipment -> Label Printer -> **Make token**, and enter the Brother's IP (hold the Brother's
+   Wi-Fi/feed button or print its settings report to see it). Give it a fixed address with a DHCP reservation in the
+   router so it never moves. Leave it blank and the Pi will look for the Brother by itself.
+3. On the Pi, run the install command above (it shows the token-filled line on the Equipment page).
+4. Label Studio -> **Test label**. The status badge should say "Ready, 62 mm continuous tape loaded" (or whatever roll).
+
+### Troubleshooting
+
+- "Pi offline": the agent isn't polling. On the Pi: `journalctl -u greenway-label-printer -n 50`.
+- "Printer not answering": wrong IP, Brother asleep/off, or on a different Wi-Fi. `sudo greenway-label-printer find`.
+- "Wrong roll": the loaded roll doesn't match the label stock picked in Label Studio. Change one or the other.
+- Job stuck "queued": the Pi is off or can't reach the internet. It prints as soon as it's back (jobs never vanish;
+  cancel or retry them on Equipment -> Label Printer).

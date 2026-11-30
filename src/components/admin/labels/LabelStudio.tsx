@@ -55,6 +55,9 @@ import { SYMBOLOGY_LABEL, availableSymbologies, type Symbology } from "@/lib/pri
 import {
   CODE_SOURCE_LABEL,
   CUSTOM_TEXT_MAX,
+  QR_SIZE_MAX,
+  QR_SIZE_MIN,
+  QR_SIZE_STEP,
   defaultFields,
   defaultTemplate,
   fieldDef,
@@ -91,6 +94,7 @@ import { listPrintHistoryAction, logLabelPrintAction, type HistoryResult, type S
 import type { PrintHistoryEntry, SavedTemplate } from "@/lib/printing/label-saved-core";
 import { SavedDesigns } from "@/components/admin/labels/SavedDesigns";
 import { PrintSetup } from "@/components/admin/labels/PrintSetup";
+import { DirectPrint } from "@/components/admin/labels/DirectPrint";
 import {
   CALIBRATION_STORAGE_KEY,
   DEFAULT_CALIBRATION,
@@ -598,6 +602,12 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
     }
     setConfirmOpen(false);
     setPrinting({ kind: "labels", plan });
+    logDirect();
+  };
+
+  /** Print history (both the dialog and the direct path). */
+  function logDirect() {
+    if (!plan || !first || !template) return;
     const entry: PrintLogEntry = {
       kind,
       printerId: printer.id,
@@ -615,7 +625,7 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
         }
       })
       .catch(() => toast({ tone: "warning", message: "Printed, but the print history couldn't be saved (connection problem)." }));
-  };
+  }
 
   const severity = plan.severity === "block" ? "block" : layout.severity === "block" ? "block" : plan.severity === "warn" || layout.severity === "warn" ? "warn" : "ok";
   const previewMaxPx = 420;
@@ -911,6 +921,38 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
                   <Segmented label="Barcode position" value={template.placement} options={PLACEMENTS} onChange={(v) => updateT({ placement: v })} />
                 </div>
                 {template.symbology === "qr" ? (
+                  <div className="w-full max-w-[420px]">
+                    <p className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[var(--admin-text-muted)]">
+                      <span>QR size</span>
+                      <span className="font-bold text-[var(--admin-text)]">{template.qrSize > 0 ? `${template.qrSize} %` : "Auto"}</span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        aria-label="QR size"
+                        min={QR_SIZE_MIN - QR_SIZE_STEP}
+                        max={QR_SIZE_MAX}
+                        step={QR_SIZE_STEP}
+                        value={template.qrSize > 0 ? template.qrSize : QR_SIZE_MIN - QR_SIZE_STEP}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          updateT({ qrSize: v < QR_SIZE_MIN ? 0 : v });
+                        }}
+                        className="flex-1 accent-[var(--admin-accent)]"
+                      />
+                      <button type="button" onClick={() => updateT({ qrSize: QR_SIZE_MAX })} className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-surface-2)] px-2 py-1 text-[0.7rem] font-semibold text-[var(--admin-text)]">
+                        Largest
+                      </button>
+                      <button type="button" onClick={() => updateT({ qrSize: 0 })} className="rounded-[var(--admin-radius-sm)] bg-[var(--admin-surface-2)] px-2 py-1 text-[0.7rem] font-semibold text-[var(--admin-text)]">
+                        Auto
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[0.7rem] text-[var(--admin-text-faint)]">
+                      100 % = the biggest square the label holds. Text shrinks, then lines drop, to make room. Slide all the way left for Auto.
+                    </p>
+                  </div>
+                ) : null}
+                {template.symbology === "qr" ? (
                   <div>
                     <p className="mb-1.5 text-xs font-semibold text-[var(--admin-text-muted)]">Damage recovery</p>
                     <Segmented label="QR error correction" value={template.qrLevel} options={QR_LEVELS} onChange={(v) => updateT({ qrLevel: v })} />
@@ -1110,7 +1152,7 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
 
           <Panel
             step={5}
-            title="Printer calibration & setup"
+            title="Printer calibration & setup (browser dialog)"
             aside={
               isDefaultCalibration(calibration) ? (
                 <Badge tone="neutral">Auto</Badge>
@@ -1171,7 +1213,19 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
               <Messages messages={[...layout.messages.filter((m) => m.code !== "scan_readiness" || !batch), ...plan.messages.filter((m) => !stockFit.messages.some((s) => s.code === m.code))]} hideOk={false} />
             </div>
 
+            <div className="mt-4 rounded-[var(--admin-radius-md)] border border-[var(--admin-accent)]/40 bg-[var(--admin-surface-2)] p-3">
+              <p className="mb-2 text-xs font-bold text-[var(--admin-text)]">Print direct to the Brother (through the shop Pi)</p>
+              <DirectPrint
+                stock={stock}
+                plan={plan}
+                title={batch ? `${plan.totalLabels} labels${contextLine ? ` · ${contextLine}` : ""}` : (previewSubject?.title ?? "Label")}
+                disabled={severity === "block"}
+                onPrinted={logDirect}
+              />
+            </div>
+
             <div className="mt-4 rounded-[var(--admin-radius-md)] bg-[var(--admin-surface-2)] p-3">
+              <p className="mb-2 text-xs font-bold text-[var(--admin-text-muted)]">Or print through the browser dialog (fallback)</p>
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-lg font-black text-[var(--admin-text)]">

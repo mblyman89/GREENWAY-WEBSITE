@@ -21,6 +21,7 @@ import {
 } from "@/lib/equipment/store";
 import { createEquipmentAssetAction } from "./actions";
 import { ReceiptPrinterPanel } from "@/components/admin/equipment/ReceiptPrinterPanel";
+import { LabelPrinterPanel } from "@/components/admin/equipment/LabelPrinterPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,8 @@ export default async function EquipmentPage({
 }) {
   await requirePermission("inventory.manage");
   const sp = await searchParams;
-  const tab: "equipment" | "printer" = sp.tab === "printer" ? "printer" : "equipment";
+  const tab: "equipment" | "printer" | "label-printer" =
+    sp.tab === "printer" ? "printer" : sp.tab === "label-printer" ? "label-printer" : "equipment";
   const status = (EQUIPMENT_STATUSES as readonly string[]).includes(sp.status ?? "")
     ? (sp.status as EquipmentStatus)
     : undefined;
@@ -134,10 +136,24 @@ export default async function EquipmentPage({
           >
             <span aria-hidden>🧾</span> Receipt Printer
           </Link>
+          <Link
+            href="/admin/equipment?tab=label-printer"
+            className={`flex items-center gap-2 rounded-t-[var(--admin-radius)] border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+              tab === "label-printer"
+                ? "border-[var(--admin-accent)] text-[var(--admin-accent)]"
+                : "border-transparent text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+            }`}
+          >
+            <span aria-hidden>🏷️</span> Label Printer
+          </Link>
         </nav>
       </div>
 
-      {tab === "printer" ? (
+      {tab === "label-printer" ? (
+        <div className="px-5 py-6 sm:px-8">
+          <LabelPrinterPanel />
+        </div>
+      ) : tab === "printer" ? (
         <div className="px-5 py-6 sm:px-8">
           <ReceiptPrinterPanel banners={{ saved: sp.saved, token: sp.token, test: sp.test, error: sp.error }} />
         </div>
