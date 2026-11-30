@@ -4011,3 +4011,15 @@ Built in three slices on one branch (`d285-printful-availability`).
 - Sizes: 15 DK continuous rolls (default DK-2205 2.4″) at any length 1″–12″, plus DK die-cut and round labels and custom sizes. Layout stays inside Brother's unprintable margins (raster command reference).
 - Mac and Windows one-time Brother driver setup (custom paper size, cut mode) is shown in Print Setup. See docs/brother-label-printing.md.
 - Migration 0372 (data-only, idempotent) changes equipment row PRN-LABEL-01 to the Brother.
+
+
+## D289
+
+> thank you. is it possible to have the back office set the settings for the size? I dont like that I have to change the size inside "print for system dialog" page. the back office has a setting to tell it what width we are using, and a box for setting the length. why cant the back office communicate this to the printer? can you make the system smarter and easier to use please. also, I need a way to make the qr code as large as possible on the label. I dont have any way to control the size of the qr code. please fix this. please make the size settings better if possible. follow the standing rules. thank you.
+
+> thank you. before we build, please help me understand why we need the pi and not the desktop computer we run the back office from? the computer I work from is connected to the same wifi the printer is connected to. I dont mind using the pi, I just dont understand why. is this so any computer on the same wifi network as the pi and printer, can print to this printer? please explain it better to me.
+
+> thank you. I understand completely now. I want to use the pi for this. the pi is on the same network as the brother is, or will be at least. I am testing it at home right now. so I wont know if it worked until tomorrow. but I want you to build everything needed to make it all work. then remind me how to get the new code onto the pi. my repo is too big to clone to it, so I need a way to just get the executable files I need onto it. I forget how I did this for the online orders feature. please make sure to include the qr size enhancement. make sure any other advanced setting we can take advantage of using this new method is included. follow the standing rules. thank you.
+
+### Status
+- Done: QR size slider; direct "Print on Brother" (size/length/cut/quality inside the job) through the shop Pi; Equipment -> Label Printer tab; Pi agent + one-line installer (no clone); migration 0373.

@@ -304,7 +304,25 @@ export type LabelTemplate = {
   density: Density;
   edge: EdgeMargin;
   customText: string;
+  /**
+   * D289 ("I need a way to make the qr code as large as possible on the
+   * label"): QR size as a % of the biggest square the label can hold
+   * (0 = automatic, the old behaviour). 100 = as large as possible; text
+   * shrinks, then lines drop, around it. Ignored for 1D barcodes.
+   */
+  qrSize: number;
 };
+
+/** D289: QR size slider steps (0 = Auto). */
+export const QR_SIZE_MIN = 30;
+export const QR_SIZE_MAX = 100;
+export const QR_SIZE_STEP = 5;
+
+export function clampQrSize(v: unknown): number {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(QR_SIZE_MAX, Math.max(QR_SIZE_MIN, Math.round(n / QR_SIZE_STEP) * QR_SIZE_STEP));
+}
 
 /** Sensible starting fields for this subject on this stock size. */
 export function defaultFields(kind: SubjectKind, stock: LabelStock): FieldId[] {
@@ -336,6 +354,7 @@ export function defaultTemplate(subject: LabelSubject, stock: LabelStock): Label
     density: "fill",
     edge: "standard",
     customText: "",
+    qrSize: 0,
   };
 }
 
@@ -374,6 +393,7 @@ export function sanitizeTemplate(raw: unknown, base: LabelTemplate): LabelTempla
     density: !("edge" in r) && r.density === "regular" ? "fill" : pick(r.density, DENSITIES, base.density),
     edge: pick(r.edge, EDGES, base.edge),
     customText,
+    qrSize: "qrSize" in r ? clampQrSize(r.qrSize) : clampQrSize(base.qrSize),
   };
 }
 
@@ -543,6 +563,22 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
   if (t.placement === "none") messages.push({ severity: "warn", code: "no_barcode", text: "This label has no barcode, so it can't be scanned at the register." });
 
   const placement = resolvePlacement(t, W, H, code != null);
+  // D289: a fixed QR size (share of the biggest square on the label).
+  const qrPct = t.symbology === "qr" && placement !== "none" ? clampQrSize(t.qrSize) : 0;
+  const qrMaxSq = Math.min(W, H);
+  let qrTarget = qrPct > 0 ? (qrMaxSq * qrPct) / 100 : null;
+  if (qrTarget != null && code) {
+    // Too small to scan at this % (squares under the 10 mil floor)? Grow in
+    // 5 % steps to the smallest size that still scans, and say so.
+    for (let pct = qrPct; pct <= 100; pct += QR_SIZE_STEP) {
+      const tgt = (qrMaxSq * pct) / 100;
+      if (renderLabelBarcode({ symbology: "qr", value: code.value, dpi, maxWidthIn: tgt, maxHeightIn: tgt, qrLevel: t.qrLevel }).ok) {
+        if (pct > qrPct) messages.push({ severity: "ok", code: "qr_min", text: `QR set to ${pct} %, the smallest that still scans on this label.` });
+        qrTarget = tgt;
+        break;
+      }
+    }
+  }
   const items = t.fields
     .filter((id) => fieldDef(id).appliesTo.includes(subject.kind))
     .map((id) => ({ id, def: fieldDef(id), text: fieldText(subject, t, id) }))
@@ -614,7 +650,7 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
       // "Fill" grows the text, so it reserves a bigger share for the bars
       // (otherwise big text would starve the barcode).
       const share = barShare;
-      const minBars = t.symbology === "qr" ? Math.min(W, H * 0.55) : t.symbology === "upc_ean" ? Math.max(0.3, H * Math.max(0.4, share)) : Math.max(0.25, H * share);
+      const minBars = qrTarget != null ? qrTarget : t.symbology === "qr" ? Math.min(W, H * 0.55) : t.symbology === "upc_ean" ? Math.max(0.3, H * Math.max(0.4, share)) : Math.max(0.25, H * share);
       const r = layText(0, W, Math.max(0, H - minBars - hri - GAP_IN), stock.shape === "circle" || t.symbology === "qr");
       if (r.overflow) return { ok: false, blocks: [], warn, bc: null, codeTextPt };
       const top = r.used > 0 ? r.used + GAP_IN * 2 : 0;
@@ -623,7 +659,7 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
       // extra height buys nothing. Spare room goes above the bars.
       const cap = t.symbology === "code128" ? 1.25 : t.symbology === "upc_ean" ? 1.3 : Infinity;
       const roomH = Math.min(H - top - hri, cap);
-      bc = renderLabelBarcode({ symbology: t.symbology, value: code!.value, dpi, maxWidthIn: W, maxHeightIn: roomH, qrLevel: t.qrLevel });
+      bc = renderLabelBarcode({ symbology: t.symbology, value: code!.value, dpi, maxWidthIn: qrTarget ?? W, maxHeightIn: qrTarget != null ? Math.min(roomH, qrTarget) : roomH, qrLevel: t.qrLevel });
       if (!bc.ok) return { ok: false, blocks: [], warn, bc, codeTextPt };
       const bcTop = H - hri - bc.heightIn; // bottom-anchored
       bcBox = { x: (W - bc.widthIn) / 2, y: Math.max(top, bcTop), w: bc.widthIn, h: bc.heightIn };
@@ -631,7 +667,7 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
       textH = r.used;
     } else {
       // Side placement: square-ish barcode column, text in the rest.
-      const colW = t.symbology === "qr" ? Math.min(H, W * 0.45) : Math.min(W * 0.6, W);
+      const colW = qrTarget != null ? qrTarget : t.symbology === "qr" ? Math.min(H, W * 0.45) : Math.min(W * 0.6, W);
       bc = renderLabelBarcode({ symbology: t.symbology, value: code!.value, dpi, maxWidthIn: colW, maxHeightIn: H - (showCodeText ? (codeTextPt / 72) * LINE_H : 0), qrLevel: t.qrLevel });
       if (!bc.ok) return { ok: false, blocks: [], warn, bc, codeTextPt };
       const bw = bc.widthIn;
@@ -704,7 +740,7 @@ export function layoutLabel(input: LayoutInput): LabelLayout {
     return { widthIn: stock.acrossIn, heightIn: stock.feedIn, shape: stock.shape, blocks: [], code, severity: "block", messages, scale: 0 };
   }
 
-  if (dropped.length > 0) messages.push({ severity: "warn", code: "dropped", text: `Didn't fit, so left off: ${dropped.join(", ")}. ${t.symbology === "qr" ? "Try a bigger label or fewer lines." : "Try a bigger label or a QR code."}` });
+  if (dropped.length > 0) messages.push({ severity: "warn", code: "dropped", text: `Didn't fit, so left off: ${dropped.join(", ")}. ${qrTarget != null ? "Turn the QR size down to make room for text, or use a longer label." : t.symbology === "qr" ? "Try a bigger label or fewer lines." : "Try a bigger label or a QR code."}` });
   if (usedScale < 0.999 && t.density !== "fill") messages.push({ severity: "ok", code: "shrunk", text: `Text shrunk to ${Math.round(usedScale * 100)} % to fit.` });
   messages.push(...result.warn);
   if (result.bc && result.bc.ok) messages.push(...result.bc.messages);
@@ -899,6 +935,29 @@ export function __runLabelLayoutTests(): { passed: number; failed: number } {
   const qb = q.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
   ok(q.severity !== "block" && !!qb && qb.xIn < 0.2 && qb.codeText === null, "QR auto-left on 2x1, no HRI under QR");
   ok(q.blocks.some((b) => b.kind === "text" && b.xIn > qb!.xIn + qb!.wIn - 1e-9), "text sits right of QR");
+  // D289: QR size control. 100 % = the biggest square the label holds.
+  ok(clampQrSize(0) === 0 && clampQrSize(-5) === 0 && clampQrSize("x") === 0, "qrSize 0 = auto");
+  ok(clampQrSize(12) === 30 && clampQrSize(101) === 100 && clampQrSize(72) === 70, "qrSize clamps + 5 % steps");
+  ok(sanitizeTemplate({ qrSize: 85 }, t2).qrSize === 85 && sanitizeTemplate({}, t2).qrSize === 0, "qrSize sanitized, old designs auto");
+  const qBase = { ...t2, symbology: "qr" as const, fields: ["product", "lot_code"] as FieldId[] };
+  const stockWide: LabelStock = { ...stock2x1, id: "custom-2.4x1.5", acrossIn: 2.4, feedIn: 1.5 };
+  const qAuto = layoutLabel({ subject: s, stock: stockWide, dpi: 300, template: { ...qBase, qrSize: 0 } });
+  const qab = qAuto.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
+  const qMax = layoutLabel({ subject: s, stock: stockWide, dpi: 300, template: { ...qBase, qrSize: 100 } });
+  const qmb = qMax.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
+  ok(qMax.severity !== "block" && !!qmb && !!qab && qmb.wIn > qab.wIn + 0.1, "100 % QR is bigger than Auto");
+  ok(!!qmb && qmb.wIn <= stockWide.feedIn + 1e-9, "100 % QR still fits the label height");
+  const qSmall = layoutLabel({ subject: s, stock: stockWide, dpi: 300, template: { ...qBase, qrSize: 50 } });
+  const qsb = qSmall.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
+  ok(!!qsb && !!qmb && qsb.wIn < qmb.wIn, "50 % QR smaller than 100 %");
+  const qTiny = layoutLabel({ subject: s, stock: stock2x1, dpi: 203, template: { ...qBase, qrSize: 30 } });
+  ok(qTiny.severity !== "block" && qTiny.messages.some((m) => m.code === "qr_min"), "too-small % grows to the smallest that scans");
+  const qOnly = layoutLabel({ subject: s, stock: stock4x6, dpi: 203, template: { ...qBase, fields: [], qrSize: 100, placement: "bottom" } });
+  const qob = qOnly.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
+  ok(!!qob && qob.wIn > 3.2, "QR-only 4x6 fills the width");
+  const qCode = layoutLabel({ subject: s, stock: stock2x1, dpi: 203, template: { ...t2, qrSize: 100 } });
+  const qcb = qCode.blocks.find((b) => b.kind === "barcode") as BarcodeBlock | undefined;
+  ok(!!qcb && qcb.formatName === "Code 128", "qrSize ignored for 1D");
   // UPC for nc.
   const u = layoutLabel({ subject: n, stock: stock225, dpi: 203, template: { ...defaultTemplate(n, stock225), symbology: "upc_ean", codeSource: "upc" } });
   ok(u.severity !== "block" && (u.blocks.find((b) => b.kind === "barcode") as BarcodeBlock).formatName === "UPC-A", "UPC-A on 2.25x1.25");

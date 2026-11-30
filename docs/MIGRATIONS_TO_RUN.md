@@ -4366,3 +4366,19 @@ in Vercel.
   Label printing itself does not need it. Safe to re-run.
 
   **Check:** `select manufacturer, model from public.equipment_assets where asset_tag = 'PRN-LABEL-01';` -- Brother, QL-1110NWBC
+
+- [ ] **`supabase/migrations/0373_label_direct_print.sql`** - D289, print labels straight to the Brother through the
+  shop Raspberry Pi (owner: "is it possible to have the back office set the settings for the size? ... I want to use
+  the pi for this."). Adds `label_printer_settings` (one row: the Pi token, the Brother IP, last status) and
+  `label_print_jobs` (the queue the Pi polls). RLS on, staff read. **Until it is run**, Label Studio's
+  "Print on Brother" button says direct printing isn't set up and Equipment -> Label Printer asks for this migration.
+  The browser-dialog print path keeps working either way. Safe to re-run.
+
+  **Check:**
+
+  ```sql
+  select count(*) as settings_row from public.label_printer_settings;                                  -- 1
+  select relrowsecurity as rls_on from pg_class where oid = 'public.label_print_jobs'::regclass;          -- true
+  ```
+
+  **Rollback (only if needed):** `supabase/rollbacks/0373_label_direct_print.rollback.sql`.
