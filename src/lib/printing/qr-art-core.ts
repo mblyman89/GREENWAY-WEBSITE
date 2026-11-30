@@ -686,5 +686,12 @@ export function __runQrArtTests(): { passed: number; failed: number } {
   const svg = qrArtSvg(base, 512);
   ok(svg.ok && svg.svg.startsWith("<svg") && !svg.svg.includes("<rect"), "standalone transparent svg");
   ok(cornerRect(0, 0, 2, 2, [1, 0, 1, 0]).includes("A1 1 0 0 1") && cornerRect(0, 0, 2, 2, [1, 1, 1, 1], false).includes("0 0 0"), "corner rect winding");
+  {
+    const px = "data:image/png;base64,iVBORw0KGgo=";
+    const bh = buildQrArt(sanitizeQrArt({ ...DEFAULT_QR_ART, logo: { ...DEFAULT_QR_ART.logo, mode: "behind", src: px, sizePct: 80 } }));
+    const bn = buildQrArt(DEFAULT_QR_ART);
+    ok(bh.ok && bh.clearPath.length > 0 && bn.ok && bn.clearPath === "", "behind logo clears light module centres (and only then)");
+    if (bh.ok) ok(qrArtMarkup(bh, sanitizeQrArt({ ...DEFAULT_QR_ART, logo: { ...DEFAULT_QR_ART.logo, mode: "behind", src: px } }), { print: true, id: "t" }).body.indexOf("fill=\"#fff\"") > 0, "clear centres are drawn white over the logo");
+  }
   return { passed, failed };
 }
