@@ -4023,3 +4023,10 @@ Built in three slices on one branch (`d285-printful-availability`).
 
 ### Status
 - Done: QR size slider; direct "Print on Brother" (size/length/cut/quality inside the job) through the shop Pi; Equipment -> Label Printer tab; Pi agent + one-line installer (no clone); migration 0373.
+
+## D290
+
+> thank you. that is working great now. one last set of enhancement please. I want to be able to create my own qr codes. I want to have all the coolest and most high end features for creating qr codes, like a bunch of different styles; dots, stars, diamonds, pot leafs if possible would be funny. I want the ability to place my logo in the middle or behind the qr code if possible, so the qr code needs to be made without a background. I want to also be able to change the orientation of the text, for each text option, I want to be able to rotate them if it works out and I like the way it looks. I like options, I like professionalism, I like my creations to work perfectly, but look perfectly too. if there are any other really cool, professional expert level methods, logic, techniques, etc, please include them in this last slice. really go above and beyond and give me a label printing command center with tons of options available. please follow the standing rules. thank you. remember, theres not enough memory in here, so be careful not to overwhelm the sandbox. push often to keep the work safe. thank you.
+
+### Status
+- In progress (branch d290-qr-studio).
