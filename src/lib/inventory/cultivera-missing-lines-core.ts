@@ -15,7 +15,8 @@
  * (ccrs_filed_entities, state seed, source seed:2026-11-17-delivery) with a filed Product: Cultivera
  * filed them with the LCB. So the lots must be created with ccrs_inventory_external_id == the barcode
  * byte for byte, which makes the next Inventory.csv an UPDATE of what CCRS already holds (never an
- * Insert: "Duplicate External Identifier" [G L0219-L0221]), under the filed product name
+ * Insert: the id "must be unique for each row" [G L0219-L0221]; CCRS answers a second Insert with
+ * `Duplicate External Identifier`, Part 04 §H #3), under the filed product name
  * (resolveProductName), and never an InventoryTransfer row (the MIGRATION_MARKER note makes the lot
  * "via Cultivera", which the transfer builder skips: the transfer was Cultivera's).
  *

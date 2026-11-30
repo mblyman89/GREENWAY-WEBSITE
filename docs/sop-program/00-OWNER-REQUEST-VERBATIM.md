@@ -4118,3 +4118,15 @@ Done. Every Remove background in the back office now runs on BRIA RMBG 2.0 throu
 ### Status
 
 Done. Yes - the free, open RMBG 2.0 works with our system. Every Remove background (newsletter canvas picture tools and AI studio, Print Studio, Banner Studio, Merch Studio artwork and the FLUX key-out step, and the BRIA panel on each picture's Media page) now uses the free RMBG 2.0 first, run on BRIA's own free Hugging Face Space ($0, shown as free in AI usage). The Space's soft mask is scaled back up to the full picture, and the edge-hardness slider and trim still work. A free Hugging Face token set as HF_TOKEN gives a daily GPU allowance; without one, anonymous runs stop after a couple of pictures and say so. If the free run fails, the paid BRIA API is the backup when BRIA_API_TOKEN is set, then the old key-out / FLUX / GPT way. The free Space only does the plain cut-out; Finest edges (RMBG 3.0), Keep only and the product / shadow / packshot / new background / blur / crop / remove-subject tools still need the paid key (their buttons are greyed out without it). RMBG_ENGINE=paid puts the paid API first and RMBG_ENGINE=off turns the free one off. Licence: the open weights are CC BY-NC 4.0 (non-commercial); the owner chose to use them.
+
+## CV-ML (Cultivera missing lines, ORD-44778)
+
+> I need your help solving an error made by cultivera before we migrated from them to my new system. I have an invoice, manifest and json to give you that needs to be entered into the system so we can sell them. I need you to login to my supabase account as a read only user, find the invoice and the two or so products that are in our system so you can help me add the ones that are not in our system. please clone the repo, read agents.md, it is your standing rules you will follow when building. then recon the relevant code sections to familiarize yourself with the system. then go to supabase.com login page and then stop, I will log you in, then let you get to work. please follow the standing rules. thank you. https://files.cultivera.com/435553542D5753363133/Interop/26/39/J0S4J1YS385ESH3K/Cultivera_ORD-44778_413541.json I will adjust the quantities after you get all missing lots into our system. make sure this wont break ccrs upload, or wont cause problems from this.
+
+> you are in, please continue. I have another agent working, so please finish all tasks, push out of the sandbox to keep it safe, then wait to merge until I tell you it is safe to do so. follow the standing rules. thank you.
+
+> please continue. follow the standing rules. thank you.
+
+### Status
+
+Done in code on branch `ccrs/cv-missing-lines-ord44778` (not merged: the owner says when). The tool is /admin/menu-imports/missing-lines. It adds the 7 Ceres lines from the vendor's WCIA document under the CCRS ids Cultivera already filed (Update, no transfer row). See `docs/cultivera-missing-lines-ord44778.md`.
