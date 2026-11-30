@@ -337,16 +337,16 @@ function eyeBall(style: EyeBall, x: number, y: number, corner: 0 | 1 | 2): strin
       return cornerRect(bx, by, 3, 3, [0.9, 0.9, 0.9, 0.9]);
     case "circle":
       return circ(bx + 1.5, by + 1.5, 1.5);
-    // Fancy balls are drawn OVER a solid 3x3 core that is only softened at the
-    // corners, so the 1:1:3:1:1 finder ratio holds across, down and diagonally.
+    // Fancy balls carry a small solid core for scanning (D291: sized to stay
+    // hidden inside the shape, so only the chosen shape shows).
     case "diamond":
-      return cornerRect(bx + 0.2, by + 0.2, 2.6, 2.6, [0.9, 0.9, 0.9, 0.9]) + poly([[bx + 1.5, by - 0.3], [bx + 3.3, by + 1.5], [bx + 1.5, by + 3.3], [bx - 0.3, by + 1.5]]);
+      return cornerRect(bx + 0.75, by + 0.75, 1.5, 1.5, [0, 0, 0, 0]) + poly([[bx + 1.5, by - 0.3], [bx + 3.3, by + 1.5], [bx + 1.5, by + 3.3], [bx - 0.3, by + 1.5]]);
     case "star":
-      return cornerRect(bx + 0.2, by + 0.2, 2.6, 2.6, [1.1, 1.1, 1.1, 1.1]) + poly(starPts(bx + 1.5, by + 1.58, 1.9, 1.25));
+      return circ(bx + 1.5, by + 1.58, 0.95) + poly(starPts(bx + 1.5, by + 1.58, 1.9, 1.25));
     case "leaf":
-      return cornerRect(bx + 0.2, by + 0.2, 2.6, 2.6, [1.2, 1.2, 1.2, 1.2]) + potLeaf(bx + 1.5, by + 1.5, 3.0);
+      return circ(bx + 1.5, by + 1.5, 0.7) + potLeaf(bx + 1.5, by + 1.5, 3.0);
     case "heart":
-      return circ(bx + 1.5, by + 1.45, 1.25) + heart(bx + 1.5, by + 1.55, 3.9);
+      return circ(bx + 1.5, by + 1.5, 0.85) + heart(bx + 1.5, by + 1.55, 3.9);
   }
   void corner;
   return "";

@@ -4030,3 +4030,11 @@ Built in three slices on one branch (`d285-printful-availability`).
 
 ### Status
 - Done. QR Label Studio at /admin/labels/qr-studio (qr-art-core, qr-label-core, qr-verify-client, QrStudio UI). Styles incl. dots, stars, diamonds, pot leaves; centre and behind logos on a transparent QR; per-text rotation and arc; live jsQR scan grade + Make it scan; halftone; batch; direct Brother print. No migration (designs saved in the browser). Docs: docs/brother-label-printing.md (QR Label Studio).
+
+## D291
+
+> thank you. I really like the new label maker studio. please move the new qr label studio to be in the mktg & adv drop down menu. next, please find the label maker page specifically for printing out new labels for inventory, cannabis and non cannabis. I want to give it the ability to rotate text. other than that, everything is working and looking good, with one small exception. some of the corner shapes have a circle in there with the selected shape. I will upload screenshots of what I mean. it looks like both shapes are being added to the corner boxes. other than that, I think everything turned out great. we are on a budget, so use as little tokens as possible. test as little as possible. do your best to add these small features and enhancements while being very conservative.
+
+### Status
+
+Done. QR Label Studio moved to the MKTG & ADV menu. The inventory Label Studio (cannabis + non-cannabis) gained a "Rotate text" control (Normal / 90° / 180° / 270°, saved with the design). Diamond, star, leaf and heart corner eyes now use a small core hidden inside the shape, so only the chosen shape shows.
