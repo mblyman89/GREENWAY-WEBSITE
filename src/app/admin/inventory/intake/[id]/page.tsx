@@ -952,6 +952,10 @@ export default async function ManifestReviewPage({
             <Link href="/admin/inventory/intake?view=cultivera" className="font-semibold text-[var(--admin-accent)] hover:underline">
               All Cultivera manifests
             </Link>
+            {" \u00b7 "}
+            <Link href={`/admin/menu-imports/missing-lines?manifest=${encodeURIComponent(id)}`} className="font-semibold text-[var(--admin-accent)] hover:underline" data-testid="rebuilt-missing-lines-link">
+              Lines missing? Add them from the vendor&apos;s document
+            </Link>
           </div>
         )}
         {/* S28 (D-R2-2): at most ONE line, only when something blocks. */}

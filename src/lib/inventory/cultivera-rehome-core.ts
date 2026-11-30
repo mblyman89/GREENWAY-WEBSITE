@@ -216,7 +216,33 @@ export type ExistingManifest = {
   payload_import_id: string | null;
   /** raw_payload.group_kind (transfer / session / day / undated / email / unmatched). */
   payload_group_kind?: string | null;
+  /**
+   * CV-ML: raw_payload.added_barcodes - lines of this transfer that the POS export never had and
+   * the owner added later from the vendor's own WCIA document (cultivera-missing-lines-core).
+   * Kept apart from `barcodes` (the export's lineage), so a rollback never moves them.
+   */
+  payload_added_barcodes?: unknown;
 };
+
+/**
+ * CV-ML: true when this lot was ADDED to its own rebuilt manifest from the vendor's document
+ * (cultivera-missing-lines). Such a lot is home: it was never in the POS export, so no plan
+ * places it, and it must never refuse a re-run as "on a foreign manifest". Exact: the
+ * manifest is this import's rebuilt one AND the lot's barcode is in its added list.
+ */
+export function isAddedLineLot(
+  lot: Pick<RehomeLot, "manifest_id" | "ccrs_inventory_external_id">,
+  manifestsById: ReadonlyMap<string, ExistingManifest>,
+  importId: string,
+): boolean {
+  if (!lot.manifest_id) return false;
+  const m = manifestsById.get(lot.manifest_id);
+  if (!m || m.payload_kind !== RECONSTRUCTED_MANIFEST_KIND || m.payload_import_id !== importId) return false;
+  const added = m.payload_added_barcodes;
+  if (!Array.isArray(added)) return false;
+  const b = (lot.ccrs_inventory_external_id ?? "").trim();
+  return b !== "" && added.some((x) => typeof x === "string" && x === b);
+}
 
 /**
  * R74 S10: group kinds written by the email step (cultivera-mail-apply). A lot sitting on one of
@@ -239,7 +265,7 @@ export function isRebuiltKind(kind: unknown): boolean {
   return kind === RECONSTRUCTED_MANIFEST_KIND;
 }
 export const REHOME_EXISTING_SELECT =
-  "id, dedupe_key, payload_kind:raw_payload->>kind, payload_import_id:raw_payload->>import_id, payload_group_kind:raw_payload->>group_kind";
+  "id, dedupe_key, payload_kind:raw_payload->>kind, payload_import_id:raw_payload->>import_id, payload_group_kind:raw_payload->>group_kind, payload_added_barcodes:raw_payload->added_barcodes";
 
 export type RehomeInput = {
   importId: string;
@@ -325,6 +351,8 @@ export type RehomePlan = {
     lotsStayOnSource: number;
     /** R74 S10: lots the email step already placed (left alone). */
     lotsPlacedByEmail: number;
+    /** CV-ML: lots added to their rebuilt manifest from the vendor's WCIA document (left alone). Optional for older readers. */
+    lotsAddedFromDocument?: number;
     vendorIdsSet: number;
     exceptionCounts: Record<RehomeExceptionCode, number>;
   };
@@ -482,6 +510,9 @@ export function planRehome(input: RehomeInput): RehomePlan {
   // R74 S10: lots on this import's email-step manifests are home already (email or CV-UNMATCHED).
   const placedByEmail = new Set(input.existing.filter((m) => isMailStepManifest(m, input.importId)).map((m) => m.id));
   const onEmailStep = (l: RehomeLot) => l.manifest_id != null && placedByEmail.has(l.manifest_id);
+  // CV-ML: lots added from the vendor's document are home on their rebuilt manifest.
+  const existingById = new Map<string, ExistingManifest>(input.existing.map((m) => [m.id, m]));
+  const addedFromDocument = (l: RehomeLot) => isAddedLineLot(l, existingById, input.importId);
 
   const manifests: PlannedManifest[] = [];
   const keys = new Set<string>();
@@ -561,9 +592,14 @@ export function planRehome(input: RehomeInput): RehomePlan {
   let lotsAlreadyHome = 0;
   let lotsStayOnSource = 0;
   let lotsPlacedByEmail = 0;
+  let lotsAddedFromDocument = 0;
   for (const l of input.lots) {
     if (onEmailStep(l)) {
       lotsPlacedByEmail += 1;
+      continue;
+    }
+    if (!homeOf.has(l.id) && addedFromDocument(l)) {
+      lotsAddedFromDocument += 1;
       continue;
     }
     const key = homeOf.get(l.id);
@@ -617,6 +653,7 @@ export function planRehome(input: RehomeInput): RehomePlan {
       lotsAlreadyHome,
       lotsStayOnSource,
       lotsPlacedByEmail,
+      lotsAddedFromDocument,
       vendorIdsSet,
       exceptionCounts,
     },
@@ -868,6 +905,25 @@ export function __runCultiveraRehomeCoreTests(): { passed: number; failed: numbe
   ok(em.totals.lots === 6, "control totals still count the email-placed lot");
   const otherImp = planRehome(base({ existing: [{ ...mailEx[0], payload_import_id: "imp-2" }], lots: base().lots.map((l) => (l.id === "3" ? { ...l, manifest_id: "m-mail" } : l)) }));
   ok(!otherImp.ok && otherImp.summary.exceptionCounts.lot_on_foreign_manifest === 1, "another import's email manifest is still foreign");
+
+  // CV-ML: a lot added from the vendor's document onto its own rebuilt manifest is home.
+  const addEx = [{ id: "m-t", dedupe_key: "K|T", payload_kind: RECONSTRUCTED_MANIFEST_KIND, payload_import_id: "imp-1", payload_group_kind: "transfer", payload_added_barcodes: ["NEW1"] }];
+  const addedLots = [...base().lots, lot("9", "NEW1", "m-t", 15, 900)];
+  const ad = planRehome(base({ existing: addEx, lots: addedLots }));
+  ok(ad.ok && ad.summary.lotsAddedFromDocument === 1 && ad.summary.exceptionCounts.lot_on_foreign_manifest === 0, "added-from-document lot is home, no refusal");
+  ok(ad.summary.lotsToMove === p.summary.lotsToMove && !ad.moves.some((m) => m.lotIds.includes("9")), "added lot never moves");
+  ok(ad.totals.lots === 7, "control totals count the added lot");
+  const notListed = planRehome(base({ existing: [{ ...addEx[0], payload_added_barcodes: ["OTHER"] }], lots: addedLots }));
+  ok(!notListed.ok && notListed.summary.exceptionCounts.lot_on_foreign_manifest === 1, "a lot not in added_barcodes is still foreign");
+  const otherImpAdd = planRehome(base({ existing: [{ ...addEx[0], payload_import_id: "imp-2" }], lots: addedLots }));
+  ok(!otherImpAdd.ok && otherImpAdd.summary.exceptionCounts.lot_on_foreign_manifest === 1, "another import's manifest: added list ignored");
+  const notRebuilt = planRehome(base({ existing: [{ ...addEx[0], payload_kind: "wcia" }], lots: addedLots }));
+  ok(!notRebuilt.ok, "a native manifest's added list is ignored");
+  const badList = planRehome(base({ existing: [{ ...addEx[0], payload_added_barcodes: "NEW1" }], lots: addedLots }));
+  ok(!badList.ok, "a non-array added list is ignored");
+  ok(!isAddedLineLot({ manifest_id: "m-t", ccrs_inventory_external_id: " " }, new Map([["m-t", { ...addEx[0], payload_added_barcodes: [""] }]]), "imp-1"), "blank barcode never matches");
+  ok(isAddedLineLot({ manifest_id: "m-t", ccrs_inventory_external_id: " NEW1 " }, new Map([["m-t", addEx[0]]]), "imp-1"), "barcode trimmed");
+  ok(REHOME_EXISTING_SELECT.includes("payload_added_barcodes:raw_payload->added_barcodes"), "select reads the added list as JSON");
   const fbKind = planRehome(base({ existing: [{ ...mailEx[0], payload_group_kind: "session" }], lots: base().lots.map((l) => (l.id === "3" ? { ...l, manifest_id: "m-mail" } : l)) }));
   ok(!fbKind.ok, "a non-email rebuilt kind is not treated as placed");
   ok(isMailStepManifest({ payload_kind: RECONSTRUCTED_MANIFEST_KIND, payload_import_id: "i", payload_group_kind: "unmatched" }, "i") && !isMailStepManifest({ payload_kind: "pos-import-migration", payload_import_id: "i", payload_group_kind: "email" }, "i"), "mail-step kind is exact");
