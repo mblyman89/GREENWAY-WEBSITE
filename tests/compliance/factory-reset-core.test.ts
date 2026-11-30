@@ -1374,7 +1374,8 @@ describe("D-65 — the connections survive the reset", () => {
     // D253: +3 KEEP ccrs_uploader_devices, ccrs_upload_runs, ccrs_upload_run_files (0369; assisted CCRS uploader, record of what was sent to the State; FKs only to ccrs_files KEEP).
     // D263 S8: +1 KEEP print_designs (0370; Print Studio pieces + templates, no FK).
     // OI-ACC S3: +1 KEEP noncannabis_types (0371; Other Inventory type list + accessory card copy, no FK to wiped data).
-    expect(plan.keep.length).toBe(227);
+    // D289: +2 KEEP label_printer_settings, label_print_jobs (0373; Brother label printer pairing + raster-only queue, no FK).
+    expect(plan.keep.length).toBe(229);
     expect(plan.wipe.length).toBe(139);
   });
 

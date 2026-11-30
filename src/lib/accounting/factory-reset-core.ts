@@ -932,6 +932,12 @@ export const TABLE_RULES: readonly TableRule[] = [
   // shop card words/pictures. Setup, not activity: no money, stock or customer data.
   { table: "noncannabis_types", disposition: "KEEP", because: "Your Other Inventory product types and the accessory card words and pictures on the shop." },
   { table: "print_designs", disposition: "KEEP", because: "The banners, flyers, signs and business cards you made in Print Studio, and your print templates." },
+  // label_printer_settings + label_print_jobs (0373, D289): the Brother label
+  // printer setup (Pi token, printer address) and its print queue. Setup and
+  // raster pictures only: no money, stock or customer data, no FK. KEEP like
+  // receipt_printer_settings, so a reset never unpairs the shop Pi.
+  { table: "label_printer_settings", disposition: "KEEP", because: "Label printer setup (the shop Pi pairing and the Brother's address)." },
+  { table: "label_print_jobs", disposition: "KEEP", because: "Recent label print jobs sent to the Brother (pictures of labels only)." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.
