@@ -156,7 +156,7 @@ and set the standard for it when this slice began:
    - The dock refusal log (form 8.2).
    - The vendor follow-up log (form 8.3).
    - A pen.
-   - The 4×6 label roll in the Rollo printer (§4.21).
+   - The DK label roll (DK-2205 2.4″ continuous) in the Brother QL-1110NWBC label printer (§4.21; D288 replaced the Rollo).
 5. **Log in with a manager-level account** on the Receiving computer before the truck comes. A staff login cannot open Receiving (§2).
 6. **Know the three rules that never bend:**
    - Refuse at the dock, **before** you finalize (§4.10).
@@ -199,7 +199,7 @@ Every manifest moves through these stages. The labels are exactly what the scree
 | **Receiving** (list) | Product Intake → Receiving, `/admin/inventory/intake` | Every manifest, with status cards, export, and two tabs: **Incoming (email)** and **Manual tools** |
 | Manifest review | Click a manifest. `/admin/inventory/intake/<id>`. Its breadcrumb says **Vendor intake** (F-04-8); it is the same thing as Receiving | Count, refuse, samples, vendor ids, COAs, transport, PO link, **Finalize**. Three tabs: **Delivery · Issues · Accounting** (`[id]/page.tsx` L838–858) |
 | Menu match | A link from the review screen when needed, `/intake/<id>/match` | Decide where a product belongs on the menu (§4.23) |
-| **Print lot label** | **🏷 Print 4×6 label** on a line | 4×6 label for the Rollo printer (§4.21) |
+| **Print lot label** | **🏷 Print 4×6 label** on a line | label for the Brother label printer (§4.21) |
 | **Product Onboarding** | Product Intake → Product Onboarding, `/admin/inventory/drafts` | Approve brand-new products with a price (§4.22) |
 | **Batch Lookups** | Product Intake → Batch Lookups | Background AI product lookups for onboarding (SOP-10 covers enrichment) |
 | Lot page | Inventory → a lot, `/admin/inventory/<lot id>` | Held lots, COA attach (§4.19). Daily lot work is SOP-05. |
@@ -655,7 +655,7 @@ The **Accounting** tab shows **Books for this delivery** (`ManifestAccountingPan
 ### 4.21 Printing lot labels
 
 1. On a line, press **🏷 Print 4×6 label**. It opens **Print lot label** (`/admin/inventory/lots/<id>/label`).
-2. Press the print button. The browser print dialog opens; pick the **Rollo** printer. The page is a true 4×6 with no margins (`lots/[id]/label/page.tsx` L1–63).
+2. Press the print button. The browser print dialog opens; pick the **Brother QL-1110NWB** printer and the paper size Label Studio shows (D288; see `docs/brother-label-printing.md`). The page is the label's exact size with no margins (`lots/[id]/label/page.tsx` L1–63).
 3. Label the case or bin before it goes to the back stock area.
 
 ### 4.22 Product Onboarding: putting new products on the menu

@@ -1417,7 +1417,7 @@ requirements as cannabis. So there are no special hoops to jump through."
 mixed barcoded/non-barcoded merch — the **dual-identifier strategy**: items WITH a manufacturer
 UPC/EAN scan the package (GS1 mod-10 check digit validated on entry, unique per product); items
 WITHOUT one (most glass) get the in-house Code128 smart-SKU label printed on the equipment-page
-label printer (Rollo, PRN-LABEL-01). Every sellable item ends up scannable. Plus reorder
+label printer (Brother QL-1110NWBC since D288, PRN-LABEL-01). Every sellable item ends up scannable. Plus reorder
 points, shrink telemetry, ABC by retail value, and the daily workflow.
 
 **Migration 0111 (`noncannabis_inventory_ops.sql`, owner applies manually):**

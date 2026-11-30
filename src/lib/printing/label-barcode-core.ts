@@ -9,7 +9,7 @@
  * ratios drift, and a code that looks perfect will not scan. So we pick the
  * module size in dots first and derive inches from it — never the other way.
  *
- * Sizing rules (cited in docs/rollo-label-printing.md § Label Studio):
+ * Sizing rules (cited in docs/brother-label-printing.md):
  *  - Code 128: X ≥ 7.5 mil; quiet zone ≥ 10 X (we widen it toward 0.25″ when
  *    the label has room); bar height ≥ max(15 % of length, 0.25″).
  *    https://www.precisionid.com/code-128-faq

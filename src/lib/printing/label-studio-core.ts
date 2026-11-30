@@ -14,7 +14,7 @@
  *     which are refused and why, with a hard ceiling so a typo of "5000"
  *     copies can't run a roll out;
  *   - the print CSS gives every label its own page at the exact stock size
- *     (margin 0, so the browser never scales — docs/rollo-label-printing.md);
+ *     (margin 0, so the browser never scales — docs/brother-label-printing.md);
  *     D191 moved it to label-print-core (D196: now straight by default; was portrait page + rotated artwork for
  *     wide labels, per-device nudge/scale).
  */
@@ -22,8 +22,9 @@ import {
   CUSTOM_MAX_IN,
   CUSTOM_MIN_IN,
   PRINTERS,
-  ROLLO_X1040,
+  BROTHER_QL1110NWB,
   checkStockFit,
+  customStock,
   printerById,
   stockById,
   type FitMessage,
@@ -63,13 +64,13 @@ export function clampCopies(n: unknown): number {
 // ── Defaults by kind ────────────────────────────────────────────────────────
 
 /**
- * Starting stock for a kind. Lots keep the 4×6 the receiving page has always
- * printed (no surprise for staff); other inventory keeps the 2.25×1.25 price
- * label its page has always printed (OnlineLabels RL2676, same size as
- * DYMO 30334).
+ * Starting stock for a kind. D288: the store now prints on a Brother
+ * QL-1110NWBC with the DK-2205 2.4″ (62 mm) × 100′ continuous roll, mostly
+ * replacement QR codes. Lots start on a 2.4″ × 2.5″ cut (room for the lot
+ * details); other inventory on the roll's default 2.4″ × 1.5″ cut.
  */
 export function defaultStockId(kind: SubjectKind): string {
-  return kind === "lot" ? "rollo-4x6" : "ol-rl2676";
+  return kind === "lot" ? "dk-2205-l2.5" : "dk-2205";
 }
 
 // ── Remembered settings ─────────────────────────────────────────────────────
@@ -89,7 +90,7 @@ export function prefsStorageKey(kind: SubjectKind): string {
 /**
  * Coerce remembered / URL-supplied settings into something printable. A stock
  * the chosen printer can't feed falls back to the kind's default (and if even
- * that can't feed, the Rollo profile is restored), so a page load never opens
+ * that can't feed, the Brother profile is restored), so a page load never opens
  * in a blocked state because of a stale preference.
  */
 export function sanitizePrefs(raw: unknown, subject: LabelSubject): StudioPrefs {
@@ -98,7 +99,7 @@ export function sanitizePrefs(raw: unknown, subject: LabelSubject): StudioPrefs 
   let stock = stockById(typeof r.stockId === "string" ? r.stockId : null) ?? stockById(defaultStockId(subject.kind))!;
   if (checkStockFit(stock, printer).severity === "block") {
     stock = stockById(defaultStockId(subject.kind))!;
-    if (checkStockFit(stock, printer).severity === "block") printer = ROLLO_X1040;
+    if (checkStockFit(stock, printer).severity === "block") printer = BROTHER_QL1110NWB;
   }
   const base = defaultTemplate(subject, stock);
   const template = sanitizeTemplate(r.template, base);
@@ -401,23 +402,26 @@ export function __runLabelStudioTests(): { passed: number; failed: number } {
   ok(clampCopies(2.9) === 2 && clampCopies(99999) === MAX_COPIES_PER_ITEM && clampCopies(null) === 1, "clamp floor/ceiling/null");
 
   // Defaults keep today's sizes.
-  ok(defaultStockId("lot") === "rollo-4x6" && defaultStockId("nc") === "ol-rl2676", "default stock per kind");
+  ok(defaultStockId("lot") === "dk-2205-l2.5" && defaultStockId("nc") === "dk-2205", "D288: default stock is the DK-2205 continuous roll");
+  ok(stockById(defaultStockId("lot"))!.feedIn === 2.5 && stockById(defaultStockId("nc"))!.form === "continuous", "defaults resolve");
   ok(prefsStorageKey("lot") === "gw.labelStudio.v1.lot", "prefs key");
 
   // Prefs.
   const p0 = sanitizePrefs(null, lotSubj);
-  ok(p0.printerId === "rollo-x1040" && p0.stockId === "rollo-4x6" && p0.template.codeSource === "lot_code", "empty prefs → defaults");
-  const p1 = sanitizePrefs({ printerId: "rollo-x1040", stockId: "rollo-2x1", template: { symbology: "qr" } }, lotSubj);
-  ok(p1.stockId === "rollo-2x1" && p1.template.symbology === "qr", "valid prefs kept");
-  const p2 = sanitizePrefs({ printerId: "rollo-x1040", stockId: "dymo-30333" }, lotSubj);
-  ok(p2.stockId === "rollo-4x6", "stock too narrow for Rollo → kind default");
-  const p3 = sanitizePrefs({ printerId: "generic-300", stockId: "dymo-30333" }, ncSubj);
-  ok(p3.printerId === "generic-300" && p3.stockId === "dymo-30333", "generic printer keeps narrow stock");
+  ok(p0.printerId === "brother-ql1110nwb" && p0.stockId === "dk-2205-l2.5" && p0.template.codeSource === "lot_code", "empty prefs → defaults");
+  const p1 = sanitizePrefs({ printerId: "brother-ql1110nwb", stockId: "dk-1209", template: { symbology: "qr" } }, lotSubj);
+  ok(p1.stockId === "dk-1209" && p1.template.symbology === "qr", "valid prefs kept");
+  const p2 = sanitizePrefs({ printerId: "brother-ql1110nwb", stockId: "custom-5x2" }, lotSubj);
+  ok(p2.stockId === "dk-2205-l2.5", "stock too wide for the Brother → kind default");
+  const p3 = sanitizePrefs({ printerId: "generic-300", stockId: "custom-5x2" }, ncSubj);
+  ok(p3.printerId === "generic-300" && p3.stockId === "custom-5x2", "generic printer keeps wide stock");
+  const pR = sanitizePrefs({ printerId: "rollo-x1040", stockId: "rollo-4x6" }, ncSubj);
+  ok(pR.printerId === "brother-ql1110nwb" && pR.stockId === "dk-2205", "D288: remembered Rollo prefs → Brother defaults");
   const p4 = sanitizePrefs({ printerId: "nope", stockId: "nope", template: "garbage" }, ncSubj);
-  ok(p4.printerId === "rollo-x1040" && p4.stockId === "ol-rl2676" && p4.template.codeSource === "sku", "garbage prefs → defaults");
+  ok(p4.printerId === "brother-ql1110nwb" && p4.stockId === "dk-2205" && p4.template.codeSource === "sku", "garbage prefs → defaults");
   const p5 = sanitizePrefs({ stockId: "custom-2.5x1.5" }, ncSubj);
   ok(p5.stockId === "custom-2.5x1.5", "custom stock id survives");
-  ok(sanitizePrefs({ stockId: "custom-9x9" }, ncSubj).stockId === "ol-rl2676", "out-of-range custom → default");
+  ok(sanitizePrefs({ stockId: "custom-13x13" }, ncSubj).stockId === "dk-2205", "out-of-range custom → default");
 
   // Inches parsing.
   ok(parseInches("2.25") === 2.25 && parseInches("2 1/4") === 2.25 && parseInches("2-1/4") === 2.25, "inches decimal/mixed");
@@ -425,37 +429,42 @@ export function __runLabelStudioTests(): { passed: number; failed: number } {
   ok(Number.isNaN(parseInches("")) && Number.isNaN(parseInches("abc")) && Number.isNaN(parseInches("1/0")), "inches invalid");
 
   // Template per subject.
-  const tUpc = { ...defaultTemplate(ncSubj, stockById("ol-rl2676")!), codeSource: "upc" as const };
+  const tUpc = { ...defaultTemplate(ncSubj, stockById("dk-2205")!), codeSource: "upc" as const };
   ok(templateForSubject(ncSubj, tUpc).codeSource === "upc", "nc keeps upc when present");
   ok(templateForSubject(lotSubj, tUpc).codeSource === "lot_code", "lot falls back to its own code");
 
   // Job plan.
-  const s4x6 = stockById("rollo-4x6")!;
+  const parseCustom = (a: number, f: number): LabelStock => {
+    const r = customStock(a, f);
+    if (!r.ok) throw new Error(r.error);
+    return r.stock;
+  };
+  const s4x6 = stockById("dk-1241")!;
   const t4x6 = defaultTemplate(lotSubj, s4x6);
-  const j1 = planPrintJob([{ subject: lotSubj, copies: 3 }], s4x6, ROLLO_X1040, t4x6);
+  const j1 = planPrintJob([{ subject: lotSubj, copies: 3 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j1.items.length === 1 && j1.totalLabels === 3 && j1.severity === "ok" && !j1.needsConfirm, "single lot job");
   ok(j1.items[0].svg.startsWith("<svg") && j1.items[0].svg.includes('width="4in"'), "job svg at stock size");
-  const j2 = planPrintJob([{ subject: lotSubj, copies: 0 }], s4x6, ROLLO_X1040, t4x6);
+  const j2 = planPrintJob([{ subject: lotSubj, copies: 0 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j2.severity === "block" && j2.messages.some((m) => m.code === "nothing"), "zero copies blocks");
-  const j3 = planPrintJob([{ subject: lotSubj, copies: 500 }, { subject: ncSubj, copies: 501 }], s4x6, ROLLO_X1040, t4x6);
+  const j3 = planPrintJob([{ subject: lotSubj, copies: 500 }, { subject: ncSubj, copies: 501 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j3.totalLabels === 1000 && j3.severity !== "block" && j3.needsConfirm, "1000 labels allowed with confirm");
-  const j4 = planPrintJob([{ subject: lotSubj, copies: 500 }, { subject: ncSubj, copies: 500 }, { subject: { ...ncSubj, id: "nc-2" }, copies: 1 }], s4x6, ROLLO_X1040, t4x6);
+  const j4 = planPrintJob([{ subject: lotSubj, copies: 500 }, { subject: ncSubj, copies: 500 }, { subject: { ...ncSubj, id: "nc-2" }, copies: 1 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j4.severity === "block" && j4.messages.some((m) => m.code === "too_many"), "over 1000 blocks");
-  const narrow = stockById("dymo-30333")!;
-  const j5 = planPrintJob([{ subject: ncSubj, copies: 1 }], narrow, ROLLO_X1040, defaultTemplate(ncSubj, narrow));
-  ok(j5.severity === "block" && j5.messages.some((m) => m.code === "too_narrow"), "printer can't feed → blocked");
+  const tooWide = parseCustom(5, 2);
+  const j5 = planPrintJob([{ subject: ncSubj, copies: 1 }], tooWide, BROTHER_QL1110NWB, defaultTemplate(ncSubj, tooWide));
+  ok(j5.severity === "block" && j5.messages.some((m) => m.code === "too_wide"), "printer can't feed → blocked");
   // A refused item (row id only) next to a good one: warn, good one still prints.
   const bad: LabelSubject = { ...lotSubj, id: "lot-bad", title: "Bad", codes: [lotSubj.codes[1]], defaultCode: "row_id" };
-  const j6 = planPrintJob([{ subject: lotSubj, copies: 1 }, { subject: bad, copies: 2 }], s4x6, ROLLO_X1040, t4x6);
+  const j6 = planPrintJob([{ subject: lotSubj, copies: 1 }, { subject: bad, copies: 2 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j6.items.length === 1 && j6.refused.length === 1 && j6.severity === "warn" && j6.totalLabels === 1, "refused item skipped, rest prints");
-  const j7 = planPrintJob([{ subject: bad, copies: 2 }], s4x6, ROLLO_X1040, t4x6);
+  const j7 = planPrintJob([{ subject: bad, copies: 2 }], s4x6, BROTHER_QL1110NWB, t4x6);
   ok(j7.severity === "block" && j7.items.length === 0, "only refused → blocked");
   // Long Code 128 on 2x1 is refused honestly, QR rescues it.
-  const s2x1 = stockById("rollo-2x1")!;
+  const s2x1 = parseCustom(2, 1);
   const longLot: LabelSubject = { ...lotSubj, id: "lot-long", codes: [{ source: "lot_code", value: "ABCDEFGHJKLMNPQRSTUV", readiness: { severity: "ok", text: "ok" } }] };
-  const j8 = planPrintJob([{ subject: longLot, copies: 1 }], s2x1, ROLLO_X1040, defaultTemplate(longLot, s2x1));
+  const j8 = planPrintJob([{ subject: longLot, copies: 1 }], s2x1, BROTHER_QL1110NWB, defaultTemplate(longLot, s2x1));
   ok(j8.severity === "block", "20-char Code 128 refused on 2x1");
-  const j9 = planPrintJob([{ subject: longLot, copies: 1 }], s2x1, ROLLO_X1040, { ...defaultTemplate(longLot, s2x1), symbology: "qr" });
+  const j9 = planPrintJob([{ subject: longLot, copies: 1 }], s2x1, BROTHER_QL1110NWB, { ...defaultTemplate(longLot, s2x1), symbology: "qr" });
   ok(j9.severity !== "block" && j9.totalLabels === 1, "QR fits the same code on 2x1");
 
   // SVG resize only touches the root.
@@ -471,8 +480,8 @@ export function __runLabelStudioTests(): { passed: number; failed: number } {
   ok(css.includes("break-after:page") && css.includes(":last-child{break-after:auto"), "one label per page, no trailing blank");
   ok(!/[<>]/.test(css.replace(/body>\*/g, "")), "no markup in css");
   // D196: every label goes out straight, page = label size (the D191 turned
-  // page printed sideways across two labels on the owner's Rollo).
-  ok(printCss(stockById("ol-rl2676")!).includes("size: 2.25in 1.25in"), "nc page size (straight, label size)");
+  // page printed sideways across two labels on the old printer).
+  ok(printCss(stockById("dk-2205")!).includes("size: 2.441in 1.5in"), "nc page size (straight, label size)");
 
   // Spec text.
   ok(/^Code 128 · \d+(\.\d+)? mil bars · /.test(barcodeSpecText(j1.items[0].layout)), "spec text code128");

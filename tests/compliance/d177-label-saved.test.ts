@@ -32,13 +32,13 @@ describe("D177 S6 — pure core", () => {
 
   it("refuses a design whose stock the printer cannot feed, and a duplicate name", () => {
     const nc = sampleSubjectFor("nc");
-    const tpl = defaultTemplate(nc, stockById("rollo-4x6")!);
-    const ok = checkTemplateWrite({ kind: "nc", name: "Glass tag", printerId: "rollo-x1040", stockId: "rollo-4x6", template: tpl }, [], nc);
+    const tpl = defaultTemplate(nc, stockById("dk-1241")!);
+    const ok = checkTemplateWrite({ kind: "nc", name: "Glass tag", printerId: "brother-ql1110nwb", stockId: "dk-1241", template: tpl }, [], nc);
     expect(ok.ok).toBe(true);
-    const dup = checkTemplateWrite({ kind: "nc", name: "glass TAG", printerId: "rollo-x1040", stockId: "rollo-4x6", template: tpl }, [{ id: ID, name: "Glass tag" }], nc);
+    const dup = checkTemplateWrite({ kind: "nc", name: "glass TAG", printerId: "brother-ql1110nwb", stockId: "dk-1241", template: tpl }, [{ id: ID, name: "Glass tag" }], nc);
     expect(dup.ok).toBe(false);
     const full = checkTemplateWrite(
-      { kind: "nc", name: "One more", printerId: "rollo-x1040", stockId: "rollo-4x6", template: tpl },
+      { kind: "nc", name: "One more", printerId: "brother-ql1110nwb", stockId: "dk-1241", template: tpl },
       Array.from({ length: MAX_TEMPLATES_PER_KIND }, (_, i) => ({ id: `id-${i}`, name: `d${i}` })),
       nc,
     );
@@ -46,7 +46,7 @@ describe("D177 S6 — pure core", () => {
   });
 
   it("print log recomputes the total and refuses a mismatch", () => {
-    const base = { kind: "lot", printerId: "rollo-x1040", stockId: "rollo-4x6", template: { symbology: "qr" } };
+    const base = { kind: "lot", printerId: "brother-ql1110nwb", stockId: "dk-1241", template: { symbology: "qr" } };
     const good = buildPrintLogRow({ ...base, items: [{ subjectId: ID, copies: 3, codeSource: "lot_code", codeValue: "X1" }], totalLabels: 3 });
     expect(good.ok && good.row.total_labels).toBe(3);
     expect(good.ok && good.row.subject_ids).toEqual([ID]);
@@ -57,9 +57,9 @@ describe("D177 S6 — pure core", () => {
   });
 
   it("a stored row is untrusted: wrong kind dropped, template re-sanitised", () => {
-    expect(savedTemplateFromRow({ id: ID, kind: "nc", name: "x", printer_id: "rollo-x1040", stock_id: "rollo-4x6", template: {} }, sampleSubjectFor("lot"))).toBeNull();
+    expect(savedTemplateFromRow({ id: ID, kind: "nc", name: "x", printer_id: "brother-ql1110nwb", stock_id: "dk-1241", template: {} }, sampleSubjectFor("lot"))).toBeNull();
     const t = savedTemplateFromRow({ id: ID, kind: "lot", name: "x", printer_id: "nope", stock_id: "nope", template: { fields: ["<script>"] } }, sampleSubjectFor("lot"));
-    expect(t?.printerId).toBe("rollo-x1040");
+    expect(t?.printerId).toBe("brother-ql1110nwb");
     expect(t?.template.fields).not.toContain("<script>");
   });
 

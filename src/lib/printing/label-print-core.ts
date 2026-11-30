@@ -4,12 +4,12 @@
  * Owner (D191): "I tested the 2x1" labels, it prints two labels, the first
  * blank, the second nearly prints off the bottom of the label."
  *
- * Root cause (researched, docs/rollo-label-printing.md § Troubleshooting):
+ * Root cause (researched, docs/brother-label-printing.md § Troubleshooting):
  * Chromium rotates a print job 90° whenever the CSS page is WIDER than it is
  * TALL (Chromium issue 372435414, "Prints are rotated with 90 degree if the page
  * width is larger than the page height" — reported for a 60×50 mm label on a
  * thermal printer; Firefox and Acrobat print the same file correctly). A 2″×1″
- * label sent as a 2-wide × 1-tall page therefore reaches the Rollo as a
+ * label sent as a 2-wide × 1-tall page therefore reaches the printer as a
  * 1-wide × 2-tall image: it runs across two labels, the first mostly blank and
  * the second cut off at the bottom — exactly what was reported.
  *
@@ -19,32 +19,26 @@
  * orientation by hand, nudge the image (offset), shrink it a touch (scale),
  * and print a calibration label that shows edges, centre and direction.
  *
- * D196 (owner photo, 2026-11-06): with D191's turned tall page the Rollo
- * printed the design sideways down two labels, with the QR code on one label
- * and the name on the next. That is the 1″ × 2″ page printed exactly as
- * sent, so on that computer nothing rotates the page and the extra turn was
- * wrong. Rollo's documented flow is a page the same size as the label
- * (support 29000051200: "Make sure your label file is designed at the same size
- * as your labels"), with the printer's Media set to that size. The owner's
- * Rollo web page now shows 2 × 1. So Auto sends every label STRAIGHT. The
- * turned pages stay as manual options for a driver that does turn wide pages
- * (Chromium issue 372435414). The Rollo's own web page also has an Orientation
- * setting, and the owner's showed "?" (auto-rotate). The setup now says to set
- * it to the upright "A" so the printer never turns a page by itself. If a
- * Windows computer still prints a straight page sideways, Rollo's own fix is
- * its Windows driver, added by hostname, with Rotate set to Normal.
+ * D196: on the decommissioned Rollo the turned page itself printed sideways,
+ * so Auto sends every label STRAIGHT — a page exactly the label's size. That
+ * is also what Brother's driver expects (D288, Brother QL-1110NWBC): the
+ * driver's Paper Size must be the roll (die-cut) or the roll width × chosen
+ * length (continuous), and the page sent must match it. The turned pages stay
+ * as manual options for a driver that does turn wide pages (Chromium issue
+ * 372435414). Brother setup (driver, paper sizes, Cut Every / Cut at end) is
+ * in brotherSetupSteps(); sources in docs/brother-label-printing.md.
  *
  * Everything here is deterministic and self-tested; the component only stores
  * the choice and renders the CSS/SVG these functions return.
  */
-import { ROLLO_X1040, customStock, stockById, stockSizeText, type LabelStock, type PrinterProfile } from "./label-stock-core";
+import { BROTHER_QL1110NWB, continuousStock, customStock, mmText, stockById, stockSizeText, unprintableIn, type LabelStock, type PrinterProfile } from "./label-stock-core";
 
 // ── Calibration (per device, per label size) ────────────────────────────────
 
 /**
  * - auto:     D196: the page is exactly the label (same as straight). This is
- *             Rollo's documented setup and what its own Windows driver and
- *             the Mac custom size expect.
+ *             what the Brother driver's paper size and the Mac custom size
+ *             expect.
  * - straight: page exactly as the label (across × feed), no rotation.
  * - rotate_cw / rotate_ccw: send a tall page with the artwork turned
  *             clockwise / counter-clockwise, for a driver that turns wide pages
@@ -143,7 +137,7 @@ export function isWideLabel(stock: LabelStock): boolean {
 export function resolveOrientation(stock: LabelStock, c: PrintCalibration): ResolvedOrientation {
   void stock;
   // D196: Auto = straight for every size (see the header). The turned pages
-  // made a 2×1 print sideways across two labels on the owner's Rollo.
+  // made a 2×1 print sideways across two labels on the old printer.
   if (c.orientation !== "auto") return c.orientation;
   return "straight";
 }
@@ -253,12 +247,13 @@ function esc(s: string): string {
 }
 
 /**
- * A test label at the stock's own size: a border 0.03″ inside the die edge,
+ * A test label at the stock's own size: a border just inside the area the
+ * printer can reach (Brother's unprintable edge + 0.03″),
  * corner brackets, a centre cross, 0.1″ ruler ticks along the top and left,
  * "TOP" + an arrow, the size, and the active settings. Print one: if the
  * border is complete and the cross is centred, every label will land right.
  */
-export function testLabelSvg(stock: LabelStock, calibration: PrintCalibration, printer: PrinterProfile = ROLLO_X1040): string {
+export function testLabelSvg(stock: LabelStock, calibration: PrintCalibration, printer: PrinterProfile = BROTHER_QL1110NWB): string {
   const W = stock.acrossIn;
   const H = stock.feedIn;
   const U = 1000;
@@ -267,7 +262,8 @@ export function testLabelSvg(stock: LabelStock, calibration: PrintCalibration, p
   const c = sanitizeCalibration(calibration);
   const p: string[] = [];
   const sw = 0.012;
-  const inset = 0.03;
+  const un = unprintableIn(stock);
+  const inset = 0.03 + Math.max(un.sideIn, un.endIn);
   p.push(`<rect x="0" y="0" width="${u(W)}" height="${u(H)}" fill="#fff"/>`);
   if (stock.shape === "circle") {
     p.push(`<circle cx="${u(W / 2)}" cy="${u(H / 2)}" r="${u(W / 2 - inset)}" fill="none" stroke="#000" stroke-width="${u(sw)}"/>`);
@@ -336,6 +332,11 @@ function inchText(n: number): string {
   return `${Math.round(n * 1000) / 1000}`;
 }
 
+/** The paper-size name we tell staff to create, e.g. "GW 62x38mm". */
+export function paperSizeName(stock: LabelStock): string {
+  return `GW ${mmText(stock.acrossIn)}x${mmText(stock.feedIn)}mm`;
+}
+
 /**
  * The exact print-dialog settings for this label on this OS, given how the
  * page will be sent. When the page is rotated (portrait), the paper size the
@@ -343,12 +344,21 @@ function inchText(n: number): string {
  */
 export function dialogSteps(os: ClientOs, stock: LabelStock, printer: PrinterProfile, g: PageGeometry): string[] {
   const size = `${inchText(stock.acrossIn)}″ wide × ${inchText(stock.feedIn)}″ tall`;
-  const mm = `${Math.round(stock.acrossIn * 25.4)} × ${Math.round(stock.feedIn * 25.4)} mm`;
+  const mm = `${mmText(stock.acrossIn)} × ${mmText(stock.feedIn)} mm`;
+  const cont = stock.form === "continuous";
   const steps: string[] = [`Printer: ${printer.name}.`];
   if (os === "mac") {
-    steps.push(`Paper size: your ${size} custom size (Paper Size → Manage Custom Sizes… → width ${inchText(stock.acrossIn)} in, height ${inchText(stock.feedIn)} in, all four margins 0, “User defined” non-printable area). Name it e.g. “Rollo ${inchText(stock.acrossIn)}x${inchText(stock.feedIn)}”.`);
+    steps.push(
+      `Paper size: press “Print using system dialog” (⌥⌘P), then Paper Size → Manage Custom Sizes… → + → width ${inchText(stock.acrossIn)} in, height ${inchText(stock.feedIn)} in, all four margins 0, Non-Printable Area “User defined”. Name it “${paperSizeName(stock)}”.`,
+    );
+    steps.push(
+      cont
+        ? "Cutting: Media & Quality (or Finishing) → turn on “Cut at the end of job” / Auto Cut so the tape is cut after the label(s)."
+        : "Cutting: die-cut labels need no cut — leave Auto Cut off.",
+    );
   } else if (os === "windows") {
-    steps.push(`Paper size: ${size} (${mm}). If it isn't in the list, set the Rollo's Media to this size on its web page first.`);
+    steps.push(`Paper size: ${paperSizeName(stock)} (${mm}). If it isn't in the list, add it once in the Brother driver (Windows: one-time printer setup).`);
+    steps.push(cont ? "Cutting: in Preferences → Basic, tick “Cut Every” 1 label." : "Cutting: in Preferences → Basic, clear “Cut Every” (die-cut labels are already separate).");
   } else {
     steps.push(`Paper size: ${size} (${mm}).`);
   }
@@ -363,52 +373,68 @@ export function dialogSteps(os: ClientOs, stock: LabelStock, printer: PrinterPro
 }
 
 /**
- * D196: Rollo's documented Windows setup for custom sizes on the Wireless Rollo
- * (support article 29000051200). Done once per computer, then once per new
- * label size (step 5 only).
+ * D288: Brother QL-1110NWBC one-time setup per computer (Brother user guide
+ * docp100364 + Shipmondo's Brother custom-size articles), then step "paper
+ * size" once per new label size. Windows uses the Brother driver's
+ * Continuous Tape Format; Mac uses a Custom Paper Size in the system dialog.
  */
-export function windowsRolloDriverSteps(stock: LabelStock): string[] {
-  const wmm = Math.round(stock.acrossIn * 25.4);
-  const hmm = Math.round(stock.feedIn * 25.4);
+export function brotherSetupSteps(os: ClientOs, stock: LabelStock): string[] {
+  const wmm = mmText(stock.acrossIn);
+  const hmm = mmText(stock.feedIn);
+  const name = paperSizeName(stock);
+  const cont = stock.form === "continuous";
+  const roll = `${stock.partNumber}${cont ? ` (${wmm} mm continuous)` : ` (${wmm} × ${hmm} mm die-cut)`}`;
+  if (os === "mac") {
+    return [
+      "Download the QL-1110NWB driver for macOS from support.brother.com (Downloads → your macOS version → “Printer Driver”), open the DMG and install it. AirPrint alone can't make custom label sizes.",
+      "Connect the printer to the store Wi-Fi (Wi-Fi button / WPS, or Brother's Wireless Setup Wizard), or plug in USB. System Settings → Printers & Scanners → Add Printer → pick “Brother QL-1110NWB” and make sure Use shows the Brother QL-1110NWB driver (not AirPrint).",
+      `Load the ${roll} roll: open the DK roll compartment, drop the roll in so the label feeds from the bottom, close the cover; the printer feeds and cuts the end.`,
+      `In Chrome press 🎯 Print test label, then ⌥⌘P (system dialog) → Printer: Brother QL-1110NWB → Paper Size → Manage Custom Sizes… → + → name “${name}”, width ${inchText(stock.acrossIn)} in (${wmm} mm), height ${inchText(stock.feedIn)} in (${hmm} mm), margins 0 → OK. Choose ${name}.`,
+      cont ? "Media & Quality / Finishing → “Cut at the end of job” on (macOS cuts once per job, not between labels — print one label per job if you want each one separate)." : "Leave Auto Cut / Cut at end off for die-cut labels.",
+      "Scale 100%, then Print. Save these as a Preset (“Brother label”) so next time it's one click.",
+    ];
+  }
   return [
-    "Download and install Rollo's Windows driver: rollo.com/driver-dl/Rollo-Windows-Latest.zip.",
-    "Find the printer's network name: it is in the address bar of the Rollo web page you set Media on (like rollo-e8-54-7a.local). Or hold the Rollo's Wi-Fi button 2–3 seconds to print a network page that shows it.",
-    "Control Panel → Devices and Printers → Add a printer → “The printer that I want isn't listed” → “Add a printer using a TCP/IP address or hostname”. Device type TCP/IP Device, type the network name, then Next.",
-    "Pick Rollo and the Rollo driver (“Use the driver that is currently installed”). Name it “Rollo Labels” so it's easy to spot. Finish.",
-    `Settings → Printers & scanners → Rollo Labels → Printing preferences → Settings tab: Form name ${stockSizeText(stock).replace(/\s/g, "")}, Width ${wmm} mm, Height ${hmm} mm, Left/Right/Top/Bottom 0 → Save → Apply. Orientation/Rotate: Normal. Print position adjustment: 0 and 0.`,
-    "In the studio, Orientation Auto, press 🎯 Print test label and choose Rollo Labels as the destination.",
+    "Download the QL-1110NWB “Full Driver & Software Package” for Windows from support.brother.com and run it. Pick Wireless Network (or USB) when it asks how the printer connects — it finds the printer and adds it.",
+    `Load the ${roll} roll: open the DK roll compartment, drop the roll in so the label feeds from the bottom, close the cover; the printer feeds and cuts the end.`,
+    cont
+      ? `Settings → Bluetooth & devices → Printers & scanners → Brother QL-1110NWB → Printing preferences → Advanced tab → Continuous Tape Format → Settings… → New: name “${name}”, Width ${wmm} mm, Length ${hmm} mm, Feed 3 mm → Add → Close.`
+      : `Settings → Bluetooth & devices → Printers & scanners → Brother QL-1110NWB → Printing preferences → Basic tab → Paper Size: choose the ${wmm} mm × ${hmm} mm die-cut size (the driver already lists every DK die-cut roll).`,
+    cont ? `Basic tab: Paper Size ${name}, tick “Cut Every” 1 label → Apply.` : "Basic tab: clear “Cut Every” → Apply.",
+    "Other tab: leave “Adjust to 4\" shipping label” unticked unless you print 4″ shipping labels from a PDF.",
+    `In the studio press 🎯 Print test label. In Chrome's dialog: Destination Brother QL-1110NWB, More settings → Paper size ${name}, Margins None, Scale Default.`,
   ];
 }
 
 /** What to try next for each symptom (all observable on the test label). */
 export const SYMPTOM_FIXES: ReadonlyArray<{ symptom: string; fix: string }> = [
   {
-    symptom: "The design comes out sideways and runs across two labels (QR code on one, the name on the next)",
-    fix: "The printer got a page turned the wrong way, so it printed it down two labels. The design is fine. Set Orientation to Auto (it now sends the label exactly its own size). On the Rollo's web page → Printing Defaults, set Orientation to the upright “A” (not “?”) and Save. Print a 🎯 test label. If it still runs down two labels on Windows, add the Rollo with Rollo's own driver (Windows: one-time printer setup).",
+    symptom: "The design comes out sideways, or runs across two labels",
+    fix: "The printer got a page turned the wrong way. Set Orientation to Auto (it sends the label exactly its own size) and make sure the paper size in the dialog is this label, not the roll's 4″ or a different length. Print a 🎯 test label. Only if Auto is still sideways, try Turned ↻ / ↺.",
   },
   {
     symptom: "Two labels come out — the first blank, the second cut off",
-    fix: "Check Chrome's Margins say None and the paper size is this label, not 4×6. Then print a 🎯 test label.",
+    fix: "Check Chrome's Margins say None and the paper size is this label (on Mac pick your custom size in the system dialog, ⌥⌘P). Then print a 🎯 test label.",
   },
   {
-    symptom: "Image is sideways",
-    fix: "Try Straight first, then Turned ↻ / ↺, with a 🎯 test label each time. On the Rollo's web page, Orientation should be the upright “A”. On Mac, also check Printer Features → Rotate is 0. With Rollo's Windows driver, Orientation/Rotate must be Normal.",
+    symptom: "The printer's light flashes red / nothing prints after Print",
+    fix: "The paper size doesn't match the roll that's loaded (e.g. a die-cut size with a continuous roll in, or a 62 mm size with a 29 mm roll). Pick the size for the roll that's in the printer, press the Cutter button to clear, and print again.",
+  },
+  {
+    symptom: "Continuous tape isn't cut between labels",
+    fix: "Windows: Printing preferences → Basic → tick “Cut Every” 1 label. Mac: the driver only cuts at the end of a job (Media & Quality → Cut at the end of job); print one label per job if each must be separate.",
   },
   {
     symptom: "Everything is shifted / one edge is clipped",
-    fix: "Use Nudge: if the border is cut on the bottom, nudge up (−); cut on the right, nudge left (−). 0.01″ = 2 printer dots.",
+    fix: "Brother can't print the outer 1.5 mm of the roll (3 mm at the ends of die-cut labels) — the studio keeps ink inside that already. Use Nudge for the rest: if the border is cut on the bottom, nudge up (−); cut on the right, nudge left (−). 0.01″ = 3 printer dots.",
   },
   {
     symptom: "Border is cut on every side / image too big",
     fix: "Set Scale to 97–98%, or check Scale is 100% (not Fit) in the dialog.",
   },
   {
-    symptom: "It prints on every other label, or drifts down the roll",
-    fix: "The printer lost the gap between labels. The Wireless Rollo re-learns it by itself when labels are loaded: take the roll out, feed it back in from the back with the guides touching its edges, and let it feed. (A USB Rollo: hold the top button until it beeps.) On the Rollo's web page, Media → Label Separator must be Gap.",
-  },
-  {
-    symptom: "Print is faint or bars bleed together",
-    fix: "On the Rollo's web page → Printing Defaults: raise Print Darkness (or lower Print Speed) if faint; lower Darkness if the bars bleed.",
+    symptom: "Print is faint or the QR won't scan",
+    fix: "Use genuine DK rolls (thermal paper faces out). Windows: Printing preferences → Advanced → raise Print Density / Quality. Make the QR larger (Fill) or pick a wider roll; clean the head with the Brother cleaning sheet if streaky.",
   },
 ];
 
@@ -424,8 +450,11 @@ export function __runLabelPrintTests(): { passed: number; failed: number } {
       console.error("FAIL label-print-core:", msg);
     }
   };
-  const wide = stockById("rollo-2x1")!;
-  const tall = stockById("rollo-4x6")!;
+  const w0 = customStock(2, 1);
+  const t0 = customStock(4, 6);
+  if (!w0.ok || !t0.ok) throw new Error("custom stock");
+  const wide = w0.stock;
+  const tall = t0.stock;
   const sqR = customStock(2, 2, "rect");
   const sq = sqR.ok ? sqR.stock : tall;
   ok(sqR.ok, "custom 2x2 stock");
@@ -441,9 +470,9 @@ export function __runLabelPrintTests(): { passed: number; failed: number } {
   ok(isDefaultCalibration(D) && !isDefaultCalibration({ ...D, scalePct: 99 }), "isDefault");
 
   // Storage map.
-  const m1 = withCalibration({}, "rollo-2x1", { ...D, offsetYIn: -0.03 });
-  ok(calibrationFor(m1, "rollo-2x1").offsetYIn === -0.03 && calibrationFor(m1, "rollo-4x6").offsetYIn === 0, "per-stock map");
-  ok(!("rollo-2x1" in withCalibration(m1, "rollo-2x1", D)), "default removes entry");
+  const m1 = withCalibration({}, "dk-2205-l2", { ...D, offsetYIn: -0.03 });
+  ok(calibrationFor(m1, "dk-2205-l2").offsetYIn === -0.03 && calibrationFor(m1, "dk-1209").offsetYIn === 0, "per-stock map");
+  ok(!("dk-2205-l2" in withCalibration(m1, "dk-2205-l2", D)), "default removes entry");
   ok(Object.keys(withCalibration({ "<bad>": {}, ok1: { scalePct: 98 } }, "x", D)).join() === "ok1", "bad keys dropped");
   ok(calibrationFor("garbage", "x").orientation === "auto" && calibrationFor({ toString: 1 }, "toString").orientation === "auto", "garbage map safe");
 
@@ -523,7 +552,7 @@ export function __runLabelPrintTests(): { passed: number; failed: number } {
   const t = testLabelSvg(wide, D);
   ok(t.startsWith("<svg") && t.includes('width="2in" height="1in"') && t.includes("TOP"), "test label svg");
   ok(t.includes("Auto (recommended) → Straight") && t.includes("2″ × 1″"), "test label states settings");
-  ok(testLabelSvg(stockById("rollo-circle-2")!, D).includes("<circle"), "circle test label");
+  ok(testLabelSvg(stockById("dk-1207")!, D).includes("<circle"), "circle test label");
   ok(!testLabelSvg(wide, { ...D, offsetXIn: -0.02 }).includes("<script"), "no script");
   ok(testLabelSvg(wide, { ...D, offsetXIn: -0.02 }).includes("Nudge -0.02″"), "test label shows nudge");
 
@@ -532,17 +561,30 @@ export function __runLabelPrintTests(): { passed: number; failed: number } {
   ok(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)") === "windows", "windows");
   ok(detectOs("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)") === "ios" && detectOs("Mozilla/5.0 (Linux; Android 14)") === "android", "ios/android");
   ok(detectOs("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)") === "chromeos" && detectOs("") === "other", "chromeos/other");
-  const mac = dialogSteps("mac", wide, ROLLO_X1040, g1);
+  const P = BROTHER_QL1110NWB;
+  const mac = dialogSteps("mac", wide, P, g1);
   ok(mac.some((s) => s.includes("Manage Custom Sizes") && s.includes("width 2 in, height 1 in")), "mac custom size step");
   ok(mac.some((s) => s.includes("leave Portrait")), "turned → portrait advice");
-  const win = dialogSteps("windows", wide, ROLLO_X1040, g2);
-  ok(win.some((s) => s.includes("51 × 25 mm")), "windows mm step");
+  const win = dialogSteps("windows", wide, P, g2);
+  ok(win.some((s) => s.includes("50.8 × 25.4 mm")), "windows mm step");
   ok(win.some((s) => s.includes("exact size")), "straight → leave layout");
-  const wd = windowsRolloDriverSteps(wide);
-  ok(wd.length >= 5 && wd.some((s) => s.includes("TCP/IP")) && wd.some((s) => s.includes("Width 51 mm, Height 25 mm") && s.includes("Normal")), "windows Rollo driver steps (Rollo 29000051200)");
-  ok(SYMPTOM_FIXES[0].symptom.includes("across two labels") && SYMPTOM_FIXES[0].fix.includes("upright"), "D196 symptom first");
+  const dk = stockById("dk-2205")!;
+  const roll = continuousStock(dk, 1.5);
+  ok(dialogSteps("windows", roll, P, pageGeometry(roll, D)).some((s) => s.includes("tick “Cut Every”")), "continuous → Cut Every on");
+  ok(dialogSteps("windows", stockById("dk-1209")!, P, pageGeometry(stockById("dk-1209")!, D)).some((s) => s.includes("clear “Cut Every”")), "die-cut → Cut Every off");
+  ok(dialogSteps("mac", roll, P, pageGeometry(roll, D)).some((s) => s.includes("Cut at the end of job")), "mac continuous cut");
+  ok(paperSizeName(roll) === "GW 62x38.1mm", `paper size name (${paperSizeName(roll)})`);
+  const ws = brotherSetupSteps("windows", roll);
+  ok(ws.some((s) => s.includes("Continuous Tape Format") && s.includes("Width 62 mm, Length 38.1 mm, Feed 3 mm")), "windows continuous tape format");
+  ok(brotherSetupSteps("windows", stockById("dk-1209")!).some((s) => s.includes("62 mm × 29 mm die-cut")), "windows die-cut paper size");
+  const ms = brotherSetupSteps("mac", roll);
+  ok(ms.some((s) => s.includes("DMG")) && ms.some((s) => s.includes("Manage Custom Sizes") && s.includes("GW 62x38.1mm")), "mac setup steps");
+  const tl2 = testLabelSvg(dk, D);
+  ok(tl2.includes(`x="${Math.round((0.03 + dk.endIn) * 1000 * 10) / 10}"`) && tl2.includes("300 dpi"), "test label border clears Brother's unprintable edge");
+  ok(SYMPTOM_FIXES[0].symptom.includes("across two labels") && SYMPTOM_FIXES[0].fix.includes("Auto"), "D196 symptom first");
+  ok(SYMPTOM_FIXES.some((f) => f.symptom.includes("isn't cut")) && !SYMPTOM_FIXES.some((f) => /rollo/i.test(f.fix + f.symptom)), "Brother symptoms, no Rollo");
   // D196: every catalogue size defaults to its own page size, never turned.
-  for (const st of [wide, tall, sq, stockById("rollo-circle-2")!]) {
+  for (const st of [wide, tall, sq, stockById("dk-1207")!]) {
     const g = pageGeometry(st, D);
     ok(g.pageWIn === st.acrossIn && g.pageHIn === st.feedIn && g.transform === "none", `D196 auto straight (${st.id})`);
   }

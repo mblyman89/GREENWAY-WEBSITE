@@ -74,7 +74,7 @@
 - [ ] **`supabase/migrations/0061_seed_owner_hardware.sql`** — Slice 86: seeds the
   owner's integrated hardware into the EXISTING equipment registry
   (`public.equipment_assets`, 0046) so it shows on `/admin/equipment`: Star
-  Micronics TSP143IV (receipt printer, `PRN-RECEIPT-01`), Rollo Wireless X1040
+  Micronics TSP143IV (receipt printer, `PRN-RECEIPT-01`), Rollo Wireless X1040 (replaced by the Brother QL-1110NWBC in 0372, D288)
   (label printer, `PRN-LABEL-01`), Canon PIXMA TS3522 (scanner, `SCAN-MEDICAL-01`),
   and Scotch Thermal Laminator (`LAMINATOR-01`). Data-only INSERT with
   `on conflict (asset_tag) do nothing` (uses the 0046 partial unique index), so
@@ -4358,3 +4358,11 @@ in Vercel.
   **Rollback (only if needed):** `supabase/rollbacks/0369_ccrs_auto_upload.rollback.sql` (drops the three tables; the
   extension then gets 503s and does nothing. Files it already uploaded stay recorded in `ccrs_files` as uploaded, with
   their audit rows).
+
+- [ ] **`supabase/migrations/0372_brother_label_printer.sql`** - D288, the label printer is now a Brother QL-1110NWBC
+  (owner: "I need your help changing the label maker from the rollo to this new one ... Remove all rollo logic and
+  methods, it has been decommissioned."). Data-only: re-points equipment row `PRN-LABEL-01` (seeded as the Rollo by
+  0061) to Brother / QL-1110NWBC. **Until this is run**, /admin/equipment still shows the Rollo row from 0061.
+  Label printing itself does not need it. Safe to re-run.
+
+  **Check:** `select manufacturer, model from public.equipment_assets where asset_tag = 'PRN-LABEL-01';` -- Brother, QL-1110NWBC

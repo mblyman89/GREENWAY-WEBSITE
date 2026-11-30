@@ -69,16 +69,16 @@ describe("label-layout-core (D177 S3)", () => {
     for (const f of FIELD_DEFS) expect(f.id).not.toMatch(/thc|cbd|potency/i);
   });
 
-  it("keeps the barcode on every catalogue stock the Rollo can feed, for both kinds", () => {
+  it("keeps the barcode on every catalogue stock the Brother can feed (D288), for both kinds", () => {
     const s = lotSubject(lot, ctx);
     const n = ncSubject(nc, ctx);
-    for (const id of ["rollo-4x6", "rollo-2x1", "ol-rl2676", "rollo-circle-2"]) {
+    for (const id of ["dk-1241", "dk-2205", "dk-2205-l2.5", "dk-1209", "dk-1219"]) {
       const stock = stockById(id)!;
       expect(stock).toBeTruthy();
       for (const subj of [s, n]) {
         for (const symbology of ["code128", "qr"] as const) {
           const t = { ...defaultTemplate(subj, stock), symbology, fields: FIELD_DEFS.filter((f) => f.appliesTo.includes(subj.kind)).map((f) => f.id) };
-          const L = layoutLabel({ subject: subj, stock, dpi: 203, template: t });
+          const L = layoutLabel({ subject: subj, stock, dpi: 300, template: t });
           if (L.severity === "block") continue; // honest refusal is allowed (e.g. long Code 128 on 2x1)
           expect(L.blocks.some((b) => b.kind === "barcode")).toBe(true);
           for (const b of L.blocks) {
@@ -94,7 +94,7 @@ describe("label-layout-core (D177 S3)", () => {
 
   it("SVG output is sized in inches and escapes text", () => {
     const n = ncSubject(nc, ctx);
-    const stock = stockById("ol-rl2676")!;
+    const stock = stockById("custom-2.25x1.25")!;
     const svg = layoutToSvg(layoutLabel({ subject: n, stock, dpi: 203, template: defaultTemplate(n, stock) }));
     expect(svg).toMatch(/^<svg[^>]+width="2\.25in"[^>]+height="1\.25in"/);
     expect(svg).not.toContain("<Bong>");
@@ -103,7 +103,7 @@ describe("label-layout-core (D177 S3)", () => {
   });
 
   it("sanitizeTemplate drops unknown fields and clamps custom text", () => {
-    const base = defaultTemplate(lotSubject(lot, ctx), stockById("rollo-4x6")!);
+    const base = defaultTemplate(lotSubject(lot, ctx), stockById("dk-1241")!);
     const t = sanitizeTemplate({ fields: ["thc", "product"], customText: "y".repeat(500) }, base);
     expect(t.fields).toEqual(["product"]);
     expect(t.customText.length).toBeLessThanOrEqual(60);

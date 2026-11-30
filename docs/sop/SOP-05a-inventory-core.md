@@ -667,15 +667,15 @@ Every change is audited (`testing_lab.add`, `testing_lab.host_added`, `testing_l
 
 ### 4.19 Printing or reprinting a lot label
 
-**What it is.** A 4×6 reprint label for one lot, for the Rollo printer: store name, product, lot code, on hand, **Expires** or **Best by** (§4.14), vendor, and a Code 128 barcode. It is a **reprint view**: *"nothing here touches CCRS or inventory counts"* (`lots/[id]/label/page.tsx` L1–11; owner, admin, manager, L33).
+**What it is.** A reprint label for one lot, for the Brother QL-1110NWBC label printer (D288; Rollo retired): store name, product, lot code, on hand, **Expires** or **Best by** (§4.14), vendor, and a Code 128 barcode. It is a **reprint view**: *"nothing here touches CCRS or inventory counts"* (`lots/[id]/label/page.tsx` L1–11; owner, admin, manager, L33).
 
 **Where it is (finding F-05a-10).** The only link to it is **🏷 Print 4×6 label** on the **receiving manifest** page, one per lot (`intake/[id]/page.tsx` L1072–1078). The lot page has **no** print-label link. To reprint a label for a lot:
 1. Open the lot page and click its **Manifest** link, then **🏷 Print 4×6 label** on that lot's row; **or**
 2. Change the address of the lot page from `/admin/inventory/<lot id>` to `/admin/inventory/lots/<lot id>/label`.
 
 **Procedure:**
-1. On the label page (**Print lot label** — *"4×6 label for the Rollo. Press Print, choose the Rollo, confirm 4×6."*), press **🖨 Print label** (`LabelPrintControls.tsx` L25–32).
-2. In the print dialog choose the Rollo and confirm 4×6.
+1. On the label page (**Print lot label** — Label Studio), press **🖨 Print label** (`LabelPrintControls.tsx` L25–32).
+2. In the print dialog choose the Brother QL-1110NWB and the paper size Label Studio shows (`docs/brother-label-printing.md`).
 3. **Scan the printed label at a register before using it.** The barcode is the **lot code**, or, if the lot has none, the **POS product key**, or else the lot's internal id (L38–40). The register finds a product only by **lot code** or **CCRS id** (`buildBarcodeIndex`, `src/lib/pos/scan-to-cart-core.ts` L55–70). So a label printed from a lot with no lot code **will not scan**; the register treats it as a search. Tell the owner (F-05a-10) and fix the lot's lot code through receiving, not by hand.
 4. Use **← Back to lot** to return.
 

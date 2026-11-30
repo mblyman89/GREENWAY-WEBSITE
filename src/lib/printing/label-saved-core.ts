@@ -101,7 +101,7 @@ export type SavedTemplate = {
 
 /**
  * Read a label_templates row back. Untrusted: an unknown kind or id drops the
- * row (null); an unknown printer becomes the Rollo; a stock id that no longer
+ * row (null); an unknown printer becomes the Brother; a stock id that no longer
  * parses becomes the kind default; the template is re-sanitised against the
  * kind default so a stale field list can never crash the renderer.
  */
@@ -350,13 +350,13 @@ export function __runLabelSavedTests(
   ok(clean("a\u0000b\nc", 10) === "a b c", "control chars stripped");
 
   // Template write.
-  const goodLot = { kind: "lot", name: "Re-barcode 2x1 QR", printerId: "rollo-x1040", stockId: "rollo-2x1", template: { symbology: "qr", fields: ["product"] } };
+  const goodLot = { kind: "lot", name: "Re-barcode 2x1 QR", printerId: "brother-ql1110nwb", stockId: "dk-2205", template: { symbology: "qr", fields: ["product"] } };
   const w1 = checkTemplateWrite(goodLot, [], samples.lot);
-  ok(w1.ok && w1.row.stock_id === "rollo-2x1" && w1.row.template.symbology === "qr" && w1.row.template.fields.join() === "product", "valid lot design");
+  ok(w1.ok && w1.row.stock_id === "dk-2205" && w1.row.template.symbology === "qr" && w1.row.template.fields.join() === "product", "valid lot design");
   ok(!checkTemplateWrite({ ...goodLot, kind: "plant" }, [], samples.lot).ok, "unknown kind refused");
   ok(!checkTemplateWrite({ ...goodLot, printerId: "nope" }, [], samples.lot).ok, "unknown printer refused");
   ok(!checkTemplateWrite({ ...goodLot, stockId: "zzz" }, [], samples.lot).ok, "unknown stock refused");
-  ok(!checkTemplateWrite({ ...goodLot, stockId: "dymo-30333" }, [], samples.lot).ok, "stock Rollo can't feed refused");
+  ok(!checkTemplateWrite({ ...goodLot, stockId: "custom-5x2" }, [], samples.lot).ok, "stock the Brother can't feed refused");
   ok(checkTemplateWrite({ ...goodLot, stockId: "custom-2.5x1.5" }, [], samples.lot).ok, "custom size accepted");
   ok(!checkTemplateWrite(goodLot, [], samples.nc).ok, "sample of wrong kind refused");
   const many = Array.from({ length: MAX_TEMPLATES_PER_KIND }, (_, i) => ({ id: `id-${i}`, name: `T${i}` }));
@@ -365,13 +365,13 @@ export function __runLabelSavedTests(
   ok(w2.ok && w2.row.template.symbology !== ("bogus" as string) && !w2.row.template.fields.includes("thc" as never) && w2.row.template.fields.length === 1, "template sanitised on write");
 
   // Read back.
-  const r1 = savedTemplateFromRow({ id: U1, kind: "lot", name: "A", printer_id: "rollo-x1040", stock_id: "rollo-2x1", template: { symbology: "qr" }, is_default: true }, samples.lot);
-  ok(!!r1 && r1.isDefault && r1.template.symbology === "qr" && r1.stockId === "rollo-2x1", "row read back");
+  const r1 = savedTemplateFromRow({ id: U1, kind: "lot", name: "A", printer_id: "brother-ql1110nwb", stock_id: "dk-2205", template: { symbology: "qr" }, is_default: true }, samples.lot);
+  ok(!!r1 && r1.isDefault && r1.template.symbology === "qr" && r1.stockId === "dk-2205", "row read back");
   ok(savedTemplateFromRow({ id: "x", kind: "lot", name: "A" }, samples.lot) === null, "bad id dropped");
   ok(savedTemplateFromRow({ id: U1, kind: "nc", name: "A" }, samples.lot) === null, "kind mismatch dropped");
   ok(savedTemplateFromRow({ id: U1, kind: "lot", name: " " }, samples.lot) === null, "blank name dropped");
   const r2 = savedTemplateFromRow({ id: U1, kind: "lot", name: "B", printer_id: "gone", stock_id: "gone", template: "junk" }, samples.lot);
-  ok(!!r2 && r2.printerId === "rollo-x1040" && r2.stockId === "rollo-4x6" && Array.isArray(r2.template.fields), "stale printer/stock/template repaired");
+  ok(!!r2 && r2.printerId === "brother-ql1110nwb" && r2.stockId === "dk-2205-l2.5" && Array.isArray(r2.template.fields), "stale printer/stock/template repaired");
   const sorted = sortSavedTemplates([
     { ...r1!, id: U2, name: "zeta", isDefault: false },
     { ...r1!, id: U1, name: "Alpha", isDefault: false },
@@ -382,8 +382,8 @@ export function __runLabelSavedTests(
   // Print log.
   const base: PrintLogInput = {
     kind: "lot",
-    printerId: "rollo-x1040",
-    stockId: "rollo-2x1",
+    printerId: "brother-ql1110nwb",
+    stockId: "dk-2205",
     template: { symbology: "qr", codeSource: "lot_code", fields: ["product"], placement: "left" },
     items: [{ subjectId: U1.toUpperCase(), copies: 3, codeSource: "lot_code", codeValue: "6034A" }, { subjectId: U2, copies: 2, codeSource: null, codeValue: null }],
     totalLabels: 5,
@@ -407,7 +407,7 @@ export function __runLabelSavedTests(
   ok(buildPrintLogRow({ ...base, templateId: U2.toUpperCase() }).ok && (buildPrintLogRow({ ...base, templateId: U2 }) as { row: PrintLogRow }).row.template_id === U2, "template id kept");
 
   // History.
-  const h = historyEntryFromRow({ id: "h1", printed_at: "2026-11-05T10:00:00Z", printed_by_email: "a@b.c", total_labels: 5, item_count: 2, stock_id: "rollo-2x1", symbology: "qr", items: p1.ok ? p1.row.items : [] }, U1);
+  const h = historyEntryFromRow({ id: "h1", printed_at: "2026-11-05T10:00:00Z", printed_by_email: "a@b.c", total_labels: 5, item_count: 2, stock_id: "dk-2205", symbology: "qr", items: p1.ok ? p1.row.items : [] }, U1);
   ok(!!h && h.forSubject?.copies === 3 && h.forSubject.codeValue === "6034A" && h.who === "a@b.c", "history entry for subject");
   ok(historyEntryFromRow({ id: "h1" }, null) === null && historyEntryFromRow({ id: "h", printed_at: "t", items: "x" }, U1)?.forSubject === null, "history defensive");
 
