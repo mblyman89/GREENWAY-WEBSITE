@@ -87,3 +87,7 @@ create policy label_print_jobs_read on public.label_print_jobs for select using 
 drop policy if exists label_print_jobs_write on public.label_print_jobs;
 create policy label_print_jobs_write on public.label_print_jobs for all
   using (public.is_staff()) with check (public.is_staff());
+
+-- The server uses the service role (R-RET: every table created after 0330 grants it).
+grant select, insert, update, delete on table public.label_printer_settings to service_role;
+grant select, insert, update, delete on table public.label_print_jobs to service_role;
