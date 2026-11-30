@@ -101,9 +101,9 @@ export class GlSmoke {
   private buf: WebGLBuffer | null = null;
   ok = false;
 
-  constructor(private canvas: HTMLCanvasElement, opts: { still?: boolean } = {}) {
+  constructor(private canvas: HTMLCanvasElement, opts: { still?: boolean; capture?: boolean } = {}) {
     this.still = !!opts.still;
-    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "low-power", preserveDrawingBuffer: this.still });
+    const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "low-power", preserveDrawingBuffer: this.still || !!opts.capture });
     if (!gl) throw new Error("no webgl2");
     this.gl = gl;
     const sh = (type: number, src: string) => {

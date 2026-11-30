@@ -113,8 +113,10 @@ export async function buildDesignGif(p: {
   delays: unknown;
   title: string;
   uploadedBy: string | null;
+  /** D292: a recorded motion GIF (more, faster frames). */
+  rec?: boolean;
 }): Promise<{ ok: true; url: string; mediaId: string; bytes: number; frames: number; width: number; height: number } | { ok: false; error: string }> {
-  const checked = checkGifFrames(p.frames.length, p.delays);
+  const checked = checkGifFrames(p.frames.length, p.delays, !!p.rec);
   if (!checked.ok) return checked;
   const sharp = (await import("sharp")).default;
   let first: { width?: number; height?: number };

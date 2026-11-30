@@ -10,7 +10,7 @@ import { recordAudit } from "@/lib/auth/audit";
 import { searchMenuProducts, storeDesignPicture, DESIGN_UPLOAD_MAX_BYTES } from "@/lib/cms/newsletter-design-server";
 import type { DesignProduct } from "@/lib/cms/newsletter-design-core";
 import { buildDesignGif } from "@/lib/cms/newsletter-motion-server";
-import { DESIGN_GIF_MAX_FRAMES } from "@/lib/cms/newsletter-polish-core";
+import { DESIGN_GIF_MAX_FRAMES, DESIGN_REC_MAX_FRAMES } from "@/lib/cms/newsletter-polish-core";
 
 export type DesignPictureOut = { ok: true; src: string; w: number; h: number; bytes: number; mime: string } | { ok: false; error: string };
 
@@ -68,7 +68,9 @@ export async function saveDesignGifAction(formData: FormData): Promise<DesignGif
   }
   const frames: Buffer[] = [];
   let total = 0;
-  for (let i = 0; i <= DESIGN_GIF_MAX_FRAMES; i++) {
+  // D292: "rec" = Newsletter Studio filmed the motion (smoke, entrances).
+  const rec = formData.get("mode") === "rec";
+  for (let i = 0; i <= (rec ? DESIGN_REC_MAX_FRAMES : DESIGN_GIF_MAX_FRAMES); i++) {
     const f = formData.get(`frame${i}`);
     if (!(f instanceof File)) break;
     if (f.type !== "image/png" && f.type !== "image/jpeg") return { ok: false, error: "Each frame must be a PNG or JPEG." };
@@ -76,7 +78,7 @@ export async function saveDesignGifAction(formData: FormData): Promise<DesignGif
     if (f.size === 0 || total > DESIGN_UPLOAD_MAX_BYTES * 2) return { ok: false, error: "The frames are empty or too big to store." };
     frames.push(Buffer.from(await f.arrayBuffer()));
   }
-  const r = await buildDesignGif({ frames, delays, title, uploadedBy: session.userId });
+  const r = await buildDesignGif({ frames, delays, title, uploadedBy: session.userId, rec });
   if (!r.ok) return r;
   await recordAudit({
     actorId: session.userId,
