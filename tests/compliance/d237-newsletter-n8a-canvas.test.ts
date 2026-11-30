@@ -67,7 +67,7 @@ describe("D238 N-8a newsletter canvas", () => {
     expect(store).toContain("checkCanvas(");
     expect(store).toContain("hasCanvas");
     expect(read("src/lib/cms/newsletter-queue-server.ts")).toContain("canvasEmailFor(send.post_id)");
-    const page = read("src/app/admin/newsletter/page.tsx");
+    const page = read("src/app/admin/newsletter/send/page.tsx");
     expect(page).toContain("(n.pdfUrl || n.hasCanvas)");
   });
 

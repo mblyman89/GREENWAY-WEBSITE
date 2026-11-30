@@ -4038,3 +4038,11 @@ Built in three slices on one branch (`d285-printful-availability`).
 ### Status
 
 Done. QR Label Studio moved to the MKTG & ADV menu. The inventory Label Studio (cannabis + non-cannabis) gained a "Rotate text" control (Normal / 90° / 180° / 270°, saved with the design). Diamond, star, leaf and heart corner eyes now use a small core hidden inside the shape, so only the chosen shape shows.
+
+## D292
+
+> thank you. I want to now move over to the email newsletter builder. first I want to rename it to be "Newsletter Studio". next I want to completely transform how it is set up. right now it has a header and footer section that are permanent, only the middle section in between those two are editable and customizable. I do not like the middle custom section as it is right now. I want to upgrade the studio to have and behave exactly identical to how the print studio is laid out and works. I love the new print studio and I think it is the perfect model to use for setting up the newsletter studio. the only difference is that the email newsletter can have gifs, moving elements, and effects like smoke and such. so please copy and paste the print studio and use it as a template for building the newsletter studio. I want the new newsletter studio to have a way to edit the header and footer sections, but it should have warnings and such explaining the necessity for consistency, so do not change the header and footer unless it is a long lasting change. I want the main focus to be on the middle section, the meat and potatoes of the newsletter. the moving elements and gifs and smoke and fog and such are in the website homepage banner editor, use it for the motion effects. again, I want the newsletter page to be named newsletter studio, it should open up directly to the editor, the newsletter send center page should be a tab on the editor page, so it can still be accessed. the editor itself should be identical looking to the print studio, with all features including motion included. please push often to keep the work safe, the sandbox is unstable and keeps reseting. we are still on a budget, so please be efficient. test it, but dont over test, I will do the majority of the testing. just let me know what and how to test it. follow the standing rules. thank you.
+
+### Status
+
+In progress (branch d292-newsletter-studio).

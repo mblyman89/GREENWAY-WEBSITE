@@ -126,7 +126,7 @@ export const COMPETITIVE_PLAYS: readonly CompetitivePlay[] = [
       "Watch opens/clicks and cut what nobody reads",
       "Every send must carry the 21+ line and the four required warnings — the campaign planner has the checklist",
     ],
-    tool: { label: "Email Newsletter", href: "/admin/newsletter" },
+    tool: { label: "Newsletter Studio", href: "/admin/newsletter" },
     cadence: "weekly",
   },
   {

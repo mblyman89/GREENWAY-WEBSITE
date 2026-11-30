@@ -62,7 +62,7 @@ describe("D239 N-10 Sunday checklist core", () => {
 describe("D239 N-10 strip and helpers on the pages", () => {
   const strip = read("src/components/admin/blog/SundayChecklistStrip.tsx");
   const blog = read("src/app/admin/blog/page.tsx");
-  const send = read("src/app/admin/newsletter/page.tsx");
+  const send = read("src/app/admin/newsletter/send/page.tsx");
 
   it("the strip shows the steps, Form 8.1 and Form 8.2", () => {
     expect(strip).toContain('id="sunday-checklist"');

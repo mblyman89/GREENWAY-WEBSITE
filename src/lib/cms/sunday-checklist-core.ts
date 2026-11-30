@@ -32,7 +32,7 @@ export const MONDAY_BRIEF: readonly ChecklistItem[] = [
   { id: "8.1-7", text: "Reviews picked (reviewer first name, link, permission yes/no)", href: "/admin/blog/reviews", where: "Curated reviews" },
   { id: "8.1-8", text: "Culture items (headline, source link, health topic yes/no)", href: "/admin/blog/new#culture", where: "New post from\u2026 > Culture" },
   { id: "8.1-9", text: "Posts to write (type, owner, due day)", href: "/admin/blog/new", where: "New post" },
-  { id: "8.1-10", text: "Newsletter send time (Sunday, time)", href: "/admin/newsletter", where: "Send Center" },
+  { id: "8.1-10", text: "Newsletter send time (Sunday, time)", href: "/admin/newsletter/send", where: "Send Center" },
 ];
 
 /** Form 8.2: Pre-publish compliance checklist (every post and every newsletter). SOP-22 §8.2. */
@@ -48,7 +48,7 @@ export const PRE_PUBLISH_CHECKS: readonly ChecklistItem[] = [
   { id: "8.2-9", text: "News: source named and linked" },
   { id: "8.2-10", text: "Nothing aimed at people outside Washington" },
   { id: "8.2-11", text: "Hero picture has alt text and no minors appeal", href: "/admin/media", where: "Digital Assets" },
-  { id: "8.2-12", text: "Test email read on a phone (newsletter)", href: "/admin/newsletter", where: "Send Center > Send test", newsletterOnly: true },
+  { id: "8.2-12", text: "Test email read on a phone (newsletter)", href: "/admin/newsletter/send", where: "Send Center > Send test", newsletterOnly: true },
 ];
 
 /** The Sunday order of work (SOP-22 weekly rhythm, as built in N-1 \u2026 N-9). */
@@ -56,9 +56,9 @@ export const SUNDAY_STEPS: readonly ChecklistItem[] = [
   { id: "s-1", text: "Monday: fill the brief (below) from This week at Greenway.", href: "/admin/blog#this-week", where: "This week at Greenway" },
   { id: "s-2", text: "During the week: write the posts (New post from\u2026) and build the newsletter on the canvas.", href: "/admin/blog/new", where: "New post" },
   { id: "s-3", text: "Run the 12 pre-publish checks on every post and the newsletter.", href: "/admin/blog", where: "Blog & Newsletter" },
-  { id: "s-4", text: "Send a test to yourself and read it on a phone.", href: "/admin/newsletter", where: "Send Center" },
-  { id: "s-5", text: "Press Ready for approval. The owner or an admin presses Approve and schedule.", href: "/admin/newsletter", where: "Send Center" },
-  { id: "s-6", text: "Sunday: it publishes and sends by itself at the set time. Watch the progress bar; Retry failed if needed.", href: "/admin/newsletter", where: "Send Center" },
+  { id: "s-4", text: "Send a test to yourself and read it on a phone.", href: "/admin/newsletter/send", where: "Send Center" },
+  { id: "s-5", text: "Press Ready for approval. The owner or an admin presses Approve and schedule.", href: "/admin/newsletter/send", where: "Send Center" },
+  { id: "s-6", text: "Sunday: it publishes and sends by itself at the set time. Watch the progress bar; Retry failed if needed.", href: "/admin/newsletter/send", where: "Send Center" },
 ];
 
 /** The pre-publish checks that apply to a post or to a newsletter. */
@@ -101,7 +101,7 @@ export function __runSundayChecklistCoreTests(): { passed: number; failed: numbe
   ok("Washington present", PRE_PUBLISH_CHECKS.some((c) => /outside Washington/.test(c.text)));
   ok("reviews row links curated reviews", PRE_PUBLISH_CHECKS[7].href === "/admin/blog/reviews");
   ok("brief reviews row links curated reviews", MONDAY_BRIEF[6].href === "/admin/blog/reviews");
-  ok("brief send time row links send center", MONDAY_BRIEF[9].href === "/admin/newsletter");
+  ok("brief send time row links send center", MONDAY_BRIEF[9].href === "/admin/newsletter/send");
   ok("two newsletter-only checks", PRE_PUBLISH_CHECKS.filter((c) => c.newsletterOnly).length === 2);
   ok("post gets 10 checks", checksFor("post").length === 10);
   ok("newsletter gets 12 checks", checksFor("newsletter").length === 12);

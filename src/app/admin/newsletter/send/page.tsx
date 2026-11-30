@@ -21,7 +21,7 @@ import {
   approveNewsletterAction,
   newsletterBackToDraftAction,
   saveNewsletterCadenceAction,
-} from "./actions";
+} from "../actions";
 import { getCadence, listApprovals, CADENCE_MIGRATION_HINT } from "@/lib/cms/newsletter-cadence-server";
 import { stageOf, STAGE_LABEL, WEEKDAYS, formatHhmm, nextSundaySendUtc } from "@/lib/cms/newsletter-cadence-core";
 import { utcToPacificLocal } from "@/lib/cms/content-schedule-core";
@@ -34,7 +34,7 @@ import { Button } from "@/components/admin/ui/Button";
 import { Input } from "@/components/admin/ui/Field";
 import { StatusPill, EmptyState } from "@/components/admin/ux";
 import { CanvaButton } from "@/components/admin/marketing/CanvaButton";
-import { createCanvasNewsletterAction } from "./canvas/actions";
+import { createCanvasNewsletterAction } from "../canvas/actions";
 import { SundayChecklistStrip } from "@/components/admin/blog/SundayChecklistStrip";
 
 export const dynamic = "force-dynamic";
