@@ -66,25 +66,25 @@ declare
 begin
   -- What the app writes, as the server.
   r := pg_temp.try_as('service_role', format($q$insert into public.label_templates (id, kind, name, printer_id, stock_id, template, is_default)
-       values (%L, 'lot', 'Re-barcode 2x1 QR', 'rollo-x1040', 'rollo-2x1', '{"symbology":"qr"}', true),
-              (%L, 'lot', 'Shelf 4x6', 'rollo-x1040', 'rollo-4x6', '{}', false),
-              (%L, 'nc', 'Re-barcode 2x1 QR', 'rollo-x1040', 'custom-2.25x1.25', '{}', true)$q$, a, b, c));
+       values (%L, 'lot', 'Re-barcode 2x1 QR', 'brother-ql1110nwb', 'dk-2205', '{"symbology":"qr"}', true),
+              (%L, 'lot', 'Shelf 4x6', 'brother-ql1110nwb', 'dk-1241', '{}', false),
+              (%L, 'nc', 'Re-barcode 2x1 QR', 'brother-ql1110nwb', 'custom-2.25x1.25', '{}', true)$q$, a, b, c));
   assert r = 'ran', 'service_role saves designs: ' || r;
 
   -- Same live name in the same kind (any case / padding) is refused; other kind is fine (above).
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', '  re-barcode 2X1 qr ', 'rollo-x1040', 'rollo-2x1', '{}')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', '  re-barcode 2X1 qr ', 'brother-ql1110nwb', 'dk-2205', '{}')$q$);
   assert r = '23505', 'duplicate live name refused: ' || r;
   -- A second default for the kind is refused.
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template, is_default) values ('lot', 'Other', 'rollo-x1040', 'rollo-2x1', '{}', true)$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template, is_default) values ('lot', 'Other', 'brother-ql1110nwb', 'dk-2205', '{}', true)$q$);
   assert r = '23505', 'second default refused: ' || r;
   -- Bad kind / ids / template shape.
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('plant', 'X', 'rollo-x1040', 'rollo-2x1', '{}')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('plant', 'X', 'brother-ql1110nwb', 'dk-2205', '{}')$q$);
   assert r = '23514', 'unknown kind refused: ' || r;
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'X', 'a b', 'rollo-2x1', '{}')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'X', 'a b', 'dk-2205', '{}')$q$);
   assert r = '23514', 'bad printer id refused: ' || r;
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'X', 'rollo-x1040', 'rollo-2x1', '[]')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'X', 'brother-ql1110nwb', 'dk-2205', '[]')$q$);
   assert r = '23514', 'template must be an object: ' || r;
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', '   ', 'rollo-x1040', 'rollo-2x1', '{}')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', '   ', 'brother-ql1110nwb', 'dk-2205', '{}')$q$);
   assert r = '23514', 'blank name refused: ' || r;
   -- Designs are archived, never deleted.
   r := pg_temp.try_as('service_role', format('delete from public.label_templates where id = %L', b));
@@ -106,7 +106,7 @@ begin
   assert r = '23514', 'archived default refused: ' || r;
   r := pg_temp.try_as('service_role', format($q$update public.label_templates set archived_at = now() where id = %L$q$, a));
   assert r = 'ran', 'archive a non-default: ' || r;
-  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'Re-barcode 2x1 QR', 'rollo-x1040', 'rollo-2x1', '{}')$q$);
+  r := pg_temp.try_as('service_role', $q$insert into public.label_templates (kind, name, printer_id, stock_id, template) values ('lot', 'Re-barcode 2x1 QR', 'brother-ql1110nwb', 'dk-2205', '{}')$q$);
   assert r = 'ran', 'archived name is free again: ' || r;
   r := pg_temp.try_as('service_role', format($q$select public.label_template_set_default(%L, 'lot')$q$, a));
   assert r = 'P0002', 'archived design cannot become default: ' || r;
@@ -114,7 +114,7 @@ begin
   -- Print history: append-only.
   r := pg_temp.try_as('service_role', format($q$insert into public.label_print_log
        (printed_by_email, kind, printer_id, stock_id, symbology, total_labels, item_count, subject_ids, items, template, template_id, context)
-       values ('staff@example.com', 'lot', 'rollo-x1040', 'rollo-2x1', 'qr', 3, 1, array[%L]::uuid[],
+       values ('staff@example.com', 'lot', 'brother-ql1110nwb', 'dk-2205', 'qr', 3, 1, array[%L]::uuid[],
                '[{"subjectId":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","copies":3,"codeValue":"6034A"}]', '{"symbology":"qr"}', %L, 'Manifest 1')$q$, lot1, b));
   assert r = 'ran', 'service_role records a print: ' || r;
   r := pg_temp.try_as('service_role', $q$update public.label_print_log set total_labels = 1$q$);

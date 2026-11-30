@@ -7,9 +7,10 @@
  * second nearly prints off the bottom of the label."
  *
  * All maths lives in the pure label-print-core; this is only the controls:
- * orientation (Auto sends a portrait page with the artwork turned, dodging
- * Chromium bug 372435414), nudge X/Y, scale, a one-click test label, the
- * print-dialog steps for this computer's OS, and a symptom → fix table.
+ * orientation (Auto sends the page exactly the label's size; Turned modes
+ * dodge Chromium bug 372435414), nudge X/Y, scale, a one-click test label, the
+ * print-dialog steps for this computer's OS, the D288 Brother QL-1110NWBC
+ * one-time setup (Mac + Windows), and a symptom → fix table.
  * Calibration is remembered per device, per label size.
  */
 import { Button } from "@/components/admin/ui";
@@ -23,7 +24,7 @@ import {
   SYMPTOM_FIXES,
   dialogSteps,
   isDefaultCalibration,
-  windowsRolloDriverSteps,
+  brotherSetupSteps,
   pageGeometry,
   sanitizeCalibration,
   type ClientOs,
@@ -42,7 +43,7 @@ const OS_NAME: Record<ClientOs, string> = {
 };
 
 const ORIENT_TITLE: Record<PrintOrientation, string> = {
-  auto: "Recommended. Sends every label straight, on a page exactly the label's size — what Rollo asks for.",
+  auto: "Recommended. Sends every label straight, on a page exactly the label's size — what the Brother driver's paper size expects.",
   straight: "Same as Auto: the page is exactly the label, as previewed.",
   rotate_cw: "Only if your printer driver turns pages itself: turn the artwork a quarter-turn clockwise onto a tall page.",
   rotate_ccw: "Only if your printer driver turns pages itself: turn the artwork counter-clockwise onto a tall page.",
@@ -120,7 +121,8 @@ export function PrintSetup({
   const g = pageGeometry(stock, cal);
   const set = (patch: Partial<PrintCalibration>) => onChange(sanitizeCalibration({ ...cal, ...patch }));
   const steps = dialogSteps(os, stock, printer, g);
-  const isRollo = printer.id.startsWith("rollo");
+  const isBrother = printer.id.startsWith("brother");
+  const setupOs: ClientOs = os === "mac" ? "mac" : "windows";
 
   return (
     <div className="space-y-4">
@@ -159,7 +161,7 @@ export function PrintSetup({
         <p className="mt-1.5 text-[0.7rem] text-[var(--admin-text-faint)]">
           {g.orientation === "straight"
             ? `Sent as a ${g.pageWIn}″ × ${g.pageHIn}″ page — exactly the label's size, exactly as previewed.`
-            : `Sent as a tall ${g.pageWIn}″ × ${g.pageHIn}″ page with the artwork turned ${g.orientation === "rotate_cw" ? "↻" : "↺"}. Only use this if Auto prints sideways on your setup — on a Rollo set to Orientation “A” it will run across two labels.`}
+            : `Sent as a tall ${g.pageWIn}″ × ${g.pageHIn}″ page with the artwork turned ${g.orientation === "rotate_cw" ? "↻" : "↺"}. Only use this if Auto prints sideways on your setup.`}
         </p>
       </div>
 
@@ -213,18 +215,13 @@ export function PrintSetup({
             <li key={s}>{s}</li>
           ))}
         </ol>
-        {isRollo ? (
-          <p className="mt-2 text-[var(--admin-text-faint)]">
-            One-time, on the Rollo&apos;s own web page (type the printer&apos;s IP address into the browser): <strong>Media</strong> → choose{" "}
-            {stock.acrossIn}″ × {stock.feedIn}″, Label Separator <strong>Gap</strong> → Save. Then <strong>Printing Defaults</strong> →
-            Orientation: the upright <strong>“A”</strong> (not “?”) → Save. The Wireless Rollo re-learns the gap by itself when you load a roll.
-          </p>
-        ) : null}
-        {isRollo && os === "windows" ? (
+        {isBrother ? (
           <details className="mt-2">
-            <summary className="cursor-pointer font-semibold text-[var(--admin-text)]">Still across two labels on Windows? Use Rollo&apos;s own driver</summary>
+            <summary className="cursor-pointer font-semibold text-[var(--admin-text)]">
+              One-time Brother setup on {setupOs === "mac" ? "a Mac" : "Windows"} (then once per new size)
+            </summary>
             <ol className="mt-2 list-decimal space-y-1 pl-4">
-              {windowsRolloDriverSteps(stock).map((s) => (
+              {brotherSetupSteps(setupOs, stock).map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ol>

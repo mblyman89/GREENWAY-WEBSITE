@@ -522,13 +522,17 @@ function resolvePlacement(t: LabelTemplate, wIn: number, hIn: number, hasCode: b
 export function layoutLabel(input: LayoutInput): LabelLayout {
   const { subject, stock, dpi } = input;
   const t = input.template;
-  // Usable area: the label less the edge margin (a circle's inscribed square).
+  // Usable area: the label less the printer's unprintable strip (D288: Brother
+  // width / length offsets, per stock) and the edge margin; a circle uses its
+  // inscribed square, which already clears the round label's offset.
   const inset = EDGE_INSET_IN[t.edge] ?? EDGE_INSET_IN.standard;
   const side = stock.shape === "circle" ? stock.acrossIn / Math.SQRT2 : null;
-  const W = (side ?? stock.acrossIn) - 2 * inset;
-  const H = (side ?? stock.feedIn) - 2 * inset;
-  const ox = stock.shape === "circle" ? (stock.acrossIn - W) / 2 : inset;
-  const oy = stock.shape === "circle" ? (stock.feedIn - H) / 2 : inset;
+  const sideIn = side == null ? inset + (stock.edgeIn ?? 0) : inset;
+  const endIn = side == null ? inset + (stock.endIn ?? 0) : inset;
+  const W = (side ?? stock.acrossIn) - 2 * sideIn;
+  const H = (side ?? stock.feedIn) - 2 * endIn;
+  const ox = stock.shape === "circle" ? (stock.acrossIn - W) / 2 : sideIn;
+  const oy = stock.shape === "circle" ? (stock.feedIn - H) / 2 : endIn;
   const messages: FitMessage[] = [];
 
   const code = subject.codes.find((c) => c.source === t.codeSource) ?? null;
@@ -839,10 +843,10 @@ export function __runLabelLayoutTests(): { passed: number; failed: number } {
   ok(priceText(123456) === "$1,234.56" && priceText(5) === "$0.05" && priceText(0) === "", "price text");
 
   // Template sanitising.
-  const stock2x1: LabelStock = { id: "rollo-2x1", vendor: "rollo", partNumber: "x", name: "x", acrossIn: 2, feedIn: 1, shape: "rect", sourceUrl: "https://x" };
-  const stock4x6: LabelStock = { ...stock2x1, id: "rollo-4x6", acrossIn: 4, feedIn: 6 };
-  const stock225: LabelStock = { ...stock2x1, id: "ol-rl2676", acrossIn: 2.25, feedIn: 1.25 };
-  const circle: LabelStock = { ...stock2x1, id: "rollo-circle-2", acrossIn: 2, feedIn: 2, shape: "circle" };
+  const stock2x1: LabelStock = { id: "custom-2x1", vendor: "custom", form: "die-cut", partNumber: "x", name: "x", acrossIn: 2, feedIn: 1, shape: "rect", edgeIn: 0, endIn: 0, sourceUrl: "https://x" };
+  const stock4x6: LabelStock = { ...stock2x1, id: "custom-4x6", acrossIn: 4, feedIn: 6 };
+  const stock225: LabelStock = { ...stock2x1, id: "custom-2.25x1.25", acrossIn: 2.25, feedIn: 1.25 };
+  const circle: LabelStock = { ...stock2x1, id: "custom-2x2-circle", acrossIn: 2, feedIn: 2, shape: "circle" };
   const base = defaultTemplate(s, stock4x6);
   ok(base.fields.includes("vendor") && base.fields.includes("store"), "4x6 lot preset is rich");
   ok(defaultFields("lot", stock2x1).join() === "product", "2x1 lot preset is lean");
@@ -948,6 +952,14 @@ export function __runLabelLayoutTests(): { passed: number; failed: number } {
   ok(sanitizeTemplate({ density: "large" }, base).density === "large" && sanitizeTemplate({ density: "compact" }, base).density === "compact", "old compact/large kept");
   ok(sanitizeTemplate({ density: "regular", edge: "standard" }, base).density === "regular", "new regular kept");
   ok(sanitizeTemplate({ edge: "nope" }, base).edge === "standard" && sanitizeTemplate({ edge: "tight" }, base).edge === "tight", "edge sanitize");
+  // D288: Brother's unprintable strip (1.5 mm sides, 3 mm ends) is kept clear on top of the edge margin.
+  const dk: LabelStock = { ...stock2x1, id: "dk-2205-l1.5", form: "continuous", acrossIn: 2.441, feedIn: 1.5, edgeIn: 0.059, endIn: 0.118 };
+  const LB = layoutLabel({ subject: s, stock: dk, dpi: 300, template: { ...t2, symbology: "qr", edge: "tight" } });
+  ok(LB.blocks.length > 0, "brother layout has blocks");
+  for (const b of LB.blocks) {
+    ok(b.xIn >= 0.059 + EDGE_INSET_IN.tight - 1e-6 && b.xIn + b.wIn <= 2.441 - 0.059 - EDGE_INSET_IN.tight + 1e-6, `brother side clear (${b.kind})`);
+    ok(b.yIn >= 0.118 + EDGE_INSET_IN.tight - 1e-6 && b.yIn + b.hIn <= 1.5 - 0.118 - EDGE_INSET_IN.tight + 1e-6, `brother end clear (${b.kind})`);
+  }
 
   return { passed, failed };
 }

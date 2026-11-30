@@ -4000,3 +4000,14 @@ Built in three slices on one branch (`d285-printful-availability`).
 - The Printful "placements are not available" error now adds a plain-English hint.
 - Caveat: Printful's public API for 765 still lists only the wrists for embroidery. If the mockup still refuses Large center, Printful hasn't enabled it for the store's API yet; sample-order first.
 - Tests: garment catalog 377, merch-design 49 (minimums bumped). Scoped tsc/eslint clean.
+
+
+## D288
+
+> I need your help changing the label maker from the rollo to this new one, Brother QL-1110NWBC Wide Format, Postage and Barcode Professional Thermal Label Printer with Wireless Connectivity, Black And White, 6.7" x 5.9" x 8.7". I will use it mostly with the 2.4”x100’ continuous rolls, but I may in the future want other sizes, so let’s include all the various sizes please. I will mostly be using it to print qr codes from products that do not have one, or ones that are damaged or broken in some way. I want the option to use continuous rolls as well as precut ones. Please clone the repo, read agents.md, it is your standing rules you will follow while building. Then please deep research everything you need on the internet so you can set it up properly for me. Remove all rollo logic and methods, it has been decommissioned. Then deep recon the relevant code so you can modify it so it works on my MacBook as well as my windows computers. We are on a budget, so only test what is absolutely necessary. I will test it physically. Conserve tokens as much as possible. There is not enough memory in here so do not run full tsc, only scoped tsc on changed files. Push and merge at the end when you are finished. Return back with a summary report of what was changed and how I need to test it. Please follow the standing rules. Thank you.
+
+### Status
+- Label Studio now targets the Brother QL-1110NWBC (300 dpi, up to 4.09″). All Rollo profiles, stock, setup steps and symptom help are removed. Saved Rollo choices fall back to the Brother defaults.
+- Sizes: 15 DK continuous rolls (default DK-2205 2.4″) at any length 1″–12″, plus DK die-cut and round labels and custom sizes. Layout stays inside Brother's unprintable margins (raster command reference).
+- Mac and Windows one-time Brother driver setup (custom paper size, cut mode) is shown in Print Setup. See docs/brother-label-printing.md.
+- Migration 0372 (data-only, idempotent) changes equipment row PRN-LABEL-01 to the Brother.

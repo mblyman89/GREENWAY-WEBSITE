@@ -4,9 +4,13 @@
  * D177 S4 — Label Studio.
  *
  * Owner: "I want a much fancier, far more professional label builder
- * experience. I need to be able to select from the various size labels, not
- * just rollo but any vendors sizes. I need to be able to switch between 1D and
- * 2D barcodes (qr codes) and the info I want on the label."
+ * experience. I need to be able to select from the various size labels … I
+ * need to be able to switch between 1D and 2D barcodes (qr codes) and the info
+ * I want on the label."
+ *
+ * D288: the printer is now a Brother QL-1110NWBC (Rollo decommissioned). The
+ * size picker has Continuous roll (DK-2205 2.4″ by default, any length),
+ * Die-cut (precut) and Custom tabs.
  *
  * One component serves a single lot, a single other-inventory item, or a
  * whole receiving manifest. All decisions (fit, sizing, scan readiness, job
@@ -14,7 +18,7 @@
  * label-layout-core, label-studio-core — so what is previewed is exactly what
  * prints: the same SVG is used for both.
  *
- * Printing: the Rollo has no cloud API (docs/rollo-label-printing.md), so the
+ * Printing: browsers can't drive the Brother directly (docs/brother-label-printing.md), so the
  * studio renders one page per label at the exact stock size into a portal on
  * <body>, injects matching @page CSS, and opens the browser print dialog.
  *
@@ -29,19 +33,23 @@ import { createPortal } from "react-dom";
 import { Button, Badge, type BadgeTone } from "@/components/admin/ui";
 import { ConfirmDialog, useToast } from "@/components/admin/ux";
 import {
+  CONTINUOUS_MAX_IN,
+  CONTINUOUS_MIN_IN,
   CUSTOM_MAX_IN,
   CUSTOM_MIN_IN,
+  FORM_LABEL,
   LABEL_STOCK,
-  VENDOR_LABEL,
   checkStockFit,
+  continuousStock,
   customStock,
+  mmText,
   printerById,
   stockById,
   stockSizeText,
   type FitMessage,
   type FitSeverity,
   type LabelStock,
-  type StockVendor,
+  type StockForm,
 } from "@/lib/printing/label-stock-core";
 import { SYMBOLOGY_LABEL, availableSymbologies, type Symbology } from "@/lib/printing/label-barcode-core";
 import {
@@ -314,7 +322,14 @@ function writePrefs(kind: SubjectKind, prefs: StudioPrefs) {
 
 // ── Main ────────────────────────────────────────────────────────────────────
 
-const VENDOR_TABS: Array<StockVendor | "all"> = ["all", "rollo", "onlinelabels", "zebra", "dymo", "custom"];
+type SizeTab = StockForm | "custom";
+/** "2.441″ (62 mm)". */
+function fmtWidth(s: LabelStock): string {
+  return `${Math.round(s.acrossIn * 100) / 100}″ (${mmText(s.acrossIn)} mm)`;
+}
+const SIZE_TABS: SizeTab[] = ["continuous", "die-cut", "custom"];
+/** Quick lengths for a continuous roll (inches). */
+const QUICK_LENGTHS = [1, 1.5, 2, 2.5, 3, 4];
 const PLACEMENTS: Array<{ value: BarcodePlacement; label: string }> = [
   { value: "auto", label: "Auto" },
   { value: "bottom", label: "Below" },
@@ -431,7 +446,8 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
     Object.fromEntries(initialItems.map((it) => [it.subject.id, clampCopies(it.copies)])),
   );
   const [previewId, setPreviewId] = useState<string | null>(first?.id ?? null);
-  const [vendorTab, setVendorTab] = useState<StockVendor | "all">("all");
+  const [sizeTab, setSizeTab] = useState<SizeTab | null>(null);
+  const [lengthText, setLengthText] = useState("");
   const [customW, setCustomW] = useState("");
   const [customH, setCustomH] = useState("");
   const [customCircle, setCustomCircle] = useState(false);
@@ -458,6 +474,7 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
     (s: LabelStock) => setPrefs((p) => (p ? { ...p, stockId: s.id, template: { ...p.template, fields: defaultFields(kind, s) } } : p)),
     [kind],
   );
+  const activeTab: SizeTab = sizeTab ?? (stock.vendor === "custom" ? "custom" : stock.form);
   const updateT = useCallback((patch: Partial<LabelTemplate>) => setPrefs((p) => (p ? { ...p, template: { ...p.template, ...patch } } : p)), []);
 
   const previewSubject = initialItems.find((it) => it.subject.id === previewId)?.subject ?? first;
@@ -481,10 +498,15 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
   const stockFit = useMemo(() => checkStockFit(stock, printer), [stock, printer]);
   const pickerStock = useMemo(() => {
     const rankSev: Record<FitSeverity, number> = { ok: 0, warn: 1, block: 2 };
-    return LABEL_STOCK.filter((s) => vendorTab === "all" || s.vendor === vendorTab)
+    return LABEL_STOCK.filter((s) => s.form === activeTab)
       .map((s) => ({ stock: s, fit: checkStockFit(s, printer) }))
-      .sort((a, b) => rankSev[a.fit.severity] - rankSev[b.fit.severity] || a.stock.acrossIn * a.stock.feedIn - b.stock.acrossIn * b.stock.feedIn);
-  }, [vendorTab, printer]);
+      .sort(
+        (a, b) =>
+          rankSev[a.fit.severity] - rankSev[b.fit.severity] ||
+          Number(b.stock.id === "dk-2205") - Number(a.stock.id === "dk-2205") ||
+          a.stock.acrossIn * a.stock.feedIn - b.stock.acrossIn * b.stock.feedIn,
+      );
+  }, [activeTab, printer]);
 
   const calibration = calibrationFor(calMap, stock.id);
   const calStockId = stock.id;
@@ -547,6 +569,20 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
     }
     setCustomError(null);
     chooseStock(r.stock);
+  };
+
+  /** Picking another continuous roll keeps the length already chosen. */
+  const currentLen = stock.form === "continuous" ? stock.feedIn : null;
+  const chooseRoll = (s: LabelStock) => chooseStock(s.form === "continuous" && currentLen !== null ? continuousStock(s, currentLen) : s);
+  const applyLength = (inches: number) => {
+    if (stock.form !== "continuous" || !Number.isFinite(inches)) {
+      setCustomError(`Enter a length between ${CONTINUOUS_MIN_IN}″ and ${CONTINUOUS_MAX_IN}″.`);
+      return;
+    }
+    setCustomError(null);
+    setLengthText("");
+    const base = stockById(stock.id);
+    if (base) chooseStock(continuousStock(base, inches));
   };
 
   const resetRecommended = () => {
@@ -648,32 +684,73 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
               </select>
               {printer.minAcrossIn != null ? (
                 <span className="text-xs text-[var(--admin-text-faint)]">
-                  Takes labels {printer.minAcrossIn}″–{printer.maxAcrossIn}″ wide · direct thermal
+                  Takes DK rolls {printer.minAcrossIn}″–{printer.maxAcrossIn}″ wide · die-cut or continuous · direct thermal
                 </span>
               ) : null}
             </div>
 
-            <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="Label vendor">
-              {VENDOR_TABS.map((v) => (
+            <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="Label type">
+              {SIZE_TABS.map((v) => (
                 <button
                   key={v}
                   role="tab"
                   type="button"
-                  aria-selected={vendorTab === v}
-                  onClick={() => setVendorTab(v)}
+                  aria-selected={activeTab === v}
+                  onClick={() => setSizeTab(v)}
                   className={`admin-focus rounded-full px-3 py-1 text-xs font-semibold ${
-                    vendorTab === v ? "bg-[var(--admin-text)] text-[var(--admin-bg,#000)]" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                    activeTab === v ? "bg-[var(--admin-text)] text-[var(--admin-bg,#000)]" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
                   }`}
                 >
-                  {v === "all" ? "All vendors" : VENDOR_LABEL[v]}
+                  {v === "custom" ? "Custom size" : FORM_LABEL[v]}
                 </button>
               ))}
             </div>
 
-            {vendorTab === "custom" ? (
+            {activeTab === "continuous" && stock.form === "continuous" && stock.vendor !== "custom" ? (
+              <div className="mb-3 rounded-[var(--admin-radius-md)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] p-2.5" data-testid="continuous-length">
+                <p className="mb-1.5 text-xs font-semibold text-[var(--admin-text-muted)]">
+                  Label length on the {stock.partNumber} roll ({fmtWidth(stock)} wide): <span className="text-[var(--admin-text)]">{stock.feedIn}″</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {QUICK_LENGTHS.map((len) => (
+                    <button
+                      key={len}
+                      type="button"
+                      aria-pressed={stock.feedIn === len}
+                      onClick={() => applyLength(len)}
+                      className={`admin-focus rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        stock.feedIn === len ? "bg-[var(--admin-accent)] text-[var(--admin-bg,#000)]" : "bg-[var(--admin-surface)] text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
+                      }`}
+                    >
+                      {len}″
+                    </button>
+                  ))}
+                  <input
+                    inputMode="decimal"
+                    value={lengthText}
+                    onChange={(e) => setLengthText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") applyLength(parseInches(lengthText));
+                    }}
+                    placeholder="other, e.g. 1 3/4"
+                    aria-label="Label length in inches"
+                    className="admin-focus w-32 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-1 text-xs text-[var(--admin-text)]"
+                  />
+                  <Button size="sm" variant="save" onClick={() => applyLength(parseInches(lengthText))}>
+                    Set length
+                  </Button>
+                </div>
+                {customError ? <p className="mt-1 text-xs text-[var(--admin-danger)]">{customError}</p> : null}
+                <p className="mt-1.5 text-[0.7rem] text-[var(--admin-text-faint)]">
+                  Continuous tape is cut to whatever length you pick ({CONTINUOUS_MIN_IN}″–{CONTINUOUS_MAX_IN}″). A QR code alone fits in 1″; 1.5″ leaves room for a name.
+                </p>
+              </div>
+            ) : null}
+
+            {activeTab === "custom" ? (
               <div className="space-y-2">
                 <p className="text-xs text-[var(--admin-text-faint)]">
-                  Measure one label on the roll (not the backing). Width is across the roll. Inches, {CUSTOM_RANGE_TEXT}; fractions like 2 1/4 work.
+                  Measure one label on the roll (not the backing). Width is across the roll and should match a DK roll width (2.4″ = 62 mm). Inches, {CUSTOM_RANGE_TEXT}; fractions like 2 1/4 work.
                 </p>
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-xs text-[var(--admin-text-muted)]">
@@ -714,14 +791,14 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
             ) : (
               <div className="grid max-h-[300px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3">
                 {pickerStock.map(({ stock: s, fit }) => {
-                  const on = s.id === stock.id;
+                  const on = s.id === stock.id || (s.form === "continuous" && stock.form === "continuous" && stock.id.startsWith(`${s.id}-l`));
                   const blocked = fit.severity === "block";
                   return (
                     <button
                       key={s.id}
                       type="button"
                       disabled={blocked}
-                      onClick={() => chooseStock(s)}
+                      onClick={() => chooseRoll(s)}
                       title={fit.messages.map((m) => m.text).join("\n") || s.note || ""}
                       aria-pressed={on}
                       className={`admin-focus flex items-center gap-2 rounded-[var(--admin-radius-md)] border px-2.5 py-2 text-left transition ${
@@ -732,9 +809,12 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
                     >
                       <StockShape stock={s} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-[var(--admin-text)]">{stockSizeText(s)}</span>
+                        <span className="block text-sm font-bold text-[var(--admin-text)]">
+                          {s.form === "continuous" ? `${fmtWidth(s)} · any length` : stockSizeText(s)}
+                        </span>
                         <span className="block truncate text-[0.7rem] text-[var(--admin-text-faint)]">
-                          {VENDOR_LABEL[s.vendor]} {s.partNumber !== "—" ? s.partNumber : ""} · {s.name}
+                          {s.partNumber !== "—" ? s.partNumber : ""} · {s.name}
+                          {s.material && s.material !== "Paper" ? ` · ${s.material}` : ""}
                         </span>
                       </span>
                       <span
@@ -762,6 +842,7 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
                   {new URL(stock.sourceUrl).hostname.replace(/^www\./, "")}
                 </a>
                 {stock.labelsPerRoll ? ` · ${stock.labelsPerRoll.toLocaleString("en-US")} per roll` : ""}
+                {stock.rollFeet ? ` · ${stock.rollFeet}′ roll` : ""}
                 {stock.note ? ` · ${stock.note}` : ""}
               </p>
             ) : null}
@@ -1106,7 +1187,7 @@ export function LabelStudio({ kind, items: initialItems, contextLine, suggestLab
                 </Button>
               </div>
               <p className="mt-2 text-[0.7rem] text-[var(--admin-text-faint)]">
-                Paper size {stock.acrossIn}″ × {stock.feedIn}″ · margins None · scale 100%.{" "}
+                Paper size {stock.acrossIn}″ × {stock.feedIn}″ ({mmText(stock.acrossIn)} × {mmText(stock.feedIn)} mm, {stock.form === "continuous" ? "continuous — cut every label" : "die-cut — no cut"}) · margins None · scale 100%.{" "}
                 {calibration.orientation === "auto" || calibration.orientation === "straight" ? "Sent straight, page = label size. " : "Sent turned (manual setting). "}
                 Full steps and a test label: step 5.
               </p>

@@ -18,7 +18,7 @@ import {
   sanitizePrefs,
 } from "@/lib/printing/label-studio-core";
 import { lotSubject, ncSubject } from "@/lib/printing/label-layout-core";
-import { ROLLO_X1040, stockById } from "@/lib/printing/label-stock-core";
+import { BROTHER_QL1110NWB, customStock } from "@/lib/printing/label-stock-core";
 
 const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 const ctx = { storeName: "Greenway", printedOn: "2026-05-04" };
@@ -41,9 +41,11 @@ describe("label-studio-core (D177 S4)", () => {
         ctx,
       ),
     );
-    const stock = stockById("rollo-2x1")!;
+    const c = customStock(2, 1);
+    if (!c.ok) throw new Error("custom 2x1");
+    const stock = c.stock;
     const prefs = sanitizePrefs(null, lots[0]);
-    const plan = planPrintJob(lots.map((s) => ({ subject: s, copies: 2 })), stock, ROLLO_X1040, { ...prefs.template, fields: ["product"] });
+    const plan = planPrintJob(lots.map((s) => ({ subject: s, copies: 2 })), stock, BROTHER_QL1110NWB, { ...prefs.template, fields: ["product"] });
     expect(plan.totalLabels).toBe(24);
     expect(plan.items.every((p) => p.svg.includes('width="2in" height="1in"'))).toBe(true);
     // D196: a 2×1 goes out straight on a 2×1 page (the D191 turned page ran across two labels).
@@ -51,9 +53,9 @@ describe("label-studio-core (D177 S4)", () => {
     expect(MAX_LABELS_PER_JOB).toBeLessThanOrEqual(1000);
   });
 
-  it("non-cannabis items default to the 2.25×1.25 they always printed", () => {
+  it("D288: non-cannabis items default to the DK-2205 2.4in continuous roll", () => {
     const s = ncSubject({ id: "n", sku: "SKU-1", name: "Lighter", brand: null, type: "lighter", size: null, color: null, price_minor_units: 299, barcode: null, location: null, status: "active" }, ctx);
-    expect(sanitizePrefs(null, s).stockId).toBe("ol-rl2676");
+    expect(sanitizePrefs(null, s).stockId).toBe("dk-2205");
   });
 });
 

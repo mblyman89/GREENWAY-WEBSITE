@@ -7,8 +7,8 @@
  * switch 1D / QR / UPC, and choose what prints.
  *
  * This is a REPRINT view: nothing here touches CCRS or inventory counts. The
- * Rollo has no cloud API, so printing goes through the browser dialog
- * (docs/rollo-label-printing.md).
+ * Brother QL-1110NWBC (D288) is printed from the browser dialog through the
+ * Brother driver (docs/brother-label-printing.md).
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";

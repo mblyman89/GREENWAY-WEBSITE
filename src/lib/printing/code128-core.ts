@@ -4,7 +4,7 @@
  * without a browser or any runtime dependency.
  *
  * Why Code 128: it is the standard 1-D symbology for retail/warehouse lot codes
- * and scans reliably at the Rollo's 203 DPI (see docs/rollo-label-printing.md).
+ * and scans reliably at the Brother QL-1110NWBC's 300 DPI (see docs/brother-label-printing.md).
  *
  * We implement Code 128B (full ASCII 32..126) with an automatic switch into
  * Code 128C for long runs of digits (denser). Start code, checksum (mod 103),

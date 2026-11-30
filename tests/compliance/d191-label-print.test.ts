@@ -7,8 +7,11 @@
  *
  * Root cause: Chrome rotates pages that are wider than tall when printing
  * to thermal printers (Chromium issue 372435414), so a 2×1 page reached the
- * Rollo turned 90° and spread across two labels. Fix: send a tall page with
+ * printer turned 90° and spread across two labels. Fix: send a tall page with
  * the artwork already turned; let each device calibrate per size.
+ *
+ * D288: the printer is now a Brother QL-1110NWBC (Rollo decommissioned); the
+ * same page-size rules apply, the help text is Brother's.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -24,11 +27,17 @@ import {
   printCss,
   sanitizeCalibration,
   testLabelSvg,
-  windowsRolloDriverSteps,
+  brotherSetupSteps,
   withCalibration,
 } from "@/lib/printing/label-print-core";
 import { __runLabelLayoutTests, defaultTemplate, layoutLabel, lotSubject, sanitizeTemplate, type LotLabelSource } from "@/lib/printing/label-layout-core";
-import { ROLLO_X1040, stockById } from "@/lib/printing/label-stock-core";
+import { BROTHER_QL1110NWB, customStock, stockById, type LabelStock } from "@/lib/printing/label-stock-core";
+
+const custom = (w: number, h: number): LabelStock => {
+  const c = customStock(w, h);
+  if (!c.ok) throw new Error(`custom ${w}x${h}`);
+  return c.stock;
+};
 
 const ctx = { storeName: "Greenway Marijuana", printedOn: "2026-05-04" };
 const lot: LotLabelSource = {
@@ -59,8 +68,8 @@ describe("label-print-core (D191)", () => {
     expect(r.passed).toBeGreaterThanOrEqual(60);
   });
 
-  it("D196: a 2×1 Rollo label goes out straight, page = label size (owner photo: the turned page ran across two labels)", () => {
-    const s = stockById("rollo-2x1")!;
+  it("D196: a 2×1 label goes out straight, page = label size (owner photo: the turned page ran across two labels)", () => {
+    const s = custom(2, 1);
     const g = pageGeometry(s, DEFAULT_CALIBRATION);
     expect(g.orientation).toBe("straight");
     expect([g.pageWIn, g.pageHIn]).toEqual([2, 1]);
@@ -79,7 +88,7 @@ describe("label-print-core (D191)", () => {
   });
 
   it("Turned is still available as a manual choice", () => {
-    const s = stockById("rollo-2x1")!;
+    const s = custom(2, 1);
     const c = { ...DEFAULT_CALIBRATION, orientation: "rotate_cw" as const };
     const g = pageGeometry(s, c);
     expect([g.pageWIn, g.pageHIn]).toEqual([1, 2]);
@@ -88,7 +97,7 @@ describe("label-print-core (D191)", () => {
   });
 
   it("tall labels (4×6) are left straight", () => {
-    const g = pageGeometry(stockById("rollo-4x6")!, DEFAULT_CALIBRATION);
+    const g = pageGeometry(custom(4, 6), DEFAULT_CALIBRATION);
     expect(g.orientation).toBe("straight");
     expect(g.transform).toBe("none");
   });
@@ -99,26 +108,27 @@ describe("label-print-core (D191)", () => {
     expect(c.offsetXIn).toBe(0.25);
     expect(c.offsetYIn).toBe(-0.25);
     expect(c.scalePct).toBe(105);
-    const m = withCalibration({}, "rollo-2x1", { ...DEFAULT_CALIBRATION, offsetYIn: -0.03 });
-    expect(calibrationFor(m, "rollo-2x1").offsetYIn).toBe(-0.03);
-    expect(calibrationFor(m, "rollo-4x6")).toEqual(DEFAULT_CALIBRATION);
+    const m = withCalibration({}, "custom-2x1", { ...DEFAULT_CALIBRATION, offsetYIn: -0.03 });
+    expect(calibrationFor(m, "custom-2x1").offsetYIn).toBe(-0.03);
+    expect(calibrationFor(m, "custom-4x6")).toEqual(DEFAULT_CALIBRATION);
     expect(CALIBRATION_STORAGE_KEY).toMatch(/^gw\.labelStudio\./);
   });
 
   it("test label and OS help", () => {
-    const s = stockById("rollo-2x1")!;
-    const svg = testLabelSvg(s, DEFAULT_CALIBRATION, ROLLO_X1040);
+    const s = custom(2, 1);
+    const svg = testLabelSvg(s, DEFAULT_CALIBRATION, BROTHER_QL1110NWB);
     expect(svg).toContain('width="2in" height="1in"');
     expect(svg).toContain("TOP");
     expect(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe("mac");
     expect(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows");
-    const steps = dialogSteps("mac", s, ROLLO_X1040, pageGeometry(s, DEFAULT_CALIBRATION)).join(" ");
+    const steps = dialogSteps("mac", s, BROTHER_QL1110NWB, pageGeometry(s, DEFAULT_CALIBRATION)).join(" ");
     expect(steps).toMatch(/Manage Custom Sizes/);
     expect(steps).toMatch(/exact size/);
     expect(SYMPTOM_FIXES[0].symptom).toMatch(/across two labels/);
-    expect(SYMPTOM_FIXES[0].fix).toMatch(/upright/);
+    expect(SYMPTOM_FIXES[0].fix).toMatch(/Auto/);
     expect(SYMPTOM_FIXES.some((f) => /first blank/.test(f.symptom))).toBe(true);
-    expect(windowsRolloDriverSteps(s).join(" ")).toMatch(/51 mm/);
+    expect(brotherSetupSteps("windows", s).join(" ")).toMatch(/50\.8 × 25\.4 mm/);
+    expect(brotherSetupSteps("mac", stockById("dk-2205")!).join(" ")).toMatch(/Manage Custom Sizes/);
   });
 });
 
@@ -131,7 +141,7 @@ describe("label-layout-core fill (D191)", () => {
 
   it("new designs default to Fill; old Regular designs upgrade once", () => {
     const s = lotSubject(lot, ctx);
-    const st = stockById("rollo-2x1")!;
+    const st = custom(2, 1);
     expect(defaultTemplate(s, st).density).toBe("fill");
     expect(defaultTemplate(s, st).edge).toBe("standard");
     expect(sanitizeTemplate({ density: "regular" }, defaultTemplate(s, st)).density).toBe("fill");
@@ -140,7 +150,7 @@ describe("label-layout-core fill (D191)", () => {
 
   it("Fill makes the 2×1 title bigger than Regular and keeps the barcode", () => {
     const s = lotSubject(lot, ctx);
-    const st = stockById("rollo-2x1")!;
+    const st = custom(2, 1);
     const base = defaultTemplate(s, st);
     const pt = (density: "fill" | "regular") => {
       const L = layoutLabel({ subject: s, stock: st, dpi: 203, template: { ...base, density } });
@@ -152,7 +162,7 @@ describe("label-layout-core fill (D191)", () => {
 
   it("D196: the whole product name fits next to a QR on a 2×1 (no …)", () => {
     const s = lotSubject({ ...lot, product_name: "Cantina - Sorbet - Watermelon - 100mg" }, ctx);
-    const st = stockById("rollo-2x1")!;
+    const st = custom(2, 1);
     const L = layoutLabel({ subject: s, stock: st, dpi: 203, template: { ...defaultTemplate(s, st), symbology: "qr" } });
     const pb = L.blocks.find((b) => b.kind === "text" && b.field === "product");
     expect(pb && pb.kind === "text" ? pb.lines.join(" ") : "").toBe("Cantina - Sorbet - Watermelon - 100mg");

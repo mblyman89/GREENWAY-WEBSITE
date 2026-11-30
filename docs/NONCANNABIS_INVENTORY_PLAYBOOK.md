@@ -42,10 +42,10 @@ $25" guesswork, no unscannable pegs.
 - The smart SKU (`BONG-0001-12IN-BLUE-M`) is human-readable AND scannable:
   Code128 encodes the full alphanumeric SKU.
 - Printed from the **Label Studio** (D177) at `/admin/inventory/noncannabis/[id]/label`
-  on the **label printer registered on the Equipment page** (Rollo Wireless
-  X1040, asset `PRN-LABEL-01`) via the browser print dialog. 2.25in × 1.25in is
-  still the default, but any vendor's size can be picked (Rollo, OnlineLabels,
-  Zebra, DYMO, or a custom size), with a 1D barcode, a 2D QR code or a retail
+  on the **label printer registered on the Equipment page** (Brother
+  QL-1110NWBC since D288, asset `PRN-LABEL-01`) via the browser print dialog. The
+  DK-2205 2.4″ continuous roll is the default; any length, any DK die-cut label or
+  a custom size can be picked, with a 1D barcode, a 2D QR code or a retail
   UPC, and a choice of which lines print.
 - Batch printing: **🏷 Print labels for all drafts** (drafts header),
   **🏷 Labels** on a keyed-in invoice (one label per piece received), or
