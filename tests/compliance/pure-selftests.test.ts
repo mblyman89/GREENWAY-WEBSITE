@@ -101,6 +101,7 @@ import { __runLeaflyBadgeTests } from "@/lib/inventory/leafly-badge-core";
 import { __runLeaflyRegisterLinesTests } from "@/lib/pos/leafly-register-lines-core";
 import { __runOutboundHistoryTests } from "@/lib/leafly/outbound-history-core";
 import { __runCartPickerTests } from "@/lib/leafly/cart-picker-core";
+import { __runCultiveraMissingLinesCoreTests } from "@/lib/inventory/cultivera-missing-lines-core";
 
 describe("embedded pure self-test suites", () => {
   it("order-pricing-core (S-2/S-3 money math + floor)", () => {
@@ -703,5 +704,10 @@ describe("embedded pure self-test suites", () => {
     const r = __runCartPickerTests();
     expect(r.failed).toBe(0);
     expect(r.passed).toBeGreaterThanOrEqual(12);
+  });
+  it("cultivera-missing-lines-core (CV-ML: lines Cultivera left out of a rebuilt manifest are added under their filed CCRS ids)", () => {
+    const r = __runCultiveraMissingLinesCoreTests();
+    expect(r.failed).toBe(0);
+    expect(r.passed).toBeGreaterThanOrEqual(72);
   });
 });
