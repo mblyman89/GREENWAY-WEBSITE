@@ -18,6 +18,7 @@ import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import { pacificToday } from "@/lib/reports/timezone";
 import { nativeLabRow, pickExistingLabs } from "@/lib/inventory/cultivera-wcia-core";
 import { RECONSTRUCTED_MANIFEST_KIND } from "@/lib/inventory/cultivera-manifest-group-core";
+import { PROVENANCE_TABLE } from "@/lib/catalog/attach-facts-core";
 import {
   MISSING_LINES_BUCKET,
   MISSING_LINES_EVENT,
@@ -46,7 +47,7 @@ const TARGET_LOT_SELECT = "id, lot_code, ccrs_inventory_external_id, brand_id, r
 const HOLDER_SELECT = "id, manifest_id, lot_code, ccrs_inventory_external_id, vendor_inventory_external_id";
 const ROLLBACK_LOT_SELECT = "id, ccrs_inventory_external_id, manifest_id, received_qty, on_hand_qty, held_qty, status";
 
-/** Every table that refers to a lot by id (measured: FKs to inventory_lots + product_fact_provenance + recall_event_lots). */
+/** Every table that refers to a lot by id (measured: FKs to inventory_lots + the fact-provenance table + recall_event_lots). */
 const LOT_ID_TABLES: readonly { table: string; col: string }[] = [
   { table: "catalog_product_drafts", col: "lot_id" },
   { table: "customer_returns", col: "lot_id" },
@@ -59,7 +60,7 @@ const LOT_ID_TABLES: readonly { table: string; col: string }[] = [
   { table: "inventory_audit_postings", col: "lot_id" },
   { table: "trade_sample_events", col: "lot_id" },
   { table: "vendor_returns", col: "lot_id" },
-  { table: "product_fact_provenance", col: "lot_id" },
+  { table: PROVENANCE_TABLE, col: "lot_id" },
   { table: "recall_event_lots", col: "lot_id" },
 ];
 
@@ -149,15 +150,26 @@ async function readLedgerFacts(admin: Admin, barcodes: readonly string[]): Promi
   const ids = [...new Set(barcodes.filter(Boolean))];
   const out = new Map<string, LedgerFact>();
   if (ids.length === 0) return out;
-  const inv = await admin.from("ccrs_filed_entities").select("external_id, state, product_external_id").eq("env", "prod").eq("file_type", "Inventory").in("external_id", ids).order("external_id", { ascending: true }).limit(1000);
-  if (inv.error) return null;
-  const invRows = (inv.data as { external_id: string; state: string; product_external_id: string | null }[] | null) ?? [];
+  type InvRow = { external_id: string; state: string; product_external_id: string | null };
+  const inv = await pagedAllChecked<InvRow>(async (from, to) => {
+    const { data, error } = await admin.from("ccrs_filed_entities").select("external_id, state, product_external_id").eq("env", "prod").eq("file_type", "Inventory").in("external_id", ids).order("external_id", { ascending: true }).order("id", { ascending: true }).range(from, to);
+    return { ok: !error, rows: (data as unknown as InvRow[] | null) ?? [] };
+  });
+  if (!inv.verdict.complete) return null;
+  const invRows = inv.rows;
   const pids = [...new Set(invRows.map((r) => (r.product_external_id ?? "").trim()).filter(Boolean))];
   const prod = new Map<string, { state: string; filed_name: string | null }>();
   if (pids.length > 0) {
-    const pr = await admin.from("ccrs_filed_entities").select("external_id, state, filed_name").eq("env", "prod").eq("file_type", "Product").in("external_id", pids).order("external_id", { ascending: true }).limit(1000);
-    if (pr.error) return null;
-    for (const r of (pr.data as { external_id: string; state: string; filed_name: string | null }[] | null) ?? []) prod.set(r.external_id, { state: r.state, filed_name: r.filed_name });
+    type ProdRow = { external_id: string; state: string; filed_name: string | null };
+    const pr = await pagedAllChecked<ProdRow>(async (from, to) => {
+      const { data, error } = await admin.from("ccrs_filed_entities").select("external_id, state, filed_name").eq("env", "prod").eq("file_type", "Product").in("external_id", pids).order("external_id", { ascending: true }).order("id", { ascending: true }).range(from, to);
+      return { ok: !error, rows: (data as unknown as ProdRow[] | null) ?? [] };
+    });
+    if (!pr.verdict.complete) return null;
+    for (const r of pr.rows) {
+      if (prod.has(r.external_id)) return null; // two Product rows for one id: never guess
+      prod.set(r.external_id, { state: r.state, filed_name: r.filed_name });
+    }
   }
   for (const r of invRows) {
     if (out.has(r.external_id)) return null; // two ledger rows for one id: never guess
@@ -312,17 +324,17 @@ async function readActivity(admin: Admin, lotIds: readonly string[], barcodes: r
   const add = (k: string, what: string) => out.set(k, [...(out.get(k) ?? []), what]);
   if (lotIds.length > 0) {
     for (const t of LOT_ID_TABLES) {
-      const { data, error } = await admin.from(t.table).select(t.col).in(t.col, [...lotIds]).limit(1000);
+      const { data, error } = await admin.from(t.table).select(t.col).in(t.col, [...lotIds]).limit(lotIds.length * 2 + 1);
       if (error) throw new Error(`Rollback could not check ${t.table} (${error.message}); nothing was removed.`);
       for (const r of (data as unknown as Record<string, string>[] | null) ?? []) add(r[t.col], t.table);
     }
   }
   if (barcodes.length > 0) {
-    const ol = await admin.from("order_lines").select("ccrs_inventory_external_id").in("ccrs_inventory_external_id", [...barcodes]).limit(1000);
+    const ol = await admin.from("order_lines").select("ccrs_inventory_external_id").in("ccrs_inventory_external_id", [...barcodes]).limit(barcodes.length * 2 + 1);
     if (ol.error) throw new Error(`Rollback could not check sales (${ol.error.message}); nothing was removed.`);
     for (const r of (ol.data as { ccrs_inventory_external_id: string }[] | null) ?? []) add(r.ccrs_inventory_external_id, "order_lines");
     // Already reported to CCRS by us: keep (the next file would otherwise describe a lot we deleted).
-    const fr = await admin.from("ccrs_file_rows").select("external_id").in("external_id", [...barcodes]).limit(1000);
+    const fr = await admin.from("ccrs_file_rows").select("external_id").in("external_id", [...barcodes]).limit(barcodes.length * 2 + 1);
     if (fr.error) throw new Error(`Rollback could not check the CCRS files (${fr.error.message}); nothing was removed.`);
     for (const r of (fr.data as { external_id: string }[] | null) ?? []) add(r.external_id, "a CCRS file");
   }
