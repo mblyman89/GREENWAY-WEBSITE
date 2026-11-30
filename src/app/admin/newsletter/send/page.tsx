@@ -372,7 +372,7 @@ export default async function NewsletterSendPage({
                 return (
                   <Link
                     key={n.id}
-                    href={`/admin/newsletter?selected=${n.id}`}
+                    href={`/admin/newsletter/send?selected=${n.id}`}
                     className={`block rounded-[var(--admin-radius-lg)] border px-4 py-3 text-sm transition ${
                       active
                         ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] text-[var(--admin-text)]"
