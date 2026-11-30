@@ -98,3 +98,37 @@ vercel.app address: the main domain is behind a security gateway the Pi can't pa
 - "Wrong roll": the loaded roll doesn't match the label stock picked in Label Studio. Change one or the other.
 - Job stuck "queued": the Pi is off or can't reach the internet. It prints as soon as it's back (jobs never vanish;
   cancel or retry them on Equipment -> Label Printer).
+
+## QR Label Studio (D290)
+
+Admin -> QR Label Studio (`/admin/labels/qr-studio`, also a tab on Equipment). Permission: `inventory.manage`.
+A free-form designer for your own QR labels, printed through the same direct path as above (or the browser dialog).
+
+What it does:
+- **QR content**: website (with UTM tracking), phone, text message, email, map, Wi-Fi, contact card, plain text.
+- **Styles**: 12 dot shapes (classic, rounded, dots, liquid, diamonds, stars, pot leaves, hearts, crosses, hexagons,
+  vertical/horizontal bars), 6 eye frames, 7 eye centres, shape size, 10 one-click looks.
+- **Logo in the middle**: modules are knocked out (not covered) and error correction is forced to H (30% repair,
+  ISO/IEC 18004 table 13). **Logo behind**: the QR has no background; the logo prints pale (tone slider), every light
+  module keeps a small white centre (the "halftone QR" idea, Chu et al., SIGGRAPH Asia 2013) because decoders sample
+  module centres, and an optional white halo outlines each dot.
+- **Scan-safe structure**: finder eyes and alignment patterns (ISO/IEC 18004 Annex E positions) are always drawn
+  solid; fancy eye centres sit on a solid 3x3 core. Quiet zone default 4 modules (the spec value).
+- **Text**: any number of text boxes, each with its own rotation (drag the round handle, 0/90/180/270 buttons or
+  +/-15 deg), arc bend, 7 fonts, bold/italic/caps, letter spacing, line height, shrink-to-fit, white-on-black.
+- Pictures (white background removed automatically, optional crisp black-and-white), boxes, circles, lines, Code 128.
+- Drag/resize/rotate on the canvas, arrow-key nudges, snap grid, align to the printable area, layers, lock/hide,
+  undo/redo, duplicate.
+- **Printer dots view**: the exact 300 dpi black/white image the Brother will print. **Halftone print** turns greys
+  into a 4x4 ordered-dither screen (Bayer) instead of a hard cut-off.
+- **Live scan check**: every QR is decoded from the printer-dot image with jsQR (a ZXing port), then again smaller and
+  blurred, and graded Excellent / Good / Fair / Fails. **Make it scan** tries the gentlest fixes first and keeps the
+  first one that reads. Printing a failing code needs an explicit "I tested it with my phone".
+- **Batch**: numbered labels (`{n}` with start/step/digits) or one label per pasted row (`{data}`, `{col1}`..`{col5}`,
+  tab or `|` separated), plus `{date}`, in text, QR content and barcodes. Up to 200 different labels per run.
+- Pixel-perfect checks: module size in mil and printer dots per module (10 mil minimum, 15+ recommended).
+- Downloads: label PNG (300 dpi) / SVG, and the QR alone as a transparent PNG (2048 px) or SVG, in screen colours and
+  gradients.
+- Saved designs live in this browser (no database table); export/import `.gwqr.json` files to back up or move them.
+
+Always test-scan one printed label with a phone before printing a big batch.
