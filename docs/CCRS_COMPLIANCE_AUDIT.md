@@ -356,6 +356,10 @@ we never invent a CCRS value.
 - CCRS recomputes `round(37% x (Quantity x UnitPrice - Discount))` [FAQ L0153-L0160]. The exporter rounded the unit price and the line base separately, so for some multi-quantity lines the printed row was 1 cent under the taxed base.
 - Fixed: `ccrsSaleLineMoney` (tax-base-core) makes the printed row equal the taxed base, in the exporter, the return snapshot and partial-return Updates. The message is now known to the hub, and an errored Sale file can re-send only its refused rows. See `docs/ccrs-bible/09-slice-plan.md` D227.
 
+#### C2f — HIGH — FIXED 2026-11-30 (CV-ML) — delivery lines Cultivera's export left out had no lot
+- Ceres `00005187025265601`: CCRS holds 9 Inventory rows (ledger `seed`, filed Products), but our rebuilt manifest had 2 lots. 7 lots could not be sold or reported.
+- Fixed: `cultivera-missing-lines-core` adds them from the vendor's WCIA document, with `ccrs_inventory_external_id` = the filed id byte for byte (Update, never an Insert: the id "must be unique for each row" [G L0219-L0221]; a second Insert is answered `Duplicate External Identifier`, bible Part 04 §H #3), the filed product name and no InventoryTransfer (MIGRATION_MARKER). Refuses any id CCRS does not hold with a named product. See `docs/ccrs-bible/04-current-state-and-gap-matrix.md` §A.28.
+
 #### C3 — OK (verified) — Boolean columns
 - `IsQuarantine` (Area) and `IsMedical` (Inventory) emit `TRUE`/`FALSE`. Manual:
   Boolean, valid values TRUE/FALSE. ✓

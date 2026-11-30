@@ -410,6 +410,20 @@ The gate now keeps `rows`/`code`/`specPin`; the hub, the compliance report and t
   - The start blocker names the oldest date and the button.
 - See Part 09 D255.
 
+### A.28 CV-ML Lines Cultivera's export left out of a rebuilt manifest: DONE in code (2026-11-30)
+
+- **Before:**
+  - Ceres ORD-44778 (manifest 00005187025265601) has 9 lines. Its rebuilt manifest holds 2 lots, because Cultivera's POS export had only 2.
+  - CCRS holds all 9 (ledger `seed`, each with a filed Product), but we had no lot to sell for 7 of them.
+  - Measured across all rebuilt manifests: 459 carry `other_lines` (9,343 lines).
+- **Now:**
+  - `/admin/menu-imports/missing-lines` adds the left-out lines from the vendor's own WCIA document.
+  - Each new lot's CCRS id is the vendor's barcode byte for byte, so it routes as an **Update** under the filed name. It is never an Insert: an External Identifier "must be unique for each row" [G L0219-L0221], and CCRS answers a second Insert of a held id with `Duplicate External Identifier` (§H #3).
+  - The `MIGRATION_MARKER` note keeps it off InventoryTransfer, because the transfer was Cultivera's.
+  - It refuses a barcode CCRS does not hold with a named product, any barcode that already has a lot, an unread ledger, another license or manifest number, and a failed lab.
+  - The re-home leaves added lots alone (`isAddedLineLot`). Rollback removes only untouched added lots.
+- See `docs/cultivera-missing-lines-ord44778.md`. Mutations M620-M635.
+
 ## B. Gap matrix — errors (blocking) and warnings
 
 Legend: **Spec** = LCB text pin; **Code** = current behaviour pin; **Fix** = what the slice must do; **Slice** = Part 09 id.
