@@ -221,6 +221,7 @@ export const adminNav: AdminNavItem[] = [
   { label: "General Ledger", href: "/admin/books/ledger", permission: "books.view", icon: "\ud83d\udcd2", group: "Accounting" }, // ledger book
   { label: "Chart of Accounts", href: "/admin/books/accounts", permission: "books.view", icon: "\ud83d\uddc3\ufe0f", group: "Accounting" }, // card file index
   { label: "Equipment", href: "/admin/equipment", permission: "inventory.manage", icon: "\ud83d\udda8\ufe0f", group: "Admin" }, // 🖨️ hardware
+  { label: "QR Label Studio", href: "/admin/labels/qr-studio", permission: "inventory.manage", icon: "\u25a6", group: "Admin" }, // D290: design your own QR codes + labels and print them on the Brother. Same gate as Equipment and the other label tools.
   { label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal limits
   // SLICE 18A. Gated on inventory.manage, NOT settings.manage like the row
   // above: this page lists work whose only fix is the editor on the lot detail
