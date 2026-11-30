@@ -51,6 +51,16 @@ async function inkImage(d: QrLabelDesign, k: LabelTokens): Promise<{ data: Uint8
   return { data: px, w, h };
 }
 
+/** "What the Brother sees": the design as real printer dots, as a PNG data URL. */
+export async function inkPreviewUrl(d: QrLabelDesign, k: LabelTokens): Promise<string> {
+  const ink = await inkImage(d, k);
+  const c = document.createElement("canvas");
+  c.width = ink.w;
+  c.height = ink.h;
+  c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(ink.data), ink.w, ink.h), 0, 0);
+  return c.toDataURL("image/png");
+}
+
 function crop(src: { data: Uint8ClampedArray; w: number; h: number }, x0: number, y0: number, x1: number, y1: number) {
   const X0 = Math.max(0, Math.floor(x0));
   const Y0 = Math.max(0, Math.floor(y0));
