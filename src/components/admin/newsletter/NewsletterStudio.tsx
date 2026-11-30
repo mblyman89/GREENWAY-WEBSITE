@@ -14,6 +14,7 @@
  * The shared header and footer stay in the Header & footer tab.
  */
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Badge, Button, Input } from "@/components/admin/ui";
 import { DesignedBanner } from "@/components/site/DesignedBanner";
@@ -67,6 +68,7 @@ export function NewsletterStudio({
   const [testTo, setTestTo] = useState("");
   const [restore, setRestore] = useState<CanvasDoc | null>(null);
   const holder = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   const setDoc = (next: CanvasDoc) => {
     setDocRaw(next);
@@ -269,7 +271,7 @@ export function NewsletterStudio({
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-white/70">
             Newsletter
-            <select aria-label="Newsletter" className={`${input} ml-2 max-w-[22rem]`} value={postId} onChange={(e) => { if (!dirty || window.confirm("Leave without saving?")) window.location.href = `/admin/newsletter?id=${e.target.value}`; }}>
+            <select aria-label="Newsletter" className={`${input} ml-2 max-w-[22rem]`} value={postId} onChange={(e) => { if (!dirty || window.confirm("Leave without saving?")) router.push(`/admin/newsletter?id=${e.target.value}`); }}>
               {issues.map((n) => (
                 <option key={n.id} value={n.id}>
                   {n.title} ({n.status})

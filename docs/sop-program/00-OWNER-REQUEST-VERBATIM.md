@@ -4045,4 +4045,4 @@ Done. QR Label Studio moved to the MKTG & ADV menu. The inventory Label Studio (
 
 ### Status
 
-In progress (branch d292-newsletter-studio).
+Done. "Email Newsletter" is now **Newsletter Studio** (MKTG & ADV) and /admin/newsletter opens straight into the editor. It is laid out like Print Studio: numbered cards, section tabs (like pages: add, duplicate, move, delete) and the real Banner Studio full width with every motion tool (smoke & fog, entrances, intro, animations). Each section goes to email as a picture: Make picture (still) or Make it move (films 3/5/8 s into a looping GIF, finished look first for Outlook). Tabs: Studio, Send Center (/admin/newsletter/send) and Header & footer (with consistency warnings and a confirm before saving). Older newsletters keep their classic sections, editable in the classic editor.
