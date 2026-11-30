@@ -36,6 +36,7 @@ import { StatusPill, EmptyState } from "@/components/admin/ux";
 import { CanvaButton } from "@/components/admin/marketing/CanvaButton";
 import { createCanvasNewsletterAction } from "../canvas/actions";
 import { SundayChecklistStrip } from "@/components/admin/blog/SundayChecklistStrip";
+import { NewsletterTabs } from "@/components/admin/newsletter/NewsletterTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -124,7 +125,7 @@ export default async function NewsletterSendPage({
       <AdminPageHeader
         title="Newsletter Send Center"
         subtitle="Pick a published newsletter and email a branded announcement to your loyalty members."
-        breadcrumbs={<Breadcrumbs items={[{ label: "Newsletter Send" }]} />}
+        breadcrumbs={<Breadcrumbs items={[{ label: "Newsletter Studio", href: "/admin/newsletter" }, { label: "Send Center" }]} />}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {/* D238 N-8a: build the newsletter in the app (the canvas). */}
@@ -174,6 +175,7 @@ export default async function NewsletterSendPage({
           </HelpPanel>
         }
       />
+      <NewsletterTabs active="send" id={selected?.id ?? null} />
 
       <div className="space-y-6 px-5 py-6 sm:px-8">
         {/* Flash */}

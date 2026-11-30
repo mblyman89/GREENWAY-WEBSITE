@@ -14,7 +14,7 @@ import { voidApprovalOnEdit } from "@/lib/cms/newsletter-cadence-server";
 import { APPROVAL_VOIDED_MESSAGE } from "@/lib/cms/newsletter-cadence-core";
 import { uploadMedia, publicUrlForKey } from "@/lib/media/store";
 import { MEDIA_UPLOAD_MAX_BYTES, tooLargeMessage } from "@/lib/media/gif-core";
-import { normalizeCanvas, starterCanvas, type CanvasCheck, type CanvasDoc } from "@/lib/cms/newsletter-canvas-core";
+import { normalizeCanvas, starterCanvas, blankBlock, type CanvasCheck, type CanvasDoc } from "@/lib/cms/newsletter-canvas-core";
 import {
   compressCanvasImages,
   fillCanvasFromWeek,
@@ -44,7 +44,8 @@ export async function createCanvasNewsletterAction(formData: FormData): Promise<
   let slug = title.toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 80) || "newsletter";
   if (!(await isSlugAvailable(slug))) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
   const post = await createPost({ slug, title, category: "NEWSLETTER", kind: "newsletter", excerpt: null, body: [], createdBy: session.userId });
-  await saveCanvas(post.id, starterCanvas(title), session.userId);
+  // D292: Newsletter Studio starts with one design section (plus the subject).
+  await saveCanvas(post.id, { ...starterCanvas(title), blocks: [blankBlock("design")] }, session.userId);
   await recordAudit({
     actorId: session.userId,
     actorEmail: session.email,
