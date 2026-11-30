@@ -75,7 +75,9 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit }: { initial: Br
     [clean, look, renderOpts],
   );
 
-  const save = () =>
+  const save = () => {
+    // D292: the header and footer go on every newsletter; ask before changing it.
+    if (!window.confirm("This changes the header and footer on EVERY newsletter from now on (drafts, tests and sends). Only do this for a long-lasting change. Save it?")) return;
     start(async () => {
       setMsg(null);
       const r = await saveBrandFrameAction(frame);
@@ -84,6 +86,7 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit }: { initial: Br
       setDirty(false);
       setMsg({ tone: "ok", text: "Saved. Every newsletter now uses this frame (drafts, tests and sends)." });
     });
+  };
   const onFile = (f: File | undefined) => {
     if (!f) return;
     start(async () => {

@@ -39,7 +39,7 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
   const gpuRef = useRef<HTMLCanvasElement>(null);
   const api = useRef<{ replay: () => void } | null>(null);
   const live = useRef<(GlSmoke | null)[]>([]);
-  const key = JSON.stringify(layers) + (stillProp ? "|still" : "");
+  const key = JSON.stringify(layers) + (stillProp ? "|still" : "") + (capture ? "|cap" : "");
 
   useEffect(() => {
     const back = backRef.current;
