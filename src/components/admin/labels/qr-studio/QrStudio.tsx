@@ -42,6 +42,7 @@ import {
   safeArea,
   sanitizeDesign,
   sanitizeElement,
+  scanFixes,
   snap,
   starterDesign,
   type AlignHow,
@@ -201,6 +202,32 @@ export function QrStudio() {
     };
   }, [d, tokens, view]);
   const scanFails = (scan ?? []).filter((s) => s.grade === "fail");
+  const [fixing, setFixing] = useState<string | null>(null);
+  /** Try the gentlest fixes first on the real printer dots; keep the first that reads well. */
+  const makeItScan = async (elId: string) => {
+    const el = dRef.current.elements.find((e) => e.id === elId);
+    if (!el || el.type !== "qr") return;
+    setFixing(elId);
+    try {
+      let fallback: { label: string; art: typeof el.art } | null = null;
+      for (const fx of scanFixes(el.art)) {
+        const trial = { ...dRef.current, elements: dRef.current.elements.map((e) => (e.id === elId ? { ...el, art: fx.art } : e)) };
+        const r = (await scanDesign(trial, tokens)).find((x) => x.elId === elId);
+        if (r && (r.grade === "excellent" || r.grade === "good")) {
+          patchEl(elId, { art: fx.art } as Partial<DesignElement>);
+          toast({ tone: "success", message: `Fixed with: ${fx.label}. Scan grade: ${r.grade}.` });
+          return;
+        }
+        if (r && r.grade === "fair" && !fallback) fallback = fx;
+      }
+      if (fallback) {
+        patchEl(elId, { art: fallback.art } as Partial<DesignElement>);
+        toast({ tone: "warning", message: `Best fix: ${fallback.label} (fair). Making the QR bigger will help most.` });
+      } else toast({ tone: "error", message: "No gentle fix worked. Make the QR bigger, shorten the link, or pick a plainer style." });
+    } finally {
+      setFixing(null);
+    }
+  };
   // A fresh failure needs a fresh "print anyway".
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the override whenever the scan result changes
@@ -257,7 +284,11 @@ export function QrStudio() {
     if (el.locked || !stageRef.current) return;
     const r = stageRef.current.getBoundingClientRect();
     drag.current = { id: el.id, mode, sx: e.clientX, sy: e.clientY, ppi, start: el, cx: r.left + (el.x + el.w / 2) * ppi, cy: r.top + (el.y + el.h / 2) * ppi };
-    stageRef.current.setPointerCapture(e.pointerId);
+    try {
+      stageRef.current.setPointerCapture(e.pointerId);
+    } catch {
+      /* pointer already gone */
+    }
     // One undo step for the whole drag.
     setPast((p) => [...p.slice(-HISTORY + 1), dRef.current]);
     setFuture([]);
@@ -581,7 +612,7 @@ export function QrStudio() {
         <div className="rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Segmented label="View" value={view} options={[{ value: "design", label: "Design" }, { value: "ink", label: "Printer dots (exact)" }]} onChange={setView} />
-            <div className="w-40">
+            <div className="w-64">
               <NumberSlider label="Zoom" value={zoom} min={0.5} max={3} step={0.25} unit="×" onChange={setZoom} />
             </div>
             {batch.labels.length > 1 ? (
@@ -715,6 +746,13 @@ export function QrStudio() {
                 <Badge tone={GRADE[s.grade].tone}>{GRADE[s.grade].label}</Badge> <span className="text-white/50">QR code {i + 1}</span>
                 <p className="mt-1">{s.note}</p>
                 {s.expected ? <p className="mt-1 break-all text-white/40">Opens: {s.expected}</p> : null}
+                {s.grade === "fail" || s.grade === "fair" ? (
+                  <div className="mt-1">
+                    <Button size="sm" variant="special" disabled={!!fixing} onClick={() => void makeItScan(s.elId)}>
+                      {fixing === s.elId ? "Trying fixes…" : "✨ Make it scan"}
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             );
           })}
