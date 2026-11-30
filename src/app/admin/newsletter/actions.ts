@@ -14,7 +14,7 @@ import { markReady, approve, backToDraft, saveCadence } from "@/lib/cms/newslett
 import { validateSendAt } from "@/lib/cms/newsletter-cadence-core";
 import { pacificLocalToUtc, snapUpToGrid } from "@/lib/cms/content-schedule-core";
 
-const ADMIN = "/admin/newsletter";
+const ADMIN = "/admin/newsletter/send"; // D292: the Send Center is a tab of Newsletter Studio
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);

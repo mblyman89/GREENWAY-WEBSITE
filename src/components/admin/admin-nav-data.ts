@@ -97,7 +97,7 @@ export const adminNav: AdminNavItem[] = [
   { label: "QR Label Studio", href: "/admin/labels/qr-studio", permission: "inventory.manage", icon: "\u25a6", group: "MKTG & ADV" }, // D291: moved to MKTG & ADV. D290: design your own QR codes + labels and print them on the Brother. Same gate as Equipment and the other label tools.
   { label: "Promotions", href: "/admin/promotions", permission: "promotions.manage", icon: "\ud83c\udff7\ufe0f", group: "MKTG & ADV" }, // 🏷️ deal tag
   { label: "Blog & Newsletter", href: "/admin/blog", permission: "blog.manage", icon: "\ud83d\udcdd", group: "MKTG & ADV" }, // 📝 writing
-  { label: "Email Newsletter", href: "/admin/newsletter", permission: "blog.manage", icon: "\u2709\ufe0f", group: "MKTG & ADV" }, // ✉️ email
+  { label: "Newsletter Studio", href: "/admin/newsletter", permission: "blog.manage", icon: "\u2709\ufe0f", group: "MKTG & ADV" }, // ✉️ email
   { label: "Creative Studio", href: "/admin/marketing/midjourney", permission: "content.edit", icon: "\ud83c\udfa8", group: "MKTG & ADV" }, // 🎨 creative
   { label: "Merch Studio", href: "/admin/merch-studio", permission: "content.edit", icon: "\ud83d\udc55", group: "MKTG & ADV" }, // 👕 R70: apparel design studio for Greenway Glass & Goods (separate LLC; sold on its own separate domain)
   { label: "Print Studio", href: "/admin/marketing/print-studio", permission: "content.edit", icon: "\ud83d\udda8\ufe0f", group: "MKTG & ADV" }, // D263: print designer (banners, flyers, stickers, signs) built on the Banner Studio editor

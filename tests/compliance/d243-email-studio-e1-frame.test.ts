@@ -102,7 +102,7 @@ describe("D243 E-1 wiring", () => {
 
   it("the page and links exist", () => {
     expect(existsSync(join(root, "src/app/admin/newsletter/frame/page.tsx"))).toBe(true);
-    expect(read("src/app/admin/newsletter/page.tsx")).toContain('href="/admin/newsletter/frame"');
+    expect(read("src/app/admin/newsletter/send/page.tsx")).toContain('href="/admin/newsletter/frame"');
   });
 
   it("the concierge knows about the brand frame", () => {

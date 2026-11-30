@@ -168,7 +168,7 @@ export const CHECKLIST_SCREENS: Record<string, string> = {
   "Shop Banner": "/admin/content/shop-banner",
   "Schedule & Releases": "/admin/content/schedule",
   Specials: "/admin/specials",
-  "Email Newsletter": "/admin/newsletter",
+  "Newsletter Studio": "/admin/newsletter",
   "Blog & Newsletter": "/admin/blog",
   "Product Enrichment": "/admin/products",
   "Catalog Hub": "/admin/catalog",

@@ -180,7 +180,7 @@ describe("SLICE 115 — Canva button + cross-links + connections", () => {
 
   it("the Canva button appears in BOTH admin pages", () => {
     expect(read("src/app/admin/blog/page.tsx")).toContain("<CanvaButton />");
-    expect(read("src/app/admin/newsletter/page.tsx")).toContain("<CanvaButton />");
+    expect(read("src/app/admin/newsletter/send/page.tsx")).toContain("<CanvaButton />");
   });
 
   it("blog admin cross-links to the Blog wording editor, newsletter, and live blog", () => {

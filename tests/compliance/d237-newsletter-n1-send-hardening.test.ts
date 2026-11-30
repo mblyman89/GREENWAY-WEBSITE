@@ -100,6 +100,6 @@ describe("G-111 suppression + owner/admin broadcast", () => {
   });
   it("the action and page check the permission", () => {
     expect(read("src/app/admin/newsletter/actions.ts")).toContain('"newsletter.broadcast"');
-    expect(read("src/app/admin/newsletter/page.tsx")).toContain("canBroadcast");
+    expect(read("src/app/admin/newsletter/send/page.tsx")).toContain("canBroadcast");
   });
 });

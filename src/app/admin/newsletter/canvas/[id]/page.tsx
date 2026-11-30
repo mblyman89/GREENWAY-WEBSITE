@@ -52,7 +52,7 @@ export default async function NewsletterCanvasPage({ params }: { params: Promise
         action={
           <div className="flex flex-wrap gap-2">
             <Button href={`/admin/blog/${post.id}`} variant="neutral">Post settings</Button>
-            <Button href={`/admin/newsletter?selected=${post.id}`} variant="neutral">Send Center</Button>
+            <Button href={`/admin/newsletter/send?selected=${post.id}`} variant="neutral">Send Center</Button>
             {isAdminRole(session.profile.role) ? <Button href="/admin/newsletter/frame" variant="neutral">Brand frame</Button> : null}
           </div>
         }
