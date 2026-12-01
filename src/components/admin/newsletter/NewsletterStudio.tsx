@@ -117,7 +117,7 @@ export function NewsletterStudio({
     const t = window.setTimeout(() => setPreviewDoc(doc), 700);
     return () => window.clearTimeout(t);
   }, [doc]);
-  const html = useMemo(() => renderCanvasEmail(previewDoc, renderOpts), [previewDoc, renderOpts]);
+  const html = useMemo(() => renderCanvasEmail(previewDoc, { ...renderOpts, pendingDesigns: true }), [previewDoc, renderOpts]);
 
   const update = (b: DesignBlock) => setDoc({ ...doc, blocks: doc.blocks.map((x) => (x.id === b.id ? b : x)) });
   const set = (patch: Partial<DesignBlock>) => cur && update({ ...cur, ...patch });
@@ -434,7 +434,8 @@ export function NewsletterStudio({
         <div className="grid gap-3 lg:grid-cols-[1fr_16rem]">
           <iframe title="Email preview" srcDoc={html} className="h-[70vh] w-full rounded border border-white/10 bg-white" sandbox="" />
           <div className="space-y-2 text-xs">
-            <p className="text-white/60">This is exactly what members get, with the shared header and footer.</p>
+            <p className="text-white/60">This is what members get, with the shared header and footer.</p>
+            <p className="text-white/60">Email apps can&apos;t run the live designer, so each design section goes into the email as a picture. After you change a design, press <b>Make picture</b> (or <b>Make it move</b>) in step 4, then it shows here. Until then a dashed placeholder marks where it will go.</p>
             <Button type="button" size="sm" variant="save" disabled={pending || !dirty} onClick={save}>{dirty ? "Save newsletter" : "Saved"}</Button>
             <label className="block text-white/70">
               Send a test to

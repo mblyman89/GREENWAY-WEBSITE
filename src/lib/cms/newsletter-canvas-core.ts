@@ -34,7 +34,7 @@ import {
 import type { ThisWeekFeed } from "./this-week-feed-core";
 import { defaultFrame, frameFooterHtml, frameFooterText, frameHeaderHtml, frameHeaderText, type BrandFrame, type FrameIssue } from "./newsletter-frame-core";
 import { countdownImageUrl, formatEndsAt, pollContent, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, COUNTDOWN_W } from "./newsletter-motion-core";
-import { cleanDesignFields, designDisplayWidth, designImageHtml, designIssues, productRowsHtml, productRowsText, type DesignSectionFields } from "./newsletter-design-core";
+import { EMAIL_COLUMN_PX, cleanDesignFields, designDisplayWidth, designImageHtml, designIssues, designStale, emailHeightOf, productRowsHtml, productRowsText, type DesignSectionFields } from "./newsletter-design-core";
 import { cleanColumns, cleanOverlay, columnsHtml, columnsIssues, columnsText, columnWidth, overlayHtml, overlayIssues, overlayText, TEMPLATE_PLACEHOLDER, type ColumnsFields, type OverlayFields } from "./newsletter-layout-core";
 import { cleanSectionStyle, styleContrastIssue, styledColors, wrapStyled, type SectionStyle } from "./newsletter-style-core";
 import { applyMergeTags, mergeTagIssues, readabilityIssues } from "./newsletter-polish-core";
@@ -423,6 +423,8 @@ export type RenderOpts = {
   phoneHref?: string;
   /** D243 E-3: preview only. Wraps each section with data-gw-block="id" so the editor can outline it. Never set when sending. */
   markBlocks?: boolean;
+  /** D294: preview only. Design sections without a picture (or with an old one) show a placeholder / note. Never set when sending. */
+  pendingDesigns?: boolean;
   /** D243 E-6: the member's first name for {{first_name}} (absent = the fallback, e.g. "there"). */
   firstName?: string | null;
 };
@@ -533,14 +535,15 @@ function blockHtml(b: CanvasBlock, t: ThemeColors, o: RenderOpts, theme: CanvasT
     }
     case "design": {
       // D243 decision 1: the design is a picture; the timer, prices and links stay live HTML.
-      const img = designImageHtml(b, link);
+      const img = designImageHtml(b, link) || (o.pendingDesigns ? pendingDesignHtml(b, t) : "");
       const timerSrc = b.timerEndsAt ? countdownImageUrl(o.siteUrl, b.timerEndsAt, theme) : "";
       const timer = timerSrc
         ? `<tr><td align="center" style="padding:14px 28px 0;text-align:center">${imgTag(timerSrc, `Time left: ends ${formatEndsAt(b.timerEndsAt)}`, COUNTDOWN_W, ";margin:0 auto;border-radius:14px")}<p style="margin:6px 0 0;color:${t.muted};font-size:${CANVAS_FONT_PX.small}px">Ends ${escapeHtml(formatEndsAt(b.timerEndsAt))} (Pacific)</p></td></tr>`
         : "";
       const rows = b.products.length ? `<tr><td style="padding:8px 28px 4px">${productRowsHtml(b.products, t, link)}</td></tr>` : "";
       if (!img && !timer && !rows) return "";
-      const imgRow = img ? `<tr><td align="center" data-gw-design="${escapeHtml(b.id)}" style="${b.bleed ? "padding:0" : pad};text-align:center;line-height:0;font-size:0">${img}</td></tr>` : "";
+      const old = o.pendingDesigns && designStale(b) ? `<tr><td style="padding:6px 12px;background:#7a4a00;color:#ffffff;font-size:12px;font-weight:bold;text-align:center">Preview note: this picture is out of date. Press Make picture in step 4 to update it.</td></tr>` : "";
+      const imgRow = img ? `${old}<tr><td align="center" data-gw-design="${escapeHtml(b.id)}" style="${b.bleed ? "padding:0" : pad};text-align:center;line-height:0;font-size:0">${img}</td></tr>` : "";
       return `${imgRow}${timer}${rows}`;
     }
     case "columns":
@@ -548,6 +551,14 @@ function blockHtml(b: CanvasBlock, t: ThemeColors, o: RenderOpts, theme: CanvasT
     case "overlay":
       return overlayHtml(b, t, link, (x) => inlineHtml(x, t.accent, link));
   }
+}
+
+/** D294: preview-only stand-in for a design section that has no picture yet (same height as it will be). */
+function pendingDesignHtml(b: DesignSectionFields, t: ThemeColors): string {
+  const w = designDisplayWidth(b);
+  const h = Math.round((emailHeightOf(b.design) * w) / EMAIL_COLUMN_PX);
+  const bg = /^https:\/\//i.test(b.image) ? `background:#222 url('${escapeHtml(b.image)}') center/cover no-repeat;` : "background:#222;";
+  return `<div style="${bg}width:100%;max-width:${w}px;height:${h}px;margin:0 auto;box-sizing:border-box;border:3px dashed #ffb000;display:table"><div style="display:table-cell;vertical-align:middle;text-align:center;padding:12px;line-height:1.4;font-size:14px;color:#ffffff;text-shadow:0 1px 3px #000"><b>Design section, picture not made yet</b><br/>Press Make picture (or Make it move) in step 4 to put this design in the email.<br/><span style="font-size:12px;color:${t.gold}">Only shown in this preview, never sent like this.</span></div></div>`;
 }
 
 /** One section: its own colours when styled, wrapped in its look, marked on previews. */
@@ -1087,6 +1098,7 @@ export function __runNewsletterCanvasCoreTests(): { passed: number; failed: numb
   ok("design: utm on picture link", e2h.includes("utm_content=dz"));
   ok("design: live price row", e2h.includes("$25.00") && e2h.includes('data-gw-live="products"'));
   ok("design: plain text", canvasPlainText(e2d, o).includes("[Weekly look]") && canvasPlainText(e2d, o).includes("Blue Dream (Fairwinds) $25.00"));
+  ok("design: pending placeholder only on previews", !renderCanvasEmail(normalizeCanvas({ subject: "S", blocks: [e2b] }), { ...o, pendingDesigns: false }).includes("picture not made yet") && renderCanvasEmail(normalizeCanvas({ subject: "S", blocks: [e2b] }), { ...o, pendingDesigns: true }).includes("picture not made yet"));
   ok("design: image ref", imagesIn(e2d).some((r) => r.role === "design" && r.displayWidth === 600));
   const e2c = checkCanvas(e2d, e2h, canvasPlainText(e2d, o));
   ok("design: stale picture is a must-fix", e2c.issues.some((i) => i.code === "design-stale" && i.blockId === "dz"));
