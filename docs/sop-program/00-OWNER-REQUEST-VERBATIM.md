@@ -4053,4 +4053,4 @@ Done. "Email Newsletter" is now **Newsletter Studio** (MKTG & ADV) and /admin/ne
 
 ### Status
 
-In progress.
+Done. Step 3 "Design it" now uses the exact Print Studio workspace (left icon rail + scrolling settings panel, big zoomable canvas filling the screen, Fit/100%/Selection zoom, Space-drag pan) with the motion tabs (Lottie, Animate, Replay) kept. Picture tab = background picture; Images tab = pictures on the canvas you can move, resize and layer. One width for every section (600 px); height presets (Wide 300, Banner 200, Strip 120, Square 600, Tall 750) plus a Custom height box (40-1500 px). Step 2 explained as the inbox view (subject + preview text, character counts, inbox example); the email preview now waits for typing to pause, so the header/footer no longer flicker. Steps 4 and 5 unchanged.
