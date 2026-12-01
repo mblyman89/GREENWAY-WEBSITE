@@ -7,6 +7,8 @@ import { loadBrandFrame } from "@/lib/cms/newsletter-frame-server";
 import { renderOptsFor } from "@/lib/cms/newsletter-canvas-server";
 import { BrandFrameEditor } from "@/components/admin/newsletter/BrandFrameEditor";
 import { NewsletterTabs } from "@/components/admin/newsletter/NewsletterTabs";
+import { listMedia, publicUrlForKey } from "@/lib/media/store";
+import type { MediaChoice } from "@/components/admin/ContentImageField";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,12 @@ export const dynamic = "force-dynamic";
  */
 export default async function NewsletterFramePage() {
   const session = await requirePermission("blog.manage");
-  const frame = await loadBrandFrame();
+  const [frame, assets] = await Promise.all([loadBrandFrame(), listMedia({ status: "published", limit: 200 }).catch(() => [])]);
+  // D297: pictures for the header/footer backgrounds.
+  const mediaChoices: MediaChoice[] = assets
+    .filter((a) => (a.mime_type ?? "").startsWith("image/"))
+    .map((a) => ({ id: a.id, url: publicUrlForKey(a.storage_key) ?? a.public_url ?? "", title: a.title ?? a.filename ?? "Image", usageType: a.usage_type ?? null, mimeType: a.mime_type ?? null }))
+    .filter((m) => m.url);
   const canEdit = isAdminRole(session.profile.role);
   return (
     <div>
@@ -31,7 +38,9 @@ export default async function NewsletterFramePage() {
             title="How the brand frame works"
             steps={[
               "Every newsletter opens with this header (logo, title, tagline, issue number and date) and ends with this footer (social icons, address, hours, phone, 21+ badge, your note).",
-              "Pick a style: Classic (logo centred), Bold (a colour band) or Minimal (logo left, date right).",
+              "Pick a style: Classic (logo centred), Bold (a colour band), Minimal (logo left, date right) or My design: your own header built from text boxes you drag, resize and style (font, size, colour, line and letter spacing).",
+              "Add a picture or colour behind the header and the footer, with a tint so the words stay readable. Set the spacing between lines and around the text with the sliders.",
+              "Every footer wording can be changed (address, hours, phone, badge, your note, the unsubscribe words). Leave a box blank to use the store's own details.",
               "The Greenway wordmark switches by itself: white on the dark look, dark ink on the light look. To use your own logo, upload a PNG for dark emails and, if you like, a second one for light emails.",
               "Issue numbers count every newsletter made in the app. If you sent some before the app, put that number in Issues before the app.",
               "The four required warnings and the unsubscribe link are always printed, whatever you switch off.",
@@ -54,7 +63,7 @@ export default async function NewsletterFramePage() {
             <li>Good reasons to change it: a new logo, a new address, phone or hours, or a new social account.</li>
           </ul>
         </div>
-        <BrandFrameEditor initial={frame} renderOpts={renderOptsFor(null, null, { frame, issue: { number: 1, date: "" } })} canEdit={canEdit} />
+        <BrandFrameEditor initial={frame} renderOpts={renderOptsFor(null, null, { frame, issue: { number: 1, date: "" } })} canEdit={canEdit} mediaChoices={mediaChoices} />
       </div>
     </div>
   );
