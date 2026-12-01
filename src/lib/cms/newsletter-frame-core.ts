@@ -30,11 +30,106 @@ import { escapeHtml, warningsFooterHtml, warningsFooterText, EMAIL_FONT_PX } fro
 export const FRAME_SETTING_KEY = "newsletter_brand_frame";
 
 export const FRAME_STYLES = ["classic", "bold", "minimal"] as const;
-export type FrameStyle = (typeof FRAME_STYLES)[number];
+/** D297: "custom" = the owner's own header, built from text boxes on a 600 px canvas. */
+export const FRAME_ALL_STYLES = [...FRAME_STYLES, "custom"] as const;
+export type FrameStyle = (typeof FRAME_ALL_STYLES)[number];
 export const FRAME_STYLE_LABEL: Record<FrameStyle, string> = {
   classic: "Classic: logo centred, gold title, thin rule",
   bold: "Bold: a colour band with the logo and the issue",
   minimal: "Minimal: logo left, date right, one clean line",
+  custom: "My design: text boxes you drag, resize and style",
+};
+
+/** D297: fonts every inbox has (web fonts do not load in most email apps). */
+export const FRAME_FONTS = {
+  arial: { label: "Arial", stack: "Arial,Helvetica,sans-serif" },
+  helvetica: { label: "Helvetica", stack: "Helvetica,Arial,sans-serif" },
+  verdana: { label: "Verdana", stack: "Verdana,Geneva,sans-serif" },
+  tahoma: { label: "Tahoma", stack: "Tahoma,Verdana,sans-serif" },
+  trebuchet: { label: "Trebuchet", stack: "'Trebuchet MS',Arial,sans-serif" },
+  impact: { label: "Impact (bold display)", stack: "Impact,'Arial Black',sans-serif" },
+  georgia: { label: "Georgia (serif)", stack: "Georgia,'Times New Roman',serif" },
+  times: { label: "Times (serif)", stack: "'Times New Roman',Times,serif" },
+  palatino: { label: "Palatino (serif)", stack: "'Palatino Linotype',Palatino,Georgia,serif" },
+  courier: { label: "Courier (typewriter)", stack: "'Courier New',Courier,monospace" },
+} as const;
+export type FrameFont = keyof typeof FRAME_FONTS;
+const FONT_KEYS = Object.keys(FRAME_FONTS) as FrameFont[];
+
+/** Header canvas: always 600 px wide (the email width). */
+export const HEADER_W = 600;
+export const HEADER_H_MIN = 40;
+export const HEADER_H_MAX = 600;
+export const BOX_TEXT_MAX = 300;
+export const BOX_MAX = 20;
+/** Biggest text anywhere in the frame: keeps the 11 px warnings >= 10% of the largest text. */
+export const FRAME_TEXT_PX_MAX = 72;
+
+/** D297: one box on the custom header canvas (px, top-left origin). */
+export type HeaderBox = {
+  id: string;
+  /** text = your words; logo = the logo picture; meta = the issue number and date (filled in each week). */
+  kind: "text" | "logo" | "meta";
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  font: FrameFont;
+  size: number;
+  /** "" = the look's text colour (white on dark, ink on light). */
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  upper: boolean;
+  align: "left" | "center" | "right";
+  /** Space between lines, x100 (e.g. 120 = 1.2). */
+  lineHeight: number;
+  /** Space between letters, px. */
+  letterSpacing: number;
+  /** Optional https link for the box. */
+  href: string;
+};
+
+/** D297: a background behind the header or the footer. */
+export type FrameBg = {
+  /** https picture ("" = none). */
+  image: string;
+  /** "" = the email card colour. */
+  color: string;
+  /** Tint over the picture so words stay readable. */
+  tint: string;
+  /** 0-90 (% strength of the tint). */
+  tintPct: number;
+};
+
+/** D297: spacing and words for the header (preset styles) and the footer. */
+export type FrameHeaderLook = FrameBg & { padTop: number; padBottom: number; gap: number; height: number };
+export type FrameFooterLook = FrameBg & {
+  padTop: number;
+  padBottom: number;
+  padX: number;
+  /** Gap between footer groups (icons, info, badge, note, warnings, legal), px. */
+  gap: number;
+  /** Space between lines, x100. */
+  lineHeight: number;
+  font: FrameFont;
+  /** Info text size (address/hours/phone/note), 11-16 px. */
+  size: number;
+  /** Text colour ("" = the look's grey). */
+  textColor: string;
+  /** Colour of the warnings and the small legal print ("" = grey). */
+  fineColor: string;
+  align: "center" | "left";
+  border: boolean;
+  /** Wording overrides ("" = the store's own details). */
+  address: string;
+  hours: string;
+  phone: string;
+  businessName: string;
+  badgeText: string;
+  receivingText: string;
+  unsubscribeText: string;
 };
 
 export const SOCIAL_KEYS = ["instagram", "facebook", "google", "yelp", "leafly"] as const;
@@ -74,6 +169,10 @@ export type BrandFrame = {
   showPhone: boolean;
   showAgeBadge: boolean;
   footerNote: string;
+  /** D297 */
+  header: FrameHeaderLook;
+  boxes: HeaderBox[];
+  footer: FrameFooterLook;
 };
 
 /** Issue facts for one newsletter (worked out by the server). */
@@ -113,7 +212,50 @@ export function defaultFrame(): BrandFrame {
     showPhone: true,
     showAgeBadge: true,
     footerNote: "",
+    header: { image: "", color: "", tint: "#000000", tintPct: 0, padTop: 28, padBottom: 10, gap: 8, height: 190 },
+    boxes: [],
+    footer: {
+      image: "", color: "", tint: "#000000", tintPct: 0,
+      padTop: 22, padBottom: 26, padX: 28, gap: 10, lineHeight: 150, font: "arial", size: 12, textColor: "", fineColor: "", align: "center", border: true,
+      address: "", hours: "", phone: "", businessName: "",
+      badgeText: "21+ ONLY",
+      receivingText: "You're receiving this because you joined the Greenway loyalty program.",
+      unsubscribeText: "Unsubscribe from these emails",
+    },
   };
+}
+
+export const DEFAULT_RECEIVING = "You're receiving this because you joined the Greenway loyalty program.";
+export const DEFAULT_UNSUBSCRIBE = "Unsubscribe from these emails";
+
+/** A fresh box (the editor's "Add text box"). */
+export function newBox(kind: HeaderBox["kind"], id: string, patch: Partial<HeaderBox> = {}): HeaderBox {
+  const base: HeaderBox = { id, kind, text: kind === "text" ? "Your words" : "", x: 150, y: 20, w: 300, h: 40, font: "arial", size: 20, color: "", bold: kind === "text", italic: false, upper: false, align: "center", lineHeight: 120, letterSpacing: 0, href: "" };
+  if (kind === "logo") Object.assign(base, { x: 160, w: 280, h: 58 });
+  if (kind === "meta") Object.assign(base, { size: 12, h: 20, bold: false });
+  return normalizeBox({ ...base, ...patch }, id)!;
+}
+
+/** "My design" starts as a copy of the Classic header, as boxes you can move. */
+export function starterBoxes(f: BrandFrame): HeaderBox[] {
+  const out: HeaderBox[] = [];
+  let y = 22;
+  if (f.logo !== "none") {
+    const w = Math.min(f.logoWidth, 400);
+    const h = Math.round((w * 149) / 720);
+    out.push(newBox("logo", "logo", { x: Math.round((HEADER_W - w) / 2), y, w, h }));
+    y += h + 12;
+  }
+  if (f.title) {
+    out.push(newBox("text", "title", { text: f.title, x: 60, y, w: 480, h: 22, size: 15, upper: true, letterSpacing: 3, color: "#ffd700" }));
+    y += 26;
+  }
+  if (f.tagline) {
+    out.push(newBox("text", "tagline", { text: f.tagline, x: 60, y, w: 480, h: 20, size: 13, bold: false, color: "" }));
+    y += 24;
+  }
+  out.push(newBox("meta", "meta", { x: 100, y, w: 400, h: 18 }));
+  return out;
 }
 
 function line(v: unknown, max: number): string {
@@ -145,12 +287,71 @@ export function safeHex(v: unknown): string {
   return /^#[0-9a-f]{6}$/.test(s) ? s : "";
 }
 
+function pick<T extends string>(v: unknown, list: readonly T[], dflt: T): T {
+  return (list as readonly string[]).includes(v as string) ? (v as T) : dflt;
+}
+/** Multi-line words (keeps line breaks, trims each line). */
+function lines(v: unknown, max: number): string {
+  return typeof v === "string" ? v.replace(/\r/g, "").split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+}
+function obj(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+}
+
+export function normalizeBox(raw: unknown, fallbackId: string): HeaderBox | null {
+  const r = obj(raw);
+  const kind = pick(r.kind, ["text", "logo", "meta"] as const, "text");
+  const w = int(r.w, 20, HEADER_W, 300);
+  const h = int(r.h, 10, HEADER_H_MAX, 40);
+  const id = typeof r.id === "string" && /^[a-z0-9_-]{1,40}$/i.test(r.id) ? r.id : fallbackId;
+  return {
+    id,
+    kind,
+    text: kind === "text" ? lines(r.text, BOX_TEXT_MAX) : "",
+    x: int(r.x, 0, HEADER_W - w, 0),
+    y: int(r.y, 0, HEADER_H_MAX - h, 0),
+    w,
+    h,
+    font: pick(r.font, FONT_KEYS, "arial"),
+    size: int(r.size, 8, FRAME_TEXT_PX_MAX, 20),
+    color: safeHex(r.color),
+    bold: bool(r.bold, false),
+    italic: bool(r.italic, false),
+    upper: bool(r.upper, false),
+    align: pick(r.align, ["left", "center", "right"] as const, "center"),
+    lineHeight: int(r.lineHeight, 80, 300, 120),
+    letterSpacing: int(r.letterSpacing, 0, 20, 0),
+    href: (() => {
+      const u = frameImageUrl(r.href);
+      return u;
+    })(),
+  };
+}
+
+function normalizeBg(r: Record<string, unknown>, d: FrameBg): FrameBg {
+  return { image: frameImageUrl(r.image), color: safeHex(r.color), tint: safeHex(r.tint) || d.tint, tintPct: int(r.tintPct, 0, 90, d.tintPct) };
+}
+
 /** Anything stored (old, partial, hand-edited) becomes a valid frame. */
 export function normalizeFrame(raw: unknown): BrandFrame {
   const d = defaultFrame();
   if (!raw || typeof raw !== "object") return d;
   const r = raw as Record<string, unknown>;
-  const s = (r.social && typeof r.social === "object" ? r.social : {}) as Record<string, unknown>;
+  const s = obj(r.social);
+  const hr = obj(r.header);
+  const fr = obj(r.footer);
+  const dh = d.header;
+  const df = d.footer;
+  const seen = new Set<string>();
+  const boxes: HeaderBox[] = [];
+  for (const [i, b] of (Array.isArray(r.boxes) ? r.boxes : []).slice(0, BOX_MAX).entries()) {
+    const nb = normalizeBox(b, `b${i + 1}`);
+    if (!nb) continue;
+    if (seen.has(nb.id)) nb.id = `${nb.id}-${i + 1}`;
+    seen.add(nb.id);
+    boxes.push(nb);
+  }
+  const words = (v: unknown, dflt: string, max: number) => (typeof v === "string" ? line(v, max) : dflt);
   const social = {} as Record<SocialKey, boolean>;
   for (const k of SOCIAL_KEYS) social[k] = bool(s[k], d.social[k]);
   const logoUrl = frameImageUrl(r.logoUrl);
@@ -159,7 +360,7 @@ export function normalizeFrame(raw: unknown): BrandFrame {
   return {
     version: 1,
     enabled: bool(r.enabled, d.enabled),
-    style: (FRAME_STYLES as readonly string[]).includes(r.style as string) ? (r.style as FrameStyle) : d.style,
+    style: pick(r.style, FRAME_ALL_STYLES, d.style),
     logo,
     logoUrl,
     logoUrlLight: frameImageUrl(r.logoUrlLight),
@@ -175,7 +376,37 @@ export function normalizeFrame(raw: unknown): BrandFrame {
     showHours: bool(r.showHours, d.showHours),
     showPhone: bool(r.showPhone, d.showPhone),
     showAgeBadge: bool(r.showAgeBadge, d.showAgeBadge),
-    footerNote: typeof r.footerNote === "string" ? line(r.footerNote, FRAME_NOTE_MAX) : "",
+    footerNote: typeof r.footerNote === "string" ? lines(r.footerNote, FRAME_NOTE_MAX) : "",
+    header: {
+      ...normalizeBg(hr, dh),
+      padTop: int(hr.padTop, 0, 80, dh.padTop),
+      padBottom: int(hr.padBottom, 0, 80, dh.padBottom),
+      gap: int(hr.gap, 0, 40, dh.gap),
+      height: int(hr.height, HEADER_H_MIN, HEADER_H_MAX, dh.height),
+    },
+    boxes,
+    footer: {
+      ...normalizeBg(fr, df),
+      padTop: int(fr.padTop, 0, 120, df.padTop),
+      padBottom: int(fr.padBottom, 0, 120, df.padBottom),
+      padX: int(fr.padX, 0, 80, df.padX),
+      gap: int(fr.gap, 0, 40, df.gap),
+      lineHeight: int(fr.lineHeight, 100, 250, df.lineHeight),
+      font: pick(fr.font, FONT_KEYS, df.font),
+      size: int(fr.size, 11, 16, df.size),
+      textColor: safeHex(fr.textColor),
+      fineColor: safeHex(fr.fineColor),
+      align: pick(fr.align, ["center", "left"] as const, df.align),
+      border: bool(fr.border, df.border),
+      address: words(fr.address, "", 160),
+      hours: words(fr.hours, "", 160),
+      phone: words(fr.phone, "", 40),
+      businessName: words(fr.businessName, "", 80),
+      badgeText: words(fr.badgeText, df.badgeText, 30),
+      // The reason and the unsubscribe words can be reworded, never removed.
+      receivingText: words(fr.receivingText, df.receivingText, 200) || df.receivingText,
+      unsubscribeText: words(fr.unsubscribeText, df.unsubscribeText, 60) || df.unsubscribeText,
+    },
   };
 }
 
@@ -242,6 +473,89 @@ function logoImg(src: string, width: number, alt: string, align: "center" | "lef
   return `<img src="${escapeHtml(src)}" width="${width}" alt="${escapeHtml(alt)}" style="display:block;${align === "center" ? "margin:0 auto;" : ""}width:100%;max-width:${width}px;height:auto;border:0;outline:none;text-decoration:none"/>`;
 }
 
+function rgba(hex: string, pct: number): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex) ?? ["", "00", "00", "00"];
+  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${(pct / 100).toFixed(2)})`;
+}
+
+/**
+ * D297: wrap header/footer content in its background (colour, picture, tint).
+ * The picture sits on the outer cell (inline CSS + the old `background`
+ * attribute); the tint is a see-through colour on an inner cell, because
+ * Gmail drops CSS gradients. `radius` rounds the corners to match the card.
+ */
+function withBg(b: FrameBg, inner: string, cellStyle: string, radius: string, attrs: string): string {
+  const pic = b.image
+    ? `background-image:url('${escapeHtml(b.image)}');background-size:cover;background-position:center;background-repeat:no-repeat;`
+    : "";
+  const col = b.color ? `background-color:${b.color};` : "";
+  const round = pic || col ? `border-radius:${radius};` : "";
+  const bgAttr = b.image ? ` background="${escapeHtml(b.image)}"` : "";
+  if (b.image && b.tintPct > 0) {
+    return `<tr><td ${attrs}${bgAttr} style="padding:0;${col}${pic}${round}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background-color:${rgba(b.tint, b.tintPct)};${round}${cellStyle}">${inner}</td></tr></table></td></tr>`;
+  }
+  return `<tr><td ${attrs}${bgAttr} style="${col}${pic}${round}${cellStyle}">${inner}</td></tr>`;
+}
+
+function boxText(b: HeaderBox): string {
+  return b.text.split("\n").map(escapeHtml).join("<br/>");
+}
+
+/** CSS for one text box (also used by the editor canvas, so they match). */
+export function boxCss(b: HeaderBox, textColor: string): string {
+  return `margin:0;font-family:${FRAME_FONTS[b.font].stack};font-size:${b.size}px;line-height:${(b.lineHeight / 100).toFixed(2)};color:${b.color || textColor};font-weight:${b.bold ? "bold" : "normal"};font-style:${b.italic ? "italic" : "normal"};text-align:${b.align};letter-spacing:${b.letterSpacing}px${b.upper ? ";text-transform:uppercase" : ""}`;
+}
+
+/**
+ * D297: the custom header. Email apps ignore "position:absolute", so the
+ * boxes are laid out as table rows: boxes that overlap in height share a
+ * row, each sits in a cell at its own left edge and top offset. Widths are
+ * percentages of 600, so it shrinks on phones the same way.
+ */
+export function customHeaderInner(f: BrandFrame, c: FrameColors, theme: "dark" | "light", o: FrameRenderOpts, issue: FrameIssue | null | undefined): string {
+  const boxes = (f.boxes.length ? f.boxes : starterBoxes(f)).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  const meta = issueLine(f, issue);
+  const logoSrc = frameLogoSrc(f.logo === "none" ? { ...f, logo: "wordmark" } : f, theme, o.siteUrl);
+  const rows: { top: number; bottom: number; items: HeaderBox[] }[] = [];
+  for (const b of boxes) {
+    const last = rows[rows.length - 1];
+    if (last && b.y < last.bottom) {
+      last.items.push(b);
+      last.bottom = Math.max(last.bottom, b.y + b.h);
+    } else rows.push({ top: b.y, bottom: b.y + b.h, items: [b] });
+  }
+  const pct = (n: number) => `${((n / HEADER_W) * 100).toFixed(2)}%`;
+  const spacer = (h: number) => (h > 0 ? `<tr><td style="height:${h}px;line-height:${h}px;font-size:1px">&nbsp;</td></tr>` : "");
+  const content = (b: HeaderBox): string => {
+    let inner = "";
+    if (b.kind === "logo") inner = logoImg(logoSrc, b.w, o.businessName, b.align === "left" ? "left" : "center");
+    else if (b.kind === "meta") inner = meta ? `<p style="${boxCss(b, c.muted)}">${escapeHtml(meta)}</p>` : "";
+    else inner = b.text ? `<p style="${boxCss(b, c.text)}">${boxText(b)}</p>` : "";
+    if (inner && b.href) inner = `<a href="${escapeHtml(b.href)}" style="text-decoration:none;color:inherit">${inner}</a>`;
+    return inner;
+  };
+  let out = "";
+  let y = 0;
+  for (const r of rows) {
+    out += spacer(r.top - y);
+    let cursor = 0;
+    let cells = "";
+    for (const b of r.items.slice().sort((a, b2) => a.x - b2.x)) {
+      const x = Math.max(b.x, cursor);
+      const w = Math.min(b.w, HEADER_W - x);
+      if (w < 10) continue;
+      if (x > cursor) cells += `<td width="${pct(x - cursor)}" style="font-size:1px;line-height:1px">&nbsp;</td>`;
+      cells += `<td width="${pct(w)}" valign="top" style="padding-top:${b.y - r.top}px">${content(b)}</td>`;
+      cursor = x + w;
+    }
+    if (cursor < HEADER_W) cells += `<td width="${pct(HEADER_W - cursor)}" style="font-size:1px;line-height:1px">&nbsp;</td>`;
+    out += `<tr><td style="height:${r.bottom - r.top}px" valign="top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells}</tr></table></td></tr>`;
+    y = r.bottom;
+  }
+  out += spacer(f.header.height - y);
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${out}</table>`;
+}
+
 /** The header rows (`<tr>…</tr>`) that open every framed newsletter. */
 export function frameHeaderHtml(f: BrandFrame, c: FrameColors, theme: "dark" | "light", o: FrameRenderOpts, issue: FrameIssue | null | undefined): string {
   const accent = accentOf(f, c);
@@ -249,28 +563,34 @@ export function frameHeaderHtml(f: BrandFrame, c: FrameColors, theme: "dark" | "
   const home = o.siteUrl.replace(/\/$/, "") + "/";
   const logoSrc = frameLogoSrc(f, theme, o.siteUrl);
   const nameText = `<p style="margin:0;font-size:${EMAIL_FONT_PX.brand}px;font-weight:bold;color:${accent};letter-spacing:0.5px">${escapeHtml(o.businessName)}</p>`;
-  const tag = f.tagline ? `<p style="margin:6px 0 0;color:${c.muted};font-size:13px;line-height:1.5">${escapeHtml(f.tagline)}</p>` : "";
+  const hl = f.header;
+  const g = hl.gap;
+  const tag = f.tagline ? `<p style="margin:${Math.max(0, g - 2)}px 0 0;color:${c.muted};font-size:13px;line-height:1.4">${escapeHtml(f.tagline)}</p>` : "";
+  const H = 'data-gw-frame="header"';
+
+  if (f.style === "custom") return withBg(hl, customHeaderInner(f, c, theme, o, issue), "padding:0", "16px 16px 0 0", H);
 
   if (f.style === "bold") {
     const ink = inkOn(accent);
     const logo = logoSrc ? `<a href="${escapeHtml(home)}" style="text-decoration:none">${logoImg(frameLogoSrc(f, ink === "#000000" ? "light" : "dark", o.siteUrl), Math.min(f.logoWidth, 240), o.businessName, "left")}</a>` : `<p style="margin:0;font-size:${EMAIL_FONT_PX.brand}px;font-weight:bold;color:${ink}">${escapeHtml(o.businessName)}</p>`;
     const right = meta ? `<p style="margin:0;color:${ink};font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:1px;text-align:right">${escapeHtml(meta)}</p>` : "";
     const title = f.title ? `<h2 style="margin:0;color:${c.text};font-size:${FRAME_TITLE_PX.bold}px;line-height:1.2">${escapeHtml(f.title)}</h2>` : "";
-    return `<tr><td data-gw-frame="header" style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${accent};border-radius:16px 16px 0 0;padding:20px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="gw-col" valign="middle" width="60%">${logo}</td><td class="gw-col" valign="middle" width="40%">${right}</td></tr></table></td></tr>${title || tag ? `<tr><td style="padding:22px 28px 6px">${title}${tag}</td></tr>` : ""}</table></td></tr>`;
+    const band = hl.image ? "" : `background:${accent};`;
+    return withBg(hl, `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="${band}border-radius:16px 16px 0 0;padding:${Math.max(12, hl.padTop - 8)}px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="gw-col" valign="middle" width="60%">${logo}</td><td class="gw-col" valign="middle" width="40%">${right}</td></tr></table></td></tr>${title || tag ? `<tr><td style="padding:${g * 2 + 4}px 28px ${hl.padBottom}px">${title}${tag}</td></tr>` : ""}</table>`, "padding:0", "16px 16px 0 0", H);
   }
 
   if (f.style === "minimal") {
     const logo = logoSrc ? `<a href="${escapeHtml(home)}" style="text-decoration:none">${logoImg(logoSrc, Math.min(f.logoWidth, 200), o.businessName, "left")}</a>` : nameText;
     const right = meta ? `<p style="margin:0;color:${c.muted};font-size:12px;text-align:right">${escapeHtml(meta)}</p>` : "";
-    const title = f.title ? `<p style="margin:14px 0 0;color:${c.text};font-size:${FRAME_TITLE_PX.minimal}px;font-weight:bold;line-height:1.3">${escapeHtml(f.title)}</p>` : "";
-    return `<tr><td data-gw-frame="header" style="padding:22px 28px 14px;border-bottom:1px solid ${c.border}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="gw-col" valign="middle" width="55%">${logo}</td><td class="gw-col" valign="middle" width="45%">${right}</td></tr></table>${title}${tag}</td></tr>`;
+    const title = f.title ? `<p style="margin:${g + 4}px 0 0;color:${c.text};font-size:${FRAME_TITLE_PX.minimal}px;font-weight:bold;line-height:1.3">${escapeHtml(f.title)}</p>` : "";
+    return withBg(hl, `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="gw-col" valign="middle" width="55%">${logo}</td><td class="gw-col" valign="middle" width="45%">${right}</td></tr></table>${title}${tag}`, `padding:${hl.padTop}px 28px ${hl.padBottom + 4}px;border-bottom:1px solid ${c.border}`, "16px 16px 0 0", H);
   }
 
   // classic
   const logo = logoSrc ? `<a href="${escapeHtml(home)}" style="text-decoration:none">${logoImg(logoSrc, f.logoWidth, o.businessName, "center")}</a>` : nameText;
-  const title = f.title ? `<p style="margin:14px 0 0;color:${c.gold};font-size:${FRAME_TITLE_PX.classic}px;font-weight:bold;text-transform:uppercase;letter-spacing:3px">${escapeHtml(f.title)}</p>` : "";
-  const metaHtml = meta ? `<p style="margin:8px 0 0;color:${c.muted};font-size:12px;letter-spacing:0.5px">${escapeHtml(meta)}</p>` : "";
-  return `<tr><td data-gw-frame="header" align="center" style="padding:28px 28px 10px;text-align:center">${logo}${title}${tag}${metaHtml}<div style="margin:18px auto 0;width:72px;height:3px;line-height:3px;font-size:1px;background:${accent};border-radius:3px">&nbsp;</div></td></tr>`;
+  const title = f.title ? `<p style="margin:${g + 4}px 0 0;color:${c.gold};font-size:${FRAME_TITLE_PX.classic}px;font-weight:bold;text-transform:uppercase;letter-spacing:3px;line-height:1.3">${escapeHtml(f.title)}</p>` : "";
+  const metaHtml = meta ? `<p style="margin:${g}px 0 0;color:${c.muted};font-size:12px;letter-spacing:0.5px;line-height:1.4">${escapeHtml(meta)}</p>` : "";
+  return withBg(hl, `${logo}${title}${tag}${metaHtml}<div style="margin:${g + 6}px auto 0;width:72px;height:3px;line-height:3px;font-size:1px;background:${accent};border-radius:3px">&nbsp;</div>`, `padding:${hl.padTop}px 28px ${hl.padBottom}px;text-align:center`, "16px 16px 0 0", `${H} align="center"`);
 }
 
 /**
@@ -280,24 +600,48 @@ export function frameHeaderHtml(f: BrandFrame, c: FrameColors, theme: "dark" | "
 export function frameFooterHtml(f: BrandFrame, c: FrameColors, o: FrameRenderOpts, unsubscribeUrl: string): string {
   const accent = accentOf(f, c);
   const px = EMAIL_FONT_PX.warnings;
+  const L = f.footer;
+  const g = L.gap;
+  const lh = (L.lineHeight / 100).toFixed(2);
+  const color = L.textColor || c.muted;
+  const fine = L.fineColor || "#8a8a8a";
+  const font = FRAME_FONTS[L.font].stack;
+  const al = L.align;
+  const name = L.businessName || o.businessName;
+  const address = L.address || o.address;
+  const phone = L.phone || o.phone || "";
   const socials = socialLinks(f, o.siteUrl);
+  const tblAlign = al === "center" ? `align="center"` : `align="left"`;
+  const tblMargin = al === "center" ? "0 auto" : "0";
   const icons = socials.length
-    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 14px"><tr>${socials.map((s) => `<td style="padding:0 6px"><a href="${escapeHtml(s.url)}" style="text-decoration:none"><img src="${escapeHtml(s.icon)}" width="32" height="32" alt="${escapeHtml(s.label)}" style="display:block;width:32px;height:32px;border:0;outline:none"/></a></td>`).join("")}</tr></table>`
+    ? `<table role="presentation" ${tblAlign} cellpadding="0" cellspacing="0" style="margin:${tblMargin}"><tr>${socials.map((s, i) => `<td style="padding:0 ${i === socials.length - 1 && al === "left" ? 0 : 6}px 0 ${al === "left" && i === 0 ? 0 : 6}px"><a href="${escapeHtml(s.url)}" style="text-decoration:none"><img src="${escapeHtml(s.icon)}" width="32" height="32" alt="${escapeHtml(s.label)}" style="display:block;width:32px;height:32px;border:0;outline:none"/></a></td>`).join("")}</tr></table>`
     : "";
   const info: string[] = [];
-  if (f.showAddress) info.push(escapeHtml(o.address));
-  if (f.showHours) info.push(escapeHtml(o.hours));
-  if (f.showPhone && o.phone) info.push(o.phoneHref ? `<a href="${escapeHtml(o.phoneHref)}" style="color:${c.muted};text-decoration:none">${escapeHtml(o.phone)}</a>` : escapeHtml(o.phone));
-  const infoHtml = info.length ? `<p style="margin:0;color:${c.muted};font-size:12px;line-height:1.7;text-align:center">${info.join("<br/>")}</p>` : "";
-  const badge = f.showAgeBadge
-    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:12px auto 0"><tr><td style="border:1px solid ${accent};border-radius:999px;padding:3px 12px;color:${accent};font-size:${px}px;font-weight:bold;letter-spacing:1px">21+ ONLY</td></tr></table>`
-    : "";
-  const note = f.footerNote ? `<p style="margin:12px 0 0;color:${c.muted};font-size:12px;line-height:1.6;text-align:center">${escapeHtml(f.footerNote)}</p>` : "";
-  return `<tr><td data-gw-footer="fixed" data-gw-frame="footer" style="padding:22px 28px 28px;border-top:1px solid ${c.border}">${icons}${infoHtml}${badge}${note}${warningsFooterHtml(px)}<p style="margin:16px 0 0;color:#8a8a8a;font-size:${px}px;line-height:1.6;text-align:center">${escapeHtml(o.businessName)} &middot; ${escapeHtml(o.address)}<br/>You're receiving this because you joined the Greenway loyalty program.<br/><a data-gw-unsubscribe="1" href="${escapeHtml(unsubscribeUrl)}" style="color:#8a8a8a;text-decoration:underline">Unsubscribe from these emails</a></p></td></tr>`;
+  if (f.showAddress) info.push(escapeHtml(address));
+  if (f.showHours) info.push(escapeHtml(L.hours || o.hours));
+  if (f.showPhone && phone) info.push(o.phoneHref ? `<a href="${escapeHtml(o.phoneHref)}" style="color:${color};text-decoration:none">${escapeHtml(phone)}</a>` : escapeHtml(phone));
+  const parts: string[] = [];
+  if (icons) parts.push(icons);
+  if (info.length) parts.push(`<p style="margin:0;color:${color};font-size:${L.size}px;line-height:${lh};text-align:${al}">${info.join("<br/>")}</p>`);
+  if (f.showAgeBadge && L.badgeText)
+    parts.push(`<table role="presentation" ${tblAlign} cellpadding="0" cellspacing="0" style="margin:${tblMargin}"><tr><td style="border:1px solid ${accent};border-radius:999px;padding:3px 12px;color:${accent};font-size:${px}px;font-weight:bold;letter-spacing:1px">${escapeHtml(L.badgeText)}</td></tr></table>`);
+  if (f.footerNote) parts.push(`<p style="margin:0;color:${color};font-size:${L.size}px;line-height:${lh};text-align:${al}">${f.footerNote.split("\n").map(escapeHtml).join("<br/>")}</p>`);
+  // Each group sits in its own row so the gap between them is exact.
+  const rows = parts.map((p, i) => `<tr><td ${al === "center" ? 'align="center"' : ""} style="padding-top:${i === 0 ? 0 : g}px">${p}</td></tr>`).join("");
+  const top = rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>` : "";
+  const warnings = warningsFooterHtml(px, { color: L.fineColor || "#9a9a9a", marginTop: top ? g + 4 : 0, lineHeight: Math.max(1.3, L.lineHeight / 100), align: al });
+  const legal = `<p style="margin:${g}px 0 0;color:${fine};font-size:${px}px;line-height:${lh};text-align:${al}">${escapeHtml(name)} &middot; ${escapeHtml(address)}<br/>${escapeHtml(L.receivingText)}<br/><a data-gw-unsubscribe="1" href="${escapeHtml(unsubscribeUrl)}" style="color:${fine};text-decoration:underline">${escapeHtml(L.unsubscribeText)}</a></p>`;
+  const border = L.border ? `border-top:1px solid ${c.border};` : "";
+  return withBg(L, `${top}${warnings}${legal}`, `padding:${L.padTop}px ${L.padX}px ${L.padBottom}px;${border}font-family:${font}`, "0 0 16px 16px", 'data-gw-footer="fixed" data-gw-frame="footer"');
 }
 
 /** Plain-text header lines. */
 export function frameHeaderText(f: BrandFrame, o: FrameRenderOpts, issue: FrameIssue | null | undefined): string[] {
+  if (f.style === "custom") {
+    const meta = issueLine(f, issue);
+    const t = (f.boxes.length ? f.boxes : starterBoxes(f)).slice().sort((a, b) => a.y - b.y || a.x - b.x).flatMap((b) => (b.kind === "text" ? [b.text.replace(/\n/g, " ")] : b.kind === "meta" && meta ? [meta] : [])).filter(Boolean);
+    return [o.businessName.toUpperCase(), ...t];
+  }
   const out = [o.businessName.toUpperCase() + (f.title ? ` | ${f.title}` : "")];
   if (f.tagline) out.push(f.tagline);
   const meta = issueLine(f, issue);
@@ -309,15 +653,16 @@ export function frameHeaderText(f: BrandFrame, o: FrameRenderOpts, issue: FrameI
 export function frameFooterText(f: BrandFrame, o: FrameRenderOpts, unsubscribeUrl: string): string[] {
   const out: string[] = [];
   const info: string[] = [];
-  if (f.showAddress) info.push(o.address);
-  if (f.showHours) info.push(o.hours);
-  if (f.showPhone && o.phone) info.push(o.phone);
+  const L = f.footer;
+  if (f.showAddress) info.push(L.address || o.address);
+  if (f.showHours) info.push(L.hours || o.hours);
+  if (f.showPhone && (L.phone || o.phone)) info.push(L.phone || o.phone || "");
   if (info.length) out.push(info.join(" | "));
   const socials = socialLinks(f, o.siteUrl);
   if (socials.length) out.push(socials.map((s) => `${s.label}: ${s.url}`).join("\n"));
-  if (f.showAgeBadge) out.push("21+ only.");
+  if (f.showAgeBadge && L.badgeText) out.push(L.badgeText);
   if (f.footerNote) out.push(f.footerNote);
-  out.push(warningsFooterText(), `${o.businessName} | ${o.address}`, "You're receiving this because you joined the Greenway loyalty program.", `Unsubscribe: ${unsubscribeUrl}`);
+  out.push(warningsFooterText(), `${L.businessName || o.businessName} | ${L.address || o.address}`, L.receivingText, `Unsubscribe: ${unsubscribeUrl}`);
   return out;
 }
 
@@ -419,6 +764,40 @@ export function __runNewsletterFrameCoreTests(): { passed: number; failed: numbe
   ok("text header", ht[0] === "GREENWAY MARIJUANA | The Greenway Weekly" && ht.includes("Issue 5 · Sunday, June 7, 2026"));
   const tt = frameFooterText(allOff, o, unsub).join("\n");
   ok("text footer warnings", tt.includes("Keep out of the reach of children.") && tt.includes(`Unsubscribe: ${unsub}`));
+
+  // D297: custom header, backgrounds, spacing, footer wording
+  const cu = normalizeFrame({ style: "custom", boxes: [{ id: "a", kind: "text", text: "Hello\n<World>", x: 10, y: 10, w: 200, h: 60, size: 999, font: "comic", color: "#FF0000" }, { id: "a", kind: "meta", x: 300, y: 20, w: 280, h: 20 }, { kind: "logo", x: 900, y: 100, w: 280, h: 58 }] });
+  ok("custom kept", cu.style === "custom" && cu.boxes.length === 3);
+  ok("box size capped", cu.boxes[0].size === FRAME_TEXT_PX_MAX && cu.boxes[0].font === "arial" && cu.boxes[0].color === "#ff0000");
+  ok("box ids unique", new Set(cu.boxes.map((b) => b.id)).size === 3);
+  ok("box x clamps inside 600", cu.boxes[2].x === HEADER_W - 280);
+  ok("box keeps line breaks", cu.boxes[0].text === "Hello\n<World>");
+  const ch = frameHeaderHtml(cu, c, "dark", o, { number: 3, date: "2026-06-07" });
+  ok("custom header marked", ch.includes('data-gw-frame="header"'));
+  ok("custom header escapes + breaks", ch.includes("Hello<br/>&lt;World&gt;"));
+  ok("custom header meta", ch.includes("Issue 3"));
+  ok("custom header logo", ch.includes("greenway-wordmark-white-halo.png"));
+  ok("custom header no absolute", !ch.includes("position:absolute"));
+  ok("custom overlap shares a row", ch.split("Issue 3")[0].includes("Hello<br/>"));
+  ok("custom no boxes = starter", frameHeaderHtml(normalizeFrame({ style: "custom" }), c, "dark", o, { number: 3, date: "" }).includes("The Greenway Weekly"));
+  ok("starter boxes", starterBoxes(d).map((b) => b.kind).join() === "logo,text,text,meta");
+  ok("custom text part", frameHeaderText(cu, o, { number: 3, date: "" }).includes("Hello <World>"));
+  const bg = normalizeFrame({ header: { image: "https://x.com/h.jpg", tintPct: 40, tint: "#112233", padTop: 999 }, footer: { image: "http://x.com/f.jpg", color: "#101010" } });
+  ok("bg https only", bg.header.image === "https://x.com/h.jpg" && bg.footer.image === "");
+  ok("pad clamps", bg.header.padTop === 80);
+  const bh = frameHeaderHtml(bg, c, "dark", o, null);
+  ok("header bg picture", bh.includes("background-image:url('https://x.com/h.jpg')") && bh.includes('background="https://x.com/h.jpg"'));
+  ok("header tint", bh.includes("rgba(17,34,51,0.40)"));
+  ok("footer bg colour", frameFooterHtml(bg, c, o, unsub).includes("background-color:#101010"));
+  const fw = normalizeFrame({ footer: { address: "1 Main St", receivingText: "", unsubscribeText: "Stop", badgeText: "ADULTS 21+", lineHeight: 120, gap: 4, align: "left", border: false } });
+  ok("reason can't be blank", fw.footer.receivingText === DEFAULT_RECEIVING);
+  const fh = frameFooterHtml(fw, c, o, unsub);
+  ok("footer own address", fh.includes("1 Main St") && !fh.includes("4851 Geiger"));
+  ok("footer own words", fh.includes(">Stop</a>") && fh.includes("ADULTS 21+") && fh.includes(`data-gw-unsubscribe="1" href="${unsub}"`));
+  ok("footer line height", fh.includes("line-height:1.20"));
+  ok("footer left + no border", fh.includes("text-align:left") && !fh.includes("border-top:1px"));
+  ok("footer still warns", fh.includes('data-gw-warnings="wac-314-55-155-7"'));
+  ok("footer note keeps breaks", frameFooterHtml({ ...d, footerNote: "a\nb" }, c, o, unsub).includes("a<br/>b"));
 
   // Diff
   ok("diff lists keys", frameDiff(d, { ...d, style: "bold", title: "X" }).join(",") === "style,title");

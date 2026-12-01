@@ -53,9 +53,10 @@ export function cleanEnv(v: string | undefined | null): string | null {
 }
 
 /** The fixed legal footer block (four warnings, one per line). */
-export function warningsFooterHtml(px: number = EMAIL_FONT_PX.warnings): string {
+export function warningsFooterHtml(px: number = EMAIL_FONT_PX.warnings, look?: { color?: string; marginTop?: number; lineHeight?: number; align?: "center" | "left" }): string {
   const lines = REQUIRED_WARNINGS.map(escapeHtml).join("<br/>");
-  return `<p data-gw-warnings="wac-314-55-155-7" style="margin:14px 0 0;color:#9a9a9a;font-size:${px}px;line-height:1.55;text-align:center">${lines}</p>`;
+  // D297: the brand frame may set the colour, spacing and alignment (never the words or the size).
+  return `<p data-gw-warnings="wac-314-55-155-7" style="margin:${look?.marginTop ?? 14}px 0 0;color:${look?.color ?? "#9a9a9a"};font-size:${px}px;line-height:${look?.lineHeight ?? 1.55};text-align:${look?.align ?? "center"}">${lines}</p>`;
 }
 
 /** Plain-text form of the same four warnings (for text parts and tests). */
