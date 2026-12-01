@@ -4078,3 +4078,11 @@ Done. Bug: Newsletter Studio ran Make picture / Make it move / Save / Send test 
 ### Status
 
 Done. Cause: step 4 drew the section 600 px wide before photographing it. Below 768 px the design switches to its phone layout (phone text sizes and positions), so words came out huge and moved. Step 4 (still and GIF) now draws the section at the canvas's own size (1408 wide, or 800 for square/tall), exactly as on the canvas, then shrinks the picture: still 1200 px wide (sharp at 600 in the email), GIF 600 wide. The recorder preview is shrunk to fit the screen. The canvas already is a scaled-up copy of the email; the picture is now that same copy.
+
+## D297
+
+> That's looking much better now, thank you! I want to work on the header and footer now. I want to have more control over the edit-ability and customization of it. The way the header and footer look on the header and footer tab page doesn't look the same, or at least it looks like there is extra text on it or maybe it's helper text I'm seeing. Right now the text is way too spread out height wise and I want to be able to add an image background behind the footer. I don't have anything in mind to put behind the header, but for thoroughness, let's add it there too. We don't need all the features and such the main editor has, just the ability to change any and all text, custom space between lines, etc. I think for the header, I want to be able to add text boxes, fill them with text, drag and drop and resize them as I want, and font and color options. I want to be able to create a custom header and footer that I can use long-term. But I want to build it completely, so please allow me to do that in this next slice. Upgrade the header and footer tab page so I can fine-tune it exactly as I need and want. Please make sure what I design on the header footer tab page gets displayed on the main step 5 preview section. Follow the standing rules. Thank you!
+
+### Status
+
+In progress.
