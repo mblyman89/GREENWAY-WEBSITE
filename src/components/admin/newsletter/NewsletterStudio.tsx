@@ -21,7 +21,7 @@ import { DesignedBanner } from "@/components/site/DesignedBanner";
 import { BrandBannersRow } from "@/components/admin/banner-studio/BannerEditorShell";
 import { ContentImageField, type MediaChoice } from "@/components/admin/ContentImageField";
 import { blankBlock, newBlockId, normalizeCanvas, renderCanvasEmail, type CanvasBlock, type CanvasDoc, type RenderOpts } from "@/lib/cms/newsletter-canvas-core";
-import { EMAIL_DESIGN_SHAPES, designHash, designIssues, designStale, reshapeEmailDesign, shapeOf, type EmailDesignShape } from "@/lib/cms/newsletter-design-core";
+import { EMAIL_DESIGN_SHAPES, EMAIL_HEIGHT_MAX, EMAIL_HEIGHT_MIN, EMAIL_SHAPE_HEIGHT, designHash, designIssues, designStale, emailHeightOf, reshapeEmailDesign, resizeEmailDesign } from "@/lib/cms/newsletter-design-core";
 import { DESIGN_REC_MAX_FRAMES } from "@/lib/cms/newsletter-polish-core";
 import { stillDesign } from "@/lib/brand/brand-sizes-core";
 import { saveCanvasAction, testSendCanvasAction } from "@/app/admin/newsletter/canvas/actions";
@@ -70,7 +70,7 @@ export function NewsletterStudio({
   const holder = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  const setDoc = (next: CanvasDoc) => {
+  const setDoc = (next: CanvasDoc | ((d: CanvasDoc) => CanvasDoc)) => {
     setDocRaw(next);
     setDirty(true);
   };
@@ -111,7 +111,13 @@ export function NewsletterStudio({
   const others = doc.blocks.filter((b) => !isDesign(b));
   const cur = sections.find((s) => s.id === curId) ?? sections[0] ?? null;
   const curIdx = cur ? sections.indexOf(cur) : -1;
-  const html = useMemo(() => renderCanvasEmail(doc, renderOpts), [doc, renderOpts]);
+  // D293: the preview waits until typing pauses, so the header/footer no longer flicker on every key.
+  const [previewDoc, setPreviewDoc] = useState(doc);
+  useEffect(() => {
+    const t = window.setTimeout(() => setPreviewDoc(doc), 700);
+    return () => window.clearTimeout(t);
+  }, [doc]);
+  const html = useMemo(() => renderCanvasEmail(previewDoc, renderOpts), [previewDoc, renderOpts]);
 
   const update = (b: DesignBlock) => setDoc({ ...doc, blocks: doc.blocks.map((x) => (x.id === b.id ? b : x)) });
   const set = (patch: Partial<DesignBlock>) => cur && update({ ...cur, ...patch });
@@ -254,7 +260,7 @@ export function NewsletterStudio({
 
   const stale = cur ? designStale(cur) : false;
   const curIssues = cur ? designIssues(cur) : [];
-  const shape = cur ? shapeOf(cur.design) : "wide";
+  const heightPx = cur ? emailHeightOf(cur.design) : 300;
 
   return (
     <div className="space-y-4">
@@ -288,17 +294,29 @@ export function NewsletterStudio({
 
       <section className={`${CARD} grid gap-3 text-xs sm:grid-cols-2`}>
         <div className="space-y-2">
-          <div className="text-sm font-semibold">2. Your issue</div>
+          <div className="text-sm font-semibold">2. Your issue: what members see in their inbox</div>
+          <p className="text-white/60">
+            Before anyone opens the email, their inbox shows just two lines from you: the <b>subject line</b> (bold) and the <b>preview text</b> (the grey line after it). These two lines decide whether people open it. They are not shown inside the email itself, so the preview in step 5 does not change when you type here.
+          </p>
           <label className="block text-white/70">
-            Subject line
-            <input aria-label="Subject line" className={`${input} mt-1 w-full`} maxLength={150} value={doc.subject} onChange={(e) => setDoc({ ...doc, subject: e.target.value })} />
+            Subject line <span className="text-white/45">({doc.subject.length} characters; phones show about 40)</span>
+            <input aria-label="Subject line" className={`${input} mt-1 w-full`} maxLength={150} value={doc.subject} onChange={(e) => setDoc((d) => ({ ...d, subject: e.target.value }))} />
           </label>
           <label className="block text-white/70">
-            Preview text (shows after the subject in the inbox)
-            <input aria-label="Preview text" className={`${input} mt-1 w-full`} maxLength={150} value={doc.preheader} onChange={(e) => setDoc({ ...doc, preheader: e.target.value })} />
+            Preview text <span className="text-white/45">({doc.preheader.length} characters; inboxes show about 40 to 90)</span>
+            <input aria-label="Preview text" className={`${input} mt-1 w-full`} maxLength={150} value={doc.preheader} onChange={(e) => setDoc((d) => ({ ...d, preheader: e.target.value }))} placeholder="Fresh drops, new vendors and this week's deals" />
           </label>
+          <div className="rounded-md border border-white/10 bg-white p-2 text-[0.8rem] text-neutral-900" aria-label="How it looks in an inbox">
+            <div className="mb-1 text-[0.65rem] uppercase tracking-wide text-neutral-500">Inbox example</div>
+            <div className="flex items-baseline gap-2">
+              <span className="shrink-0 font-bold">Greenway Marijuana</span>
+              <span className="ml-auto shrink-0 text-[0.7rem] text-neutral-500">9:41 AM</span>
+            </div>
+            <div className="truncate font-semibold">{doc.subject || "Your subject line"}</div>
+            <div className="truncate text-neutral-500">{doc.preheader || "Your preview text shows here. Leave it blank and inboxes grab the first words of the email instead."}</div>
+          </div>
           <label className="flex items-center gap-2 text-white/70">
-            <input type="checkbox" checked={doc.theme === "light"} onChange={(e) => setDoc({ ...doc, theme: e.target.checked ? "light" : "dark" })} className="h-4 w-4 accent-[var(--admin-accent)]" />
+            <input type="checkbox" checked={doc.theme === "light"} onChange={(e) => setDoc((d) => ({ ...d, theme: e.target.checked ? "light" : "dark" }))} className="h-4 w-4 accent-[var(--admin-accent)]" />
             Light look (off = dark)
           </label>
           <p className="text-white/60">The shared header and footer (logo, issue date, social icons, the four warnings and unsubscribe) are added to every newsletter by themselves. Change them in the Header &amp; footer tab.</p>
@@ -350,12 +368,13 @@ export function NewsletterStudio({
         {cur ? (
           <>
             <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
-              <span className="text-xs text-white/60">Shape:</span>
+              <span className="text-xs text-white/60" title="Every section is the same width (600 px, the email column). Pick how tall this one is.">Height (all sections are 600 wide):</span>
               {EMAIL_DESIGN_SHAPES.map((s) => (
-                <button key={s.id} type="button" title={s.note} onClick={() => set({ design: reshapeEmailDesign(cur.design, s.id as EmailDesignShape) })} className={`rounded-full px-3 py-1 text-[0.68rem] font-bold ${shape === s.id ? "bg-[var(--admin-accent)] text-black" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"}`}>
-                  {s.label}
+                <button key={s.id} type="button" title={s.note} onClick={() => set({ design: reshapeEmailDesign(cur.design, s.id) })} className={`rounded-full px-3 py-1 text-[0.68rem] font-bold ${heightPx === EMAIL_SHAPE_HEIGHT[s.id] ? "bg-[var(--admin-accent)] text-black" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"}`}>
+                  {s.label} · {EMAIL_SHAPE_HEIGHT[s.id]}
                 </button>
               ))}
+              <CustomHeight key={`${cur.id}:${heightPx}`} value={heightPx} onSet={(h) => set({ design: resizeEmailDesign(cur.design, h) })} />
               <label className="ml-2 flex items-center gap-1 text-xs text-white/60">
                 <input type="checkbox" checked={cur.bleed} onChange={(e) => set({ bleed: e.target.checked })} className="h-4 w-4 accent-[var(--admin-accent)]" />
                 Edge to edge
@@ -374,6 +393,8 @@ export function NewsletterStudio({
               posts={[]}
               mediaChoices={mediaChoices}
               onBackground={(url) => set({ image: url })}
+              workspace
+              tools={<span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80" title="The size of this section in the email">600 × {heightPx} px</span>}
             />
           </>
         ) : (
@@ -436,5 +457,36 @@ export function NewsletterStudio({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** D293: type any height (px at 600 wide); applied on Enter or when you leave the box. */
+function CustomHeight({ value, onSet }: { value: number; onSet: (h: number) => void }) {
+  const [v, setV] = useState(String(value));
+  const apply = () => {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n) || n <= 0) return setV(String(value));
+    const h = Math.min(EMAIL_HEIGHT_MAX, Math.max(EMAIL_HEIGHT_MIN, n));
+    setV(String(h));
+    if (h !== value) onSet(h);
+  };
+  return (
+    <label className="ml-1 flex items-center gap-1 text-xs text-white/60" title={`Custom height, ${EMAIL_HEIGHT_MIN} to ${EMAIL_HEIGHT_MAX} px. Press Enter to apply.`}>
+      Custom
+      <input
+        aria-label="Custom height in px"
+        type="number"
+        min={EMAIL_HEIGHT_MIN}
+        max={EMAIL_HEIGHT_MAX}
+        className={`${input} w-20 !py-0.5`}
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") apply();
+        }}
+      />
+      px
+    </label>
   );
 }

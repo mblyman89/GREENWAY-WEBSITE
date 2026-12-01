@@ -18,6 +18,7 @@ import { canvasRefPx } from "@/lib/cms/studio-widths-core";
 import { StudioRulers } from "./StudioRulers";
 import type { ItemRef } from "@/lib/cms/banner-arrange-core";
 import {
+  CSS_PX_PER_IN,
   ZOOM_MIN_LOG,
   ZOOM_PRESETS,
   actualOf,
@@ -53,6 +54,7 @@ export function ZoomViewport({
   arrange,
   scopeRef,
   onBlank,
+  actualWidthPx,
 }: {
   design: BannerDesign;
   device: DesignDevice;
@@ -66,13 +68,15 @@ export function ZoomViewport({
   scopeRef: React.RefObject<HTMLElement | null>;
   /** Click on the empty pasteboard (clears the selection). */
   onBlank?: () => void;
+  /** D293: no print size — the real on-screen width (px) that 100% means. */
+  actualWidthPx?: number;
 }) {
   const print = design.frame.print;
   const ref: Size = (() => {
     const r = canvasRefPx(design, device, null);
     return { w: r.w, h: r.h };
   })();
-  const widthIn = print ? print.w + 2 * print.bleed : 0;
+  const widthIn = print ? print.w + 2 * print.bleed : actualWidthPx ? actualWidthPx / CSS_PX_PER_IN : 0; // D293: email 100% = 600 px on screen
   const viewRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<Size>({ w: 0, h: 0 });
   const [zoom, setZoom] = useState<number | null>(null); // null = fit (follows the window)
@@ -286,7 +290,7 @@ export function ZoomViewport({
             else if (v) actual(Number(v));
           }}
           className="w-[5.5rem] rounded-md border border-white/15 bg-black/40 px-1.5 py-1 text-xs tabular-nums text-white/90"
-          title="Zoom level (100% = real printed size on a typical screen)"
+          title={print ? "Zoom level (100% = real printed size on a typical screen)" : "Zoom level (100% = real size in the email)"}
         >
           <option value="" hidden>
             {zoom === null ? `Fit ${label}` : label}
@@ -305,7 +309,7 @@ export function ZoomViewport({
         <button type="button" className={zoom === null ? `${btn} ring-1 ring-[var(--admin-accent)]` : btn} onClick={toFit} title="Fit the whole design (Shift+1 or Ctrl/⌘ 0)">
           Fit
         </button>
-        <button type="button" className={btn} onClick={() => actual(1)} disabled={!presets.includes(1)} title="Real printed size (Shift+0)">
+        <button type="button" className={btn} onClick={() => actual(1)} disabled={!presets.includes(1)} title={print ? "Real printed size (Shift+0)" : "Real email size, 600 px wide (Shift+0)"}>
           100%
         </button>
         <button type="button" className={btn} onClick={toSelection} disabled={!refs.length} title="Zoom to the selected item(s) (Shift+2)">
@@ -314,7 +318,8 @@ export function ZoomViewport({
       </div>
       {arrange}
       {/* D263 S12: inch rulers (top + left) around the scrolling pasteboard. */}
-      <StudioRulers viewRef={viewRef} print={print!} scale={scale}>
+      {/* D293: no print (Newsletter Studio) = no inch rulers, same pasteboard. */}
+      <Rulers viewRef={viewRef} print={print} scale={scale}>
       <div
         ref={viewRef}
         tabIndex={-1}
@@ -374,11 +379,16 @@ export function ZoomViewport({
           ) : null}
         </div>
       </div>
-      </StudioRulers>
+      </Rulers>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[0.7rem] text-white/50">
         <span>Ctrl/⌘ + wheel or pinch = zoom · Space + drag or middle-drag = move around · Shift+1 fit · Shift+2 selection · Shift+0 real size</span>
         <span ref={posRef} className="tabular-nums text-white/75" aria-live="off" />
       </div>
     </div>
   );
+}
+
+function Rulers({ print, children, ...rest }: { viewRef: React.RefObject<HTMLDivElement | null>; print: BannerDesign["frame"]["print"]; scale: number; children: ReactNode }) {
+  if (print) return <StudioRulers {...rest} print={print}>{children}</StudioRulers>;
+  return <div className="grid min-h-0 flex-1 overflow-hidden rounded-md border border-white/10" style={{ gridTemplateRows: "1fr", gridTemplateColumns: "1fr" }}>{children}</div>;
 }

@@ -109,7 +109,35 @@ export function emailDesign(shape: EmailDesignShape = "wide"): BannerDesign {
  * they look the same size.
  */
 export function reshapeEmailDesign(d: BannerDesign, shape: EmailDesignShape): BannerDesign {
-  const frame = frameFor(shape);
+  return withEmailFrame(d, frameFor(shape));
+}
+
+// D293: one width for every section (600 px in the email); only the height changes.
+export const EMAIL_HEIGHT_MIN = 40;
+export const EMAIL_HEIGHT_MAX = 1500;
+/** Preset heights (px at 600 wide) for each shape. */
+export const EMAIL_SHAPE_HEIGHT: Record<EmailDesignShape, number> = { wide: 300, banner: 200, strip: 120, square: 600, tall: 750 };
+
+/** The section's height in the email (px at 600 wide). */
+export function emailHeightOf(d: Pick<BannerDesign, "frame">): number {
+  if (d.frame.card) return Math.round(EMAIL_COLUMN_PX / d.frame.card.ratio);
+  return Math.round((d.frame.height * EMAIL_COLUMN_PX) / DESKTOP_REF_PX);
+}
+
+/** Set any height (px at 600 wide). Short ones keep the wide layout, tall ones use the card layout. */
+export function resizeEmailDesign(d: BannerDesign, emailH: number): BannerDesign {
+  const h = clamp(Math.round(Number.isFinite(emailH) ? emailH : 300), EMAIL_HEIGHT_MIN, EMAIL_HEIGHT_MAX);
+  const preset = (Object.keys(EMAIL_SHAPE_HEIGHT) as EmailDesignShape[]).find((k) => EMAIL_SHAPE_HEIGHT[k] === h);
+  if (preset) return reshapeEmailDesign(d, preset);
+  if (h <= 300) {
+    const height = clamp(Math.round((h * DESKTOP_REF_PX) / EMAIL_COLUMN_PX), 80, 720);
+    return withEmailFrame(d, { height, heightMobile: clamp(Math.round((height * 390) / 1408), 80, 720), radius: 0, scale: true });
+  }
+  const ratio = Math.round((EMAIL_COLUMN_PX / h) * 1000) / 1000;
+  return withEmailFrame(d, { height: 200, heightMobile: 160, radius: 0, card: { ratio, ratioMobile: ratio } });
+}
+
+function withEmailFrame(d: BannerDesign, frame: BannerDesign["frame"]): BannerDesign {
   const from = designRefPx(d);
   const to = frame.card ? CARD_REF_PX : DESKTOP_REF_PX;
   const k = to / from;
@@ -453,6 +481,11 @@ export function __runNewsletterDesignCoreTests(): { passed: number; failed: numb
   ok("reshape: card frame", !!re.frame.card && re.frame.card.ratio === 1);
   ok("reshape: words rescaled", re.boxes[1].size === Math.round(wide.boxes[1].size * (CARD_REF_PX / DESKTOP_REF_PX)));
   ok("reshape: same family keeps sizes", reshapeEmailDesign(wide, "banner").boxes[1].size === wide.boxes[1].size);
+  ok("height: wide preset 300", emailHeightOf(wide) === 300 && emailHeightOf(sq) === 600);
+  ok("height: custom short stays wide", !resizeEmailDesign(wide, 250).frame.card && emailHeightOf(resizeEmailDesign(wide, 250)) === 250);
+  ok("height: custom tall uses card", !!resizeEmailDesign(wide, 900).frame.card && emailHeightOf(resizeEmailDesign(wide, 900)) === 900);
+  ok("height: clamped", emailHeightOf(resizeEmailDesign(wide, 99999)) === EMAIL_HEIGHT_MAX);
+  ok("height: preset exact", resizeEmailDesign(sq, 300).frame.height === 704);
   ok("reshape: back again close", Math.abs(reshapeEmailDesign(re, "wide").boxes[1].size - wide.boxes[1].size) <= 5);
 
   // clean
