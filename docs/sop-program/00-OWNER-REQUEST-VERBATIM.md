@@ -4054,3 +4054,11 @@ Done. "Email Newsletter" is now **Newsletter Studio** (MKTG & ADV) and /admin/ne
 ### Status
 
 Done. Step 3 "Design it" now uses the exact Print Studio workspace (left icon rail + scrolling settings panel, big zoomable canvas filling the screen, Fit/100%/Selection zoom, Space-drag pan) with the motion tabs (Lottie, Animate, Replay) kept. Picture tab = background picture; Images tab = pictures on the canvas you can move, resize and layer. One width for every section (600 px); height presets (Wide 300, Banner 200, Strip 120, Square 600, Tall 750) plus a Custom height box (40-1500 px). Step 2 explained as the inbox view (subject + preview text, character counts, inbox example); the email preview now waits for typing to pause, so the header/footer no longer flicker. Steps 4 and 5 unchanged.
+
+## D294
+
+> Thank you. I may be doing something wrong, but sections I add and are actively working on do not show up on the preview. Is this a bug or am I missing a step? Please look into and fix if necessary. Follow the standing rules. Thank you.
+
+### Status
+
+Done. Not a bug in sending, but the preview gave no clue: a design section only enters the email once its picture is made (step 4, Make picture / Make it move), because email apps cannot run the live designer. The step 5 preview now shows a dashed placeholder at the right height (with the background picture) for sections with no picture yet, and an "out of date" note when the design changed since the picture was made. Preview only; sent emails are unchanged. Step 5 explains the step.
