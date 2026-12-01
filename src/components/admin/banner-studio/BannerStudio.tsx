@@ -59,6 +59,13 @@ const PRINT_TABS: WsTab[] = [
   { id: "layers", icon: "☰", label: "Layers" },
   { id: "checks", icon: "✓", label: "Checks" },
 ];
+// D293: Newsletter Studio uses the same workspace, plus the motion tabs (emails can move).
+const EMAIL_TABS: WsTab[] = [
+  ...PRINT_TABS.slice(0, 5),
+  { id: "anims", icon: "🎞️", label: "Lottie", title: "Lottie & Rive animations", wide: true },
+  { id: "animate", icon: "✨", label: "Animate", title: "Entrances & motion", wide: true },
+  ...PRINT_TABS.slice(5),
+];
 
 export function BannerStudio({
   design,
@@ -71,7 +78,13 @@ export function BannerStudio({
   onLegacyEdit,
   printViewFt = 3,
   onBackground,
+  workspace = false,
+  tools: extraTools,
 }: {
+  /** D293: lay out like Print Studio (left rail + big zoom canvas) without print mode. */
+  workspace?: boolean;
+  /** D293: extra controls at the start of the canvas toolbar. */
+  tools?: React.ReactNode;
   /** D271: Print Studio — set the full-canvas background picture from the Images tab. */
   onBackground?: (url: string) => void;
   /** D263: Print Studio reading distance (ft) for QR size checks. */
@@ -362,7 +375,7 @@ export function BannerStudio({
     </>
   );
   // D263 S11: Print Studio — left rail + scrolling settings panel, big zoomable canvas.
-  if (printing)
+  if (printing || workspace)
     return (
       <div ref={rootRef} className="space-y-2">
         <CustomFontFaces />
@@ -370,7 +383,7 @@ export function BannerStudio({
         <TourStrip visible={help.tour} onStart={() => help.setSheet("tour")} onDismiss={help.dismissTour} />
         <PrintWorkspace
           headerTop={dockTop}
-          tabs={PRINT_TABS.map((t) => (t.id === "checks" && warnCount ? { ...t, badge: warnCount } : t))}
+          tabs={(printing ? PRINT_TABS : EMAIL_TABS).map((t) => (t.id === "checks" && warnCount ? { ...t, badge: warnCount } : t))}
           tab={tab}
           onTab={(t) => setTab(t as Tab)}
           panel={tab === "picture" ? <div className="space-y-3">{studioAi.box}{panelEl}</div> : panelEl}
@@ -383,8 +396,24 @@ export function BannerStudio({
               scopeRef={rootRef}
               onBlank={() => select(null)}
               canvas={canvasAt}
-              tools={<><PrintInfo print={design.frame.print!} />{undoRedo}</>}
+              tools={
+                printing ? (
+                  <>
+                    <PrintInfo print={design.frame.print!} />
+                    {undoRedo}
+                  </>
+                ) : (
+                  <>
+                    {extraTools}
+                    {undoRedo}
+                    <button type="button" onClick={replay} className="rounded-full bg-amber-500/90 px-3 py-1 text-xs font-bold text-black hover:bg-amber-400" title="Replay all motion, entrances and smoke on the canvas">
+                      ▶ Replay
+                    </button>
+                  </>
+                )
+              }
               arrange={arrangeEl}
+              actualWidthPx={printing ? undefined : 600}
             />
           }
         />
