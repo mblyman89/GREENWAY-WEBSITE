@@ -4062,3 +4062,11 @@ Done. Step 3 "Design it" now uses the exact Print Studio workspace (left icon ra
 ### Status
 
 Done. Not a bug in sending, but the preview gave no clue: a design section only enters the email once its picture is made (step 4, Make picture / Make it move), because email apps cannot run the live designer. The step 5 preview now shows a dashed placeholder at the right height (with the background picture) for sections with no picture yet, and an "out of date" note when the design changed since the picture was made. Preview only; sent emails are unchanged. Step 5 explains the step.
+
+## D295
+
+> I am unable to get the design from the canvas to the preview. the new dotted line box appears now when I create a new section, and when I click the "make picture (still)", it inserts the background image, but not what is on the canvas. and the preview window still says "design section, picture not made yet". also, I tried to send a test to my email and i did not receive it in my inbox or junk folder. I can receive emails when I place an online order, so I know the system can send emails. I am uploading several images for you to look at to see better what I am talking about so you can hone in on the problem and fix it for me. i labelled each image with details, so please read the names of the images too. follow the standing rules. thank you. we are still on a budget, so please be efficient.
+
+### Status
+
+Done. Bug: Newsletter Studio ran Make picture / Make it move / Save / Send test inside a React async transition, which holds every screen update until the job ends, so the recorder never appeared, the picture step failed and its error showed only at the top of the page. Now a plain busy flag; the recorder shows, the picture is made and lands in the preview. Messages (errors like "Fix these first...") now show next to step 4 and the Send test button, so a blocked test send says why instead of looking sent.

@@ -15,7 +15,7 @@
  */
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Input } from "@/components/admin/ui";
 import { DesignedBanner } from "@/components/site/DesignedBanner";
 import { BrandBannersRow } from "@/components/admin/banner-studio/BannerEditorShell";
@@ -62,7 +62,9 @@ export function NewsletterStudio({
   const [dirty, setDirty] = useState(false);
   const [curId, setCurId] = useState<string | null>(() => initial.blocks.find(isDesign)?.id ?? null);
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  // D295: a plain busy flag, not a transition. Updates inside an async transition wait until it ends,
+  // so the recorder overlay never appeared and "Make picture" had nothing to photograph.
+  const [pending, setPending] = useState(false);
   const [rec, setRec] = useState<{ design: DesignBlock["design"]; image: string; label: string } | null>(null);
   const [secs, setSecs] = useState<(typeof SECONDS)[number]>(5);
   const [testTo, setTestTo] = useState("");
@@ -119,7 +121,7 @@ export function NewsletterStudio({
   }, [doc]);
   const html = useMemo(() => renderCanvasEmail(previewDoc, { ...renderOpts, pendingDesigns: true }), [previewDoc, renderOpts]);
 
-  const update = (b: DesignBlock) => setDoc({ ...doc, blocks: doc.blocks.map((x) => (x.id === b.id ? b : x)) });
+  const update = (b: DesignBlock) => setDoc((d) => ({ ...d, blocks: d.blocks.map((x) => (x.id === b.id ? b : x)) }));
   const set = (patch: Partial<DesignBlock>) => cur && update({ ...cur, ...patch });
 
   function addSection(copy: boolean) {
@@ -147,15 +149,20 @@ export function NewsletterStudio({
     setCurId(sections[Math.max(0, curIdx - 1)]?.id === cur.id ? null : (sections[Math.max(0, curIdx - 1)]?.id ?? null));
   }
 
-  const run = (fn: () => Promise<void>) =>
-    start(async () => {
-      setMsg(null);
-      try {
-        await fn();
-      } catch (e) {
-        setMsg({ tone: "err", text: e instanceof Error ? e.message : "Something went wrong." });
-      }
-    });
+  const run = async (fn: () => Promise<void>) => {
+    if (pending) return;
+    setPending(true);
+    setMsg(null);
+    try {
+      await fn();
+    } catch (e) {
+      setMsg({ tone: "err", text: e instanceof Error ? e.message : "Something went wrong." });
+    } finally {
+      setPending(false);
+    }
+  };
+  // D295: the message shows next to the button that was pressed (it used to show only at the top).
+  const msgEl = msg ? <p role="status" className={`mt-2 text-xs ${msg.tone === "ok" ? "text-[var(--admin-accent)]" : "text-[var(--admin-orange)]"}`}>{msg.text}</p> : null;
 
   const save = () =>
     run(async () => {
@@ -289,7 +296,7 @@ export function NewsletterStudio({
             {dirty ? "Save newsletter" : "Saved"}
           </Button>
         </div>
-        {msg ? <p role="status" className={`mt-2 text-xs ${msg.tone === "ok" ? "text-[var(--admin-accent)]" : "text-[var(--admin-orange)]"}`}>{msg.text}</p> : null}
+        {msgEl}
       </section>
 
       <section className={`${CARD} grid gap-3 text-xs sm:grid-cols-2`}>
@@ -412,6 +419,7 @@ export function NewsletterStudio({
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="save" disabled={pending} onClick={makePicture}>Make picture (still)</Button>
             <Button type="button" size="sm" variant="confirm" disabled={pending} onClick={makeGif}>Make it move (GIF)</Button>
+            {pending ? <span className="text-xs text-white/60">Working…</span> : null}
             <label className="text-xs text-white/70">
               Film for
               <select aria-label="GIF length" className={`${input} ml-1`} value={secs} onChange={(e) => setSecs(Number(e.target.value) as (typeof SECONDS)[number])}>
@@ -419,6 +427,7 @@ export function NewsletterStudio({
               </select>
             </label>
           </div>
+          {msgEl}
           {cur.src ? <img src={cur.src} alt={cur.alt} className="mt-2 w-full max-w-[600px] rounded" /> : null}
           {stale ? <p className="mt-1 text-[11px] text-[var(--admin-gold)]">The design changed after the picture was made. Make it again before sending.</p> : null}
           {curIssues.length ? (
@@ -442,6 +451,7 @@ export function NewsletterStudio({
               <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" />
             </label>
             <Button type="button" size="sm" variant="neutral" disabled={pending || !testTo} onClick={sendTest}>Send test</Button>
+            {msgEl}
             <p className="text-white/60">When it looks right, open the Send Center tab to get it approved and sent.</p>
             <Button href={`/admin/newsletter/send?selected=${postId}`} size="sm" variant="neutral">Open Send Center</Button>
           </div>
