@@ -22,8 +22,8 @@ import { BrandBannersRow } from "@/components/admin/banner-studio/BannerEditorSh
 import { ContentImageField, type MediaChoice } from "@/components/admin/ContentImageField";
 import { blankBlock, newBlockId, normalizeCanvas, renderCanvasEmail, type CanvasBlock, type CanvasDoc, type RenderOpts } from "@/lib/cms/newsletter-canvas-core";
 import { EMAIL_DESIGN_SHAPES, EMAIL_HEIGHT_MAX, EMAIL_HEIGHT_MIN, EMAIL_SHAPE_HEIGHT, designHash, designIssues, designStale, emailHeightOf, reshapeEmailDesign, resizeEmailDesign } from "@/lib/cms/newsletter-design-core";
-import { DESIGN_REC_MAX_FRAMES } from "@/lib/cms/newsletter-polish-core";
-import { stillDesign } from "@/lib/brand/brand-sizes-core";
+import { DESIGN_GIF_W, DESIGN_REC_MAX_FRAMES } from "@/lib/cms/newsletter-polish-core";
+import { exportPlan, stillDesign } from "@/lib/brand/brand-sizes-core";
 import { saveCanvasAction, testSendCanvasAction } from "@/app/admin/newsletter/canvas/actions";
 import { saveDesignGifAction, saveDesignPictureAction } from "@/app/admin/newsletter/canvas/design-actions";
 
@@ -36,7 +36,9 @@ type DesignBlock = Extract<CanvasBlock, { type: "design" }>;
 const CARD = "rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4";
 const input = "rounded border border-white/15 bg-black/40 px-2 py-1 text-sm text-white";
 const chip = "rounded border px-2 py-1 text-xs";
-const REC_W = 600;
+// D296: film the section at the canvas's own size (1408 wide, or 800 for square/tall).
+// Drawing it 600 wide switched it to the phone layout (bigger, moved words).
+const STILL_W = 1200; // the still picture's width (sharp at 600 in the email)
 const SECONDS = [3, 5, 8] as const;
 const isDesign = (b: CanvasBlock): b is DesignBlock => b.type === "design";
 const draftKey = (id: string) => `gw.newsletterStudio.draft.${id}`;
@@ -205,7 +207,8 @@ export function NewsletterStudio({
       try {
         await settle(600);
         const { domToBlob } = await import("modern-screenshot");
-        const blob = await domToBlob(node(), { scale: 2, backgroundColor: "#000000", type: "image/png", timeout: 20000 });
+        const plan = exportPlan(b.design, { w: STILL_W, h: 0, label: "email" });
+        const blob = await domToBlob(node(), { width: plan.renderW, height: plan.renderH, scale: plan.scale, backgroundColor: "#000000", type: "image/png", timeout: 20000 });
         if (!blob?.size) throw new Error("The picture came out empty. Try again.");
         const fd = new FormData();
         fd.set("file", new File([blob], "design.png", { type: "image/png" }));
@@ -230,6 +233,7 @@ export function NewsletterStudio({
         await settle(150);
         const { domToBlob } = await import("modern-screenshot");
         const n = node();
+        const gp = exportPlan(b.design, { w: DESIGN_GIF_W, h: 0, label: "email" });
         const want = DESIGN_REC_MAX_FRAMES - 1;
         const step = (secs * 1000) / want;
         const frames: Blob[] = [];
@@ -237,7 +241,7 @@ export function NewsletterStudio({
         const t0 = performance.now();
         let last = t0;
         for (let i = 0; i < want && performance.now() - t0 < secs * 1000 + 4000; i++) {
-          const blob = await domToBlob(n, { scale: 1, backgroundColor: "#000000", type: "image/jpeg", quality: 0.9, timeout: 15000 });
+          const blob = await domToBlob(n, { width: gp.renderW, height: gp.renderH, scale: gp.scale, backgroundColor: "#000000", type: "image/jpeg", quality: 0.9, timeout: 15000 });
           if (!blob?.size) throw new Error("A frame came out empty. Try again.");
           frames.push(blob);
           const wait = last + step - performance.now();
@@ -462,9 +466,11 @@ export function NewsletterStudio({
       {rec ? (
         <div role="dialog" aria-modal="true" aria-label="Making the picture" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/90 p-4">
           <p className="text-sm font-semibold text-white">{rec.label} Keep this tab open.</p>
-          <div ref={holder} style={{ width: REC_W }}>
-            <DesignedBanner design={rec.design} imageSrc={rec.image} imageAlt="" legacy={{}} frameClassName="" priority capture />
-          </div>
+          <RecView design={rec.design}>
+            <div ref={holder} style={{ width: exportPlan(rec.design).renderW }}>
+              <DesignedBanner design={rec.design} imageSrc={rec.image} imageAlt="" legacy={{}} frameClassName="" priority capture />
+            </div>
+          </RecView>
         </div>
       ) : null}
     </div>
@@ -499,5 +505,16 @@ function CustomHeight({ value, onSet }: { value: number; onSet: (h: number) => v
       />
       px
     </label>
+  );
+}
+
+/** D296: shows the full-size recorder copy shrunk to fit the screen (the copy itself stays full size). */
+function RecView({ design, children }: { design: DesignBlock["design"]; children: React.ReactNode }) {
+  const { renderW, renderH } = exportPlan(design);
+  const k = Math.min(1, 900 / renderW);
+  return (
+    <div style={{ width: renderW * k, height: renderH * k, overflow: "hidden" }}>
+      <div style={{ width: renderW, transform: `scale(${k})`, transformOrigin: "top left" }}>{children}</div>
+    </div>
   );
 }
