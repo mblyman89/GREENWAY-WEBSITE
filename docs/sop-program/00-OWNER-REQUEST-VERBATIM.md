@@ -4070,3 +4070,11 @@ Done. Not a bug in sending, but the preview gave no clue: a design section only 
 ### Status
 
 Done. Bug: Newsletter Studio ran Make picture / Make it move / Save / Send test inside a React async transition, which holds every screen update until the job ends, so the recorder never appeared, the picture step failed and its error showed only at the top of the page. Now a plain busy flag; the recorder shows, the picture is made and lands in the preview. Messages (errors like "Fix these first...") now show next to step 4 and the Send test button, so a blocked test send says why instead of looking sent.
+
+## D296
+
+> thank you. we are making progress. step 4 now takes a picture of the canvas from step three, and shows it on the step 5 preview. I tested sending the newsletter again and it went through instantly. it did not go to my junk either, so thats great. the problem we have now is, step 4 does not do a good job at creating the still image. I havent tested the "make it move" option. I am uploading two screen shots of the issue for you to look at for context regarding what I am seeing happen. like last time, please read the names of the image files that have info. then please fix any and all issues with step 4. or make step three's canvas a scaled up version of the real email, so placing things on the canvas dont get turned into something that is not what I was expecting. follow the standing rules. thank you.
+
+### Status
+
+Done. Cause: step 4 drew the section 600 px wide before photographing it. Below 768 px the design switches to its phone layout (phone text sizes and positions), so words came out huge and moved. Step 4 (still and GIF) now draws the section at the canvas's own size (1408 wide, or 800 for square/tall), exactly as on the canvas, then shrinks the picture: still 1200 px wide (sharp at 600 in the email), GIF 600 wide. The recorder preview is shrunk to fit the screen. The canvas already is a scaled-up copy of the email; the picture is now that same copy.
