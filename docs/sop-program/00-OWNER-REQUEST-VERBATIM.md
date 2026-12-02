@@ -4130,3 +4130,11 @@ Done. Yes - the free, open RMBG 2.0 works with our system. Every Remove backgrou
 ### Status
 
 Done in code on branch `ccrs/cv-missing-lines-ord44778` (not merged: the owner says when). The tool is /admin/menu-imports/missing-lines. It adds the 7 Ceres lines from the vendor's WCIA document under the CCRS ids Cultivera already filed (Update, no transfer row). See `docs/cultivera-missing-lines-ord44778.md`.
+
+## D302
+
+> thank you. the background remover is working great. I only tried the free version so far, but it did what I needed perfectly, so I will use it until it fails and then try the paid version. the website banner studios and newsletter studio is throwing some errors when I try to use the animate and smoke and fog effects. some that work in banner studio do not work in newsletter studio. I am going to give you access to the greenway back office as a creative content editor. it gives you access to the website editors and the studios. please log in, navigate to those areas, try and use the features, document all that is wrong and not working, create a roadmap strategy, then proceed to fix up and fine tune the effects so that they do not just work right, but look amazing, like as real as it can be. the fog and haze effects look really good. the smoke that rises from a single point looks great as well. its the smoke blown across the screen, or large bong hit and such that look not very good. I am hoping if I give you access to use these features yourself, you might be able to fine tune them to be just right! please visit greenwaymarijuana.com/admin. [login details given privately] if you need access to supabase too, let me know, I have a read only user access you can use. please get this all fixed up for me. follow the standing rules. thank you.
+
+### Status
+
+In progress.
