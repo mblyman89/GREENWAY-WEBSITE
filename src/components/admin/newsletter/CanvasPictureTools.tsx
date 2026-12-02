@@ -38,12 +38,14 @@ import {
 } from "@/lib/cms/newsletter-picture-core";
 import { aiPictureToolAction } from "@/app/admin/newsletter/canvas/picture-actions";
 import { aiFluxPollAction } from "@/app/admin/newsletter/canvas/ai-actions";
+import { briaReadyAction } from "@/app/admin/media/bria-actions";
+import { BriaBackgroundStudio } from "@/components/admin/media/BriaBackgroundStudio";
 
 type Api = { doc: CanvasDoc; setDoc: (d: CanvasDoc) => void; selected: CanvasBlock | null; update: (b: CanvasBlock) => void; commit?: (d: CanvasDoc) => void };
 
 const FLUX_POLL_MS = 4000;
 const FLUX_MAX_POLLS = 75;
-const ENGINE_NAME: Record<ToolEngine, string> = { ...ENGINE_LABEL, local: "Our server (free)" };
+const ENGINE_NAME: Record<ToolEngine, string> = { ...ENGINE_LABEL, local: "Our server (free)", bria: "BRIA RMBG 2.0" };
 
 /** Paint the area to change; white strokes on a black mask the size of the preview. */
 export function MaskBrush({ src, onMask }: { src: string; onMask: (dataUrl: string | null, coverage: number) => void }) {
@@ -160,8 +162,14 @@ function BeforeAfter({ before, after, transparent }: { before: string; after: st
   );
 }
 
-export function CanvasPictureTools({ postId, engines, api }: { postId: string; engines: ImageEngine[]; api: Api }) {
+export function CanvasPictureTools({ postId, engines: aiEngines, api }: { postId: string; engines: ImageEngine[]; api: Api }) {
   const { doc, setDoc, selected, update, commit } = api;
+  // D300: BRIA (Remove background) joins the engines when BRIA_API_TOKEN is set.
+  const [bria, setBria] = useState(false);
+  useEffect(() => {
+    void briaReadyAction().then(setBria).catch(() => setBria(false));
+  }, []);
+  const engines: ToolEngine[] = bria ? [...aiEngines, "bria"] : aiEngines;
   const [pending, start] = useTransition();
   const [tool, setTool] = useState<PictureTool>("generate");
   const [engine, setEngine] = useState<ToolEngine | null>(null);
@@ -283,7 +291,7 @@ export function CanvasPictureTools({ postId, engines, api }: { postId: string; e
     <section className="space-y-2" data-testid="picture-tools">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">AI picture tools</p>
-        <Badge tone="green">{engines.map((e) => ENGINE_LABEL[e]).join(" · ")}</Badge>
+        <Badge tone="green">{engines.map((e) => ENGINE_NAME[e]).join(" · ")}</Badge>
       </div>
       <div className="grid grid-cols-2 gap-1">
         {PICTURE_TOOLS.map((t) => {
@@ -331,6 +339,22 @@ export function CanvasPictureTools({ postId, engines, api }: { postId: string; e
       ) : (
         <p className="text-xs text-[var(--admin-orange)]">{def.label} needs {def.engines.map((e) => ENGINE_NAME[e]).join(" or ")}.</p>
       )}
+
+      {tool === "remove-bg" && bria && source ? (
+        <BriaBackgroundStudio
+          compact
+          src={source}
+          title="Newsletter picture"
+          place="newsletter"
+          entityId={postId}
+          useLabel="Use it here"
+          onUse={(url, transparent) => {
+            setResults([{ url, transparent }]);
+            setPicked(0);
+            setMsg({ tone: "ok", text: "BRIA result ready below - Use it to swap it in." });
+          }}
+        />
+      ) : null}
 
       {def.needsMask && source ? <MaskBrush key={source} src={source} onMask={(url, coverage) => setMask({ url, coverage })} /> : null}
 

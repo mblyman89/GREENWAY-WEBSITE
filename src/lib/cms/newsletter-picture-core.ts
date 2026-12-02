@@ -36,8 +36,8 @@ export type PictureTool =
   | "upscale"
   | "gif-frame";
 
-/** "local" = runs on our own server with sharp (free, no AI). */
-export type ToolEngine = ImageEngine | "local";
+/** "local" = runs on our own server with sharp (free, no AI). "bria" = BRIA RMBG 2.0 (D300). */
+export type ToolEngine = ImageEngine | "local" | "bria";
 
 export type PictureToolDef = {
   key: PictureTool;
@@ -52,7 +52,7 @@ export type PictureToolDef = {
 export const PICTURE_TOOLS: PictureToolDef[] = [
   { key: "generate", label: "Make a picture", help: "Describe it; the AI draws a new picture in the shape you pick.", needsSource: false, needsMask: false, ask: "required", engines: ["gpt", "gemini", "flux"] },
   { key: "edit", label: "Edit with words", help: "Say what to change in the selected picture (put it on a wooden counter, add warm light...).", needsSource: true, needsMask: false, ask: "required", engines: ["gpt", "gemini", "flux"] },
-  { key: "remove-bg", label: "Remove background", help: "Cuts the subject out into a see-through PNG (the AI isolates it, our server cuts the background away).", needsSource: true, needsMask: false, ask: "none", engines: ["gpt", "gemini"] },
+  { key: "remove-bg", label: "Remove background", help: "Cuts the subject out into a see-through PNG with BRIA RMBG 2.0 (soft, natural edges). Without BRIA: the AI isolates it and our server cuts the background away.", needsSource: true, needsMask: false, ask: "none", engines: ["bria", "gpt", "gemini"] },
   { key: "erase", label: "Erase (paint over it)", help: "Paint over what should go; FLUX fills the spot to match the background.", needsSource: true, needsMask: true, ask: "optional", engines: ["flux"] },
   { key: "replace", label: "Replace what I paint", help: "Paint an area and say what goes there instead (FLUX).", needsSource: true, needsMask: true, ask: "required", engines: ["flux"] },
   { key: "extend", label: "Extend / stretch", help: "Grow the picture on any side, or to a banner shape; FLUX draws the new edges.", needsSource: true, needsMask: false, ask: "optional", engines: ["flux"] },
@@ -69,12 +69,12 @@ export function toolDef(key: unknown): PictureToolDef {
 }
 
 /** The engines that can run a tool right now (local is always there). */
-export function toolEngines(tool: PictureTool, available: ImageEngine[]): ToolEngine[] {
+export function toolEngines(tool: PictureTool, available: readonly ToolEngine[]): ToolEngine[] {
   return toolDef(tool).engines.filter((e) => e === "local" || available.includes(e));
 }
 
 /** Keep the preferred engine when it can run the tool, else the first one that can. */
-export function pickEngine(tool: PictureTool, preferred: ToolEngine | null, available: ImageEngine[]): ToolEngine | null {
+export function pickEngine(tool: PictureTool, preferred: ToolEngine | null, available: readonly ToolEngine[]): ToolEngine | null {
   const can = toolEngines(tool, available);
   if (preferred && can.includes(preferred)) return preferred;
   return can[0] ?? null;
@@ -413,6 +413,7 @@ export function __runNewsletterPictureCoreTests(): { passed: number; failed: num
   ok("upscale is local", toolEngines("upscale", []).join() === "local");
   ok("toolEngines filters", toolEngines("generate", ["gemini"]).join() === "gemini");
   ok("no flux = no erase", toolEngines("erase", ["gpt", "gemini"]).length === 0);
+  ok("D300 remove-bg prefers BRIA", pickEngine("remove-bg", null, ["gpt", "bria"]) === "bria" && toolEngines("remove-bg", ["gpt"]).join() === "gpt");
   ok("pickEngine keeps preferred", pickEngine("recolor", "gemini", ["gpt", "gemini"]) === "gemini");
   ok("pickEngine falls back", pickEngine("recolor", "flux", ["gpt", "gemini"]) === "gpt");
   ok("pickEngine null", pickEngine("extend", "gpt", ["gpt"]) === null);

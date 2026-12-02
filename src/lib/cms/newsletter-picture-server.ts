@@ -22,6 +22,7 @@ import { fetchCapped } from "./newsletter-canvas-server";
 import { buildCanvasGif } from "./newsletter-motion-server";
 import { isProbeableUrl } from "./newsletter-canvas-core";
 import { aiImage, budgetBlock, imageEngines, loadInput, saveResult, type ImageOut } from "./newsletter-ai-server";
+import { briaOnBuffer, isBriaConfigured } from "@/lib/media/bria-server";
 import type { ImageAspectKey, ImageEngine } from "./newsletter-ai-core";
 import {
   EXTEND_SHAPES,
@@ -74,6 +75,8 @@ function toOut(r: ImageOut): PictureOut {
 /** One tool run. The browser polls FLUX tasks with the N-8b poll action. */
 export async function runPictureTool(p: PictureRequest): Promise<PictureOut> {
   const def = toolDef(p.tool);
+  // D300: Remove background runs on BRIA RMBG 2.0 (no GPT / Gemini needed).
+  if (def.key === "remove-bg" && isBriaConfigured() && (p.engine === "bria" || p.engine === null || p.engine === "gpt" || p.engine === "gemini")) return briaRemoveBg(p);
   const available = await imageEngines();
   const engine = pickEngine(def.key, p.engine, available);
   if (!engine) {
@@ -104,6 +107,18 @@ export async function runPictureTool(p: PictureRequest): Promise<PictureOut> {
     actorEmail: p.actorEmail,
   });
   return toOut(r);
+}
+
+/** D300: BRIA RMBG 2.0 cut-out of the selected picture, saved as a new see-through PNG. */
+async function briaRemoveBg(p: PictureRequest): Promise<PictureOut> {
+  if (!(p.sourceUrl && isProbeableUrl(p.sourceUrl))) return { ok: false, error: "Pick a picture on the canvas first (it needs a public https link)." };
+  const got = await fetchCapped(p.sourceUrl);
+  if (!got.buf) return { ok: false, error: `The picture could not be loaded (${got.error ?? "error"}).` };
+  const b = await briaOnBuffer({ tool: "cutout", buf: got.buf, feature: "newsletter.picture.remove-bg.bria", entityType: "blog_post", entityId: p.postId, actorId: p.actorId, actorEmail: p.actorEmail });
+  if (!b.ok) return b;
+  const saved = await saveResult(b.buf.toString("base64"), "image/png", "Cut-out (BRIA RMBG 2.0)", "local", p.actorId);
+  if (!saved.ok) return saved;
+  return { ok: true, kind: "done", results: [{ url: saved.url, mediaId: saved.mediaId }], engine: "bria", transparent: true, note: "BRIA RMBG 2.0 cut-out." };
 }
 
 async function fluxReady(): Promise<Fail | null> {

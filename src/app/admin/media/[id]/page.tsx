@@ -24,6 +24,7 @@ import { ProductLinkPanel } from "@/components/admin/media/ProductLinkPanel";
 import { describeAssetNowAction, reviewMediaAction } from "../ai-actions";
 import { pickListParams, withListParams } from "@/lib/media/return-state-core";
 import { MediaDetailV2 } from "@/components/admin/media/MediaDetailV2";
+import { MediaBriaPanel } from "@/components/admin/media/MediaBriaPanel";
 import { setAutoPublishAction, toggleCollectionItemAction } from "../library-actions";
 import { loadCollections, loadCollectionsForMedia, loadDuplicates, loadMediaByIds, loadSimilar } from "@/lib/media/library-v2-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -232,6 +233,11 @@ export default async function MediaDetailPage({
                 </form>
               )}
             </div>
+
+            {/* D300: BRIA background tools (RMBG 2.0 cut-out, product, shadow, packshot, new / blurred background, crop, remove subject) */}
+            {isImage(asset.mime_type) && url && asset.mime_type !== "image/svg+xml" ? (
+              <MediaBriaPanel src={url} title={asset.title ?? asset.filename ?? "Picture"} mediaId={asset.id} />
+            ) : null}
 
             {/* D221 M5 + M7: SEO/AI fields with badges, provenance + undo, duplicates, similar, collections */}
             <MediaDetailV2

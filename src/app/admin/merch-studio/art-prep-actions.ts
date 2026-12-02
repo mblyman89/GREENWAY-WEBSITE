@@ -20,6 +20,7 @@ import { flatPrompt } from "@/lib/merch-studio/optimizer-core";
 import { checkImageAsk } from "@/lib/cms/newsletter-ai-core";
 import { FLUX_ISOLATE_PROMPT, printUpscalePlan } from "@/lib/merch-studio/art-prep-core";
 import { keyOutBuffer } from "@/lib/media/key-out-server";
+import { briaOnBuffer, isBriaConfigured } from "@/lib/media/bria-server";
 
 type Fail = { ok: false; error: string };
 export type PrepOut = { ok: true; kind: "done"; url: string; mediaId: string; note: string } | { ok: true; kind: "flux"; pollingUrl: string; prompt: string } | Fail;
@@ -125,6 +126,17 @@ export async function merchRemoveBgAction(p: { url: string; title?: string }): P
     return { ok: false, error: "That file is not a picture we can read." };
   }
   if (k && "already" in k) return { ok: false, error: "This picture already has a see-through background." };
+  // D300: BRIA RMBG 2.0 first (every background, soft natural edges); the old paths are the fallback.
+  if (isBriaConfigured()) {
+    const b = await briaOnBuffer({ tool: "cutout", buf: r.buf, feature: "merch.art.remove_bg.bria", entityType: "merch_design", entityId: ENTITY, actorId: session.userId, actorEmail: session.email });
+    if (b.ok) {
+      const saved = await savePng(b.buf, `${title} (no background)`, session.userId, "no-bg");
+      if ("ok" in saved) return saved;
+      await audit(session, "merch.art.remove_bg", { mediaId: saved.mediaId, engine: "bria-rmbg-2.0" });
+      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: "Background removed with BRIA RMBG 2.0 (transparent PNG)." };
+    }
+    if (!k) return { ok: false, error: b.error };
+  }
   if (k) {
     const saved = await savePng(k.png, `${title} (no background)`, session.userId, "no-bg");
     if ("ok" in saved) return saved;
@@ -155,7 +167,11 @@ export async function merchKeyOutAction(p: { url: string; title?: string }): Pro
   const r = await fetchCapped(String(p?.url ?? "").slice(0, 2000));
   if (!r.buf) return { ok: false, error: `The picture could not be loaded (${r.error ?? "error"}).` };
   try {
-    const k = await keyOut(r.buf, 0.5);
+    let k = await keyOut(r.buf, 0.5);
+    if ((!k || "already" in k) && isBriaConfigured()) {
+      const b = await briaOnBuffer({ tool: "cutout", buf: r.buf, feature: "merch.art.key_out.bria", entityType: "merch_design", entityId: ENTITY, actorId: session.userId, actorEmail: session.email });
+      if (b.ok) k = { png: b.buf, cleared: 0 };
+    }
     if (!k || "already" in k) return { ok: false, error: "FLUX did not give a clean flat background - try again or use a cleaner source." };
     const saved = await savePng(k.png, `${String(p.title ?? "Artwork").slice(0, 80)} (no background)`, session.userId, "no-bg");
     if ("ok" in saved) return saved;
