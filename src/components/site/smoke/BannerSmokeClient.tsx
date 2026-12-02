@@ -15,7 +15,7 @@
  * (the banner looks exactly as without smoke). Reduced motion → one still
  * frame of fog/haze (no movement), hits skipped, words shown at once.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hitPuffWindows, hitShaderProps, onceSeconds, type SmokeLayer } from "@/lib/cms/banner-atmos-core";
 import { GlSmoke } from "./smoke-gl";
 
@@ -29,23 +29,38 @@ export type BannerSmokeProps = {
   still?: boolean;
   /** D292: Newsletter Studio records the moving smoke into a GIF (keeps each drawn frame, no WebGPU). */
   capture?: boolean;
+  /** D299: Studio canvas — always moves, even when the computer asks for reduced motion (the owner is previewing on purpose). */
+  preview?: boolean;
 };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export default function BannerSmokeClient({ layers, replayKey = 0, still: stillProp = false, capture = false }: BannerSmokeProps) {
+export default function BannerSmokeClient({ layers, replayKey = 0, still: stillProp = false, capture = false, preview = false }: BannerSmokeProps) {
+  // D299: a browser keeps ~16 WebGL canvases; past that it drops the oldest for good.
+  // A dropped canvas is swapped for a fresh one (new key) when it is on screen again.
+  const [gen, setGen] = useState(0);
+  const drops = useRef(0);
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
   const gpuRef = useRef<HTMLCanvasElement>(null);
   const api = useRef<{ replay: () => void } | null>(null);
-  const live = useRef<(GlSmoke | null)[]>([]);
-  const key = JSON.stringify(layers) + (stillProp ? "|still" : "") + (capture ? "|cap" : "");
+  const key = JSON.stringify(layers) + (stillProp ? "|still" : "") + (capture ? "|cap" : "") + (preview ? "|pv" : "");
 
   useEffect(() => {
     const back = backRef.current;
     const host = back?.parentElement;
     if (!back || !host) return;
-    const still = stillProp || reducedMotion();
+    const still = stillProp || (!preview && !capture && reducedMotion());
+    let lost = false;
+    let released = false;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      lost = true;
+      sync();
+    };
+    const front = frontRef.current;
+    back.addEventListener("webglcontextlost", onLost);
+    front?.addEventListener("webglcontextlost", onLost);
     const gpuHit = !still && !capture && typeof navigator !== "undefined" && "gpu" in navigator ? layers.find((l) => l.kind === "hit") : undefined;
     let gpuReady = false;
     let gpu: ShaderInstance | null = null;
@@ -59,12 +74,13 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
         g.setLayers(ls);
         return g;
       } catch {
+        if ((c.getContext("webgl2") as WebGL2RenderingContext | null)?.isContextLost()) lost = true;
         return null;
       }
     };
     const glLayers = (front: boolean) => layers.filter((l) => !!l.front === front && !(still && l.kind === "hit") && !(gpuReady && l === gpuHit));
     let backGl = mk(back, glLayers(false));
-    let frontGl = mk(frontRef.current, glLayers(true));
+    let frontGl = mk(front, glLayers(true));
 
     const phone = () => host.clientWidth < 768;
     const playHit = () => {
@@ -88,7 +104,6 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
       playHit();
     };
     api.current = { replay };
-    live.current = [backGl, frontGl];
 
     // Visibility: on screen × slide shown × tab visible.
     let onScreen = false;
@@ -99,6 +114,19 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
       const go = capture || (onScreen && shown && document.visibilityState === "visible"); // D292: the GIF recorder draws offscreen
       if (shown && !wasShown) replay();
       wasShown = shown;
+      // D299: off screen = hand the GPU slot back, so only banners you can see hold one.
+      if (!go && !onScreen && !capture && !still && (backGl || frontGl)) {
+        backGl?.destroy(true);
+        frontGl?.destroy(true);
+        backGl = frontGl = null;
+        released = true;
+      }
+      if (go && (released || (lost && drops.current < 30))) {
+        if (lost) drops.current += 1;
+        lost = released = false;
+        setGen((g) => g + 1); // fresh canvases (a dropped canvas never draws again)
+        return;
+      }
       if (go) {
         backGl?.start();
         frontGl?.start();
@@ -155,28 +183,27 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
       backGl?.destroy();
       frontGl?.destroy();
       backGl = mk(back, glLayers(false));
-      frontGl = mk(frontRef.current, glLayers(true));
-      live.current = [backGl, frontGl];
+      frontGl = mk(front, glLayers(true));
       sync();
     }
 
     return () => {
       alive = false;
+      back.removeEventListener("webglcontextlost", onLost);
+      front?.removeEventListener("webglcontextlost", onLost);
       io.disconnect();
       mo?.disconnect();
       document.removeEventListener("visibilitychange", sync);
       gpuTimers.forEach((t) => window.clearTimeout(t));
-      backGl?.destroy();
-      frontGl?.destroy();
+      // D299: every rebuild gets fresh canvases (keyed below), so the old GPU slot is handed back now.
+      backGl?.destroy(true);
+      frontGl?.destroy(true);
       gpu?.destroy();
       api.current = null;
     };
     // `key` captures every layer setting; editor/reveal re-init is cheap.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  // Real unmount only: hand the GPU context back to the browser.
-  useEffect(() => () => live.current.forEach((g) => g?.destroy(true)), []);
+  }, [key, gen]);
 
   useEffect(() => {
     if (replayKey) api.current?.replay();
@@ -187,9 +214,9 @@ export default function BannerSmokeClient({ layers, replayKey = 0, still: stillP
   const hideSm = layers.length > 0 && layers.every((l) => l.hideOnMobile);
   return (
     <>
-      <canvas ref={backRef} aria-hidden="true" className={`gw-smoke${hideSm ? " gw-hide-sm" : ""}`} />
-      <canvas ref={gpuRef} aria-hidden="true" className="gw-smoke" style={{ opacity: 0, ...(gpuFront ? { zIndex: 60 } : {}) }} />
-      {hasFront ? <canvas ref={frontRef} aria-hidden="true" className="gw-smoke" style={{ zIndex: 60 }} /> : null}
+      <canvas key={`b${gen}${key}`} ref={backRef} aria-hidden="true" className={`gw-smoke${hideSm ? " gw-hide-sm" : ""}`} />
+      <canvas key={`g${gen}${key}`} ref={gpuRef} aria-hidden="true" className="gw-smoke" style={{ opacity: 0, ...(gpuFront ? { zIndex: 60 } : {}) }} />
+      {hasFront ? <canvas key={`f${gen}${key}`} ref={frontRef} aria-hidden="true" className="gw-smoke" style={{ zIndex: 60 }} /> : null}
     </>
   );
 }

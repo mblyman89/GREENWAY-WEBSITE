@@ -24,7 +24,7 @@ import type { BannerDesign } from "@/lib/cms/banner-design-core";
 export function StudioEntrances({ design, replayKey }: { design: BannerDesign; replayKey: number }) {
   const plan = entrancePlan(design);
   if (!plan.length && !design.intro) return null;
-  return <BannerEntrances plan={plan} intro={design.intro} attr="data-studio-id" replayKey={replayKey} auto={false} />;
+  return <BannerEntrances plan={plan} intro={design.intro} attr="data-studio-id" replayKey={replayKey} auto={false} preview />;
 }
 import { gapPx, type GuideGap, type GuideLine, type GuideRect } from "@/lib/cms/banner-guides-core";
 
