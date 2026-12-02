@@ -166,10 +166,16 @@ export function engineOrder(env: unknown, choice: unknown, paidReady: boolean): 
   return paidReady ? ["free", "paid"] : ["free"];
 }
 
-export function __runRmbgFreeCoreTests(): { passed: number; failed: string[] } {
+export function __runRmbgFreeCoreTests(): { passed: number; failed: number } {
   let passed = 0;
-  const failed: string[] = [];
-  const ok = (c: boolean, n: string) => (c ? passed++ : failed.push(n));
+  let failed = 0;
+  const ok = (c: boolean, n: string) => {
+    if (c) passed += 1;
+    else {
+      failed += 1;
+      console.error(`  FAIL rmbg-free-core: ${n}`);
+    }
+  };
   const S = RMBG_FREE_SPACE;
   const done = {
     msg: "process_completed",

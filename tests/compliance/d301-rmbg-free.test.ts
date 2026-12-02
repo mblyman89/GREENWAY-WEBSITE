@@ -16,7 +16,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("D301 free RMBG 2.0", () => {
   it("pure core self-tests pass and are registered", () => {
     const r = __runRmbgFreeCoreTests();
-    expect(r.failed).toEqual([]);
+    expect(r.failed).toBe(0);
     expect(r.passed).toBe(18);
     expect(read("scripts/compliance/run-pure-selftests.ts")).toContain('assertRan("rmbg-free-core", __runRmbgFreeCoreTests(), 18)');
   });
