@@ -808,8 +808,8 @@ tr[data-row-pending] {
   .gw-dbtn {
     transition: none;
   }
-  .gw-ba-pulse,
-  .gw-ba-wiggle {
+  .gw-ba-pulse:not(.gw-sframe *),
+  .gw-ba-wiggle:not(.gw-sframe *) {
     animation: none;
   }
   .gw-bh-lift:hover,
@@ -1113,14 +1113,15 @@ tr[data-row-pending] {
 [data-gw-slide="hidden"] .gw-ba-shine::after {
   animation-play-state: paused;
 }
+/* D299: the Studio canvas (.gw-sframe) keeps moving: the owner is previewing on purpose. */
 @media (prefers-reduced-motion: reduce) {
-  .gw-m,
-  .gw-morph,
-  .gw-ba-shine::after {
+  .gw-m:not(.gw-sframe *),
+  .gw-morph:not(.gw-sframe *),
+  .gw-ba-shine:not(.gw-sframe *)::after {
     animation: none !important;
   }
-  .gw-orbit,
-  .gw-beam-wrap {
+  .gw-orbit:not(.gw-sframe *),
+  .gw-beam-wrap:not(.gw-sframe *) {
     display: none;
   }
   .gw-xh,

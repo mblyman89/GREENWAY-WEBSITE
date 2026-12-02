@@ -143,7 +143,27 @@ export type FrameBox = {
   href: string;
   /** Lines only. */
   lineStyle: "solid" | "dashed" | "dotted";
+  /** D299: tint behind the words ("" = none) and how strong it is, 0-100 %. */
+  fill: string;
+  fillPct: number;
+  /** D299: border round the box, 0-8 px ("" colour = the text colour). */
+  border: number;
+  borderColor: string;
+  borderStyle: BoxBorderStyle;
+  /** D299: rounded corners, px (999 = pill). */
+  radius: number;
+  /** D299: space between the words and the tint/border, px. */
+  pad: number;
+  /** D299: dark/coloured outline round each letter, 0-3 px ("" colour = black). */
+  stroke: number;
+  strokeColor: string;
 };
+export const BOX_BORDER_STYLES = ["solid", "dashed", "dotted", "double"] as const;
+export type BoxBorderStyle = (typeof BOX_BORDER_STYLES)[number];
+export const BOX_BORDER_MAX = 8;
+export const BOX_PAD_MAX = 40;
+/** "Pill" corners (fully round ends). */
+export const PILL_RADIUS = 999;
 /** @deprecated D297 name. */
 export type HeaderBox = FrameBox;
 
@@ -294,7 +314,7 @@ export const DEFAULT_UNSUBSCRIBE = "Unsubscribe from these emails";
 
 /** A fresh box (the editor's "+ Text box", "+ Line" ...). */
 export function newBox(kind: BoxKind, id: string, patch: Partial<FrameBox> = {}, maxH = HEADER_H_MAX): FrameBox {
-  const base: FrameBox = { id, kind, text: kind === "text" ? "Your words" : "", x: 150, y: 20, w: 300, h: 40, font: "arial", size: 20, color: "", weight: kind === "text" ? 700 : 400, heavy: 0, italic: false, upper: false, align: "center", lineHeight: 120, letterSpacing: 0, href: "", lineStyle: "solid" };
+  const base: FrameBox = { id, kind, text: kind === "text" ? "Your words" : "", x: 150, y: 20, w: 300, h: 40, font: "arial", size: 20, color: "", weight: kind === "text" ? 700 : 400, heavy: 0, italic: false, upper: false, align: "center", lineHeight: 120, letterSpacing: 0, href: "", lineStyle: "solid", fill: "", fillPct: 40, border: 0, borderColor: "", borderStyle: "solid", radius: 0, pad: 0, stroke: 0, strokeColor: "" };
   if (kind === "logo") Object.assign(base, { x: 160, w: 280, h: 58 });
   if (kind === "meta") Object.assign(base, { size: 12, h: 20 });
   if (kind === "line") Object.assign(base, { x: 200, w: 200, h: 2 });
@@ -347,8 +367,9 @@ export function starterFooterBoxes(f: BrandFrame, o: FrameRenderOpts): FrameBox[
     y += h + 10;
   }
   if (f.showAgeBadge && L.badgeText) {
-    mk("text", "badge", { text: L.badgeText, x: 200, y, w: 200, h: 16, size: 11, weight: 700, letterSpacing: 1, color: f.accent || "#7ed957" });
-    y += 26;
+    // D299: the same rounded 21+ pill as the standard footer.
+    mk("text", "badge", { text: L.badgeText, x: 240, y, w: 120, h: 26, size: 11, weight: 700, letterSpacing: 1, color: f.accent || "#7ed957", border: 1, borderColor: f.accent || "#7ed957", radius: PILL_RADIUS, pad: 4 });
+    y += 34;
   }
   if (f.footerNote) {
     const n = f.footerNote.split("\n").length;
@@ -416,6 +437,7 @@ export function normalizeBox(raw: unknown, fallbackId: string, maxH = HEADER_H_M
   const id = typeof r.id === "string" && /^[a-z0-9_-]{1,40}$/i.test(r.id) ? r.id : fallbackId;
   // D297 boxes stored bold: true/false; D298 stores a weight.
   const weight = Math.round(int(r.weight, 100, 900, r.bold === true ? 700 : 400) / 100) * 100;
+  const styled = kind === "text" || kind === "meta" || kind === "warnings" || kind === "legal";
   return {
     id,
     kind,
@@ -437,7 +459,51 @@ export function normalizeBox(raw: unknown, fallbackId: string, maxH = HEADER_H_M
     letterSpacing: int(r.letterSpacing, 0, 20, 0),
     href: kind === "text" || kind === "logo" ? frameImageUrl(r.href) : "",
     lineStyle: pick(r.lineStyle, ["solid", "dashed", "dotted"] as const, "solid"),
+    ...(styled ? boxLook(r) : { fill: "", fillPct: 40, border: 0, borderColor: "", borderStyle: "solid" as const, radius: 0, pad: 0, stroke: 0, strokeColor: "" }),
   };
+}
+
+/** D299: tint, border, corners, padding and letter outline (text-like boxes only). */
+function boxLook(r: Record<string, unknown>): Pick<FrameBox, "fill" | "fillPct" | "border" | "borderColor" | "borderStyle" | "radius" | "pad" | "stroke" | "strokeColor"> {
+  return {
+    fill: safeHex(r.fill),
+    fillPct: int(r.fillPct, 0, 100, 40),
+    border: int(r.border, 0, BOX_BORDER_MAX, 0),
+    borderColor: safeHex(r.borderColor),
+    borderStyle: pick(r.borderStyle, BOX_BORDER_STYLES, "solid"),
+    radius: int(r.radius, 0, PILL_RADIUS, 0),
+    pad: int(r.pad, 0, BOX_PAD_MAX, 0),
+    stroke: int(r.stroke, 0, 3, 0),
+    strokeColor: safeHex(r.strokeColor),
+  };
+}
+
+/** D299: does this box draw a tint or a border? */
+export function boxHasPlate(b: FrameBox): boolean {
+  return (!!b.fill && b.fillPct > 0) || b.border > 0;
+}
+
+/** D299: the tint / border / corners / padding as CSS (the canvas uses the same numbers). */
+export function boxPlateCss(b: FrameBox, textColor: string): string {
+  if (!boxHasPlate(b) && !b.pad) return "";
+  const out: string[] = [];
+  if (b.fill && b.fillPct > 0) out.push(`background-color:${rgba(b.fill, b.fillPct)}`);
+  if (b.border > 0) out.push(`border:${b.border}px ${b.borderStyle} ${b.borderColor || b.color || textColor}`);
+  if (b.radius > 0) out.push(`border-radius:${b.radius}px`);
+  if (b.pad > 0) out.push(`padding:${b.pad}px ${Math.round(b.pad * 1.5)}px`);
+  return out.join(";");
+}
+
+/** D299: an outline round each letter (text-shadow ring, works in Apple Mail, Gmail and Outlook.com). */
+export function strokeShadow(n: number, color: string): string {
+  if (n <= 0) return "";
+  const c = color || "#000000";
+  const pts: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    pts.push(`${(Math.cos(a) * n).toFixed(1)}px ${(Math.sin(a) * n).toFixed(1)}px 0 ${c}`);
+  }
+  return pts.join(",");
 }
 
 function normalizeBoxes(raw: unknown, maxH: number, prefix: string): FrameBox[] {
@@ -451,6 +517,17 @@ function normalizeBoxes(raw: unknown, maxH: number, prefix: string): FrameBox[] 
     out.push(nb);
   }
   return out;
+}
+
+/** D299: a D298 "21+" starter box saved before outlines existed (no border/radius keys stored). */
+function isOldBadge(b: FrameBox, raw: unknown): boolean {
+  const r = obj(raw);
+  return b.id === "badge" && b.kind === "text" && !("border" in r) && !("radius" in r);
+}
+/** D299: give that box back the standard footer's rounded pill. */
+function pillBadge(b: FrameBox): FrameBox {
+  const w = Math.max(b.w, 60);
+  return { ...b, border: 1, borderColor: b.color, radius: PILL_RADIUS, pad: 4, w: Math.min(w, 160), x: b.w > 160 ? Math.round(b.x + (b.w - 160) / 2) : b.x, h: Math.max(b.h, 26) };
 }
 
 /** A custom footer always holds exactly one warnings box and one legal box. */
@@ -490,7 +567,9 @@ export function normalizeFrame(raw: unknown): BrandFrame {
   const df = d.footer;
   // The warnings and legal boxes belong to the footer only.
   const boxes = normalizeBoxes(r.boxes, HEADER_H_MAX, "b").filter((b) => b.kind !== "warnings" && b.kind !== "legal");
-  const fb = normalizeBoxes(r.footerBoxes, FOOTER_H_MAX, "f").filter((b) => b.kind !== "meta");
+  const fb = normalizeBoxes(r.footerBoxes, FOOTER_H_MAX, "f")
+    .filter((b) => b.kind !== "meta")
+    .map((b, i) => (isOldBadge(b, (Array.isArray(r.footerBoxes) ? r.footerBoxes : [])[i]) ? pillBadge(b) : b));
   const footerBoxes = fb.length ? ensureFooterRequired(fb) : [];
   const words = (v: unknown, dflt: string, max: number) => (typeof v === "string" ? line(v, max) : dflt);
   const social = {} as Record<SocialKey, boolean>;
@@ -662,7 +741,7 @@ export function plainStars(text: string): string {
   return text.replace(/\*\*([^*]+)\*\*/g, "$1");
 }
 function boxText(b: FrameBox, color = ""): string {
-  const sh = heavyShadow(Math.max(1, b.heavy), color);
+  const sh = [heavyShadow(Math.max(1, b.heavy), color), strokeShadow(b.stroke, b.strokeColor)].filter(Boolean).join(",");
   return starParts(b.text)
     .map((p) => {
       const h = escapeHtml(p.t).replace(/\n/g, "<br/>");
@@ -681,7 +760,7 @@ export function heavyShadow(n: number, color: string): string {
 /** CSS for one text box (the editor canvas uses the same numbers, so they match). */
 export function boxCss(b: FrameBox, textColor: string): string {
   const col = b.color || textColor;
-  const sh = heavyShadow(b.heavy, col);
+  const sh = [heavyShadow(b.heavy, col), strokeShadow(b.stroke, b.strokeColor)].filter(Boolean).join(",");
   return `margin:0;font-family:${frameFontStack(b.font)};font-size:${b.size}px;line-height:${(b.lineHeight / 100).toFixed(2)};color:${col};font-weight:${b.weight};font-style:${b.italic ? "italic" : "normal"};text-align:${b.align};letter-spacing:${b.letterSpacing}px${b.upper ? ";text-transform:uppercase" : ""}${sh ? `;text-shadow:${sh}` : ""}`;
 }
 
@@ -747,6 +826,9 @@ function boxHtml(b: FrameBox, x: BoxCtx): string {
     default:
       inner = b.text ? `<p style="${boxCss(b, c.text)}">${boxText(b, b.color || c.text)}</p>` : "";
   }
+  // D299: tint / border / rounded corners sit on a table cell (email apps keep cell backgrounds and borders).
+  const plate = inner ? boxPlateCss(b, b.kind === "meta" ? c.muted : b.kind === "legal" ? "#8a8a8a" : b.kind === "warnings" ? "#9a9a9a" : c.text) : "";
+  if (plate) inner = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr><td style="${plate}">${inner}</td></tr></table>`;
   if (inner && b.href && (b.kind === "text" || b.kind === "logo")) inner = `<a href="${escapeHtml(b.href)}" style="text-decoration:none;color:inherit">${inner}</a>`;
   return inner;
 }
@@ -1083,6 +1165,28 @@ export function __runNewsletterFrameCoreTests(): { passed: number; failed: numbe
   ok("stars make heavy words", st.includes('<strong style="font-weight:900') && st.includes(">SALE</strong>") && !st.includes("**"));
   ok("stars gone from text part", frameHeaderText(normalizeFrame({ style: "custom", boxes: [{ id: "s", kind: "text", text: "Big **SALE**" }] }), o, null).includes("Big SALE"));
   ok("warnings size floor", normalizeFrame({ footer: { mode: "custom" }, footerBoxes: [{ id: "w", kind: "warnings", size: 4 }] }).footerBoxes.find((b) => b.kind === "warnings")!.size === 11);
+
+  // D299: tint, outline, pill, letter outline
+  const pb = normalizeFrame({ style: "custom", boxes: [{ id: "p", kind: "text", text: "Tinted", fill: "#000000", fillPct: 150, border: 20, borderColor: "#7ED957", borderStyle: "double", radius: 5000, pad: 99, stroke: 9, strokeColor: "#112233" }, { id: "q", kind: "line", y: 120, fill: "#ffffff", border: 3 }, { id: "r", kind: "text", text: "Plain", y: 200, borderStyle: "wavy" }] });
+  const p0 = pb.boxes[0];
+  ok("look clamps", p0.fill === "#000000" && p0.fillPct === 100 && p0.border === BOX_BORDER_MAX && p0.radius === PILL_RADIUS && p0.pad === BOX_PAD_MAX && p0.stroke === 3 && p0.borderStyle === "double");
+  ok("look colours lower", p0.borderColor === "#7ed957" && p0.strokeColor === "#112233");
+  ok("line has no plate", pb.boxes[1].fill === "" && pb.boxes[1].border === 0);
+  ok("bad border style -> solid", pb.boxes[2].borderStyle === "solid" && !boxHasPlate(pb.boxes[2]));
+  const ph = frameHeaderHtml(pb, c, "dark", o, null);
+  ok("tint in html", ph.includes("background-color:rgba(0,0,0,1.00)"));
+  ok("border + pill in html", ph.includes("border:8px double #7ed957") && ph.includes("border-radius:999px") && ph.includes("padding:40px 60px"));
+  ok("letter outline in html", ph.includes("3.0px 0.0px 0 #112233"));
+  ok("plain box no plate", !frameHeaderHtml(normalizeFrame({ style: "custom", boxes: [{ id: "r", kind: "text", text: "Plain" }] }), c, "dark", o, null).includes("border-collapse:separate"));
+  ok("border colour falls back to text colour", boxPlateCss(normalizeBox({ kind: "text", border: 2 }, "z")!, "#abcdef").includes("2px solid #abcdef"));
+  const sf = normalizeFrame({ footer: { mode: "custom" }, showAgeBadge: true });
+  const badge = starterFooterBoxes(sf, o).find((b) => b.id === "badge");
+  ok("starter 21+ pill", !!badge && badge.radius === PILL_RADIUS && badge.border === 1 && badge.borderColor === (sf.accent || "#7ed957"));
+  const old = normalizeFrame({ footer: { mode: "custom" }, footerBoxes: [{ id: "badge", kind: "text", text: "21+ ONLY", x: 200, w: 200, h: 16, color: "#7ed957" }] }).footerBoxes.find((b) => b.id === "badge")!;
+  ok("saved D298 badge gets pill back", old.radius === PILL_RADIUS && old.border === 1 && old.borderColor === "#7ed957" && old.w === 160 && old.x === 220);
+  const kept = normalizeFrame({ footer: { mode: "custom" }, footerBoxes: [{ id: "badge", kind: "text", text: "21+", border: 0, radius: 0 }] }).footerBoxes.find((b) => b.id === "badge")!;
+  ok("badge outline turned off stays off", kept.border === 0 && kept.radius === 0);
+  ok("starter pill in footer html", frameFooterHtml(sf, c, o, unsub).includes("border-radius:999px"));
 
   // Diff
   ok("diff lists keys", frameDiff(d, { ...d, style: "bold", title: "X" }).join(",") === "style,title");

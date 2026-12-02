@@ -25,6 +25,12 @@ import {
   FRAME_FONTS,
   FRAME_TEXT_PX_MAX,
   FRAME_WEIGHTS,
+  BOX_BORDER_MAX,
+  BOX_BORDER_STYLES,
+  BOX_PAD_MAX,
+  PILL_RADIUS,
+  boxPlateCss,
+  strokeShadow,
   HEADER_H_MIN,
   HEADER_W,
   LINE_MAX,
@@ -51,7 +57,7 @@ const isFine = (k: BoxKind) => k === "warnings" || k === "legal";
 
 function textStyle(b: FrameBox, look: Look, fine: string): CSSProperties {
   const col = b.color || (b.kind === "meta" ? look.muted : isFine(b.kind) ? fine : look.text);
-  const sh = heavyShadow(b.heavy, col);
+  const sh = [heavyShadow(b.heavy, col), strokeShadow(b.stroke, b.strokeColor)].filter(Boolean).join(",");
   return {
     margin: 0,
     fontFamily: frameFontStack(b.font),
@@ -67,6 +73,19 @@ function textStyle(b: FrameBox, look: Look, fine: string): CSSProperties {
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
   };
+}
+
+/** D299: the same tint / border / corners / padding as the email (boxPlateCss), as React style. */
+function plateStyle(b: FrameBox, look: Look, fine: string): CSSProperties | null {
+  const col = b.color || (b.kind === "meta" ? look.muted : isFine(b.kind) ? fine : look.text);
+  const css = boxPlateCss(b, col);
+  if (!css) return null;
+  const out: Record<string, string> = {};
+  for (const part of css.split(";")) {
+    const i = part.indexOf(":");
+    if (i > 0) out[part.slice(0, i).replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase())] = part.slice(i + 1);
+  }
+  return out as CSSProperties;
 }
 
 /** **stars** = heavy words, same as the email. */
@@ -296,7 +315,10 @@ export function FrameHeaderCanvas({
                 className={`absolute select-none ${disabled ? "" : "cursor-move"} ${on ? "outline outline-2 outline-[var(--admin-accent)]" : "outline-dashed outline-1 outline-white/25 hover:outline-white/60"}`}
                 style={{ left: b.x, top: b.y - grab, width: b.w, height: b.h + grab * 2, paddingTop: grab, overflow: "hidden" }}
               >
-                {draw(b)}
+                {(() => {
+                  const ps = plateStyle(b, look, fine);
+                  return ps ? <div style={ps}>{draw(b)}</div> : draw(b);
+                })()}
                 {on && !disabled ? (
                   <span onPointerDown={(e) => down(e, b, "size")} className={`absolute ${b.kind === "line" ? "-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize" : "-bottom-1.5 -right-1.5 cursor-nwse-resize"} h-3.5 w-3.5 rounded-sm border-2 border-black bg-[var(--admin-accent)]`} title="Drag to resize" />
                 ) : null}
@@ -431,6 +453,7 @@ function BoxPanel({ b, maxH, put, remove, copy, brandColors, disabled }: { b: Fr
               <input type="range" min={0} max={20} value={b.letterSpacing} onChange={(e) => put({ letterSpacing: Number(e.target.value) })} className="w-full accent-[var(--admin-accent)]" />
             </label>
           </div>
+          <BoxLookFields b={b} put={put} brandColors={brandColors} />
         </>
       ) : b.kind === "line" ? (
         <div className="space-y-3">
@@ -480,5 +503,73 @@ function BoxPanel({ b, maxH, put, remove, copy, brandColors, disabled }: { b: Fr
         </label>
       ) : null}
     </fieldset>
+  );
+}
+
+/** D299: tint behind the words, a border/outline (rounded or pill) and an outline round the letters. */
+function BoxLookFields({ b, put, brandColors }: { b: FrameBox; put: (p: Partial<FrameBox>) => void; brandColors: BrandSwatch[] }) {
+  const pick = (label: string, value: string, fallback: string, onPick: (hex: string) => void, autoTitle: string) => (
+    <label className="block space-y-1">
+      <span className={LABEL}>{label}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="color" value={value || fallback} onChange={(e) => onPick(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-[var(--admin-border)] bg-transparent" aria-label={label} />
+        <Button type="button" size="sm" variant={value ? "neutral" : "confirm"} onClick={() => onPick("")} title={autoTitle}>Auto</Button>
+        <BrandSwatches colors={brandColors} value={value} onPick={onPick} />
+      </div>
+    </label>
+  );
+  const corner = b.radius >= PILL_RADIUS ? "pill" : b.radius > 0 ? "round" : "square";
+  return (
+    <div className="space-y-3 rounded-[var(--admin-radius-sm)] border border-[var(--admin-border)] p-3" data-testid="frame-box-look">
+      <p className="text-xs font-semibold text-[var(--admin-text)]">Tint and outline (helps the words stand out)</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-[var(--admin-text-faint)]">Quick looks:</span>
+        <Button type="button" size="sm" variant="neutral" onClick={() => put({ fill: "#000000", fillPct: 35, pad: Math.max(b.pad, 6), radius: b.radius || 6 })}>Faint dark tint</Button>
+        <Button type="button" size="sm" variant="neutral" onClick={() => put({ border: Math.max(b.border, 1), radius: PILL_RADIUS, pad: Math.max(b.pad, 4) })}>Pill outline</Button>
+        <Button type="button" size="sm" variant="neutral" onClick={() => put({ stroke: Math.max(b.stroke, 1), strokeColor: b.strokeColor || "#000000" })}>Dark outline on letters</Button>
+        <Button type="button" size="sm" variant="neutral" onClick={() => put({ fill: "", border: 0, radius: 0, pad: 0, stroke: 0 })}>Clear</Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {pick("Tint colour", b.fill, "#000000", (hex) => put({ fill: hex || "" }), "No tint")}
+        <label className="block space-y-1">
+          <span className={LABEL}>Tint strength ({b.fill ? `${b.fillPct}%` : "off"})</span>
+          <input type="range" min={0} max={100} step={5} value={b.fillPct} disabled={!b.fill} onChange={(e) => put({ fillPct: Number(e.target.value) })} className="w-full accent-[var(--admin-accent)] disabled:opacity-40" />
+        </label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block space-y-1">
+          <span className={LABEL}>Outline thickness ({b.border ? `${b.border} px` : "off"})</span>
+          <input type="range" min={0} max={BOX_BORDER_MAX} value={b.border} onChange={(e) => put({ border: Number(e.target.value) })} className="w-full accent-[var(--admin-accent)]" />
+        </label>
+        <label className="block space-y-1">
+          <span className={LABEL}>Outline style</span>
+          <Select value={b.borderStyle} onChange={(e) => put({ borderStyle: e.target.value as FrameBox["borderStyle"] })}>
+            {BOX_BORDER_STYLES.map((st) => (
+              <option key={st} value={st}>{st[0].toUpperCase() + st.slice(1)}</option>
+            ))}
+          </Select>
+        </label>
+        <label className="block space-y-1">
+          <span className={LABEL}>Space inside ({b.pad} px)</span>
+          <input type="range" min={0} max={BOX_PAD_MAX} value={b.pad} onChange={(e) => put({ pad: Number(e.target.value) })} className="w-full accent-[var(--admin-accent)]" />
+        </label>
+      </div>
+      {b.border ? pick("Outline colour", b.borderColor, b.color || "#ffffff", (hex) => put({ borderColor: hex }), "Same as the words") : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={LABEL}>Corners</span>
+        <Button type="button" size="sm" variant={corner === "square" ? "confirm" : "neutral"} onClick={() => put({ radius: 0 })}>Square</Button>
+        <Button type="button" size="sm" variant={corner === "round" ? "confirm" : "neutral"} onClick={() => put({ radius: 8 })}>Rounded</Button>
+        <Button type="button" size="sm" variant={corner === "pill" ? "confirm" : "neutral"} onClick={() => put({ radius: PILL_RADIUS })}>Pill</Button>
+        {corner === "round" ? <input type="range" min={1} max={40} value={b.radius} onChange={(e) => put({ radius: Number(e.target.value) })} className="w-32 accent-[var(--admin-accent)]" aria-label="Corner roundness" /> : null}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1">
+          <span className={LABEL}>Outline round the letters ({["off", "thin", "medium", "thick"][b.stroke]})</span>
+          <input type="range" min={0} max={3} value={b.stroke} onChange={(e) => put({ stroke: Number(e.target.value) })} className="w-full accent-[var(--admin-accent)]" />
+        </label>
+        {b.stroke ? pick("Letter outline colour", b.strokeColor, "#000000", (hex) => put({ strokeColor: hex }), "Black") : null}
+      </div>
+      <p className="text-xs text-[var(--admin-text-faint)]">Make the box a little bigger than the words so the tint and outline have room. Rounded corners show square in Outlook for Windows.</p>
+    </div>
   );
 }

@@ -31,6 +31,7 @@ export function BannerEntrances({
   attr = "data-gw-enter",
   replayKey = 0,
   auto = true,
+  preview = false,
 }: {
   plan: PlanItem[];
   intro?: Intro;
@@ -39,6 +40,8 @@ export function BannerEntrances({
   replayKey?: number;
   /** false (Studio): only play on ▶ replay, so editing never re-covers the canvas. */
   auto?: boolean;
+  /** D299: Studio ▶ always plays, even when the computer asks for reduced motion (the owner is previewing on purpose). */
+  preview?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function BannerEntrances({
   useEffect(() => {
     const frame = ref.current?.closest(".gw-dframe") as HTMLElement | null;
     if (!frame) return;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const still = !preview && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const items: PlanItem[] = JSON.parse(planKey);
     play.current = () => {
       const cur = curtain.current;
@@ -94,7 +97,7 @@ export function BannerEntrances({
     });
     mo.observe(slide, { attributes: true, attributeFilter: ["data-gw-slide"] });
     return () => mo.disconnect();
-  }, [planKey, introKey, attr, auto]);
+  }, [planKey, introKey, attr, auto, preview]);
 
   useEffect(() => {
     if (replayKey) play.current();

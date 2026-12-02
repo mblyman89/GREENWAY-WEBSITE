@@ -505,7 +505,7 @@ export function StudioCanvas({
                 );
               })}
 
-              {design.smoke ? <BannerSmoke layers={design.smoke} replayKey={replayKey} still={!!design.frame.print} /> : null}
+              {design.smoke ? <BannerSmoke layers={design.smoke} replayKey={replayKey} still={!!design.frame.print} preview /> : null}
               {design.frame.print ? <PrintGuides print={design.frame.print} /> : null}
               {!design.frame.print && design.beam ? <BannerBeam beam={design.beam} radius={design.frame.radius} /> : null}
               <CanvasGuides ghost={ghost} guides={guides} scale={scale} px={{ refW, height: frameH }} />
