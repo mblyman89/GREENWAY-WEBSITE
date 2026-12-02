@@ -180,9 +180,10 @@ async function localCutout(url: string, userId: string, email: string | null = n
     if (b.ok) {
       const saved = await saveLayer(b.buf, "image/png", "Cut-out (no background)", userId, "no-bg");
       if ("ok" in saved) return saved;
-      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: "Background removed with BRIA RMBG 2.0 (see-through PNG).", transparent: true };
+      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: `${b.note} (see-through PNG).`, transparent: true };
     }
-    if (!k) return { ok: false, error: b.error };
+    // D301: free quota used up etc. -> the old FLUX path when it is set up.
+    if (!k && !(await isFluxConfigured())) return { ok: false, error: b.error };
   }
   if (!k) return null;
   const saved = await saveLayer(k.png, "image/png", "Cut-out (no background)", userId, "no-bg");

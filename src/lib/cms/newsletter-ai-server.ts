@@ -26,7 +26,7 @@ import { isFluxConfigured, submitFluxImages, checkFluxTask } from "@/lib/marketi
 import { getThisWeekFeed } from "./this-week-feed-server";
 import { fetchCapped, recentPostLinks } from "./newsletter-canvas-server";
 import { keyOutBuffer } from "@/lib/media/key-out-server";
-import { briaCutoutOrNull, briaOnBuffer, isBriaConfigured } from "@/lib/media/bria-server";
+import { briaCutoutOrNull, briaOnBuffer, isBriaConfigured, isBriaPaidConfigured } from "@/lib/media/bria-server";
 import { KEY_HEX } from "@/lib/merch-studio/art-prep-core";
 import { isProbeableUrl, type CanvasBlock, type CanvasDoc } from "./newsletter-canvas-core";
 import {
@@ -235,13 +235,18 @@ export async function aiImage(p: {
 } & Actor): Promise<ImageOut> {
   await syncGuardrails().catch(() => null);
   // D300: Remove background on an existing picture = BRIA RMBG 2.0 on the picture itself (the subject stays exactly as it is).
+  // D301: if RMBG 2.0 fails (e.g. the free allowance is used up) the picture AI + key-out path below still runs.
+  let rmbgFailed = false;
   if (p.removeBackground && p.sourceUrl && isBriaConfigured()) {
     const src = await fetchCapped(p.sourceUrl);
     if (!src.buf) return { ok: false, error: `The picture could not be loaded (${src.error ?? "error"}).` };
     const b = await briaOnBuffer({ tool: "cutout", buf: src.buf, feature: `${p.feature ?? "newsletter.ai.image"}.bria`, entityType: "blog_post", entityId: p.postId, actorId: p.actorId, actorEmail: p.actorEmail });
-    if (!b.ok) return b;
-    const saved = await saveResult(b.buf.toString("base64"), "image/png", "Cut-out (BRIA RMBG 2.0)", "local", p.actorId);
-    return saved.ok ? { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, engine: p.engine, transparent: true } : saved;
+    if (b.ok) {
+      const saved = await saveResult(b.buf.toString("base64"), "image/png", "Cut-out (RMBG 2.0)", "local", p.actorId);
+      return saved.ok ? { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, engine: p.engine, transparent: true } : saved;
+    }
+    if (!(await imageEngines()).includes(p.engine)) return b;
+    rmbgFailed = true;
   }
   const issues = p.promptReady ? [] : checkImageAsk(p.ask);
   const must = issues.filter((i) => i.level === "must-fix");
@@ -269,7 +274,10 @@ export async function aiImage(p: {
 
   // D271: GPT Image 2 refuses transparent output and Gemini has no alpha, so
   // Remove background asks for flat magenta and we key it out on our server.
-  const bria = p.removeBackground && isBriaConfigured();
+  // D301: only the paid API is reliable enough to skip the magenta backdrop; with the free RMBG 2.0 we keep
+  // the magenta (exact key-out first) and use RMBG 2.0 when the key-out cannot find a clean colour.
+  const bria = p.removeBackground && isBriaPaidConfigured() && !rmbgFailed;
+  const freeBackup = p.removeBackground && !bria && isBriaConfigured() && !rmbgFailed;
   const keyPrompt = p.removeBackground && !bria ? `${prompt}\nPut the subject on one perfectly flat, solid pure magenta (${KEY_HEX}) background - no shadow, gradient or texture behind it.` : prompt;
   const cutOut = async (b64: string, mime: string): Promise<{ b64: string; mime: string; transparent: boolean }> => {
     if (!p.removeBackground) return { b64, mime, transparent: false };
@@ -279,7 +287,12 @@ export async function aiImage(p: {
       if (cut) return { b64: cut.toString("base64"), mime: "image/png", transparent: true };
     }
     const k = await keyOutBuffer(Buffer.from(b64, "base64"), 0.5).catch(() => null);
-    return k && "png" in k ? { b64: k.png.toString("base64"), mime: "image/png", transparent: true } : { b64, mime, transparent: false };
+    if (k && "png" in k) return { b64: k.png.toString("base64"), mime: "image/png", transparent: true };
+    if (freeBackup) {
+      const cut = await briaCutoutOrNull(Buffer.from(b64, "base64"), { feature: `${ctx.feature}.bria`, entityType: ctx.entityType, entityId: ctx.entityId, actorId: ctx.actorId, actorEmail: ctx.actorEmail });
+      if (cut) return { b64: cut.toString("base64"), mime: "image/png", transparent: true };
+    }
+    return { b64, mime, transparent: false };
   };
 
   if (p.engine === "gpt") {

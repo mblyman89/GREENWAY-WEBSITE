@@ -137,6 +137,7 @@ export function providerOf(model: string): string {
   if (model.startsWith("flux")) return "Black Forest Labs (FLUX)";
   if (model.startsWith("llamaparse")) return "LlamaParse";
   if (model.startsWith("bria")) return "BRIA";
+  if (model.startsWith("rmbg-")) return "RMBG 2.0 (free, Hugging Face)";
   if (model === "" ) return "Unknown";
   return "Our own server";
 }
@@ -171,6 +172,7 @@ export function priceRow(r: CostRow): RowCost {
   if (usd) return out(Number(usd[1]) * 100, "measured");
 
   // 2) Free work on our own server.
+  if (model === "rmbg-2.0-free") return out(0, "free"); // D301: BRIA's free Hugging Face Space
   if (model === "unpdf" || model === "none" || model === "llamaparse" || model.startsWith("already on file")) return out(0, "free");
   // 3) A failed request with no real usage is not billed.
   if (!r.ok && (r.estimated || r.total_tokens === 0) && !model.startsWith("llamaparse-")) return out(0, "free");
@@ -353,6 +355,7 @@ export function __runAiCostCoreTests(): { passed: number; failed: number } {
   ok(priceRow(row({ model: "llamaparse-balanced", total_tokens: 30 })).cents === 4.5, "LlamaParse credits at $1.50/1k");
   ok(priceRow(row({ model: "bria-rmbg-2.0", estimated: true })).cents === 1.8 && priceRow(row({ model: "bria-rmbg-2.0" })).provider === "BRIA", "D300 BRIA cut-out $0.018");
   ok(priceRow(row({ model: "bria-erase-foreground", estimated: true, ok: false })).cents === 0, "D300 failed BRIA call not billed");
+  ok(priceRow(row({ model: "rmbg-2.0-free", estimated: true })).cents === 0 && priceRow(row({ model: "rmbg-2.0-free" })).basis === "free" && priceRow(row({ model: "rmbg-2.0-free" })).provider.startsWith("RMBG"), "D301 free RMBG 2.0 is $0");
   // Never guess.
   const u = priceRow(row({ model: "mystery-9", prompt_tokens: 100, total_tokens: 100 }));
   ok(u.basis === "unpriced" && u.cents === 0, "unknown model is unpriced, not guessed");

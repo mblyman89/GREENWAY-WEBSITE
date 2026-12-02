@@ -45,7 +45,7 @@ type Api = { doc: CanvasDoc; setDoc: (d: CanvasDoc) => void; selected: CanvasBlo
 
 const FLUX_POLL_MS = 4000;
 const FLUX_MAX_POLLS = 75;
-const ENGINE_NAME: Record<ToolEngine, string> = { ...ENGINE_LABEL, local: "Our server (free)", bria: "BRIA RMBG 2.0" };
+const ENGINE_NAME: Record<ToolEngine, string> = { ...ENGINE_LABEL, local: "Our server (free)", bria: "RMBG 2.0 (free)" };
 
 /** Paint the area to change; white strokes on a black mask the size of the preview. */
 export function MaskBrush({ src, onMask }: { src: string; onMask: (dataUrl: string | null, coverage: number) => void }) {
@@ -164,7 +164,7 @@ function BeforeAfter({ before, after, transparent }: { before: string; after: st
 
 export function CanvasPictureTools({ postId, engines: aiEngines, api }: { postId: string; engines: ImageEngine[]; api: Api }) {
   const { doc, setDoc, selected, update, commit } = api;
-  // D300: BRIA (Remove background) joins the engines when BRIA_API_TOKEN is set.
+  // D300/D301: RMBG 2.0 (Remove background) joins the engines - the free Space by default, BRIA_API_TOKEN for the paid API.
   const [bria, setBria] = useState(false);
   useEffect(() => {
     void briaReadyAction().then(setBria).catch(() => setBria(false));

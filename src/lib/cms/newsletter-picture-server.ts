@@ -76,8 +76,12 @@ function toOut(r: ImageOut): PictureOut {
 export async function runPictureTool(p: PictureRequest): Promise<PictureOut> {
   const def = toolDef(p.tool);
   // D300: Remove background runs on BRIA RMBG 2.0 (no GPT / Gemini needed).
-  if (def.key === "remove-bg" && isBriaConfigured() && (p.engine === "bria" || p.engine === null || p.engine === "gpt" || p.engine === "gemini")) return briaRemoveBg(p);
   const available = await imageEngines();
+  if (def.key === "remove-bg" && isBriaConfigured() && (p.engine === "bria" || p.engine === null || p.engine === "gpt" || p.engine === "gemini")) {
+    const b = await briaRemoveBg(p);
+    // D301: when the free RMBG 2.0 allowance is used up, GPT / Gemini (+ key-out) still work.
+    if (b.ok || p.engine === "bria" || !available.length) return b;
+  }
   const engine = pickEngine(def.key, p.engine, available);
   if (!engine) {
     return { ok: false, error: def.engines.includes("flux") && def.engines.length === 1 ? `${def.label} uses FLUX. Connect FLUX in Settings > Integrations.` : "No picture AI is set up for this tool (OPENAI_API_KEY or AI_GEMINI_API_KEY)." };
@@ -116,9 +120,9 @@ async function briaRemoveBg(p: PictureRequest): Promise<PictureOut> {
   if (!got.buf) return { ok: false, error: `The picture could not be loaded (${got.error ?? "error"}).` };
   const b = await briaOnBuffer({ tool: "cutout", buf: got.buf, feature: "newsletter.picture.remove-bg.bria", entityType: "blog_post", entityId: p.postId, actorId: p.actorId, actorEmail: p.actorEmail });
   if (!b.ok) return b;
-  const saved = await saveResult(b.buf.toString("base64"), "image/png", "Cut-out (BRIA RMBG 2.0)", "local", p.actorId);
+  const saved = await saveResult(b.buf.toString("base64"), "image/png", "Cut-out (RMBG 2.0)", "local", p.actorId);
   if (!saved.ok) return saved;
-  return { ok: true, kind: "done", results: [{ url: saved.url, mediaId: saved.mediaId }], engine: "bria", transparent: true, note: "BRIA RMBG 2.0 cut-out." };
+  return { ok: true, kind: "done", results: [{ url: saved.url, mediaId: saved.mediaId }], engine: "bria", transparent: true, note: `${b.note}.` };
 }
 
 async function fluxReady(): Promise<Fail | null> {

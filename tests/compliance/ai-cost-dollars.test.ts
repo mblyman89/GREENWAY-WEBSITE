@@ -12,11 +12,11 @@ import { __runAiCostCoreTests, priceRow } from "@/lib/ai/ai-cost-core";
 const read = (p: string) => readFileSync(join(__dirname, "../..", p), "utf8");
 
 describe("AI-$ ai-cost-core", () => {
-  it("self-tests run at the measured 26 (D300 added BRIA) and are registered", () => {
+  it("self-tests run at the measured 27 (D300 added BRIA, D301 free RMBG) and are registered", () => {
     const r = __runAiCostCoreTests();
     expect(r.failed).toBe(0);
-    expect(r.passed).toBe(26);
-    expect(read("scripts/compliance/run-pure-selftests.ts")).toContain('assertRan("ai-cost-core", __runAiCostCoreTests(), 26)');
+    expect(r.passed).toBe(27);
+    expect(read("scripts/compliance/run-pure-selftests.ts")).toContain('assertRan("ai-cost-core", __runAiCostCoreTests(), 27)');
   });
   it("an unknown model is never guessed", () => {
     const c = priceRow({ feature: "x", model: "nope-1", prompt_tokens: 9, completion_tokens: 9, total_tokens: 18, estimated: false, ok: true, error_note: null, created_at: "2026-11-01T00:00:00Z" });

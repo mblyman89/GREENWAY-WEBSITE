@@ -6,7 +6,7 @@
  */
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
-import { isBriaConfigured, runBria, type BriaOut } from "@/lib/media/bria-server";
+import { isBriaConfigured, rmbgStatus, runBria, type BriaOut, type RmbgEngine, type RmbgStatus } from "@/lib/media/bria-server";
 import { BRIA_TOOLS, type BriaTool } from "@/lib/media/bria-core";
 
 export type BriaPlace = "newsletter" | "print" | "banner" | "merch" | "media";
@@ -24,7 +24,13 @@ export async function briaReadyAction(): Promise<boolean> {
   return isBriaConfigured();
 }
 
-export async function briaRunAction(p: { tool: BriaTool; url: string; opts?: unknown; title?: string; place: BriaPlace; entityId?: string }): Promise<BriaOut> {
+/** D301: which RMBG 2.0 engines are on (free Space / paid API) and whether HF_TOKEN is set. */
+export async function briaStatusAction(): Promise<RmbgStatus> {
+  await requirePermission("content.edit");
+  return rmbgStatus();
+}
+
+export async function briaRunAction(p: { tool: BriaTool; url: string; opts?: unknown; title?: string; place: BriaPlace; entityId?: string; engine?: RmbgEngine | null }): Promise<BriaOut> {
   const session = await requirePermission("content.edit");
   const place = PLACES[p?.place] ? p.place : "media";
   const cfg = PLACES[place];
@@ -41,6 +47,7 @@ export async function briaRunAction(p: { tool: BriaTool; url: string; opts?: unk
     entityId: String(p?.entityId ?? place).slice(0, 80),
     actorId: session.userId,
     actorEmail: session.email,
+    engine: p?.engine === "free" || p?.engine === "paid" ? p.engine : null,
   });
   await recordAudit({ actorId: session.userId, actorEmail: session.email, action: `media.bria.${tool}`, entityType: cfg.entityType, entityId: String(p?.entityId ?? place).slice(0, 80), after: { ok: out.ok, place, mediaId: out.ok ? out.mediaId : null } }).catch(() => {});
   return out;

@@ -133,9 +133,10 @@ export async function merchRemoveBgAction(p: { url: string; title?: string }): P
       const saved = await savePng(b.buf, `${title} (no background)`, session.userId, "no-bg");
       if ("ok" in saved) return saved;
       await audit(session, "merch.art.remove_bg", { mediaId: saved.mediaId, engine: "bria-rmbg-2.0" });
-      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: "Background removed with BRIA RMBG 2.0 (transparent PNG)." };
+      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: `${b.note} (transparent PNG).` };
     }
-    if (!k) return { ok: false, error: b.error };
+    // D301: free quota used up etc. -> the old FLUX path when it is set up.
+    if (!k && !(await isFluxConfigured())) return { ok: false, error: b.error };
   }
   if (k) {
     const saved = await savePng(k.png, `${title} (no background)`, session.userId, "no-bg");
