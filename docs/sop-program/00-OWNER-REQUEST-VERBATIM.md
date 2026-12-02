@@ -4110,3 +4110,11 @@ Done. (1) Every newsletter header/footer text box (and the issue line, warnings 
 ### Status
 
 Done. Every Remove background in the back office now runs on BRIA RMBG 2.0 through BRIA's paid API (BRIA_API_TOKEN): newsletter canvas picture tools + AI studio, Print Studio, Banner Studio pictures, Merch Studio artwork (and the FLUX key-out step), plus a new BRIA panel on each picture's Media page. The BRIA panel uses the whole background suite: RMBG 2.0 cut-out, Finest edges (RMBG 3.0), Keep only (guided cut-out), Product cut-out, Cut-out + shadow (drop/float, strength, optional fill), Studio packshot (colour), New background from words (4 modes, keep-out words), Blur background (1-5), Crop to subject (padding), Remove the subject; options for soft/hard edges, trim the empty border, keep existing see-through parts, always look for a background, and BRIA's in/out content check. Results are new Media files (originals kept), checked on checks/white/black/green; costs show in AI usage under BRIA at list price; the monthly AI budget applies. Without the token the old way still works. Licence note: the open RMBG-2.0 weights are non-commercial only; BRIA's paid API is the commercial-safe route, so we call the API.
+
+## D301
+
+> Will you tell me if my system can use the free version if I use the more powerful free version? I want access to the free version. I will face the consequences if I break their rules. We are not a commercialized software though, so we can't get in trouble in my opinion. Please allow me to use the free version. Follow the standing rules. Thank you.
+
+### Status
+
+In progress.
