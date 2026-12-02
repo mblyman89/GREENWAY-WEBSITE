@@ -4093,4 +4093,4 @@ Done. Header & footer tab rebuilt. The preview now shows only the real header an
 
 ### Status
 
-In progress.
+Done. Brand-kit colour dots next to every colour picker in Header & footer; every font (inbox-safe, uploaded, Google library) for boxes and the footer, loaded in the email head (Gmail/Outlook fall back to Arial); weight Thin..Black, an Extra thickness slider, Bold/Heaviest buttons and **stars** for heavy words; Footer style "My design" (same drag/resize canvas as the header, with social icons, text, lines, logo, plus the required warnings and unsubscribe boxes that can be moved/sized/coloured but never deleted or shrunk under 11 px); a Line object whose height is its thickness (1-20 px, solid/dashed/dotted); and image pickers that search the whole published media library by title, file name, alt text and description. Self-tests 90 -> 105.

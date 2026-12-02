@@ -32,7 +32,7 @@ import {
   EMAIL_FONT_PX,
 } from "./newsletter-email-core";
 import type { ThisWeekFeed } from "./this-week-feed-core";
-import { defaultFrame, frameFooterHtml, frameFooterText, frameHeaderHtml, frameHeaderText, type BrandFrame, type FrameIssue } from "./newsletter-frame-core";
+import { defaultFrame, frameFontCss, frameFooterHtml, frameFooterText, frameHeaderHtml, frameHeaderText, type BrandFrame, type FrameIssue } from "./newsletter-frame-core";
 import { countdownImageUrl, formatEndsAt, pollContent, POLL_MAX_OPTIONS, POLL_MIN_OPTIONS, COUNTDOWN_W } from "./newsletter-motion-core";
 import { EMAIL_COLUMN_PX, cleanDesignFields, designDisplayWidth, designImageHtml, designIssues, designStale, emailHeightOf, productRowsHtml, productRowsText, type DesignSectionFields } from "./newsletter-design-core";
 import { cleanColumns, cleanOverlay, columnsHtml, columnsIssues, columnsText, columnWidth, overlayHtml, overlayIssues, overlayText, TEMPLATE_PLACEHOLDER, type ColumnsFields, type OverlayFields } from "./newsletter-layout-core";
@@ -604,9 +604,11 @@ function renderCanvasHtml(doc: CanvasDoc, o: RenderOpts): string {
   const footer = framed
     ? frameFooterHtml(o.frame!, t, o, unsub)
     : `<tr><td data-gw-footer="fixed" style="padding:20px 28px 28px;border-top:1px solid ${t.border}">${warningsFooterHtml(EMAIL_FONT_PX.warnings)}<p style="margin:16px 0 0;color:#8a8a8a;font-size:${EMAIL_FONT_PX.warnings}px;line-height:1.6;text-align:center">${escapeHtml(o.businessName)} &middot; ${escapeHtml(o.address)}<br/>You're receiving this because you joined the Greenway loyalty program.<br/><a data-gw-unsubscribe="1" href="${escapeHtml(unsub)}" style="color:#8a8a8a;text-decoration:underline">Unsubscribe from these emails</a></p></td></tr>`;
+  // D298: library/uploaded fonts used by the frame (apps that block them fall back to Arial).
+  const fontCss = framed ? frameFontCss(o.frame!, o.siteUrl) : "";
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="${doc.theme === "dark" ? "dark" : "light"}"/><title>${escapeHtml(doc.subject || o.businessName)}</title>
-<style>@media only screen and (max-width:620px){.gw-col{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head>
+${fontCss ? `<style>${fontCss}</style>\n` : ""}<style>@media only screen and (max-width:620px){.gw-col{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head>
 <body style="margin:0;padding:0;background:${t.bg};font-family:Arial,Helvetica,sans-serif">${pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${t.bg}"><tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">${web}</table>

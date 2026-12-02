@@ -9,6 +9,8 @@ import { BrandFrameEditor } from "@/components/admin/newsletter/BrandFrameEditor
 import { NewsletterTabs } from "@/components/admin/newsletter/NewsletterTabs";
 import { listMedia, publicUrlForKey } from "@/lib/media/store";
 import type { MediaChoice } from "@/components/admin/ContentImageField";
+import { getContentBlock } from "@/lib/cms/content-store";
+import { BRAND_COLOR_TOKENS, BRAND_KIT_BLOCK, parseBrandKit } from "@/lib/brand/brand-kit-core";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,14 @@ export const dynamic = "force-dynamic";
  */
 export default async function NewsletterFramePage() {
   const session = await requirePermission("blog.manage");
-  const [frame, assets] = await Promise.all([loadBrandFrame(), listMedia({ status: "published", limit: 200 }).catch(() => [])]);
+  const [frame, assets, kit] = await Promise.all([
+    loadBrandFrame(),
+    listMedia({ status: "published", limit: 200 }).catch(() => []),
+    getContentBlock(BRAND_KIT_BLOCK).catch(() => null),
+  ]);
+  // D298: the website's brand colours (Branding > Brand kit) as one-click swatches.
+  const kitColors = parseBrandKit((kit as { published_value?: string | null } | null)?.published_value).colors;
+  const brandColors = BRAND_COLOR_TOKENS.map((t) => ({ label: t.label, hex: kitColors[t.key] || t.def }));
   // D297: pictures for the header/footer backgrounds.
   const mediaChoices: MediaChoice[] = assets
     .filter((a) => (a.mime_type ?? "").startsWith("image/"))
@@ -39,6 +48,7 @@ export default async function NewsletterFramePage() {
             steps={[
               "Every newsletter opens with this header (logo, title, tagline, issue number and date) and ends with this footer (social icons, address, hours, phone, 21+ badge, your note).",
               "Pick a style: Classic (logo centred), Bold (a colour band), Minimal (logo left, date right) or My design: your own header built from text boxes you drag, resize and style (font, size, colour, line and letter spacing).",
+              "My design (header or footer): any font from the library or your uploaded fonts, weights from Thin to Black, Extra thickness, **two stars** around words to make just those words heavy, and a Line you can place right under words. Brand-kit colour dots sit next to every colour picker.",
               "Add a picture or colour behind the header and the footer, with a tint so the words stay readable. Set the spacing between lines and around the text with the sliders.",
               "Every footer wording can be changed (address, hours, phone, badge, your note, the unsubscribe words). Leave a box blank to use the store's own details.",
               "The Greenway wordmark switches by itself: white on the dark look, dark ink on the light look. To use your own logo, upload a PNG for dark emails and, if you like, a second one for light emails.",
@@ -63,7 +73,7 @@ export default async function NewsletterFramePage() {
             <li>Good reasons to change it: a new logo, a new address, phone or hours, or a new social account.</li>
           </ul>
         </div>
-        <BrandFrameEditor initial={frame} renderOpts={renderOptsFor(null, null, { frame, issue: { number: 1, date: "" } })} canEdit={canEdit} mediaChoices={mediaChoices} />
+        <BrandFrameEditor initial={frame} renderOpts={renderOptsFor(null, null, { frame, issue: { number: 1, date: "" } })} canEdit={canEdit} mediaChoices={mediaChoices} brandColors={brandColors} />
       </div>
     </div>
   );
