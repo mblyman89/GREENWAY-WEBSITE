@@ -4102,3 +4102,11 @@ Done. Brand-kit colour dots next to every colour picker in Header & footer; ever
 ### Status
 
 Done. (1) Every newsletter header/footer text box (and the issue line, warnings and legal box) has "Tint and outline": tint colour + strength, outline thickness/style (solid, dashed, dotted, double)/colour, square/rounded/pill corners, space inside, and an outline round the letters; quick looks "Faint dark tint", "Pill outline", "Dark outline on letters", "Clear". The email draws them on a table cell, so inboxes keep them. (2) The "My design" footer's 21+ box is a rounded pill again (new starters, and saved D298 footers get it back once). (3) Smoke/fog: browsers keep only ~16 WebGL canvases and the studio used up a new one each time a smoke setting moved and kept off-screen ones, so the browser quietly dropped them and the smoke stopped drawing. Now old ones are handed back, off-screen smoke releases its slot, and a dropped canvas is replaced. Studio Replay/Play and the GIF recorder also play smoke and entrances even when the computer is set to "reduce motion" (the public site still respects it).
+
+## D300
+
+> In the meantime, I want to upgrade and enhance our background removal feature. It needs to be applied to all places that use the background removal feature. I want to use BRIA RMBG-2.0 for this task. So long as we don't sell or commercialize our system, we can use their full service to achieve perfect background removals. Please integrate and incorporate this into our back office. Make sure to use all of its features and methods to take advantage of its full power. Follow the standing rules. Thank you!
+
+### Status
+
+In progress.
