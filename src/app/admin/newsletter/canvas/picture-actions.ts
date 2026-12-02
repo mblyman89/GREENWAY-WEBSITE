@@ -14,7 +14,7 @@ import { EXTEND_SIDES, PICTURE_TOOLS, type ExtendSide, type PictureTool, type To
 import { runPictureTool, type PictureOut } from "@/lib/cms/newsletter-picture-server";
 
 const TOOL_KEYS = PICTURE_TOOLS.map((t) => t.key);
-const ENGINES: ToolEngine[] = ["gpt", "gemini", "flux", "local"];
+const ENGINES: ToolEngine[] = ["gpt", "gemini", "flux", "local", "bria"];
 
 export async function aiPictureToolAction(
   postId: string,

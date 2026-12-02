@@ -934,6 +934,7 @@ import { __runManifestSiblingTests } from "../../src/lib/inventory/manifest-sibl
 import { __runSameEmailGuardTests } from "../../src/lib/inbound-email/same-email-guard-core";
 import { __runMediaDescribeTests } from "../../src/lib/media/media-describe-core";
 import { __runAiCostCoreTests } from "../../src/lib/ai/ai-cost-core";
+import { __runBriaCoreTests } from "../../src/lib/media/bria-core";
 import { __runMediaReviewTests } from "../../src/lib/media/media-review-core";
 import { __runLibraryV2CoreTests } from "../../src/lib/media/library-v2-core";
 import { __runImageSeoCoreTests } from "../../src/lib/seo/image-seo-core";
@@ -3008,7 +3009,7 @@ __runLiquidVolumeTests();
   assertRan("atm-forecast-core", __runAtmForecastTests(), 34); // D210f ("how much the atm goes through on average, a forecaster for when it will be empty"): settled-day throughput, weekday profile p25/p75, depletion walk with a planning range, share of the day still to trade
   assertRan("same-email-guard-core", __runSameEmailGuardTests(), 9); // D215 ("It's a duplicate, please remove it. Then build 1-3"): the same email (same Message-ID) already staged by another path is never staged twice
   assertRan("duplicate-delivery-guard-core", __runDuplicateDeliveryGuardTests(), 8); // D215: a suspected duplicate delivery's lots are never made Active / finalized without the owner's "NOT a duplicate" tick
-  assertRan("ai-cost-core", __runAiCostCoreTests(), 24); // AI-$ ("include dollars spent for all the credits I've used"): per-row pricing, Pacific months, never guess an unknown model
+  assertRan("ai-cost-core", __runAiCostCoreTests(), 26); // AI-$ ("include dollars spent for all the credits I've used"): per-row pricing, Pacific months, never guess an unknown model
   assertRan("media-describe-core", __runMediaDescribeTests(), 42); // D221 M4 ("the closer look"): gpt-6-luna detail high describe + SEO; AI never overwrites a human value, doubtful -> needs_review, budget stop before the crossing call, lease verdict
   assertRan("media-review-core", __runMediaReviewTests(), 22); // D221 M3: the review queue decisions (accept / product photo / logo / reject); reject un-publishes only AUTO-published pictures, never deletes; reviewer stamped
   assertRan("library-v2-core", __runLibraryV2CoreTests(), 60); // D221 M7: library facets, AI/human badges, bulk steps (never overwrite human values, attach stays human), health tiles, collections, search log
@@ -3034,7 +3035,8 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("newsletter-style-core", __runNewsletterStyleCoreTests(), 30); // D243 E-3 (SOP-22 G-123): per-section style (background, words colour, links colour, padding, rounded box, border), auto ink for readability, accent contrast fix, WCAG 4.5:1 heads-up
   assertRan("newsletter-layout-core", __runNewsletterLayoutCoreTests(), 35); // D243 E-3 (SOP-22 G-123): 2/3 columns that stack on phones, words over a picture with shade and Outlook fallback, drag-to-reorder and duplicate
   assertRan("newsletter-templates-core", __runNewsletterTemplatesCoreTests(), 54); // D243 E-3 (SOP-22 G-123): 5 templates with "Replace:" placeholders, saved sections (max 40), Gmail/iPhone inbox lines, preview-only outline and forced-dark preview
-  assertRan("newsletter-picture-core", __runNewsletterPictureCoreTests(), 58); // D243 E-4 (SOP-22 G-124): 12 AI picture tools (make, edit, remove background, erase/replace with a painted mask via FLUX Fill, extend via FLUX Expand, recolour, relight, style, variations, enlarge 2×, AI GIF), padding and mask limits, compliance-checked prompts, undoable swap
+  assertRan("newsletter-picture-core", __runNewsletterPictureCoreTests(), 59);
+  assertRan("bria-core", __runBriaCoreTests(), 27); // D300 ("upgrade our background removal... BRIA RMBG-2.0... use all of its features"): 8 BRIA tools, RMBG 2/3 + guided, options clamped, request bodies, sync/async/poll/v1 parsing, status-host allow-list, hard edges // D243 E-4 (SOP-22 G-124): 12 AI picture tools (make, edit, remove background, erase/replace with a painted mask via FLUX Fill, extend via FLUX Expand, recolour, relight, style, variations, enlarge 2×, AI GIF), padding and mask limits, compliance-checked prompts, undoable swap
   assertRan("newsletter-ask-core", __runNewsletterAskCoreTests(), 60); // D243 E-5 (SOP-22 G-125): Ask the canvas: strict step parser (unknown sections/fields, review quotes, mask tools, over 12 steps dropped), plain-English proposal lines, pure apply with picture steps handed to the E-4 tools, screenshot gate
   assertRan("newsletter-polish-core", __runNewsletterPolishCoreTests(), 80); // D243 E-6 (SOP-22 G-126): polish: first-name merge tags (cleaned, escaped, fallback, unknown tags and tags on pictures blocked), button/paragraph/caps readability, custom-logo dark-mode heads-up, per-inbox size report, design-entrance GIF frame plan (finished design first for Outlook)
   assertRan("sunday-checklist-core", __runSundayChecklistCoreTests(), 33); // D239 N-10 (SOP-22 G-120): Sunday checklist strip: Form 8.1 (10 rows) and Form 8.2 (12 checks) word for word, newsletter-only rows, admin-route links

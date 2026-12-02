@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MaskBrush } from "@/components/admin/newsletter/CanvasPictureTools";
+import { BriaBackgroundStudio } from "@/components/admin/media/BriaBackgroundStudio";
 import { printFindTextAction, printFluxPollAction, printPictureToolAction, printPollEraseAction, printStartEraseAction } from "@/app/admin/marketing/print-studio/actions";
 import { startDirectUploadAction, finishDirectUploadAction } from "@/app/admin/media/direct-upload-actions";
 import { putSigned, tusSigned } from "@/lib/media/direct-upload-client";
@@ -203,6 +204,7 @@ export function PrintPictureTools({ src, print, onUse }: { src: string; print: D
           ))}
         </select>
       ) : null}
+      {tool === "remove-bg" && src ? <BriaBackgroundStudio compact src={src} title="Print picture" place="print" useLabel="Use it" onUse={(url) => onUse(url)} /> : null}
       {(tool === "erase" || tool === "replace") && src ? <MaskBrush src={src} onMask={(url, coverage) => setMask({ url, coverage })} /> : null}
       {found ? (
         <ul className="space-y-1">

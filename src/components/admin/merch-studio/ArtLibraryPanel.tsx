@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LibraryPicker } from "@/components/admin/banner-studio/LibraryPicker";
 import { printFluxPollAction } from "@/app/admin/marketing/print-studio/actions";
+import { BriaBackgroundStudio } from "@/components/admin/media/BriaBackgroundStudio";
 import { merchKeyOutAction, merchRemoveBgAction, merchSharpenAction, merchUpscaleAction, type PrepOut } from "@/app/admin/merch-studio/art-prep-actions";
 import { startDirectUploadAction, finishDirectUploadAction } from "@/app/admin/media/direct-upload-actions";
 import { putSigned, tusSigned } from "@/lib/media/direct-upload-client";
@@ -174,9 +175,10 @@ export function ArtLibraryPanel({ choices, placement, disabled, onFile }: { choi
               {!pick.vector && v.level !== "ideal" ? <button type="button" disabled={off} className={`${btn} !bg-[var(--admin-accent)] font-bold !text-black`} onClick={() => void run("Prepping…", autoPrep)} title="FLUX sharpen if it is soft, then enlarge to 300 DPI at this placement">✨ Prep for Printful</button> : null}
               {!pick.vector && v.level !== "ideal" ? <button type="button" disabled={off} className={btn} onClick={() => void run("Enlarging to 300 DPI…", upscale)}>Enlarge to 300 DPI</button> : null}
               {!pick.vector ? <button type="button" disabled={off} className={btn} onClick={() => void run("FLUX sharpening…", sharpen)} title="FLUX Deblur - rebuilds soft or pixelated edges">Sharpen (FLUX)</button> : null}
-              {!pick.vector ? <button type="button" disabled={off} className={btn} onClick={() => void run("Removing background…", removeBg)} title="Transparent PNG - no box on the shirt. Flat backgrounds are cut out exactly (free); busy ones use FLUX.">Remove background</button> : null}
+              {!pick.vector ? <button type="button" disabled={off} className={btn} onClick={() => void run("Removing background…", removeBg)} title="Transparent PNG - no box on the shirt. BRIA RMBG 2.0 when connected; otherwise flat backgrounds are cut out exactly (free) and busy ones use FLUX.">Remove background</button> : null}
               <button type="button" disabled={off} className={`${btn} !bg-white/20 font-semibold text-white`} onClick={() => void place()}>Place on garment</button>
             </div>
+            {!pick.vector ? <BriaBackgroundStudio compact src={pick.url} title={pick.title} place="merch" useLabel="Use this art" onUse={(url) => void choose(url, pick.title, "BRIA result saved to Media (original kept).")} /> : null}
           </div>
         </div>
       ) : null}

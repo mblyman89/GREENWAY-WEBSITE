@@ -25,11 +25,12 @@ import { checkImageAsk } from "@/lib/cms/newsletter-ai-core";
 import { isProbeableUrl } from "@/lib/cms/newsletter-canvas-core";
 import { uploadMedia, publicUrlForKey } from "@/lib/media/store";
 import { enlargeBuffer, keyOutBuffer } from "@/lib/media/key-out-server";
+import { briaOnBuffer, isBriaConfigured } from "@/lib/media/bria-server";
 import { FLUX_ISOLATE_PROMPT } from "@/lib/merch-studio/art-prep-core";
 import { fluxSizeFor, layerPrompt, recreatePrompt } from "@/lib/printing/print-layers-core";
 
 const TOOL_KEYS = PICTURE_TOOLS.map((t) => t.key);
-const ENGINES: ToolEngine[] = ["gpt", "gemini", "flux", "local"];
+const ENGINES: ToolEngine[] = ["gpt", "gemini", "flux", "local", "bria"];
 const ENTITY = "print-studio";
 const PRINT_PRODUCT = { name: "a printed sign or flyer", brand: null, strainName: null, vendor: null, category: null };
 
@@ -55,7 +56,7 @@ export async function printPictureToolAction(p: {
   // D271: print-grade versions (no 1200 px email cap; logos keyed out exactly, free).
   if (tool === "upscale") return asPicture(await printEnlargeAction({ url: String(p?.sourceUrl ?? ""), targetW: p?.targetW, targetH: p?.targetH }));
   if (tool === "remove-bg") {
-    const local = await localCutout(String(p?.sourceUrl ?? ""), session.userId);
+    const local = await localCutout(String(p?.sourceUrl ?? ""), session.userId, session.email);
     if (local) return asPicture(local);
   }
   try {
@@ -164,22 +165,35 @@ async function logFlux(session: { userId: string; email: string | null }, featur
   await recordAudit({ actorId: session.userId, actorEmail: session.email, action: `print.layer.${feature.split(".")[2] ?? "ai"}`, entityType: "print_design", entityId: ENTITY, after: { ok: sub.ok, model } }).catch(() => {});
 }
 
-/** Flat background → keyed out here (exact, free). null = not flat (needs AI). */
-async function localCutout(url: string, userId: string): Promise<LayerOut | null> {
+/**
+ * D300: BRIA RMBG 2.0 first (any background, soft natural edges). Without
+ * BRIA (or when it fails) a flat background is keyed out here (exact, free).
+ * null = not flat and no BRIA (needs FLUX).
+ */
+async function localCutout(url: string, userId: string, email: string | null = null): Promise<LayerOut | null> {
   const r = await loadPic(url);
   if ("ok" in r) return r;
   const k = await keyOutBuffer(r.buf, 0.85).catch(() => null);
   if (k && "already" in k) return { ok: false, error: "This picture already has a see-through background." };
+  if (isBriaConfigured()) {
+    const b = await briaOnBuffer({ tool: "cutout", buf: r.buf, feature: "print.layer.remove_bg.bria", entityType: "print_design", entityId: ENTITY, actorId: userId, actorEmail: email });
+    if (b.ok) {
+      const saved = await saveLayer(b.buf, "image/png", "Cut-out (no background)", userId, "no-bg");
+      if ("ok" in saved) return saved;
+      return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: "Background removed with BRIA RMBG 2.0 (see-through PNG).", transparent: true };
+    }
+    if (!k) return { ok: false, error: b.error };
+  }
   if (!k) return null;
   const saved = await saveLayer(k.png, "image/png", "Cut-out (no background)", userId, "no-bg");
   if ("ok" in saved) return saved;
   return { ok: true, kind: "done", url: saved.url, mediaId: saved.mediaId, note: "Background removed on our server (see-through PNG).", transparent: true };
 }
 
-/** Remove background for a placed picture: exact key-out for flat backgrounds, FLUX Kontext → magenta → key-out for busy ones. */
+/** Remove background for a placed picture: BRIA RMBG 2.0 (D300); without BRIA, exact key-out for flat backgrounds, FLUX Kontext → magenta → key-out for busy ones. */
 export async function printLayerRemoveBgAction(url: string): Promise<LayerOut> {
   const session = await requirePermission("content.edit");
-  const local = await localCutout(url, session.userId);
+  const local = await localCutout(url, session.userId, session.email);
   if (local) return local;
   const gate = await fluxGate();
   if (gate) return gate;
@@ -198,7 +212,11 @@ export async function printLayerKeyOutAction(url: string): Promise<LayerOut> {
   const session = await requirePermission("content.edit");
   const r = await loadPic(url);
   if ("ok" in r) return r;
-  const k = await keyOutBuffer(r.buf, 0.5).catch(() => null);
+  let k = await keyOutBuffer(r.buf, 0.5).catch(() => null);
+  if ((!k || "already" in k) && isBriaConfigured()) {
+    const b = await briaOnBuffer({ tool: "cutout", buf: r.buf, feature: "print.layer.key_out.bria", entityType: "print_design", entityId: ENTITY, actorId: session.userId, actorEmail: session.email });
+    if (b.ok) k = { png: b.buf, cleared: 0 };
+  }
   if (!k || "already" in k) return { ok: false, error: "FLUX did not give a clean flat background - try again." };
   const saved = await saveLayer(k.png, "image/png", "Cut-out (no background)", session.userId, "no-bg");
   if ("ok" in saved) return saved;

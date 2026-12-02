@@ -38,6 +38,7 @@ import {
   type LayerOut,
 } from "@/app/admin/marketing/print-studio/actions";
 import { MaskBrush } from "@/components/admin/newsletter/CanvasPictureTools";
+import { BriaBackgroundStudio } from "@/components/admin/media/BriaBackgroundStudio";
 import { DesignedBanner } from "@/components/site/DesignedBanner";
 import { stillDesign } from "@/lib/brand/brand-sizes-core";
 import type { MediaChoice } from "@/components/admin/ContentImageField";
@@ -53,7 +54,7 @@ const POLL_MS = 4000;
 const MAX_POLLS = 90;
 type AiTool = "cutout" | "erase" | "replace" | "edit" | "sharpen" | "enlarge";
 const AI_TOOLS: { key: AiTool; label: string; help: string }[] = [
-  { key: "cutout", label: "✂ Remove background", help: "Logos on a flat colour are cut out exactly on our server (free). Busy photos: FLUX isolates the subject, then we cut it out." },
+  { key: "cutout", label: "✂ Remove background", help: "BRIA RMBG 2.0 cuts the subject out with soft, natural edges (Run). More BRIA tools below: finest edges, keep-only, product, shadow, packshot, new or blurred background. Without BRIA: flat colours are keyed out here, busy photos go through FLUX." },
   { key: "erase", label: "🧽 Erase what I paint", help: "Paint over it; FLUX fills the spot to match." },
   { key: "replace", label: "🎨 Replace what I paint", help: "Paint an area and say what goes there (FLUX Fill)." },
   { key: "edit", label: "✏️ Change with words", help: "Say what to change (FLUX keeps the rest)." },
@@ -466,6 +467,7 @@ export function PicturesPanel({
             </div>
             <p className="text-white/55">{AI_TOOLS.find((t) => t.key === tool)!.help}</p>
             {tool === "erase" || tool === "replace" || tool === "edit" ? <textarea value={toolAsk} onChange={(e) => setToolAsk(e.target.value)} rows={2} placeholder={tool === "edit" ? "Make it gold metallic…" : tool === "replace" ? "What goes there" : "Optional: what is being removed"} className={ta} /> : null}
+            {tool === "cutout" ? <BriaBackgroundStudio compact src={el.img.src} title={el.img.alt || "Banner picture"} place="banner" useLabel="Show result" onUse={(url) => setResult({ url, from: "layer" })} /> : null}
             {tool === "erase" || tool === "replace" ? <MaskBrush key={el.img.src} src={el.img.src} onMask={(url, coverage) => setMask({ url, coverage })} /> : null}
             <button type="button" className={gold} disabled={working} onClick={runTool}>
               {busy ?? "Run"}

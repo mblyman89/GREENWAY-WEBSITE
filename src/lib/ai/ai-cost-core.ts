@@ -92,6 +92,17 @@ export const FLAT_PRICES: Record<string, number> = {
   "flux-2-max": 0.07,
   "flux-2-flex": 0.05,
   "gemini-nano-banana-2.1": 0.0336, // 1K image; larger images cost more
+  // D300: BRIA pay-as-you-go list prices (bria.ai/pricing).
+  "bria-rmbg-2.0": 0.018,
+  "bria-rmbg-3.0": 0.018,
+  "bria-rmbg-guided": 0.025,
+  "bria-product-cutout": 0.025,
+  "bria-product-shadow": 0.018,
+  "bria-product-packshot": 0.03,
+  "bria-replace-background": 0.032,
+  "bria-blur-background": 0.032,
+  "bria-crop-foreground": 0.032,
+  "bria-erase-foreground": 0.05,
 };
 
 /** LlamaParse: $1.50 per 1,000 credits = 0.15 cents per credit. */
@@ -125,6 +136,7 @@ export function providerOf(model: string): string {
   if (model.startsWith("gemini")) return "Google Gemini";
   if (model.startsWith("flux")) return "Black Forest Labs (FLUX)";
   if (model.startsWith("llamaparse")) return "LlamaParse";
+  if (model.startsWith("bria")) return "BRIA";
   if (model === "" ) return "Unknown";
   return "Our own server";
 }
@@ -339,6 +351,8 @@ export function __runAiCostCoreTests(): { passed: number; failed: number } {
   ok(priceRow(row({ ok: false, estimated: false, prompt_tokens: M, total_tokens: M })).cents === 15, "failed validation with real usage IS billed");
   ok(priceRow(row({ model: "flux-pro-1.0-fill", ok: false })).cents === 0, "failed image edit not billed");
   ok(priceRow(row({ model: "llamaparse-balanced", total_tokens: 30 })).cents === 4.5, "LlamaParse credits at $1.50/1k");
+  ok(priceRow(row({ model: "bria-rmbg-2.0", estimated: true })).cents === 1.8 && priceRow(row({ model: "bria-rmbg-2.0" })).provider === "BRIA", "D300 BRIA cut-out $0.018");
+  ok(priceRow(row({ model: "bria-erase-foreground", estimated: true, ok: false })).cents === 0, "D300 failed BRIA call not billed");
   // Never guess.
   const u = priceRow(row({ model: "mystery-9", prompt_tokens: 100, total_tokens: 100 }));
   ok(u.basis === "unpriced" && u.cents === 0, "unknown model is unpriced, not guessed");
