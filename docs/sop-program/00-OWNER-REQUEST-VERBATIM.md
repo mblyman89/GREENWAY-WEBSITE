@@ -4094,3 +4094,11 @@ Done. Header & footer tab rebuilt. The preview now shows only the real header an
 ### Status
 
 Done. Brand-kit colour dots next to every colour picker in Header & footer; every font (inbox-safe, uploaded, Google library) for boxes and the footer, loaded in the email head (Gmail/Outlook fall back to Arial); weight Thin..Black, an Extra thickness slider, Bold/Heaviest buttons and **stars** for heavy words; Footer style "My design" (same drag/resize canvas as the header, with social icons, text, lines, logo, plus the required warnings and unsubscribe boxes that can be moved/sized/coloured but never deleted or shrunk under 11 px); a Line object whose height is its thickness (1-20 px, solid/dashed/dotted); and image pickers that search the whole published media library by title, file name, alt text and description. Self-tests 90 -> 105.
+
+## D299
+
+> thank you. will you add the ability to add tint behind individual blocks of text. I like that I can tint the image, but it would be better if I could add so faint dark background behind the text so it stands out more. or an outline maybe too. also, when I choose my own design, the 21+ only pill loses its rounded outline. will you add that back plus other outline options, for all text boxes too now that I think of it. finally, since I started testing it again, I have noticed the animate effects and the smoke and fog effects are no longer working properly like they did before. I tried using it on the website banner editors where it was working back when I made the websites banners. but now it is not working there or on the newsletter studio. will you look into why this is happening and fix it for me. once these are solved and done, the studios will be perfect. please get this right so we can check it off the list. follow the standing rules. thank you.
+
+### Status
+
+In progress.
