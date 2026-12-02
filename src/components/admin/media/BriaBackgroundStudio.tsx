@@ -9,7 +9,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { BRIA_TOOLS, briaTool, type BriaModel, type BriaTool } from "@/lib/media/bria-core";
-import { briaReadyAction, briaRunAction, type BriaPlace } from "@/app/admin/media/bria-actions";
+import { briaRunAction, briaStatusAction, type BriaPlace } from "@/app/admin/media/bria-actions";
+import type { RmbgStatus } from "@/lib/media/rmbg-free-core";
 
 const chip = (on: boolean) =>
   `rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${on ? "bg-[var(--admin-accent)] text-black" : "bg-white/10 text-white/80 hover:bg-white/20"} disabled:opacity-40`;
@@ -33,7 +34,9 @@ export function BriaBackgroundStudio({
   useLabel?: string;
   compact?: boolean;
 }) {
-  const [ready, setReady] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<RmbgStatus | null>(null);
+  const ready = status === null ? null : status.free || status.paid;
+  const [engine, setEngine] = useState<"free" | "paid" | null>(null);
   const [open, setOpen] = useState(!compact);
   const [tool, setTool] = useState<BriaTool>("cutout");
   const [model, setModel] = useState<BriaModel>("RMBG2");
@@ -59,7 +62,7 @@ export function BriaBackgroundStudio({
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    void briaReadyAction().then((r) => alive.current && setReady(r)).catch(() => alive.current && setReady(false));
+    void briaStatusAction().then((r) => alive.current && setStatus(r)).catch(() => alive.current && setStatus({ free: false, paid: false, hfToken: false, order: [] }));
     return () => {
       alive.current = false;
     };
@@ -73,6 +76,11 @@ export function BriaBackgroundStudio({
   }
 
   const def = briaTool(tool);
+  const paid = Boolean(status?.paid);
+  // D301: the free RMBG 2.0 does the plain cut-out; the other tools are BRIA's paid API.
+  const freeOnly = !paid;
+  const eng = engine ?? status?.order[0] ?? "free";
+  const needsPaid = (t: BriaTool) => t !== "cutout";
   const cutLike = tool === "cutout" || tool === "product" || tool === "shadow";
   const run = async () => {
     if (!src) return;
@@ -96,7 +104,7 @@ export function BriaBackgroundStudio({
       forceDetect,
       moderate,
     };
-    const r = await briaRunAction({ tool, url: src, opts, title, place, entityId }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "That did not work." }));
+    const r = await briaRunAction({ tool, url: src, opts, title, place, entityId, engine: paid && status?.free ? eng : null }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "That did not work." }));
     if (!alive.current) return;
     setBusy(false);
     if (!r.ok) return setErr(r.error);
@@ -106,7 +114,7 @@ export function BriaBackgroundStudio({
   const bgClass = bg === "check" ? checker : bg === "white" ? "bg-white" : bg === "black" ? "bg-black" : "bg-[#1f5130]";
 
   if (ready === false) {
-    return <p className="text-[0.7rem] text-white/50" data-testid="bria-off">BRIA background tools: add <code>BRIA_API_TOKEN</code> on the deployment to switch on RMBG 2.0 cut-outs.</p>;
+    return <p className="text-[0.7rem] text-white/50" data-testid="bria-off">RMBG 2.0 is switched off (<code>RMBG_ENGINE=off</code>) and BRIA&apos;s paid API is not connected.</p>;
   }
   if (compact && !open) {
     return (
@@ -118,30 +126,43 @@ export function BriaBackgroundStudio({
   return (
     <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-2 text-xs text-white" data-testid="bria-studio">
       <div className="flex items-center justify-between">
-        <p className="font-semibold">✨ BRIA background tools <span className="font-normal text-white/50">· RMBG 2.0</span></p>
+        <p className="font-semibold">✨ BRIA background tools <span className="font-normal text-white/50">· RMBG 2.0{freeOnly ? " (free)" : ""}</span></p>
         {compact ? <button type="button" className="text-white/50 hover:text-white" onClick={() => setOpen(false)}>✕</button> : null}
       </div>
       {!src ? <p className="text-white/50">Pick a picture first.</p> : null}
       <div className="flex flex-wrap gap-1">
         {BRIA_TOOLS.map((t) => (
-          <button key={t.key} type="button" title={t.help} disabled={busy} className={chip(tool === t.key)} onClick={() => { setTool(t.key); setResult(null); setErr(null); }}>
+          <button key={t.key} type="button" title={freeOnly && needsPaid(t.key) ? `${t.help} (needs BRIA's paid API - BRIA_API_TOKEN)` : t.help} disabled={busy || (freeOnly && needsPaid(t.key))} className={chip(tool === t.key)} onClick={() => { setTool(t.key); setResult(null); setErr(null); }}>
             {t.label}
           </button>
         ))}
       </div>
       <p className="text-white/60">{def.help}</p>
+      {status?.free && paid && tool === "cutout" && !keep.trim() && model === "RMBG2" ? (
+        <div className="flex flex-wrap items-center gap-1" data-testid="rmbg-engine">
+          <span className="text-white/60">Engine</span>
+          <button type="button" className={chip(eng === "free")} onClick={() => setEngine("free")} title="Open RMBG 2.0 on BRIA's free Hugging Face Space ($0; daily GPU allowance)">Free RMBG 2.0</button>
+          <button type="button" className={chip(eng === "paid")} onClick={() => setEngine("paid")} title="BRIA's paid API ($0.018 a picture)">BRIA API (paid)</button>
+          <span className="text-white/40">the other one is the backup</span>
+        </div>
+      ) : null}
+      {freeOnly ? (
+        <p className="text-[0.65rem] text-white/45" data-testid="rmbg-free-note">
+          Free RMBG 2.0 (BRIA&apos;s free Hugging Face Space, $0).{status?.hfToken ? " Using your Hugging Face token's daily allowance." : " Add a free Hugging Face token as HF_TOKEN for a daily allowance."} Finest edges, Keep only and the other tools need BRIA&apos;s paid API.
+        </p>
+      ) : null}
 
       {tool === "cutout" || tool === "product" ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-white/60">Model</span>
           <button type="button" className={chip(model === "RMBG2")} onClick={() => setModel("RMBG2")} title="RMBG 2.0 - under a second">RMBG 2.0 (fast)</button>
-          <button type="button" className={chip(model === "RMBG3")} disabled={tool === "cutout" && !!keep.trim()} onClick={() => setModel("RMBG3")} title="RMBG 3.0 - cleanest hair, fur, glass and smoke; a few seconds">Finest edges (RMBG 3.0)</button>
+          <button type="button" className={chip(model === "RMBG3")} disabled={freeOnly || (tool === "cutout" && !!keep.trim())} onClick={() => setModel("RMBG3")} title="RMBG 3.0 - cleanest hair, fur, glass and smoke; a few seconds">Finest edges (RMBG 3.0)</button>
         </div>
       ) : null}
       {tool === "cutout" ? (
         <label className="block">
           <span className="text-white/60">Keep only (optional, guided cut-out)</span>
-          <input value={keep} onChange={(e) => { setKeep(e.target.value); if (e.target.value.trim()) setModel("RMBG2"); }} placeholder="e.g. only the jar · the person and the dog · without the price tag" className={field} />
+          <input value={keep} disabled={freeOnly} onChange={(e) => { setKeep(e.target.value); if (e.target.value.trim()) setModel("RMBG2"); }} placeholder="e.g. only the jar · the person and the dog · without the price tag" className={field} />
         </label>
       ) : null}
       {tool === "replace" ? (
@@ -194,7 +215,7 @@ export function BriaBackgroundStudio({
       </details>
 
       <button type="button" disabled={!src || busy || (tool === "replace" && !prompt.trim())} className="rounded-full bg-[var(--admin-accent)] px-3 py-1 font-bold text-black disabled:opacity-40" onClick={() => void run()} data-testid="bria-run">
-        {busy ? "BRIA is working…" : `Run ${def.label.replace(/^\S+\s/, "")}`}
+        {busy ? (eng === "free" || freeOnly ? "RMBG 2.0 is working (free queue)…" : "BRIA is working…") : `Run ${def.label.replace(/^\S+\s/, "")}`}
       </button>
       {err ? <p className="text-red-300">{err}</p> : null}
       {result ? (

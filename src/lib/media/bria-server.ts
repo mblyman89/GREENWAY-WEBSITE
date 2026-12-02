@@ -15,6 +15,8 @@ import { getBudgetStatus } from "@/lib/ai/router";
 import { fetchCapped } from "@/lib/cms/newsletter-canvas-server";
 import { isProbeableUrl } from "@/lib/cms/newsletter-canvas-core";
 import { publicUrlForKey, uploadMedia } from "@/lib/media/store";
+import { engineOrder, RMBG_FREE_MODEL, type RmbgEngine, type RmbgStatus } from "./rmbg-free-core";
+import { freeRmbgCutout, hfToken, isFreeRmbgEnabled } from "./rmbg-free-server";
 import { BRIA_MAX_SIDE, briaRequest, briaTitle, briaTool, cleanOpts, hardenAlpha, isBriaStatusUrl, parseBria, type BriaOpts, type BriaTool } from "./bria-core";
 
 type Fail = { ok: false; error: string };
@@ -28,9 +30,41 @@ function token(): string {
   return (process.env.BRIA_API_TOKEN ?? process.env.BRIA_API_KEY ?? "").trim();
 }
 
-/** BRIA is connected when the API token is set on the deployment. */
-export function isBriaConfigured(): boolean {
+/** BRIA's PAID API is connected when the API token is set on the deployment. */
+export function isBriaPaidConfigured(): boolean {
   return token().length > 8;
+}
+
+/**
+ * D301: RMBG 2.0 cut-outs are available - the free Space (default on) or
+ * the paid API. Every "Remove background" checks this one.
+ */
+export function isBriaConfigured(): boolean {
+  return isFreeRmbgEnabled() || isBriaPaidConfigured();
+}
+
+export type { RmbgEngine, RmbgStatus };
+
+export function rmbgStatus(): RmbgStatus {
+  const paid = isBriaPaidConfigured();
+  return { free: isFreeRmbgEnabled(), paid, hfToken: hfToken().length > 0, order: engineOrder(process.env.RMBG_ENGINE, null, paid) };
+}
+
+/** The free Space only does the plain RMBG 2.0 cut-out (no guided / RMBG 3.0 / product tools). */
+function freeCanDo(tool: BriaTool, o: BriaOpts): boolean {
+  return tool === "cutout" && !o.keep && o.model !== "RMBG3";
+}
+
+/** Free RMBG 2.0 result on the ORIGINAL picture: its soft mask, scaled up to the full size. */
+async function freeOnOriginal(orig: Buffer, cut: Buffer): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const base = sharp(orig, { limitInputPixels: 16384 * 16384 }).rotate().resize({ width: BRIA_MAX_SIDE, height: BRIA_MAX_SIDE, fit: "inside", withoutEnlargement: true });
+  const { data, info } = await base.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cm = await sharp(cut).metadata();
+  if (cm.width === info.width && cm.height === info.height) return cut;
+  const mask = await sharp(cut).ensureAlpha().extractChannel(3).resize(info.width, info.height, { fit: "fill", kernel: "lanczos3" }).raw().toBuffer();
+  for (let i = 0, j = 3; i < mask.length; i++, j += 4) data[j] = Math.min(data[j], mask[i]);
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
 }
 
 async function call(url: string, init: { method: "GET" | "POST"; body?: unknown }): Promise<{ status: number; json: unknown }> {
@@ -108,15 +142,17 @@ export async function runBria(p: {
   entityId: string;
   actorId: string | null;
   actorEmail: string | null;
+  /** D301: which engine to try first (default: RMBG_ENGINE, free first). */
+  engine?: RmbgEngine | null;
 }): Promise<BriaOut> {
-  if (!isBriaConfigured()) return { ok: false, error: "BRIA is not connected (add BRIA_API_TOKEN on the deployment)." };
   const def = briaTool(p.tool);
   const opts = cleanOpts(def.key, p.opts);
+  if (!isBriaPaidConfigured() && !(isFreeRmbgEnabled() && freeCanDo(def.key, opts))) return { ok: false, error: freeCanDo(def.key, opts) ? "RMBG 2.0 is switched off (RMBG_ENGINE=off) and BRIA's paid API is not connected." : "This BRIA tool needs BRIA's paid API (add BRIA_API_TOKEN on the deployment). The free RMBG 2.0 does the plain Remove background." };
   const src = String(p.url ?? "").slice(0, 2000);
   if (!isProbeableUrl(src)) return { ok: false, error: "Pick a picture with a public link first (upload it to Media)." };
   const got = await fetchCapped(src);
   if (!got.buf) return { ok: false, error: `The picture could not be loaded (${got.error ?? "error"}).` };
-  const r = await briaOnBuffer({ ...p, buf: got.buf, opts });
+  const r = await briaOnBuffer({ ...p, buf: got.buf, opts, engine: p.engine ?? null });
   if (!r.ok) return r;
   const fin = r;
   const ext = fin.mime === "image/png" ? "png" : fin.mime === "image/webp" ? "webp" : "jpg";
@@ -151,10 +187,41 @@ export async function briaOnBuffer(p: {
   entityId: string;
   actorId: string | null;
   actorEmail: string | null;
+  engine?: RmbgEngine | null;
 }): Promise<{ ok: true; buf: Buffer; mime: string; note: string } | Fail> {
-  if (!isBriaConfigured()) return { ok: false, error: "BRIA is not connected (add BRIA_API_TOKEN on the deployment)." };
   const def = briaTool(p.tool);
   const opts = cleanOpts(def.key, p.opts);
+  const paid = isBriaPaidConfigured();
+  // D301: the free RMBG 2.0 (BRIA's free Hugging Face Space) goes first for a plain cut-out.
+  const order = engineOrder(process.env.RMBG_ENGINE, p.engine ?? null, paid).filter((e) => e === "paid" || (isFreeRmbgEnabled() && freeCanDo(def.key, opts)));
+  if (!order.length) return { ok: false, error: paid ? "RMBG 2.0 is switched off." : "This BRIA tool needs BRIA's paid API (add BRIA_API_TOKEN on the deployment). The free RMBG 2.0 does the plain Remove background." };
+  let freeErr: string | null = null;
+  for (const eng of order) {
+    if (eng === "free") {
+      const f = await freeRmbgCutout(p.buf);
+      await logAiUsage({ feature: `${p.feature}.free`, entityType: p.entityType, entityId: p.entityId, actorId: p.actorId, actorEmail: p.actorEmail, model: RMBG_FREE_MODEL, ok: f.ok, estimated: true, errorNote: f.ok ? null : f.error.slice(0, 200) });
+      if (f.ok) {
+        try {
+          const full = await freeOnOriginal(p.buf, f.buf).catch(() => f.buf);
+          const fin = await finish(full, opts, true);
+          return { ok: true, buf: fin.buf, mime: fin.mime, note: "Background removed with RMBG 2.0 (free, on Hugging Face)" };
+        } catch {
+          freeErr = "Free RMBG 2.0 returned a picture we could not read.";
+          continue;
+        }
+      }
+      freeErr = f.error;
+      continue;
+    }
+    const r = await paidOnBuffer(p, def.key, opts);
+    if (r.ok || !freeErr) return r;
+    return { ok: false, error: `${freeErr} Paid BRIA also failed: ${r.error}` };
+  }
+  return { ok: false, error: freeErr ?? "RMBG 2.0 did not finish." };
+}
+
+async function paidOnBuffer(p: { buf: Buffer; feature: string; entityType: string; entityId: string; actorId: string | null; actorEmail: string | null }, tool: BriaTool, opts: BriaOpts): Promise<{ ok: true; buf: Buffer; mime: string; note: string } | Fail> {
+  const def = briaTool(tool);
   const budget = await getBudgetStatus().catch(() => null);
   if (budget?.blocked) return { ok: false, error: budget.reason ?? "The monthly AI budget is used up." };
   let b64: string;
