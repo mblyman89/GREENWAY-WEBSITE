@@ -26,6 +26,8 @@
  */
 import { greenwayBusiness } from "@/content/business";
 import { escapeHtml, warningsFooterHtml, warningsFooterText, EMAIL_FONT_PX } from "./newsletter-email-core";
+import { isPrintFontId, printFontHref, printFontStack } from "@/lib/printing/print-type-core";
+import { customFontParts, customFontStack, isCustomFontId, FONT_FORMATS, CUSTOM_FONT_URL_PREFIX } from "./custom-font-core";
 
 export const FRAME_SETTING_KEY = "newsletter_brand_frame";
 
@@ -53,8 +55,43 @@ export const FRAME_FONTS = {
   palatino: { label: "Palatino (serif)", stack: "'Palatino Linotype',Palatino,Georgia,serif" },
   courier: { label: "Courier (typewriter)", stack: "'Courier New',Courier,monospace" },
 } as const;
-export type FrameFont = keyof typeof FRAME_FONTS;
-const FONT_KEYS = Object.keys(FRAME_FONTS) as FrameFont[];
+export type SafeFont = keyof typeof FRAME_FONTS;
+/**
+ * D298: a frame font is an inbox-safe key above, a Google library id
+ * ("gf:Family+Name", the same 120+ fonts as Print Studio) or one of the
+ * owner's uploaded fonts ("custom:<hex>.<ext>"). Library and uploaded fonts
+ * show in Apple Mail / iPhone and many apps; Gmail and Outlook fall back to
+ * Arial, so the layout still holds.
+ */
+export type FrameFont = string;
+export const SAFE_FONT_KEYS = Object.keys(FRAME_FONTS) as SafeFont[];
+export function isSafeFont(v: unknown): v is SafeFont {
+  return typeof v === "string" && Object.prototype.hasOwnProperty.call(FRAME_FONTS, v);
+}
+export function frameFontOk(v: unknown): v is string {
+  return isSafeFont(v) || isPrintFontId(v) || isCustomFontId(v);
+}
+/** The CSS font-family for a frame font (single quotes only: it goes inside style="..."). */
+export function frameFontStack(id: string): string {
+  if (isSafeFont(id)) return FRAME_FONTS[id].stack;
+  const s = isPrintFontId(id) ? printFontStack(id) : isCustomFontId(id) ? customFontStack(id) : null;
+  return s ? `${s.replace(/"/g, "'")},Arial,sans-serif` : FRAME_FONTS.arial.stack;
+}
+function pickFont(v: unknown, dflt: string): string {
+  return frameFontOk(v) ? v : dflt;
+}
+/** Weights you can pick (fonts without that weight use their nearest one). */
+export const FRAME_WEIGHTS: { w: number; label: string }[] = [
+  { w: 100, label: "Thin" },
+  { w: 200, label: "Extra light" },
+  { w: 300, label: "Light" },
+  { w: 400, label: "Regular" },
+  { w: 500, label: "Medium" },
+  { w: 600, label: "Semi-bold" },
+  { w: 700, label: "Bold" },
+  { w: 800, label: "Extra bold" },
+  { w: 900, label: "Black (heaviest)" },
+];
 
 /** Header canvas: always 600 px wide (the email width). */
 export const HEADER_W = 600;
@@ -65,21 +102,36 @@ export const BOX_MAX = 20;
 /** Biggest text anywhere in the frame: keeps the 11 px warnings >= 10% of the largest text. */
 export const FRAME_TEXT_PX_MAX = 72;
 
-/** D297: one box on the custom header canvas (px, top-left origin). */
-export type HeaderBox = {
+export const FOOTER_H_MAX = 900;
+export const LINE_MAX = 20;
+
+/**
+ * D297/D298: one box on a custom header or footer canvas (px, top-left).
+ *   text = your words; logo = the logo; meta = the issue number and date;
+ *   line = a rule (h = its thickness); social = the social icons;
+ *   warnings = the four required warnings; legal = business, address, why
+ *   they get it and the unsubscribe link. warnings + legal are always in a
+ *   custom footer (they can be moved and styled, never removed).
+ */
+export const BOX_KINDS = ["text", "logo", "meta", "line", "social", "warnings", "legal"] as const;
+export type BoxKind = (typeof BOX_KINDS)[number];
+export type FrameBox = {
   id: string;
-  /** text = your words; logo = the logo picture; meta = the issue number and date (filled in each week). */
-  kind: "text" | "logo" | "meta";
+  kind: BoxKind;
   text: string;
   x: number;
   y: number;
   w: number;
   h: number;
   font: FrameFont;
+  /** Text size, px (social: the icon size). */
   size: number;
   /** "" = the look's text colour (white on dark, ink on light). */
   color: string;
-  bold: boolean;
+  /** 100-900 (400 regular, 700 bold, 900 black). */
+  weight: number;
+  /** D298: extra thickness, 0-3 px (a same-colour outline that fattens any font). */
+  heavy: number;
   italic: boolean;
   upper: boolean;
   align: "left" | "center" | "right";
@@ -89,7 +141,11 @@ export type HeaderBox = {
   letterSpacing: number;
   /** Optional https link for the box. */
   href: string;
+  /** Lines only. */
+  lineStyle: "solid" | "dashed" | "dotted";
 };
+/** @deprecated D297 name. */
+export type HeaderBox = FrameBox;
 
 /** D297: a background behind the header or the footer. */
 export type FrameBg = {
@@ -106,6 +162,10 @@ export type FrameBg = {
 /** D297: spacing and words for the header (preset styles) and the footer. */
 export type FrameHeaderLook = FrameBg & { padTop: number; padBottom: number; gap: number; height: number };
 export type FrameFooterLook = FrameBg & {
+  /** D298: "standard" = the settings layout; "custom" = your own boxes (footerBoxes). */
+  mode: "standard" | "custom";
+  /** Custom footer canvas height, px. */
+  height: number;
   padTop: number;
   padBottom: number;
   padX: number;
@@ -171,8 +231,10 @@ export type BrandFrame = {
   footerNote: string;
   /** D297 */
   header: FrameHeaderLook;
-  boxes: HeaderBox[];
+  boxes: FrameBox[];
   footer: FrameFooterLook;
+  /** D298: the custom footer's boxes (used when footer.mode is "custom"). */
+  footerBoxes: FrameBox[];
 };
 
 /** Issue facts for one newsletter (worked out by the server). */
@@ -214,7 +276,9 @@ export function defaultFrame(): BrandFrame {
     footerNote: "",
     header: { image: "", color: "", tint: "#000000", tintPct: 0, padTop: 28, padBottom: 10, gap: 8, height: 190 },
     boxes: [],
+    footerBoxes: [],
     footer: {
+      mode: "standard", height: 380,
       image: "", color: "", tint: "#000000", tintPct: 0,
       padTop: 22, padBottom: 26, padX: 28, gap: 10, lineHeight: 150, font: "arial", size: 12, textColor: "", fineColor: "", align: "center", border: true,
       address: "", hours: "", phone: "", businessName: "",
@@ -228,17 +292,21 @@ export function defaultFrame(): BrandFrame {
 export const DEFAULT_RECEIVING = "You're receiving this because you joined the Greenway loyalty program.";
 export const DEFAULT_UNSUBSCRIBE = "Unsubscribe from these emails";
 
-/** A fresh box (the editor's "Add text box"). */
-export function newBox(kind: HeaderBox["kind"], id: string, patch: Partial<HeaderBox> = {}): HeaderBox {
-  const base: HeaderBox = { id, kind, text: kind === "text" ? "Your words" : "", x: 150, y: 20, w: 300, h: 40, font: "arial", size: 20, color: "", bold: kind === "text", italic: false, upper: false, align: "center", lineHeight: 120, letterSpacing: 0, href: "" };
+/** A fresh box (the editor's "+ Text box", "+ Line" ...). */
+export function newBox(kind: BoxKind, id: string, patch: Partial<FrameBox> = {}, maxH = HEADER_H_MAX): FrameBox {
+  const base: FrameBox = { id, kind, text: kind === "text" ? "Your words" : "", x: 150, y: 20, w: 300, h: 40, font: "arial", size: 20, color: "", weight: kind === "text" ? 700 : 400, heavy: 0, italic: false, upper: false, align: "center", lineHeight: 120, letterSpacing: 0, href: "", lineStyle: "solid" };
   if (kind === "logo") Object.assign(base, { x: 160, w: 280, h: 58 });
-  if (kind === "meta") Object.assign(base, { size: 12, h: 20, bold: false });
-  return normalizeBox({ ...base, ...patch }, id)!;
+  if (kind === "meta") Object.assign(base, { size: 12, h: 20 });
+  if (kind === "line") Object.assign(base, { x: 200, w: 200, h: 2 });
+  if (kind === "social") Object.assign(base, { x: 0, w: HEADER_W, h: 32, size: 32 });
+  if (kind === "warnings") Object.assign(base, { x: 30, w: 540, h: 88, size: 11, lineHeight: 155, color: "#9a9a9a" });
+  if (kind === "legal") Object.assign(base, { x: 30, w: 540, h: 54, size: 11, lineHeight: 150, color: "#8a8a8a" });
+  return normalizeBox({ ...base, ...patch }, id, maxH)!;
 }
 
 /** "My design" starts as a copy of the Classic header, as boxes you can move. */
-export function starterBoxes(f: BrandFrame): HeaderBox[] {
-  const out: HeaderBox[] = [];
+export function starterBoxes(f: BrandFrame): FrameBox[] {
+  const out: FrameBox[] = [];
   let y = 22;
   if (f.logo !== "none") {
     const w = Math.min(f.logoWidth, 400);
@@ -251,11 +319,52 @@ export function starterBoxes(f: BrandFrame): HeaderBox[] {
     y += 26;
   }
   if (f.tagline) {
-    out.push(newBox("text", "tagline", { text: f.tagline, x: 60, y, w: 480, h: 20, size: 13, bold: false, color: "" }));
+    out.push(newBox("text", "tagline", { text: f.tagline, x: 60, y, w: 480, h: 20, size: 13, weight: 400, color: "" }));
     y += 24;
   }
   out.push(newBox("meta", "meta", { x: 100, y, w: 400, h: 18 }));
   return out;
+}
+
+/** D298: the footer's own design starts as a copy of the standard footer, as boxes. */
+export function starterFooterBoxes(f: BrandFrame, o: FrameRenderOpts): FrameBox[] {
+  const L = f.footer;
+  const out: FrameBox[] = [];
+  const mk = (kind: BoxKind, id: string, p: Partial<FrameBox>) => out.push(newBox(kind, id, { font: L.font, ...p }, FOOTER_H_MAX));
+  let y = 22;
+  if (socialLinks(f, o.siteUrl).length) {
+    mk("social", "social", { y, h: 32, size: 32 });
+    y += 44;
+  }
+  const info: string[] = [];
+  if (f.showAddress) info.push(L.address || o.address);
+  if (f.showHours) info.push(L.hours || o.hours);
+  if (f.showPhone && (L.phone || o.phone)) info.push(L.phone || o.phone || "");
+  const lh = L.lineHeight / 100;
+  if (info.length) {
+    const h = Math.ceil(info.length * L.size * lh) + 2;
+    mk("text", "info", { text: info.join("\n"), x: 40, y, w: 520, h, size: L.size, weight: 400, lineHeight: L.lineHeight, color: L.textColor });
+    y += h + 10;
+  }
+  if (f.showAgeBadge && L.badgeText) {
+    mk("text", "badge", { text: L.badgeText, x: 200, y, w: 200, h: 16, size: 11, weight: 700, letterSpacing: 1, color: f.accent || "#7ed957" });
+    y += 26;
+  }
+  if (f.footerNote) {
+    const n = f.footerNote.split("\n").length;
+    const h = Math.ceil(n * L.size * lh) + 2;
+    mk("text", "note", { text: f.footerNote, x: 40, y, w: 520, h, size: L.size, weight: 400, lineHeight: L.lineHeight, color: L.textColor });
+    y += h + 10;
+  }
+  mk("warnings", "warnings", { y, color: L.fineColor || "#9a9a9a" });
+  y += 96;
+  mk("legal", "legal", { y, color: L.fineColor || "#8a8a8a" });
+  return out;
+}
+
+/** The footer canvas height that fits the starter boxes. */
+export function boxesBottom(boxes: FrameBox[]): number {
+  return boxes.reduce((m, b) => Math.max(m, b.y + b.h), 0);
 }
 
 function line(v: unknown, max: number): string {
@@ -298,34 +407,71 @@ function obj(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 }
 
-export function normalizeBox(raw: unknown, fallbackId: string): HeaderBox | null {
+export function normalizeBox(raw: unknown, fallbackId: string, maxH = HEADER_H_MAX): FrameBox | null {
   const r = obj(raw);
-  const kind = pick(r.kind, ["text", "logo", "meta"] as const, "text");
+  const kind = pick(r.kind, BOX_KINDS, "text");
   const w = int(r.w, 20, HEADER_W, 300);
-  const h = int(r.h, 10, HEADER_H_MAX, 40);
+  const fine = kind === "warnings" || kind === "legal";
+  const h = kind === "line" ? int(r.h, 1, LINE_MAX, 2) : int(r.h, 6, maxH, 40);
   const id = typeof r.id === "string" && /^[a-z0-9_-]{1,40}$/i.test(r.id) ? r.id : fallbackId;
+  // D297 boxes stored bold: true/false; D298 stores a weight.
+  const weight = Math.round(int(r.weight, 100, 900, r.bold === true ? 700 : 400) / 100) * 100;
   return {
     id,
     kind,
     text: kind === "text" ? lines(r.text, BOX_TEXT_MAX) : "",
     x: int(r.x, 0, HEADER_W - w, 0),
-    y: int(r.y, 0, HEADER_H_MAX - h, 0),
+    y: int(r.y, 0, maxH - h, 0),
     w,
     h,
-    font: pick(r.font, FONT_KEYS, "arial"),
-    size: int(r.size, 8, FRAME_TEXT_PX_MAX, 20),
+    font: pickFont(r.font, "arial"),
+    // The warnings and the small print never go below the 11 px email minimum.
+    size: fine ? int(r.size, EMAIL_FONT_PX.warnings, 16, EMAIL_FONT_PX.warnings) : kind === "social" ? int(r.size, 16, 48, 32) : int(r.size, 8, FRAME_TEXT_PX_MAX, 20),
     color: safeHex(r.color),
-    bold: bool(r.bold, false),
+    weight,
+    heavy: int(r.heavy, 0, 3, 0),
     italic: bool(r.italic, false),
     upper: bool(r.upper, false),
     align: pick(r.align, ["left", "center", "right"] as const, "center"),
     lineHeight: int(r.lineHeight, 80, 300, 120),
     letterSpacing: int(r.letterSpacing, 0, 20, 0),
-    href: (() => {
-      const u = frameImageUrl(r.href);
-      return u;
-    })(),
+    href: kind === "text" || kind === "logo" ? frameImageUrl(r.href) : "",
+    lineStyle: pick(r.lineStyle, ["solid", "dashed", "dotted"] as const, "solid"),
   };
+}
+
+function normalizeBoxes(raw: unknown, maxH: number, prefix: string): FrameBox[] {
+  const seen = new Set<string>();
+  const out: FrameBox[] = [];
+  for (const [i, b] of (Array.isArray(raw) ? raw : []).slice(0, BOX_MAX).entries()) {
+    const nb = normalizeBox(b, `${prefix}${i + 1}`, maxH);
+    if (!nb) continue;
+    if (seen.has(nb.id)) nb.id = `${nb.id}-${i + 1}`;
+    seen.add(nb.id);
+    out.push(nb);
+  }
+  return out;
+}
+
+/** A custom footer always holds exactly one warnings box and one legal box. */
+export function ensureFooterRequired(boxes: FrameBox[]): FrameBox[] {
+  const out: FrameBox[] = [];
+  const have = new Set<BoxKind>();
+  for (const b of boxes) {
+    if (b.kind === "warnings" || b.kind === "legal") {
+      if (have.has(b.kind)) continue;
+      have.add(b.kind);
+    }
+    out.push(b);
+  }
+  let y = boxesBottom(out) + 10;
+  for (const k of ["warnings", "legal"] as const) {
+    if (have.has(k)) continue;
+    const nb = newBox(k, k, { y: Math.min(y, FOOTER_H_MAX - 100) }, FOOTER_H_MAX);
+    out.push(nb);
+    y = nb.y + nb.h + 8;
+  }
+  return out;
 }
 
 function normalizeBg(r: Record<string, unknown>, d: FrameBg): FrameBg {
@@ -342,15 +488,10 @@ export function normalizeFrame(raw: unknown): BrandFrame {
   const fr = obj(r.footer);
   const dh = d.header;
   const df = d.footer;
-  const seen = new Set<string>();
-  const boxes: HeaderBox[] = [];
-  for (const [i, b] of (Array.isArray(r.boxes) ? r.boxes : []).slice(0, BOX_MAX).entries()) {
-    const nb = normalizeBox(b, `b${i + 1}`);
-    if (!nb) continue;
-    if (seen.has(nb.id)) nb.id = `${nb.id}-${i + 1}`;
-    seen.add(nb.id);
-    boxes.push(nb);
-  }
+  // The warnings and legal boxes belong to the footer only.
+  const boxes = normalizeBoxes(r.boxes, HEADER_H_MAX, "b").filter((b) => b.kind !== "warnings" && b.kind !== "legal");
+  const fb = normalizeBoxes(r.footerBoxes, FOOTER_H_MAX, "f").filter((b) => b.kind !== "meta");
+  const footerBoxes = fb.length ? ensureFooterRequired(fb) : [];
   const words = (v: unknown, dflt: string, max: number) => (typeof v === "string" ? line(v, max) : dflt);
   const social = {} as Record<SocialKey, boolean>;
   for (const k of SOCIAL_KEYS) social[k] = bool(s[k], d.social[k]);
@@ -385,14 +526,17 @@ export function normalizeFrame(raw: unknown): BrandFrame {
       height: int(hr.height, HEADER_H_MIN, HEADER_H_MAX, dh.height),
     },
     boxes,
+    footerBoxes,
     footer: {
+      mode: pick(fr.mode, ["standard", "custom"] as const, df.mode),
+      height: int(fr.height, HEADER_H_MIN, FOOTER_H_MAX, df.height),
       ...normalizeBg(fr, df),
       padTop: int(fr.padTop, 0, 120, df.padTop),
       padBottom: int(fr.padBottom, 0, 120, df.padBottom),
       padX: int(fr.padX, 0, 80, df.padX),
       gap: int(fr.gap, 0, 40, df.gap),
       lineHeight: int(fr.lineHeight, 100, 250, df.lineHeight),
-      font: pick(fr.font, FONT_KEYS, df.font),
+      font: pickFont(fr.font, df.font),
       size: int(fr.size, 11, 16, df.size),
       textColor: safeHex(fr.textColor),
       fineColor: safeHex(fr.fineColor),
@@ -497,26 +641,125 @@ function withBg(b: FrameBg, inner: string, cellStyle: string, radius: string, at
   return `<tr><td ${attrs}${bgAttr} style="${col}${pic}${round}${cellStyle}">${inner}</td></tr>`;
 }
 
-function boxText(b: HeaderBox): string {
-  return b.text.split("\n").map(escapeHtml).join("<br/>");
+/**
+ * D298: "I want to be able to bold words more". Put **two stars** around words
+ * to make just those words heavy (Black weight, plus the extra thickness).
+ */
+export function starParts(text: string): { t: string; strong: boolean }[] {
+  const out: { t: string; strong: boolean }[] = [];
+  const re = /\*\*([^*]+)\*\*/g;
+  let i = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > i) out.push({ t: text.slice(i, m.index), strong: false });
+    out.push({ t: m[1], strong: true });
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) out.push({ t: text.slice(i), strong: false });
+  return out;
+}
+/** The words without the ** marks (text part, plain previews). */
+export function plainStars(text: string): string {
+  return text.replace(/\*\*([^*]+)\*\*/g, "$1");
+}
+function boxText(b: FrameBox, color = ""): string {
+  const sh = heavyShadow(Math.max(1, b.heavy), color);
+  return starParts(b.text)
+    .map((p) => {
+      const h = escapeHtml(p.t).replace(/\n/g, "<br/>");
+      return p.strong ? `<strong style="font-weight:900${color ? `;text-shadow:${sh}` : ""}">${h}</strong>` : h;
+    })
+    .join("");
 }
 
-/** CSS for one text box (also used by the editor canvas, so they match). */
-export function boxCss(b: HeaderBox, textColor: string): string {
-  return `margin:0;font-family:${FRAME_FONTS[b.font].stack};font-size:${b.size}px;line-height:${(b.lineHeight / 100).toFixed(2)};color:${b.color || textColor};font-weight:${b.bold ? "bold" : "normal"};font-style:${b.italic ? "italic" : "normal"};text-align:${b.align};letter-spacing:${b.letterSpacing}px${b.upper ? ";text-transform:uppercase" : ""}`;
+/** D298: "extra thickness" = a same-colour outline (works on any font, even one with a single weight). */
+export function heavyShadow(n: number, color: string): string {
+  if (n <= 0) return "";
+  const d = n * 0.5;
+  return [`${d}px 0 0 ${color}`, `-${d}px 0 0 ${color}`, `0 ${d}px 0 ${color}`, `0 -${d}px 0 ${color}`, `${d}px ${d}px 0 ${color}`, `-${d}px -${d}px 0 ${color}`].join(",");
+}
+
+/** CSS for one text box (the editor canvas uses the same numbers, so they match). */
+export function boxCss(b: FrameBox, textColor: string): string {
+  const col = b.color || textColor;
+  const sh = heavyShadow(b.heavy, col);
+  return `margin:0;font-family:${frameFontStack(b.font)};font-size:${b.size}px;line-height:${(b.lineHeight / 100).toFixed(2)};color:${col};font-weight:${b.weight};font-style:${b.italic ? "italic" : "normal"};text-align:${b.align};letter-spacing:${b.letterSpacing}px${b.upper ? ";text-transform:uppercase" : ""}${sh ? `;text-shadow:${sh}` : ""}`;
+}
+
+/** D298: the fonts the frame uses, as CSS for the email <head> (\"\" when only inbox-safe fonts). */
+export function frameFontIds(f: BrandFrame): string[] {
+  const ids = new Set<string>();
+  const add = (id: string) => !isSafeFont(id) && frameFontOk(id) && ids.add(id);
+  if (f.style === "custom") f.boxes.forEach((b) => add(b.font));
+  if (f.footer.mode === "custom") f.footerBoxes.forEach((b) => add(b.font));
+  else add(f.footer.font);
+  return [...ids];
+}
+export function frameFontCss(f: BrandFrame, siteUrl: string): string {
+  const base = siteUrl.replace(/\/$/, "");
+  const imports: string[] = [];
+  const faces: string[] = [];
+  for (const id of frameFontIds(f)) {
+    if (isPrintFontId(id)) {
+      const href = printFontHref(id);
+      if (href) imports.push(`@import url('${href.replace("display=block", "display=swap")}');`);
+    } else {
+      const p = customFontParts(id);
+      if (p) faces.push(`@font-face{font-family:'gwf-${p.nonce}';src:url('${base}${CUSTOM_FONT_URL_PREFIX}${p.nonce}.${p.ext}') format('${FONT_FORMATS[p.ext].css}');font-weight:100 900;font-display:swap}`);
+    }
+  }
+  return [...imports, ...faces].join("\n");
+}
+
+/** What a box needs to draw itself in the email. */
+type BoxCtx = { c: FrameColors; f: BrandFrame; o: FrameRenderOpts; logoSrc: string; meta: string; unsubscribeUrl: string };
+
+function socialHtml(f: BrandFrame, o: FrameRenderOpts, size: number, align: "left" | "center" | "right", gap = 6): string {
+  const socials = socialLinks(f, o.siteUrl);
+  if (!socials.length) return "";
+  return `<table role="presentation" align="${align}" cellpadding="0" cellspacing="0" style="margin:${align === "center" ? "0 auto" : align === "right" ? "0 0 0 auto" : "0"}"><tr>${socials.map((s, i) => `<td style="padding:0 ${i === socials.length - 1 ? 0 : gap}px 0 ${i === 0 ? 0 : gap}px"><a href="${escapeHtml(s.url)}" style="text-decoration:none"><img src="${escapeHtml(s.icon)}" width="${size}" height="${size}" alt="${escapeHtml(s.label)}" style="display:block;width:${size}px;height:${size}px;border:0;outline:none"/></a></td>`).join("")}</tr></table>`;
+}
+
+function boxHtml(b: FrameBox, x: BoxCtx): string {
+  const { c, f, o } = x;
+  const L = f.footer;
+  let inner = "";
+  switch (b.kind) {
+    case "logo":
+      inner = logoImg(x.logoSrc, b.w, o.businessName, b.align === "left" ? "left" : "center");
+      break;
+    case "meta":
+      inner = x.meta ? `<p style="${boxCss(b, c.muted)}">${escapeHtml(x.meta)}</p>` : "";
+      break;
+    case "line":
+      inner = `<div style="height:0;line-height:0;font-size:0;border-top:${b.h}px ${b.lineStyle} ${b.color || c.muted}">&nbsp;</div>`;
+      break;
+    case "social":
+      inner = socialHtml(f, o, b.size, b.align);
+      break;
+    case "warnings":
+      inner = `<div style="font-family:${frameFontStack(b.font)};font-weight:${b.weight}">${warningsFooterHtml(b.size, { color: b.color || "#9a9a9a", marginTop: 0, lineHeight: b.lineHeight / 100, align: b.align === "right" ? "center" : b.align })}</div>`;
+      break;
+    case "legal": {
+      const col = b.color || "#8a8a8a";
+      inner = `<p style="${boxCss(b, col)}">${escapeHtml(L.businessName || o.businessName)} &middot; ${escapeHtml(L.address || o.address)}<br/>${escapeHtml(L.receivingText)}<br/><a data-gw-unsubscribe="1" href="${escapeHtml(x.unsubscribeUrl)}" style="color:${col};text-decoration:underline">${escapeHtml(L.unsubscribeText)}</a></p>`;
+      break;
+    }
+    default:
+      inner = b.text ? `<p style="${boxCss(b, c.text)}">${boxText(b, b.color || c.text)}</p>` : "";
+  }
+  if (inner && b.href && (b.kind === "text" || b.kind === "logo")) inner = `<a href="${escapeHtml(b.href)}" style="text-decoration:none;color:inherit">${inner}</a>`;
+  return inner;
 }
 
 /**
- * D297: the custom header. Email apps ignore "position:absolute", so the
- * boxes are laid out as table rows: boxes that overlap in height share a
- * row, each sits in a cell at its own left edge and top offset. Widths are
- * percentages of 600, so it shrinks on phones the same way.
+ * D297/D298: lay boxes out for email. Email apps ignore "position:absolute",
+ * so boxes become table rows: boxes that overlap in height share a row, each
+ * sits in a cell at its own left edge and top offset. Widths are percentages
+ * of 600, so it shrinks on phones the same way.
  */
-export function customHeaderInner(f: BrandFrame, c: FrameColors, theme: "dark" | "light", o: FrameRenderOpts, issue: FrameIssue | null | undefined): string {
-  const boxes = (f.boxes.length ? f.boxes : starterBoxes(f)).slice().sort((a, b) => a.y - b.y || a.x - b.x);
-  const meta = issueLine(f, issue);
-  const logoSrc = frameLogoSrc(f.logo === "none" ? { ...f, logo: "wordmark" } : f, theme, o.siteUrl);
-  const rows: { top: number; bottom: number; items: HeaderBox[] }[] = [];
+export function layoutBoxesHtml(list: FrameBox[], height: number, draw: (b: FrameBox) => string): string {
+  const boxes = list.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  const rows: { top: number; bottom: number; items: FrameBox[] }[] = [];
   for (const b of boxes) {
     const last = rows[rows.length - 1];
     if (last && b.y < last.bottom) {
@@ -526,14 +769,6 @@ export function customHeaderInner(f: BrandFrame, c: FrameColors, theme: "dark" |
   }
   const pct = (n: number) => `${((n / HEADER_W) * 100).toFixed(2)}%`;
   const spacer = (h: number) => (h > 0 ? `<tr><td style="height:${h}px;line-height:${h}px;font-size:1px">&nbsp;</td></tr>` : "");
-  const content = (b: HeaderBox): string => {
-    let inner = "";
-    if (b.kind === "logo") inner = logoImg(logoSrc, b.w, o.businessName, b.align === "left" ? "left" : "center");
-    else if (b.kind === "meta") inner = meta ? `<p style="${boxCss(b, c.muted)}">${escapeHtml(meta)}</p>` : "";
-    else inner = b.text ? `<p style="${boxCss(b, c.text)}">${boxText(b)}</p>` : "";
-    if (inner && b.href) inner = `<a href="${escapeHtml(b.href)}" style="text-decoration:none;color:inherit">${inner}</a>`;
-    return inner;
-  };
   let out = "";
   let y = 0;
   for (const r of rows) {
@@ -545,15 +780,21 @@ export function customHeaderInner(f: BrandFrame, c: FrameColors, theme: "dark" |
       const w = Math.min(b.w, HEADER_W - x);
       if (w < 10) continue;
       if (x > cursor) cells += `<td width="${pct(x - cursor)}" style="font-size:1px;line-height:1px">&nbsp;</td>`;
-      cells += `<td width="${pct(w)}" valign="top" style="padding-top:${b.y - r.top}px">${content(b)}</td>`;
+      cells += `<td width="${pct(w)}" valign="top" style="padding-top:${b.y - r.top}px">${draw(b)}</td>`;
       cursor = x + w;
     }
     if (cursor < HEADER_W) cells += `<td width="${pct(HEADER_W - cursor)}" style="font-size:1px;line-height:1px">&nbsp;</td>`;
     out += `<tr><td style="height:${r.bottom - r.top}px" valign="top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells}</tr></table></td></tr>`;
     y = r.bottom;
   }
-  out += spacer(f.header.height - y);
+  out += spacer(height - y);
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${out}</table>`;
+}
+
+/** D297: the custom header's inside. */
+export function customHeaderInner(f: BrandFrame, c: FrameColors, theme: "dark" | "light", o: FrameRenderOpts, issue: FrameIssue | null | undefined): string {
+  const ctx: BoxCtx = { c, f, o, logoSrc: frameLogoSrc(f.logo === "none" ? { ...f, logo: "wordmark" } : f, theme, o.siteUrl), meta: issueLine(f, issue), unsubscribeUrl: "" };
+  return layoutBoxesHtml(f.boxes.length ? f.boxes : starterBoxes(f), f.header.height, (b) => boxHtml(b, ctx));
 }
 
 /** The header rows (`<tr>…</tr>`) that open every framed newsletter. */
@@ -598,6 +839,14 @@ export function frameHeaderHtml(f: BrandFrame, c: FrameColors, theme: "dark" | "
  * unsubscribe link, whatever the frame settings are.
  */
 export function frameFooterHtml(f: BrandFrame, c: FrameColors, o: FrameRenderOpts, unsubscribeUrl: string): string {
+  if (f.footer.mode === "custom") {
+    // D298: your own footer. The warnings and the unsubscribe link are always in it.
+    const theme = inkOn(c.card) === "#000000" ? "light" : "dark";
+    const ctx: BoxCtx = { c, f, o, logoSrc: frameLogoSrc(f.logo === "none" ? { ...f, logo: "wordmark" } : f, theme, o.siteUrl), meta: "", unsubscribeUrl };
+    const list = ensureFooterRequired(f.footerBoxes.length ? f.footerBoxes : starterFooterBoxes(f, o));
+    const border = f.footer.border ? `border-top:1px solid ${c.border};` : "";
+    return withBg(f.footer, layoutBoxesHtml(list, Math.max(f.footer.height, boxesBottom(list)), (b) => boxHtml(b, ctx)), `padding:0;${border}`, "0 0 16px 16px", 'data-gw-footer="fixed" data-gw-frame="footer"');
+  }
   const accent = accentOf(f, c);
   const px = EMAIL_FONT_PX.warnings;
   const L = f.footer;
@@ -605,7 +854,7 @@ export function frameFooterHtml(f: BrandFrame, c: FrameColors, o: FrameRenderOpt
   const lh = (L.lineHeight / 100).toFixed(2);
   const color = L.textColor || c.muted;
   const fine = L.fineColor || "#8a8a8a";
-  const font = FRAME_FONTS[L.font].stack;
+  const font = frameFontStack(L.font);
   const al = L.align;
   const name = L.businessName || o.businessName;
   const address = L.address || o.address;
@@ -639,7 +888,7 @@ export function frameFooterHtml(f: BrandFrame, c: FrameColors, o: FrameRenderOpt
 export function frameHeaderText(f: BrandFrame, o: FrameRenderOpts, issue: FrameIssue | null | undefined): string[] {
   if (f.style === "custom") {
     const meta = issueLine(f, issue);
-    const t = (f.boxes.length ? f.boxes : starterBoxes(f)).slice().sort((a, b) => a.y - b.y || a.x - b.x).flatMap((b) => (b.kind === "text" ? [b.text.replace(/\n/g, " ")] : b.kind === "meta" && meta ? [meta] : [])).filter(Boolean);
+    const t = (f.boxes.length ? f.boxes : starterBoxes(f)).slice().sort((a, b) => a.y - b.y || a.x - b.x).flatMap((b) => (b.kind === "text" ? [plainStars(b.text).replace(/\n/g, " ")] : b.kind === "meta" && meta ? [meta] : [])).filter(Boolean);
     return [o.businessName.toUpperCase(), ...t];
   }
   const out = [o.businessName.toUpperCase() + (f.title ? ` | ${f.title}` : "")];
@@ -652,6 +901,20 @@ export function frameHeaderText(f: BrandFrame, o: FrameRenderOpts, issue: FrameI
 /** Plain-text footer (the warnings and unsubscribe always). */
 export function frameFooterText(f: BrandFrame, o: FrameRenderOpts, unsubscribeUrl: string): string[] {
   const out: string[] = [];
+  if (f.footer.mode === "custom") {
+    const list = ensureFooterRequired(f.footerBoxes.length ? f.footerBoxes : starterFooterBoxes(f, o)).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+    const F2 = f.footer;
+    for (const b of list) {
+      if (b.kind === "text" && b.text) out.push(plainStars(b.text));
+      if (b.kind === "social") {
+        const s = socialLinks(f, o.siteUrl);
+        if (s.length) out.push(s.map((x) => `${x.label}: ${x.url}`).join("\n"));
+      }
+      if (b.kind === "warnings") out.push(warningsFooterText());
+      if (b.kind === "legal") out.push(`${F2.businessName || o.businessName} | ${F2.address || o.address}`, F2.receivingText, `Unsubscribe: ${unsubscribeUrl}`);
+    }
+    return out;
+  }
   const info: string[] = [];
   const L = f.footer;
   if (f.showAddress) info.push(L.address || o.address);
@@ -798,6 +1061,28 @@ export function __runNewsletterFrameCoreTests(): { passed: number; failed: numbe
   ok("footer left + no border", fh.includes("text-align:left") && !fh.includes("border-top:1px"));
   ok("footer still warns", fh.includes('data-gw-warnings="wac-314-55-155-7"'));
   ok("footer note keeps breaks", frameFooterHtml({ ...d, footerNote: "a\nb" }, c, o, unsub).includes("a<br/>b"));
+
+  // D298: weights, heavy, fonts, line object, custom footer
+  const wb = normalizeFrame({ style: "custom", boxes: [{ id: "o", kind: "text", text: "Old", bold: true }, { id: "w", kind: "text", text: "W", weight: 860, heavy: 9, font: "gf:Bebas+Neue" }, { id: "l", kind: "line", y: 120, h: 99, lineStyle: "dashed", color: "#00ff00" }, { id: "x", kind: "warnings" }] });
+  ok("old bold -> 700", wb.boxes[0].weight === 700);
+  ok("weight rounds + heavy caps", wb.boxes[1].weight === 900 && wb.boxes[1].heavy === 3);
+  ok("library font kept", wb.boxes[1].font === "gf:Bebas+Neue" && frameFontStack("gf:Bebas+Neue").includes("Arial"));
+  ok("line thickness caps", wb.boxes[2].kind === "line" && wb.boxes[2].h === LINE_MAX && wb.boxes[2].lineStyle === "dashed");
+  ok("header drops warnings box", !wb.boxes.some((b) => b.kind === "warnings"));
+  const wh = frameHeaderHtml(wb, c, "dark", o, null);
+  ok("weight in html", wh.includes("font-weight:900") && wh.includes("text-shadow"));
+  ok("line in html", wh.includes("border-top:20px dashed #00ff00"));
+  ok("font css import", frameFontCss(wb, o.siteUrl).includes("fonts.googleapis.com") && frameFontCss(d, o.siteUrl) === "");
+  const cf = normalizeFrame({ footer: { mode: "custom", height: 300 }, footerBoxes: [{ id: "t", kind: "text", text: "Hi there", y: 0, h: 30 }] });
+  ok("custom footer re-adds required", cf.footerBoxes.filter((b) => b.kind === "warnings").length === 1 && cf.footerBoxes.filter((b) => b.kind === "legal").length === 1);
+  const cfh = frameFooterHtml(cf, c, o, unsub);
+  ok("custom footer warns + unsub", cfh.includes('data-gw-warnings="wac-314-55-155-7"') && cfh.includes(`data-gw-unsubscribe="1" href="${unsub}"`) && cfh.includes('data-gw-footer="fixed"') && cfh.includes("Hi there"));
+  ok("custom footer empty = starter", frameFooterHtml(normalizeFrame({ footer: { mode: "custom" } }), c, o, unsub).includes('data-gw-warnings="wac-314-55-155-7"'));
+  ok("custom footer text part", frameFooterText(cf, o, unsub).join(" ").includes("Hi there"));
+  const st = frameHeaderHtml(normalizeFrame({ style: "custom", boxes: [{ id: "s", kind: "text", text: "Big **SALE** now" }] }), c, "dark", o, null);
+  ok("stars make heavy words", st.includes('<strong style="font-weight:900') && st.includes(">SALE</strong>") && !st.includes("**"));
+  ok("stars gone from text part", frameHeaderText(normalizeFrame({ style: "custom", boxes: [{ id: "s", kind: "text", text: "Big **SALE**" }] }), o, null).includes("Big SALE"));
+  ok("warnings size floor", normalizeFrame({ footer: { mode: "custom" }, footerBoxes: [{ id: "w", kind: "warnings", size: 4 }] }).footerBoxes.find((b) => b.kind === "warnings")!.size === 11);
 
   // Diff
   ok("diff lists keys", frameDiff(d, { ...d, style: "bold", title: "X" }).join(",") === "style,title");

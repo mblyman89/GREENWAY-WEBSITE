@@ -17,7 +17,8 @@
  * The chosen value is mirrored into a hidden input (name="draft_value") so the
  * parent <form action={saveDraftAction}> submits it exactly like a text block.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { searchMediaLibraryAction } from "@/app/admin/media/search-actions";
 import type { ImageSpec } from "@/lib/cms/image-spec-core";
 import { ImageSpecHelper } from "@/components/admin/ImageSpecHelper";
 import { choiceIsVideo, isVideoSrc } from "@/lib/media/upload-policy-core";
@@ -37,6 +38,7 @@ export function ContentImageField({
   mediaChoices,
   spec,
   allowVideo = false,
+  searchLibrary = true,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -48,6 +50,8 @@ export function ContentImageField({
    * Off by default: slots drawn with a plain image element never see videos.
    */
   allowVideo?: boolean;
+  /** D298: typing in the filter also searches the WHOLE media library (not just the pictures listed). */
+  searchLibrary?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
   const [filter, setFilter] = useState("");
@@ -58,16 +62,37 @@ export function ContentImageField({
     [mediaChoices, allowVideo],
   );
   const valueIsVideo = isVideoSrc(value);
+  // D298: whole-library search (debounced). `remote.q` says which words the results are for.
+  const [remote, setRemote] = useState<{ q: string; list: MediaChoice[]; busy: boolean }>({ q: "", list: [], busy: false });
+  const term = filter.trim();
+  useEffect(() => {
+    if (!searchLibrary || !picking || term.length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      setRemote({ q: term, list: [], busy: true });
+      searchMediaLibraryAction(term, allowVideo)
+        .then((list) => live && setRemote({ q: term, list, busy: false }))
+        .catch(() => live && setRemote({ q: term, list: [], busy: false }));
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [term, searchLibrary, picking, allowVideo]);
+  const searching = searchLibrary && term.length >= 2 && (remote.q !== term || remote.busy);
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
     if (!q) return offered;
-    return offered.filter(
+    const local = offered.filter(
       (m) =>
         m.title.toLowerCase().includes(q) ||
         (m.usageType ?? "").toLowerCase().includes(q) ||
         m.url.toLowerCase().includes(q),
     );
-  }, [offered, filter]);
+    if (!searchLibrary || remote.q.toLowerCase() !== q) return local;
+    const seen = new Set(local.map((m) => m.url));
+    return [...local, ...remote.list.filter((m) => !seen.has(m.url) && (allowVideo || !choiceIsVideo(m)))];
+  }, [offered, filter, remote, searchLibrary, allowVideo]);
 
   function choose(url: string) {
     setBroken(false);
@@ -164,7 +189,7 @@ export function ContentImageField({
               type="search"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder={allowVideo ? "Filter images & videos…" : "Filter images…"}
+              placeholder={searchLibrary ? (allowVideo ? "Search the whole library (images & videos)…" : "Search the whole media library…") : allowVideo ? "Filter images & videos…" : "Filter images…"}
               className="w-full max-w-xs rounded-lg border border-white/15 bg-black px-3 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
             />
             <a
@@ -185,11 +210,18 @@ export function ContentImageField({
               + Upload in Media Library ↗
             </a>
           </div>
+          {searchLibrary ? (
+            <p className="mb-2 text-[0.65rem] text-white/40">
+              {searching ? "Searching the whole library…" : term.length >= 2 ? `${filtered.length} found (titles, file names, alt text and descriptions).` : `Showing the newest ${offered.length}. Type 2+ letters to search everything.`}
+            </p>
+          ) : null}
           {filtered.length === 0 ? (
             <p className="px-1 py-4 text-center text-xs text-white/40">
               {offered.length === 0
                 ? "No published images yet. Upload images in the Media Library, then they'll appear here."
-                : "No images match that filter."}
+                : searching
+                  ? "Searching…"
+                  : "No images match that search."}
             </p>
           ) : (
             <div className="grid max-h-72 grid-cols-2 gap-2 overflow-auto sm:grid-cols-3 md:grid-cols-4">

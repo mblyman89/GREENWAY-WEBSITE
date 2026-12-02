@@ -260,6 +260,31 @@ export async function listMedia(opts?: { usageType?: string; status?: string; li
 }
 
 /**
+ * D298: search the WHOLE published library by words (title, file name, alt
+ * text, description, usage), newest first. Pickers only get the latest 200
+ * up front; this finds anything older.
+ */
+export function mediaSearchTerm(q: unknown): string {
+  return String(q ?? "").replace(/[,()%*_\\'"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+export async function searchMedia(q: string, opts?: { limit?: number; imagesOnly?: boolean }): Promise<MediaAsset[]> {
+  const term = mediaSearchTerm(q);
+  if (!isSupabaseServiceConfigured || term.length < 2) return [];
+  const admin = createSupabaseAdminClient();
+  const like = `%${term}%`;
+  let query = admin
+    .from("media_assets")
+    .select("*")
+    .eq("status", "published")
+    .or(["title", "filename", "alt_text", "description", "usage_type"].map((c) => `${c}.ilike.${like}`).join(","))
+    .order("created_at", { ascending: false })
+    .limit(Math.min(120, opts?.limit ?? 60));
+  if (opts?.imagesOnly) query = query.like("mime_type", "image/%");
+  const { data } = await query;
+  return (data as MediaAsset[] | null) ?? [];
+}
+
+/**
  * Batch-resolve a set of media asset ids to their public URLs. Returns a Map
  * keyed by media id; ids without a published/known asset are simply absent.
  * Used by visual grids (products) to render thumbnails without N+1 queries.

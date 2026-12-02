@@ -13,12 +13,13 @@
  * and every footer wording editable (the four warnings and the unsubscribe
  * link stay, always).
  */
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Input, Select, Textarea } from "@/components/admin/ui";
 import { ContentImageField, type MediaChoice } from "@/components/admin/ContentImageField";
 import {
+  FOOTER_H_MAX,
   FRAME_ALL_STYLES,
-  FRAME_FONTS,
+  HEADER_H_MAX,
   FRAME_LOGO_MAX,
   FRAME_LOGO_MIN,
   FRAME_NOTE_MAX,
@@ -26,19 +27,25 @@ import {
   FRAME_TAGLINE_MAX,
   FRAME_TITLE_MAX,
   SOCIAL_KEYS,
+  boxesBottom,
   frameLogoSrc,
   issueLine,
   normalizeFrame,
+  socialLinks,
   starterBoxes,
+  starterFooterBoxes,
   type BrandFrame,
   type FrameBg,
-  type FrameFont,
   type FrameFooterLook,
   type FrameHeaderLook,
 } from "@/lib/cms/newsletter-frame-core";
 import { THEMES, normalizeCanvas, renderCanvasEmail, type RenderOpts } from "@/lib/cms/newsletter-canvas-core";
 import { saveBrandFrameAction, uploadFrameLogoAction } from "@/app/admin/newsletter/frame/actions";
-import { FrameHeaderCanvas } from "./FrameHeaderCanvas";
+import { FrameFontSelect, FrameHeaderCanvas } from "./FrameHeaderCanvas";
+import { BrandSwatches, type BrandSwatch } from "./BrandSwatches";
+
+/** D298: the brand-kit colours, offered next to every colour picker. */
+const BrandCtx = createContext<BrandSwatch[]>([]);
 
 const LABEL = "block text-[0.68rem] font-black uppercase tracking-[0.12em] text-[var(--admin-text-faint)]";
 const CARD = "space-y-3 rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4";
@@ -72,10 +79,12 @@ function Slider({ label, value, min, max, step = 1, onChange, show }: { label: s
 }
 
 function Colour({ value, onChange, auto, label }: { value: string; onChange: (v: string) => void; auto: string; label: string }) {
+  const brand = useContext(BrandCtx);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <input type="color" value={value || "#808080"} onChange={(e) => onChange(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-[var(--admin-border)] bg-transparent" aria-label={label} />
       <Button type="button" size="sm" variant={value ? "neutral" : "confirm"} onClick={() => onChange("")}>{auto}</Button>
+      <BrandSwatches colors={brand} value={value} onPick={onChange} />
     </div>
   );
 }
@@ -110,7 +119,7 @@ function BgFields<T extends FrameBg>({ v, on, mediaChoices, upload, what }: { v:
 
 const PREVIEW_BODY = normalizeCanvas({ subject: "Preview", preheader: "Preview", blocks: [{ id: "gap", type: "spacer", height: 40 }] });
 
-export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = [] }: { initial: BrandFrame; renderOpts: RenderOpts; canEdit: boolean; mediaChoices?: MediaChoice[] }) {
+export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = [], brandColors = [] }: { initial: BrandFrame; renderOpts: RenderOpts; canEdit: boolean; mediaChoices?: MediaChoice[]; brandColors?: BrandSwatch[] }) {
   const [frame, setFrameRaw] = useState<BrandFrame>(initial);
   const [dirty, setDirty] = useState(false);
   const [look, setLook] = useState<"dark" | "light">("dark");
@@ -179,10 +188,26 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
     else set({ style: s });
   };
 
+  // D298: "customize my own footer like I can the header".
+  const chooseFooterMode = (m: FrameFooterLook["mode"]) => {
+    if (m === "custom" && frame.footerBoxes.length === 0) {
+      const fb = starterFooterBoxes(clean, renderOpts);
+      set({ footerBoxes: fb, footer: { ...frame.footer, mode: m, height: Math.min(FOOTER_H_MAX, boxesBottom(fb) + 20) } });
+    } else setFooter({ mode: m });
+  };
+
   const dis = !canEdit;
   const F = frame.footer;
   const HL = frame.header;
+  const footerPreview = {
+    socials: socialLinks(clean, renderOpts.siteUrl).map((x) => ({ key: x.key, icon: x.icon })),
+    legal: [`${F.businessName || renderOpts.businessName} · ${F.address || renderOpts.address}`, F.receivingText || clean.footer.receivingText],
+    unsubscribe: F.unsubscribeText || clean.footer.unsubscribeText,
+    fine: F.fineColor || "#8a8a8a",
+  };
+  const custom = F.mode === "custom";
   return (
+    <BrandCtx.Provider value={brandColors}>
     <div className="space-y-4" data-testid="brand-frame-editor">
       <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
@@ -242,7 +267,20 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
 
             {frame.style === "custom" ? (
               <>
-                <FrameHeaderCanvas frame={frame} set={set} look={{ card: T.card, text: T.text, muted: T.muted }} logoSrc={frameLogoSrc(frame.logo === "none" ? { ...frame, logo: "wordmark" } : frame, look, renderOpts.siteUrl)} meta={issueLine(clean, issue)} disabled={dis} />
+                <FrameHeaderCanvas
+                  part="header"
+                  boxes={frame.boxes}
+                  height={HL.height}
+                  maxH={HEADER_H_MAX}
+                  bg={HL}
+                  setBoxes={(boxes, h) => set({ boxes, ...(h ? { header: { ...frame.header, height: h } } : {}) })}
+                  setHeight={(h) => setHeader({ height: h })}
+                  look={{ card: T.card, text: T.text, muted: T.muted }}
+                  logoSrc={frameLogoSrc(frame.logo === "none" ? { ...frame, logo: "wordmark" } : frame, look, renderOpts.siteUrl)}
+                  meta={issueLine(clean, issue)}
+                  brandColors={brandColors}
+                  disabled={dis}
+                />
                 <Button type="button" size="sm" variant="neutral" onClick={() => window.confirm("Replace your boxes with a fresh copy of the Classic header?") && set({ boxes: starterBoxes(frame) })}>Start again from the Classic layout</Button>
               </>
             ) : (
@@ -275,6 +313,16 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
 
           <div className={CARD}>
             <p className="text-sm font-semibold text-[var(--admin-text)]">Footer</p>
+            <Row label="Footer style">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(["standard", "custom"] as const).map((m) => (
+                  <button key={m} type="button" onClick={() => chooseFooterMode(m)} className={`rounded-[var(--admin-radius-md)] border p-2 text-left text-xs ${F.mode === m ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] text-[var(--admin-text)]" : "border-[var(--admin-border)] text-[var(--admin-text-muted)]"}`}>
+                    <span className="block font-semibold">{m === "standard" ? "Standard" : "My design"}</span>
+                    {m === "standard" ? "Stacked and centred, set with the controls below" : "Boxes you drag, resize and style, like the header"}
+                  </button>
+                ))}
+              </div>
+            </Row>
             <Row label="Social icons">
               <div className="flex flex-wrap gap-3">
                 {SOCIAL_KEYS.map((k) => (
@@ -304,12 +352,35 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
               <Textarea rows={2} maxLength={FRAME_NOTE_MAX} value={frame.footerNote} onChange={(e) => set({ footerNote: e.target.value })} placeholder="e.g. Cash and debit accepted. ATM on site." />
             </Row>
 
+            {custom ? (
+              <>
+                <p className="pt-1 text-xs font-semibold text-[var(--admin-text)]">Your footer design</p>
+                <p className="text-xs text-[var(--admin-text-faint)]">The wording above fills the small-print box (name, address, why they get it, unsubscribe). Address, hours, phone and the badge are ordinary text boxes here: edit them on the canvas.</p>
+                <FrameHeaderCanvas
+                  part="footer"
+                  boxes={frame.footerBoxes}
+                  height={F.height}
+                  maxH={FOOTER_H_MAX}
+                  bg={F}
+                  setBoxes={(footerBoxes, h) => set({ footerBoxes, ...(h ? { footer: { ...frame.footer, height: h } } : {}) })}
+                  setHeight={(h) => setFooter({ height: h })}
+                  look={{ card: T.card, text: T.text, muted: T.muted }}
+                  logoSrc={frameLogoSrc(frame.logo === "none" ? { ...frame, logo: "wordmark" } : frame, look, renderOpts.siteUrl)}
+                  footer={footerPreview}
+                  brandColors={brandColors}
+                  disabled={dis}
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" size="sm" variant="neutral" onClick={() => { if (window.confirm("Replace your footer boxes with a fresh copy of the standard footer?")) { const fb = starterFooterBoxes(clean, renderOpts); set({ footerBoxes: fb, footer: { ...frame.footer, height: Math.min(FOOTER_H_MAX, boxesBottom(fb) + 20) } }); } }}>Start again from the standard footer</Button>
+                  <Tick checked={F.border} onChange={(v) => setFooter({ border: v })}>Thin line above the footer</Tick>
+                </div>
+              </>
+            ) : (
+            <>
             <p className="pt-1 text-xs font-semibold text-[var(--admin-text)]">Look and spacing</p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Row label="Font">
-                <Select value={F.font} onChange={(e) => setFooter({ font: e.target.value as FrameFont })}>
-                  {(Object.keys(FRAME_FONTS) as FrameFont[]).map((k) => <option key={k} value={k}>{FRAME_FONTS[k].label}</option>)}
-                </Select>
+                <FrameFontSelect value={F.font} onChange={(v) => setFooter({ font: v })} />
               </Row>
               <Row label="Text size (11-16 px)"><Input type="number" min={11} max={16} value={F.size} onChange={(e) => setFooter({ size: Number(e.target.value) })} /></Row>
               <Row label="Line up">
@@ -328,6 +399,8 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
               <Slider label="Space below" value={F.padBottom} min={0} max={120} onChange={(n) => setFooter({ padBottom: n })} />
               <Slider label="Side margins" value={F.padX} min={0} max={80} onChange={(n) => setFooter({ padX: n })} />
             </div>
+            </>
+            )}
             <BgFields v={F} on={(p) => setFooter(p)} mediaChoices={mediaChoices} upload={() => pick("footerBg")} what="footer" />
             <p className="rounded-[var(--admin-radius-md)] border border-dashed border-[var(--admin-border)] px-3 py-2 text-xs text-[var(--admin-text-faint)]">
               Always printed, whatever you pick: the four required warnings (WAC 314-55-155(7)), why they get the email and the unsubscribe link. You choose their colour and spacing; the law fixes the words.
@@ -363,5 +436,6 @@ export function BrandFrameEditor({ initial, renderOpts, canEdit, mediaChoices = 
         </div>
       </div>
     </div>
+    </BrandCtx.Provider>
   );
 }
