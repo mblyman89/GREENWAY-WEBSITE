@@ -4086,3 +4086,11 @@ Done. Cause: step 4 drew the section 600 px wide before photographing it. Below 
 ### Status
 
 Done. Header & footer tab rebuilt. The preview now shows only the real header and footer (the sample "Your body goes here" words are gone) and grows to fit. New "My design" header style: text boxes (plus the logo and the issue/date line) on a 600 px canvas you drag to move, drag the corner to resize, arrow-key nudge, with font (10 inbox-safe fonts), size (8-72 px), colour, bold/italic/capitals, alignment, line spacing, letter spacing and an optional link; header height setting. It starts as a copy of the Classic header. In the email the boxes are laid out with tables (email apps ignore free positioning), so overlapping boxes go side by side (the editor warns). Background picture (library or upload), colour and tint behind the header and the footer. Spacing sliders for header (above, between lines, below) and footer (line spacing, gap between groups, above, below, sides), plus footer font, size, colour, small-print colour, centre/left and the top line. Every footer wording editable (address, hours, phone, badge, business name, why they get it, unsubscribe words); the four warnings and the unsubscribe link always stay. The saved frame is what the Studio's step 5 preview, tests and sends use.
+
+## D298
+
+> Thank you, that is getting much closer to perfect. Please make it easier to use my brand colors from the websites brand editor, as well as our library of fonts. I want to be able to bold words more, or use a thicker font. I also want to be able to customize my own footer like I can the header. So I can size everything exactly as needed independently and such. Also, please add a line object. Right now I use a text boxes with a bunch of underscores, but the box around it is large, so I can only get it so close to the line above it before the two go side by side. I'm hoping a line object will fix this. Please also make it easier to search for images from my media library. Right now it shows a few, and I can sort of filter, but only what's shown, and I can't enter in search text to find an image not in the list shown. Other than that, it's looking really good. Follow the standing rules. Thank you!
+
+### Status
+
+In progress.
