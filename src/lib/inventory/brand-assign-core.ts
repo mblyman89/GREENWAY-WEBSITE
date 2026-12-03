@@ -69,7 +69,12 @@ export function planBrandAssign(input: {
   brand: { id: string | null; name: string | null };
   /** Every website card that sells any selected lot (published + staged). */
   cards: readonly DetailsCard[];
-  /** Facts of the OTHER lots on those cards, by pos_product_key (may include selected keys; they are overridden). */
+  /**
+   * Facts of the lots on those cards that are NOT in the selection, by
+   * pos_product_key. The store builds it from unticked lots only, so a key
+   * whose every lot is ticked is absent (and counts as agreeing), while a key
+   * that still has an unticked lot of another brand keeps protecting the card.
+   */
   siblings: ReadonlyMap<string, SiblingLotFacts>;
   /** Approved drafts linked to the selected lots. */
   drafts: readonly AssignDraft[];
@@ -84,12 +89,13 @@ export function planBrandAssign(input: {
   });
   plan.lotIds = change.map((l) => l.id);
 
-  // Every selected key agrees with the target (they are all being changed now).
+  // A selected key with no unticked lot agrees with the target (all of its
+  // lots are being changed now). One that still has an unticked lot keeps that
+  // lot's facts, so the card is protected (never a silent overwrite).
   const sib = new Map(input.siblings);
   const selectedKeys = new Set(input.lots.map((l) => (l.posProductKey ?? "").trim()).filter(Boolean));
   for (const k of selectedKeys) {
-    const cur = sib.get(k);
-    sib.set(k, { strainType: cur?.strainType ?? null, strainName: cur?.strainName ?? null, vendorId: cur?.vendorId ?? null, brandId: target.id });
+    if (!sib.has(k)) sib.set(k, { strainType: null, strainName: null, vendorId: null, brandId: target.id });
   }
 
   // Cards: plan per selected lot (even "already" lots - their card may be stale),
@@ -175,10 +181,7 @@ export function __runBrandAssignCoreTests(): { passed: number; failed: number } 
     { id: "la", posProductKey: "A", brandId: "b-clar", brandName: "Clarity Farms" },
     { id: "lb", posProductKey: "B", brandId: "b-clar", brandName: "Clarity Farms" },
   ];
-  const sibs = new Map<string, SiblingLotFacts>([
-    ["A", { strainType: null, strainName: null, vendorId: "v", brandId: "b-clar" }],
-    ["B", { strainType: null, strainName: null, vendorId: "v", brandId: "b-clar" }],
-  ]);
+  const sibs = new Map<string, SiblingLotFacts>(); // nothing unticked
   const plan = planBrandAssign({
     lots,
     brand: { id: "b-rove", name: "Rove" },
@@ -201,6 +204,14 @@ export function __runBrandAssignCoreTests(): { passed: number; failed: number } 
     siblings: sibs2, drafts: [], enrichments: [],
   });
   ok("outside sibling protects card", plan2.cardPatches.length === 0 && plan2.cardsSkipped.length === 1 && plan2.lotIds.length === 2);
+
+  // Key B has an UNTICKED lot of another brand -> the card is protected.
+  const plan2b = planBrandAssign({
+    lots, brand: { id: "b-rove", name: "Rove" },
+    cards: [card("c1", "A", ["A-onboarded", "B-onboarded"], "Clarity Farms")],
+    siblings: new Map([["B", { strainType: null, strainName: null, vendorId: "v", brandId: "b-clar" }]]), drafts: [], enrichments: [],
+  });
+  ok("partly ticked key protects card", plan2b.cardPatches.length === 0 && plan2b.cardsSkipped.length === 1);
 
   // Already on the brand, but the card text is stale -> card still fixed.
   const plan3 = planBrandAssign({
