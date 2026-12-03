@@ -46,7 +46,7 @@ type Admin = ReturnType<typeof createSupabaseAdminClient>;
 const BRAND_SCAN_MAX = 20_000;
 
 export type ResolvedBrand =
-  | { ok: true; brandId: string; name: string; created: boolean; adopted: boolean; how: string }
+  | { ok: true; brandId: string; name: string; created: boolean; adopted: boolean; how: string; crossVendor?: boolean }
   | { ok: false; refused: boolean; reason: string };
 
 /** Every brand (id, name, vendor) with a completeness verdict. */
@@ -93,7 +93,7 @@ export async function resolveOrCreateBrand(admin: Admin, name: string, vendorId:
         .select("id");
       adopted = !error && ((data as unknown[] | null) ?? []).length === 1;
     }
-    return { ok: true, brandId: decision.brandId, name: decision.name, created: false, adopted, how: decision.how };
+    return { ok: true, brandId: decision.brandId, name: decision.name, created: false, adopted, how: decision.how, crossVendor: decision.crossVendor === true };
   }
   // Create - the slug is unique; on a collision try a short suffix once.
   for (const slug of [decision.slug, `${decision.slug.slice(0, 74)}-${Date.now().toString(36).slice(-5)}`]) {
@@ -201,10 +201,13 @@ async function readManifestDrafts(admin: Admin, manifestId: string): Promise<{ o
 }
 
 /** Remember the brand on the delivery and the vendor. null = migration 0257 missing. */
-async function remember(admin: Admin, manifestId: string, vendorId: string | null, brandId: string): Promise<boolean | null> {
+async function remember(admin: Admin, manifestId: string, vendorId: string | null, brandId: string, crossVendor = false): Promise<boolean | null> {
   const m = await admin.from("inbound_manifests").update({ brand_id: brandId }).eq("id", manifestId);
   if (m.error) return isMissingColumnError(m.error) ? null : false;
-  if (!vendorId) return true;
+  // VB S1: a brand that lives on ANOTHER vendor's page (Rove delivered by
+  // Clarity Farms) is right for this delivery but must not become this
+  // vendor's default for every future delivery.
+  if (!vendorId || crossVendor) return true;
   const v = await admin.from("vendors").update({ default_brand_id: brandId }).eq("id", vendorId);
   if (v.error) return isMissingColumnError(v.error) ? null : false;
   return true;
@@ -231,8 +234,9 @@ export async function setDeliveryBrand(input: { manifestId: string; rawName: unk
     if (!resolved.ok) return { code: resolved.refused ? "refused" : "error", reason: resolved.reason };
     const plan = planDeliveryBrand(drafts.rows, { id: resolved.brandId, name: resolved.name }, input.mode);
     const applied = await applyBrandToRows(admin, plan.change, { id: resolved.brandId, name: resolved.name });
-    const remembered = await remember(admin, input.manifestId, vendorId, resolved.brandId);
+    const remembered = await remember(admin, input.manifestId, vendorId, resolved.brandId, resolved.crossVendor === true);
     const notes: string[] = [];
+    if (resolved.crossVendor) notes.push(`${resolved.how[0].toUpperCase()}${resolved.how.slice(1)}. It was not made this vendor's default brand.`);
     if (applied.skipped > 0) notes.push(`${applied.skipped} menu card(s) also sell a lot of a different brand and kept theirs - fix those lots on the inventory page.`);
     if (applied.errors.length > 0) notes.push(`Not everything saved: ${applied.errors.slice(0, 2).join("; ")}.`);
     if (remembered === false) notes.push("The brand could not be remembered for this vendor just now.");

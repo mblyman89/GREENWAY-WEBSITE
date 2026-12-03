@@ -53,13 +53,15 @@ describe("D246 vendor ledger", () => {
     expect(store).toContain("collapseMergedVendorProfiles(");
   });
 
-  it("every ledger action requires vendors.manage, re-reads the paperwork, and audits", () => {
+  it("every ledger action requires its permission, re-reads the paperwork, and audits", () => {
     const a = read("src/app/admin/vendors/ledger/actions.ts");
+    // VB S1: moving lots to another business changes their VENDOR - owner only.
+    const perm: Record<string, string> = { ledgerMoveLotsAction: "vendors.reassign", ledgerAddLicenseAction: "vendors.manage", ledgerFillBrandAction: "vendors.manage" };
     for (const fn of ["ledgerMoveLotsAction", "ledgerAddLicenseAction", "ledgerFillBrandAction"]) {
       const body = a.slice(a.indexOf(`export async function ${fn}(`));
       const end = body.indexOf("\nexport async function", 10);
       const one = end > 0 ? body.slice(0, end) : body;
-      expect(one).toContain('requirePermission("vendors.manage")');
+      expect(one).toContain(`requirePermission("${perm[fn]}")`);
       expect(one).toContain("await loadVendorLedger()");
       expect(one).toContain("ledger.problems.length");
       expect(one).toContain("recordAudit(");
