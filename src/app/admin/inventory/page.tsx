@@ -463,6 +463,10 @@ export default async function InventoryPage({
         breadcrumbs={<Breadcrumbs items={[{ label: "Inventory" }]} />}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {/* VB S3: tick products into the right brand, per vendor ("a page that you access from main inventory page"). */}
+            <Button href="/admin/inventory/brands" variant="neutral" size="sm" data-testid="inventory-brands-button">
+              Vendors & brands
+            </Button>
             {/* register-sell-everything-fix-later: lots the register sells anyway, to fix properly. */}
             <Button href="/admin/inventory/fix-later" variant="neutral" size="sm" data-testid="inventory-fix-later-button">
               Fix later
