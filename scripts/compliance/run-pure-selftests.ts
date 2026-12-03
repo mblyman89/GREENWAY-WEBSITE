@@ -1338,6 +1338,8 @@ import { __runServingFactsViewTests } from "../../src/lib/catalog/serving-facts-
 import { __runVolumeInputTests } from "../../src/lib/compliance/volume-input-core";
 import { __runCoaRereadDeliveryTests } from "../../src/lib/inventory/coa-reread-delivery-core";
 import { __runDeliveryBrandCoreTests } from "../../src/lib/inventory/delivery-brand-core";
+import { __runBrandSuggestCoreTests } from "../../src/lib/inventory/brand-suggest-core";
+import { __runBrandAssignCoreTests } from "../../src/lib/inventory/brand-assign-core";
 import { __runLookupHistoryCoreTests } from "../../src/lib/catalog/lookup-history-core";
 import { __runCoaExtractCoreTests } from "../../src/lib/inventory/coa-extract-core";
 import { __runCoaPanelCoreTests } from "../../src/lib/inventory/coa-panel-core";
@@ -2776,6 +2778,8 @@ __runLiquidVolumeTests();
   assertRan("volume-input-core", __runVolumeInputTests(), 24); // R37 S3: net volume in ml or fl oz, stored in ml
   assertRan("coa-reread-delivery-core", __runCoaRereadDeliveryTests(), 21); // R37 S4: delivery-level LlamaParse re-read banner
   assertRan("delivery-brand-core", __runDeliveryBrandCoreTests(), 51); // R37 S5: delivery-wide brand, vendor memory
+  assertRan("brand-suggest-core", __runBrandSuggestCoreTests(), 29); // VB S2: name-based brand suggestions (existing brand/alias, new prefix, vendor fallback); never writes
+  assertRan("brand-assign-core", __runBrandAssignCoreTests(), 12); // VB S2: one bulk brand write plan (lots, drafts, enrichment overlay, cards; the selection agrees with itself)
   assertRan("lookup-history-core", __runLookupHistoryCoreTests(), 67); // R37 S6: search history + harvest verdict
   assertRan("inventory-metrics-core", __runInventoryMetricsTests(), 28); // R38 S2: ext cost/retail, sell-through, velocity, days of supply
   assertRan("inventory-table-core", __runInventoryTableCoreTests(), 61); // R38 S2-S4: column registry, presets, page size, pager, export
