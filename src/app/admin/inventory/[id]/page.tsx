@@ -158,6 +158,9 @@ export default async function LotDetailPage({
   // Fix Phase 1.1 (G-22 req 4): only the owner / admin (recall coordinator,
   // D37) may lift a recall hold. The server action enforces it; the page says it.
   const canReleaseRecall = can(session.profile.role, "inventory.recall.release");
+  // VB S1: changing a lot's vendor is owner-only (vendors.reassign); the
+  // server action refuses it for anyone else, this only explains it.
+  const canReassignVendor = can(session.profile.role, "vendors.reassign");
   const { id } = await params;
   const { saved, error, back, coaSearch, coa, restaged, fact, fact_msg, fact_warn, lot_msg, class_warn, onb } = await searchParams;
   // S31: vendors/[id] and products/[key] link here with ?back=<admin path>.
@@ -937,8 +940,18 @@ export default async function LotDetailPage({
               </div>
             )}
             <form key={detailsFormKey} action={detailsAction} className="space-y-4">
-              <Field label="Vendor" help="Pick from your vendors database — this links the lot to the vendor's page." htmlFor="vendor_id">
-                <Select id="vendor_id" name="vendor_id" defaultValue={lot.vendor_id ?? ""}>
+              <Field
+                label="Vendor"
+                help={
+                  canReassignVendor
+                    ? "Owner only: who supplied this lot (the licensed vendor on the manifest). Changing it moves the lot to that vendor's page."
+                    : "Only the owner can change which vendor a product came from."
+                }
+                htmlFor="vendor_id"
+              >
+                {/* A disabled select submits nothing, so the current vendor rides along unchanged. */}
+                {!canReassignVendor && <input type="hidden" name="vendor_id" value={lot.vendor_id ?? ""} />}
+                <Select id="vendor_id" name={canReassignVendor ? "vendor_id" : undefined} defaultValue={lot.vendor_id ?? ""} disabled={!canReassignVendor}>
                   <option value="">— No vendor —</option>
                   {vendors.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -948,7 +961,11 @@ export default async function LotDetailPage({
                   ))}
                 </Select>
               </Field>
-              <Field label="Brand" help="A brand tied to a vendor can only be paired with that vendor." htmlFor="brand_id">
+              <Field
+                label="Brand"
+                help="The name customers see on the product card. Any brand can be picked, even one that lives on another vendor's page."
+                htmlFor="brand_id"
+              >
                 <Select id="brand_id" name="brand_id" defaultValue={lot.brand_id ?? ""}>
                   <option value="">— No brand —</option>
                   {brands.map((b) => (

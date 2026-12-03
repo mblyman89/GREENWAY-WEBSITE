@@ -1015,7 +1015,7 @@ describe("N6 the top nav can actually render the new tabs", () => {
 /* ══════════════════════════════════════════════════════════════════════════ */
 
 describe("N7 owner-only is derived, not copied", () => {
-  it("names exactly the eleven owner-only permissions in use today", () => {
+  it("names exactly the twelve owner-only permissions in use today", () => {
     // R41 S0 added `ach.act`. Michael's D-6 answer (Option B): only the owner
     // acts alone on vendor bank / ACH; Stephen (admin) holds `ach.request`
     // instead, so his live changes become requests Michael approves.
@@ -1042,6 +1042,8 @@ describe("N7 owner-only is derived, not copied", () => {
     // behavior set in stone and something only I can undo." It gates saving
     // the iPad lockdown policy and ticking the iPad setup checklist; viewing
     // the page stays staffing.manage.
+    // VB S1 added `vendors.reassign`. Michael, Vendors & Brands round:
+    // "Changing vendors should be hard blocked by all but the owner."
     expect(ownerOnlyPermissions().sort()).toEqual(
       [
         "ach.act",
@@ -1055,6 +1057,7 @@ describe("N7 owner-only is derived, not copied", () => {
         "inventory.destruction.cancel",
         "inventory.vendor_return.cancel",
         "registers.lockdown",
+        "vendors.reassign",
       ].sort(),
     );
   });

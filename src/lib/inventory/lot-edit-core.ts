@@ -124,8 +124,18 @@ export function parseLotEditInput(raw: {
 }
 
 /**
- * Vendor⇄brand consistency: a brand that belongs to a vendor may only be
- * paired with THAT vendor. Brands without a vendor link pair with anyone.
+ * Is the brand's HOME vendor the lot's vendor? (brands.vendor_id = the vendor
+ * whose page the brand lives on.)
+ *
+ * VB S1: this is INFORMATION ONLY now, never a refusal. It used to block the
+ * save ("That brand belongs to a different vendor"), which is the reason the
+ * owner reported "the inventory detail page, a lot of times, will not let me
+ * change the brand of the product". Production has lots legitimately carrying
+ * another vendor's brand (Greenrush/Cassidy Cannabis supplied by GREEN
+ * NETWORK; The People's/HOMETOWN HERBS supplied by SOUTH BAY MASTER GROWERS):
+ * the brand owner and the supplier are different facts (GS1 Brand Owner vs
+ * Data Provider; Dutchie: "Vendor ... is not a reliable substitute for Brand").
+ * See docs/VENDOR-BRAND-CONNECTIVITY.md section 3 and 4.4.
  */
 export function brandMatchesVendor(
   brand: { vendor_id: string | null } | null,
@@ -134,6 +144,54 @@ export function brandMatchesVendor(
   if (!brand || !brand.vendor_id) return true;
   if (!vendorId) return true; // brand keeps its own vendor linkage; lot vendor cleared
   return brand.vendor_id === vendorId;
+}
+
+/**
+ * VB S1: the plain-English note shown after saving a brand whose home vendor
+ * is not the lot's vendor. null when they agree (nothing to say).
+ */
+export function crossVendorBrandNote(
+  brandName: string | null,
+  brand: { vendor_id: string | null } | null,
+  lotVendorId: string | null,
+  homeVendorName: string | null,
+): string | null {
+  if (brandMatchesVendor(brand, lotVendorId)) return null;
+  const b = (brandName ?? "").trim() || "This brand";
+  const home = (homeVendorName ?? "").trim() || "another vendor";
+  return `${b} lives on ${home}'s vendor page; this lot came from a different vendor. That is allowed (a brand can be carried by more than one supplier).`;
+}
+
+export type VendorChangeDecision =
+  | { ok: true; changed: boolean }
+  | { ok: false; error: string };
+
+/** The refusal a non-owner sees when a save would change the vendor. */
+export const VENDOR_CHANGE_OWNER_ONLY =
+  "Only the owner can change which vendor a product came from. The vendor was not changed; ask the owner if it is wrong.";
+
+/** VB S1: the label shown on a locked move/merge control for non-owners. */
+export const VENDOR_REASSIGN_LOCKED =
+  "Owner only: moving products to another vendor or combining vendor cards changes which vendor they came from.";
+
+/**
+ * VB S1 (owner, verbatim): "Changing vendors should be hard blocked by all but
+ * the owner." A save that would change the lot's existing vendor_id needs the
+ * owner-only `vendors.reassign` permission, checked on the SERVER.
+ *
+ * Filling a vendor on a lot that has NONE is also a vendor change and also
+ * owner-only: the only legal source of a vendor is the manifest, and intake's
+ * own accept-time repair (intake-store) fills those from the document.
+ */
+export function decideVendorChange(
+  beforeVendorId: string | null,
+  afterVendorId: string | null,
+  canReassign: boolean,
+): VendorChangeDecision {
+  const changed = (beforeVendorId ?? null) !== (afterVendorId ?? null);
+  if (!changed) return { ok: true, changed: false };
+  if (!canReassign) return { ok: false, error: VENDOR_CHANGE_OWNER_ONLY };
+  return { ok: true, changed: true };
 }
 
 /**
@@ -239,8 +297,25 @@ export function __runLotEditCoreTests(): { passed: number } {
   ok(brandMatchesVendor(null, ID_A), "no brand always matches");
   ok(brandMatchesVendor({ vendor_id: null }, ID_A), "unlinked brand matches any vendor");
   ok(brandMatchesVendor({ vendor_id: ID_A }, ID_A), "linked brand matches its vendor");
-  ok(!brandMatchesVendor({ vendor_id: ID_A }, ID_B), "linked brand refuses another vendor");
+  ok(!brandMatchesVendor({ vendor_id: ID_A }, ID_B), "linked brand: home vendor differs (info only)");
   ok(brandMatchesVendor({ vendor_id: ID_A }, null), "linked brand ok when lot vendor cleared");
+
+  // VB S1: cross-vendor brand is a note, never a refusal.
+  ok(crossVendorBrandNote("Rove", { vendor_id: ID_A }, ID_A, "Clarity Farms") === null, "same home vendor: no note");
+  const note = crossVendorBrandNote("Greenrush", { vendor_id: ID_A }, ID_B, "Cassidy Cannabis");
+  ok(note !== null && note.includes("Greenrush") && note.includes("Cassidy Cannabis") && note.includes("allowed"), "cross vendor: plain note");
+  ok(crossVendorBrandNote(null, null, ID_B, null) === null, "no brand: no note");
+
+  // VB S1: vendor change is owner-only; unchanged vendor is always fine.
+  const same = decideVendorChange(ID_A, ID_A, false);
+  ok(same.ok && !same.changed, "unchanged vendor passes for anyone");
+  ok(decideVendorChange(null, null, false).ok, "both empty passes");
+  const blocked = decideVendorChange(ID_A, ID_B, false);
+  ok(!blocked.ok && blocked.error === VENDOR_CHANGE_OWNER_ONLY, "non-owner change refused");
+  ok(!decideVendorChange(ID_A, null, false).ok, "non-owner clear refused");
+  ok(!decideVendorChange(null, ID_A, false).ok, "non-owner fill refused");
+  const owner = decideVendorChange(ID_A, ID_B, true);
+  ok(owner.ok && owner.changed, "owner change allowed");
 
   // Audit summary — only changed rows, plain English, (empty) placeholder.
   const summary = buildLotEditSummary(

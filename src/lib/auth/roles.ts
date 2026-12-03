@@ -49,6 +49,7 @@ export type Permission =
   | "promotions.manage"
   | "media.manage"
   | "vendors.manage"
+  | "vendors.reassign"
   | "payables.manage"
   | "products.enrich"
   | "content.edit"
@@ -102,6 +103,19 @@ const MATRIX: Record<Permission, StaffRole[]> = {
   "promotions.manage": ["owner", "admin", "manager"],
   "media.manage": ["owner", "admin", "manager", "content_editor"],
   "vendors.manage": ["owner", "admin", "manager", "content_editor"],
+  // VB S1: CHANGING WHICH VENDOR a product came from. Owner alone.
+  //
+  // OWNER DECISION, recorded verbatim (Michael, Vendors & Brands round):
+  //   "Changing vendors should be hard blocked by all but the owner. I don't
+  //    think we are legally allowed to be able to change the vendor, so just in
+  //    case, I will retain sole access to that feature for now."
+  //
+  // The vendor on a lot is the licensed supplier CCRS traces the product to.
+  // Brands stay editable under inventory.manage / vendors.manage; this gates
+  // only a write that changes an existing lot's vendor_id (inventory detail
+  // vendor select, the paperwork ledger move, vendor merges, which re-point
+  // every lot of the merged card). See docs/VENDOR-BRAND-CONNECTIVITY.md 4.5.
+  "vendors.reassign": ["owner"],
   // W10 (owner decision, Q2): the purchase manager runs Accounts Payable.
   // Scoped permission — AP was previously gated behind settings.manage, which
   // dragged in user management and store settings just to pay a vendor.
@@ -357,6 +371,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "inventory.manage": "Manage inventory lots, COAs & manifests",
   "inventory.count": "Count the shelf (blind physical counts)",
   "inventory.audit": "Approve & post inventory audits (owner only)",
+  "vendors.reassign": "Change which vendor a product came from, move lots between vendors, merge vendors (owner only)",
   "inventory.cost.fill": "Key a missing non-cannabis unit cost (owner & admin)",
   "merch.remove": "Remove a product from greenwaymerch.com (owner & admin)",
   "merch.publish": "Publish a product to greenwaymerch.com (owner & admin)",
@@ -397,6 +412,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   "inventory.manage",
   "inventory.count",
   "inventory.audit",
+  "vendors.reassign",
   "inventory.cost.fill",
   "merch.remove",
   "merch.publish",

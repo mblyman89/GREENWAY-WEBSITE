@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/roles";
+import { VENDOR_REASSIGN_LOCKED } from "@/lib/inventory/lot-edit-core";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BackLink, Breadcrumbs, HelpPanel, EmptyState } from "@/components/admin/ux";
@@ -63,7 +65,9 @@ export default async function VendorMergePage({
 }: {
   searchParams: Promise<{ error?: string; saved?: string; note?: string; back?: string; q?: string; pick?: string | string[] }>;
 }) {
-  await requirePermission("vendors.manage");
+  const session = await requirePermission("vendors.manage");
+  // VB S1: merging moves the duplicates' lots to the kept card (a vendor change) - owner only.
+  const reassignLock = can(session.profile.role, "vendors.reassign") ? null : VENDOR_REASSIGN_LOCKED;
   const sp = await searchParams;
 
   if (!isSupabaseServiceConfigured) {
@@ -209,7 +213,7 @@ export default async function VendorMergePage({
               ))}
             </ul>
           )}
-          {picked.length > 0 && <ManualMergePicker key={pickIds.join(",")} picked={picked} removeHref={removeHref} mergeAction={mergeVendorsAction} />}
+          {picked.length > 0 && <ManualMergePicker key={pickIds.join(",")} picked={picked} removeHref={removeHref} mergeAction={mergeVendorsAction} lockedReason={reassignLock} />}
         </section>
 
         {groups.length === 0 ? (
@@ -231,6 +235,7 @@ export default async function VendorMergePage({
                 suggestedSurvivorId={g.suggestedSurvivorId}
                 reasonLabel={REASON_LABELS[g.reason] ?? g.reason}
                 mergeAction={mergeVendorsAction}
+                lockedReason={reassignLock}
               />
             ))}
           </>

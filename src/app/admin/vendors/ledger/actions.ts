@@ -53,7 +53,9 @@ async function updateInChunks(ids: string[], patch: Record<string, unknown>, gua
 
 /** Move a group of lots to the business whose license is on their paperwork. */
 export async function ledgerMoveLotsAction(formData: FormData): Promise<void> {
-  const session = await requirePermission("vendors.manage");
+  // VB S1: moving lots changes their VENDOR - owner only ("hard blocked from
+  // all users except me"). Checked here, not only in the UI.
+  const session = await requirePermission("vendors.reassign");
   const key = String(formData.get("group_key") ?? "");
   if (!key) fail("Missing group.");
   const ledger = await loadVendorLedger();

@@ -32,6 +32,7 @@ export function MergeGroupCard({
   suggestedSurvivorId,
   reasonLabel,
   mergeAction,
+  lockedReason = null,
 }: {
   /** The group's cards, suggested survivor first. */
   vendors: MergeCardVendor[];
@@ -39,6 +40,8 @@ export function MergeGroupCard({
   /** Plain-language reason, e.g. "Same business name". */
   reasonLabel: string;
   mergeAction: (formData: FormData) => void | Promise<void>;
+  /** VB S1: set when the viewer is not the owner - merging moves lots to another vendor (vendors.reassign). */
+  lockedReason?: string | null;
 }) {
   const [survivorId, setSurvivorId] = useState(suggestedSurvivorId);
   const [selected, setSelected] = useState<Set<string>>(
@@ -188,13 +191,14 @@ export function MergeGroupCard({
           type="submit"
           variant="primary"
           size="sm"
-          disabled={Boolean(problem) || !confirmed}
-          title={problem ?? (!confirmed ? "Tick the confirmation first" : "Combine these cards into one")}
+          disabled={Boolean(lockedReason) || Boolean(problem) || !confirmed}
+          title={lockedReason ?? problem ?? (!confirmed ? "Tick the confirmation first" : "Combine these cards into one")}
         >
           🔀 Merge {duplicates.length + 1} cards into one
         </Button>
       </form>
       {problem && <p className="mt-2 text-xs text-[var(--admin-gold)]">{problem}</p>}
+      {lockedReason && <p className="mt-2 text-xs text-[var(--admin-text-faint)]">🔒 {lockedReason}</p>}
     </div>
   );
 }

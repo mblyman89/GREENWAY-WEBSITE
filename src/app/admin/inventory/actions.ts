@@ -40,7 +40,7 @@ import { pacificToday } from "@/lib/reports/timezone";
 import { bulkReturnParams } from "@/lib/inventory/inventory-url-core";
 // SLICE 18 - the back-office undo for the register's "86" button.
 import { restoreProductToSale } from "@/lib/inventory/restore-to-sale-store";
-import { parseLotEditInput, brandMatchesVendor, buildLotEditSummary } from "@/lib/inventory/lot-edit-core";
+import { parseLotEditInput, buildLotEditSummary, crossVendorBrandNote, decideVendorChange } from "@/lib/inventory/lot-edit-core";
 import { parseReceivedDateInput, buildReceivedDateSummary } from "@/lib/inventory/received-date-core";
 import { getVendorById, getBrandById } from "@/lib/vendors/store";
 import { revalidatePublicMenuSurfaces } from "@/lib/site/public-surfaces";
@@ -537,9 +537,19 @@ export async function updateLotDetailsAction(lotId: string, formData: FormData) 
   if (patch.brand_id && !brand) {
     redirect(`/admin/inventory/${lotId}?error=` + encodeURIComponent("That brand isn't in the brands database — pick one from the list."));
   }
-  if (!brandMatchesVendor(brand, patch.vendor_id)) {
-    redirect(`/admin/inventory/${lotId}?error=` + encodeURIComponent("That brand belongs to a different vendor. Pick the brand's own vendor, or clear the brand."));
+  // VB S1 (owner, verbatim): "Changing vendors should be hard blocked by all
+  // but the owner." Enforced HERE, not only by the disabled select: a
+  // non-owner's form that names a different vendor is refused outright.
+  const vendorGate = decideVendorChange(before.vendor_id, patch.vendor_id, can(session.profile.role, "vendors.reassign"));
+  if (!vendorGate.ok) {
+    redirect(`/admin/inventory/${lotId}?error=` + encodeURIComponent(vendorGate.error));
   }
+  // VB S1: a brand whose home vendor differs is ALLOWED (it used to refuse
+  // here: "That brand belongs to a different vendor" - the owner's "will not
+  // let me change the brand"). It earns a plain note instead.
+  const homeVendor =
+    brand?.vendor_id && brand.vendor_id !== patch.vendor_id ? await getVendorById(brand.vendor_id) : null;
+  const crossNote = crossVendorBrandNote(brand?.display_name ?? null, brand, patch.vendor_id, homeVendor?.display_name ?? null);
 
   const result = await updateLotDetails(lotId, patch, session.userId);
   if (!result.ok) {
@@ -634,7 +644,8 @@ export async function updateLotDetailsAction(lotId: string, formData: FormData) 
   revalidatePath(`/admin/inventory/${lotId}`);
   revalidatePath("/admin/inventory");
   revalidatePromotionSurfaces(); // D195: Promotions re-check price/cost/size/link/status
-  redirect(`/admin/inventory/${lotId}?saved=1` + (banner ? `&lot_msg=${encodeURIComponent(banner)}` : ""));
+  const msg = [banner, crossNote].filter(Boolean).join(" ");
+  redirect(`/admin/inventory/${lotId}?saved=1` + (msg ? `&lot_msg=${encodeURIComponent(msg)}` : ""));
 }
 
 /**
