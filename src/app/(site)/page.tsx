@@ -29,11 +29,8 @@ import { getContentValues, isPreviewActive } from "@/lib/cms/render-content";
 import { getCarouselForRender } from "@/lib/cms/carousel-store";
 import { getSectionsForRender } from "@/lib/cms/page-sections-store";
 import { pinnedImageFocus } from "@/lib/cms/page-sections-types";
-import {
-  buildVendorDirectory,
-  enrichVendorDirectory,
-} from "@/lib/menu/vendor-directory-core";
-import { listPublicVendorProfiles } from "@/lib/vendors/store";
+import { buildBrandDirectory, enrichBrandDirectory } from "@/lib/menu/brand-directory-core";
+import { listPublicBrandProfiles, listPublicVendorProfiles } from "@/lib/vendors/store";
 import {
   readHomeCardCount,
   readLaneImages,
@@ -90,7 +87,7 @@ export const revalidate = 60;
 export default async function Home() {
   // Hero slides come from the staff-managed Home Carousel (draft-aware).
   // Section-banner copy/images are editable from Admin → Site Content.
-  const [slides, copy, sections, preview, dealItems, vendorProfiles, ruleSnapshots] = await Promise.all([
+  const [slides, copy, sections, preview, dealItems, vendorProfiles, ruleSnapshots, brandProfiles] = await Promise.all([
     getCarouselForRender(),
     getContentValues([
       "home.category.image",
@@ -119,6 +116,8 @@ export default async function Home() {
     listPublicVendorProfiles(),
     // USAGE-7d: the published rules, to narrow the Daily Deals pool below.
     loadDisplayRuleSnapshots(),
+    // VB S5: brand profiles (brand logo first, vendor logo as the fallback).
+    listPublicBrandProfiles(),
   ]);
 
   // USAGE-7d: HomeDailyDeals (client) only ever shows <= 24 cards picked from
@@ -133,10 +132,10 @@ export default async function Home() {
   // surfaced only a single card when the menu carried several vendors).
   // buildVendorDirectory skips hidden items; enrichVendorDirectory folds in the
   // real logo/description from the vendors table.
-  const vendors = enrichVendorDirectory(
-    buildVendorDirectory(dealItems),
-    vendorProfiles,
-  );
+  // VB S5 (owner R12/R13): one card per BRAND as the product card shows it
+  // (brand, else the vendor is the brand); Rove gets its own card even though
+  // Clarity Farms delivered it. Logo: brand, then vendor, then placeholder.
+  const vendors = enrichBrandDirectory(buildBrandDirectory(dealItems), brandProfiles, vendorProfiles);
 
   // Map the new page_sections rows (by section_key) onto the banner content.
   const category = sections.find((s) => s.key === "home.category");

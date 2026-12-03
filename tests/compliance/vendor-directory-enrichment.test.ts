@@ -75,7 +75,8 @@ describe("vendor directory enrichment (SLICE 97)", () => {
 
   it("page + card + store wiring persisted", () => {
     const page = read("src/app/(site)/vendor-delivery/page.tsx");
-    expect(page).toContain("enrichVendorDirectory(buildVendorDirectory(menuItems), profiles)");
+    // VB S5: the directory is brand-first; the vendor profile is the logo/blurb fallback.
+    expect(page).toContain("enrichBrandDirectory(buildBrandDirectory(menuItems), brandProfiles, profiles)");
     expect(page).toContain("listPublicVendorProfiles()");
     const card = read("src/components/vendors/VendorDirectory.tsx");
     expect(card).toContain("vendor.logoUrl || PLACEHOLDER_LOGO");

@@ -10,6 +10,8 @@ import { isSupabaseServiceConfigured, supabaseUrl } from "@/lib/supabase/env";
 import { ilikeContains } from "@/lib/supabase/postgrest-escape";
 import type { Brand, Vendor, VendorWithBrands } from "@/lib/vendors/types";
 import { collapseMergedVendorProfiles } from "@/lib/vendors/public-profile-collapse-core";
+import { chunkedIn, pagedAllChecked } from "@/lib/supabase/chunked-in";
+import type { BrandProfileSource } from "@/lib/menu/brand-directory-core";
 
 /** Build a public URL for a media asset stored in the `media` bucket. */
 export function publicMediaUrl(storageKey: string | null | undefined): string | null {
@@ -325,6 +327,47 @@ export async function listPublicVendorProfiles(): Promise<PublicVendorProfile[]>
     about: v.about,
     mission_statement: v.mission_statement,
     product_philosophy: v.product_philosophy,
+  }));
+}
+
+/**
+ * VB S5: every brand's public profile (logo URL + blurb) for the brand-first
+ * directory. Draft brands are included on purpose: a brand logo the owner
+ * uploaded should show on the card whether or not the brand page is
+ * published (the card exists because the brand's products are on the menu).
+ */
+export async function listPublicBrandProfiles(): Promise<BrandProfileSource[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  const admin = createSupabaseAdminClient();
+  type Row = { id: string; display_name: string; logo_media_id: string | null; about: string | null; mission_statement: string | null; product_philosophy: string | null };
+  const { rows } = await pagedAllChecked<Row>(async (from, to) => {
+    const { data, error } = await admin
+      .from("brands")
+      .select("id, display_name, logo_media_id, about, mission_statement, product_philosophy")
+      .order("id")
+      .range(from, to);
+    return error ? { rows: [], ok: false } : { rows: (data ?? []) as Row[], ok: true };
+  });
+  const mediaIds = [...new Set(rows.map((r) => r.logo_media_id).filter((x): x is string => Boolean(x)))];
+  const keyById = new Map<string, string>();
+  if (mediaIds.length > 0) {
+    try {
+      const media = await chunkedIn<string, { id: string; storage_key: string }>(mediaIds, async (chunk, from, to) => {
+        const { data, error } = await admin.from("media_assets").select("id, storage_key").in("id", chunk).order("id").range(from, to);
+        if (error) throw new Error(error.message);
+        return (data ?? []) as { id: string; storage_key: string }[];
+      });
+      for (const m of media) keyById.set(m.id, m.storage_key);
+    } catch {
+      // Logos degrade to the vendor logo / placeholder; never break the page.
+    }
+  }
+  return rows.map((r) => ({
+    display_name: r.display_name,
+    logoUrl: r.logo_media_id ? publicMediaUrl(keyById.get(r.logo_media_id) ?? null) : null,
+    about: r.about,
+    mission_statement: r.mission_statement,
+    product_philosophy: r.product_philosophy,
   }));
 }
 
