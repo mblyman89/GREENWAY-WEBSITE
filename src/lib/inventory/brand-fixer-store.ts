@@ -21,6 +21,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { chunkedIn, pagedAllChecked } from "@/lib/supabase/chunked-in";
+import { getPublishedVersion } from "@/lib/pos/menu-version";
 import { ONBOARDED_VARIANT_SUFFIX, lotKeyFromVariantId } from "@/lib/pos/variant-lot-core";
 import type { DetailsCard, SiblingLotFacts } from "@/lib/inventory/lot-details-propagation-core";
 import { planBrandAssign, type AssignLot, type BrandAssignPlan } from "@/lib/inventory/brand-assign-core";
@@ -344,4 +345,33 @@ export async function rememberBrandPrefix(brandId: string, phrase: string): Prom
     .from("brand_aliases")
     .upsert({ brand_id: brandId, source_name: name, source_system: "product-prefix" }, { onConflict: "source_system,source_name", ignoreDuplicates: true });
   return !error;
+}
+
+/**
+ * VB S6: which of these product keys have a card on the PUBLISHED menu.
+ * `/admin/products/<key>` calls notFound() for any other key (fix-link
+ * contract rule 4), so the fixer and the vendor page link a key that is not
+ * live to Product onboarding instead. A failed read returns null: callers
+ * then link nowhere rather than to a page that may 404.
+ */
+export async function liveCardKeys(keys: readonly (string | null)[]): Promise<Set<string> | null> {
+  const want = [...new Set(keys.filter((k): k is string => Boolean(k)))];
+  if (want.length === 0) return new Set();
+  if (!isSupabaseServiceConfigured) return null;
+  const admin = createSupabaseAdminClient();
+  // The same version the product page reads (getPublishedVersion), so a key
+  // listed here never lands on its notFound().
+  const published = await getPublishedVersion().catch(() => null);
+  if (!published) return null;
+  const versionId = published.id;
+  try {
+    const rows = await chunkedIn<string, { source_item_id: string }>(want, async (chunk, from, to) => {
+      const { data, error } = await admin.from("menu_items").select("source_item_id").eq("menu_version_id", versionId).in("source_item_id", chunk).order("source_item_id").range(from, to);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as { source_item_id: string }[];
+    });
+    return new Set(rows.map((r) => r.source_item_id));
+  } catch {
+    return null;
+  }
 }

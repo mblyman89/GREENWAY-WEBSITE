@@ -95,6 +95,44 @@ export function parseBrandChoice(form: { brand_id?: unknown; new_brand?: unknown
   return { kind: "error", error: "Pick a brand (or type a new one) first." };
 }
 
+/**
+ * VB S6 (R1, R4): the "products without a brand" health line on the
+ * inventory page. On-hand lots only (what the register can sell). A lot with
+ * no vendor counts separately, it needs the owner (vendor is owner-only).
+ * The worst vendor is linked straight into the fixer.
+ */
+export function missingBrandSummary(
+  lots: readonly { brand_id?: string | null; vendor_id?: string | null; on_hand_qty?: number | string | null }[],
+): { missing: number; noVendor: number; topVendorId: string | null; topVendorCount: number } {
+  let missing = 0;
+  let noVendor = 0;
+  const per = new Map<string, number>();
+  for (const l of lots) {
+    if (!(Number(l.on_hand_qty ?? 0) > 0)) continue;
+    if (!l.vendor_id) noVendor += 1;
+    if (l.brand_id) continue;
+    missing += 1;
+    if (l.vendor_id) per.set(l.vendor_id, (per.get(l.vendor_id) ?? 0) + 1);
+  }
+  let topVendorId: string | null = null;
+  let topVendorCount = 0;
+  for (const [v, n] of per) if (n > topVendorCount || (n === topVendorCount && topVendorId !== null && v < topVendorId)) [topVendorId, topVendorCount] = [v, n];
+  return { missing, noVendor, topVendorId, topVendorCount };
+}
+
+/**
+ * VB S6: where a product row links. A key with a PUBLISHED card opens the
+ * product page; any other key opens Product onboarding narrowed to it (the
+ * product page 404s for unpublished keys, fix-link contract rule 4). An
+ * unknown live set (read failed) or no key: no link.
+ */
+export function productLinkFor(key: string | null, live: ReadonlySet<string> | null): { href: string; label: string } | null {
+  const k = (key ?? "").trim();
+  if (!k || !live) return null;
+  if (live.has(k)) return { href: `/admin/products/${encodeURIComponent(k)}`, label: "Product page" };
+  return { href: `/admin/inventory/drafts?status=draft&q=${encodeURIComponent(k)}`, label: "Onboarding" };
+}
+
 export function __runBrandFixerCoreTests(): { passed: number; failed: number } {
   let passed = 0;
   let failed = 0;
@@ -131,5 +169,20 @@ export function __runBrandFixerCoreTests(): { passed: number; failed: number } {
   ok("choice clear", parseBrandChoice({ brand_id: "__clear__" }).kind === "clear");
   ok("choice none", parseBrandChoice({}).kind === "error");
   ok("choice punctuation", parseBrandChoice({ new_brand: "--" }).kind === "error");
+  const ms = missingBrandSummary([
+    { brand_id: null, vendor_id: "a", on_hand_qty: 2 },
+    { brand_id: null, vendor_id: "a", on_hand_qty: "1" },
+    { brand_id: null, vendor_id: "b", on_hand_qty: 1 },
+    { brand_id: null, vendor_id: "b", on_hand_qty: 0 },
+    { brand_id: "x", vendor_id: null, on_hand_qty: 3 },
+    { brand_id: null, vendor_id: null, on_hand_qty: 1 },
+  ]);
+  ok("missing counts on-hand unbranded lots only", ms.missing === 4);
+  ok("no-vendor on-hand lots are counted separately", ms.noVendor === 2);
+  ok("the worst vendor is picked for the fix link", ms.topVendorId === "a" && ms.topVendorCount === 2);
+  ok("a live key opens the product page", productLinkFor("K 1", new Set(["K 1"]))?.href === "/admin/products/K%201");
+  ok("a key that is not live opens onboarding", productLinkFor("K2", new Set())?.href === "/admin/inventory/drafts?status=draft&q=K2");
+  ok("no key or an unknown live set: no link", productLinkFor(null, new Set()) === null && productLinkFor("K", null) === null);
+  ok("nothing missing: zeros", missingBrandSummary([{ brand_id: "x", vendor_id: "a", on_hand_qty: 1 }]).missing === 0);
   return { passed, failed };
 }

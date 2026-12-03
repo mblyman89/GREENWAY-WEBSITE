@@ -573,6 +573,7 @@ const COLOUR_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
     "gold\u2192!onboardingIndex.complete", // R32: onboarding read failed/truncated (result of the read, not a standing banner)
     "gold\u2192!categorized.complete", // R38 S1: website-category resolve failed (result of the read, not a standing banner)
     "gold\u2192!livePrices.complete", // R74 S24: live menu price read failed (result of the read, not a standing banner)
+    "gold\u2192missingBrands.missing > 0", // Vendors&Brands S6: on-hand lots with no brand (a fix-it queue with links into the brand fixer)
   ],
   "src/app/admin/inventory/intake/[id]/page.tsx": [
     "gold\u2192staged",

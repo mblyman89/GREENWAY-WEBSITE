@@ -19,8 +19,8 @@ import { Button } from "@/components/admin/ui";
 import { vendorListBackHref } from "@/lib/vendors/list-state-core";
 import { getVendorById, listBrandsForVendor, publicMediaUrl } from "@/lib/vendors/store";
 // VB S4: every product from this vendor (was 8 recent lots, SLICE 77).
-import { readVendorLots } from "@/lib/inventory/brand-fixer-store";
-import { fixerHref } from "@/lib/inventory/brand-fixer-core";
+import { liveCardKeys, readVendorLots } from "@/lib/inventory/brand-fixer-store";
+import { fixerHref, productLinkFor } from "@/lib/inventory/brand-fixer-core";
 import {
   filterVendorProducts,
   parseVendorProductsFilter,
@@ -205,6 +205,8 @@ export default async function VendorEditPage({
   const productCounts = new Map(vendorBrandGroups(allLots, brandNames, true).map((g) => [g.brandId, g.count]));
   const missingOnHand = productCounts.get(null) ?? 0;
   const view = filterVendorProducts(allLots, pf, brandNames);
+  // Fix-link rule 4: only a key on the published menu opens the product page.
+  const liveKeys = await liveCardKeys(view.rows.map((l) => l.posProductKey));
   const onHandTotal = allLots.filter((l) => l.onHand > 0).length;
   const fixerForVendor = fixerHref({ vendorId: vendor.id });
 
@@ -326,9 +328,10 @@ export default async function VendorEditPage({
                               <td className="py-2 pr-3 text-right text-white/60">{l.onHand > 0 ? l.onHand : l.status}</td>
                               <td className="space-x-3 py-2 whitespace-nowrap">
                                 <Link href={`/admin/inventory/${l.id}?back=/admin/vendors/${vendor.id}`} className="text-[var(--admin-accent)] hover:underline">Lot</Link>
-                                {l.posProductKey && (
-                                  <Link href={`/admin/products/${encodeURIComponent(l.posProductKey)}`} className="text-[var(--admin-accent)] hover:underline">Product page</Link>
-                                )}
+                                {(() => {
+                                  const pl = productLinkFor(l.posProductKey, liveKeys);
+                                  return pl ? <Link href={pl.href} className="text-[var(--admin-accent)] hover:underline">{pl.label}</Link> : null;
+                                })()}
                               </td>
                             </tr>
                           ))}

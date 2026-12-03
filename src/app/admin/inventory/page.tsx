@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fixerHref, missingBrandSummary } from "@/lib/inventory/brand-fixer-core";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -289,6 +290,8 @@ export default async function InventoryPage({
     getRegisterSellabilityReport(),
     loadLeaflyBadgeData(),
   ]);
+  // VB S6: on-hand lots with no brand (pure count over the lots already loaded).
+  const missingBrands = missingBrandSummary(allLots);
   // R50 S3d: which manifests are Cultivera migration manifests (fails soft to
   // the notes marker; started now, awaited before render).
   const cultiveraManifestsPromise = loadCultiveraManifestIds(allLots);
@@ -521,6 +524,28 @@ export default async function InventoryPage({
         </div>
         {/* SLICE 76: Inventory is its own journey stage now (between Master and Pay). */}
         <CatalogStageStrip current="inventory" />
+
+        {/* VB S6 (owner R1/R4): products the register can sell with no brand.
+            A warning, never a block; one click into the fixer. */}
+        {missingBrands.missing > 0 && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-gold)]/40 bg-[var(--admin-gold)]/10 px-4 py-3 text-sm text-[var(--admin-gold)]"
+            data-testid="inventory-missing-brand-warning"
+          >
+            <span>
+              {missingBrands.missing} on-hand {missingBrands.missing === 1 ? "lot has" : "lots have"} no brand, so shop cards show the vendor name instead.
+              {missingBrands.noVendor > 0 ? ` ${missingBrands.noVendor} on-hand ${missingBrands.noVendor === 1 ? "lot has" : "lots have"} no vendor (owner fix).` : ""}
+            </span>
+            <span className="flex flex-wrap gap-2">
+              {missingBrands.topVendorId && (
+                <Button href={fixerHref({ vendorId: missingBrands.topVendorId })} variant="neutral" size="sm">
+                  Start with the worst vendor ({missingBrands.topVendorCount})
+                </Button>
+              )}
+              <Button href="/admin/inventory/brands" variant="save" size="sm">Fix brands</Button>
+            </span>
+          </div>
+        )}
 
         {/* Top KPI band */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

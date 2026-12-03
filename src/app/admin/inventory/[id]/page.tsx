@@ -1,4 +1,5 @@
 import { suspectedDuplicateOf } from "@/lib/inventory/intake-store";
+import { fixerHref } from "@/lib/inventory/brand-fixer-core";
 import { notFound } from "next/navigation";
 import { safeAdminPath } from "@/lib/media/return-state-core";
 import { requirePermission } from "@/lib/auth/session";
@@ -974,6 +975,18 @@ export default async function LotDetailPage({
                     </option>
                   ))}
                 </Select>
+                {/* VB S6: the same product often has several lots and cards;
+                    the fixer moves them all at once (and a brand that is not
+                    in this list yet can be created there). */}
+                {lot.vendor_id && (
+                  <Link
+                    href={fixerHref({ vendorId: lot.vendor_id, show: lot.brand_id ? "brand" : "missing", brandId: lot.brand_id ?? null, onHandOnly: false })}
+                    className="mt-1 inline-block text-[11px] font-semibold text-[var(--admin-accent)] hover:underline"
+                    data-testid="lot-brand-fixer-link"
+                  >
+                    New brand, or move many products at once →
+                  </Link>
+                )}
               </Field>
               <Field label="Strain name" htmlFor="strain_name">
                 <Input id="strain_name" name="strain_name" defaultValue={lot.strain_name ?? ""} placeholder="e.g. Blue Dream" maxLength={120} />
