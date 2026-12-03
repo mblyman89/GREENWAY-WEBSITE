@@ -1341,6 +1341,7 @@ import { __runDeliveryBrandCoreTests } from "../../src/lib/inventory/delivery-br
 import { __runBrandSuggestCoreTests } from "../../src/lib/inventory/brand-suggest-core";
 import { __runBrandAssignCoreTests } from "../../src/lib/inventory/brand-assign-core";
 import { __runBrandFixerCoreTests } from "../../src/lib/inventory/brand-fixer-core";
+import { __runVendorProductsCoreTests } from "../../src/lib/vendors/vendor-products-core";
 import { __runLookupHistoryCoreTests } from "../../src/lib/catalog/lookup-history-core";
 import { __runCoaExtractCoreTests } from "../../src/lib/inventory/coa-extract-core";
 import { __runCoaPanelCoreTests } from "../../src/lib/inventory/coa-panel-core";
@@ -2782,6 +2783,7 @@ __runLiquidVolumeTests();
   assertRan("brand-suggest-core", __runBrandSuggestCoreTests(), 29); // VB S2: name-based brand suggestions (existing brand/alias, new prefix, vendor fallback); never writes
   assertRan("brand-assign-core", __runBrandAssignCoreTests(), 13); // VB S2: one bulk brand write plan (lots, drafts, enrichment overlay, cards; the selection agrees with itself)
   assertRan("brand-fixer-core", __runBrandFixerCoreTests(), 17); // VB S3: fixer page filters, links and brand choice parsing
+  assertRan("vendor-products-core", __runVendorProductsCoreTests(), 18); // VB S4: vendor page Products section (brand groups, filter, paging)
   assertRan("lookup-history-core", __runLookupHistoryCoreTests(), 67); // R37 S6: search history + harvest verdict
   assertRan("inventory-metrics-core", __runInventoryMetricsTests(), 28); // R38 S2: ext cost/retail, sell-through, velocity, days of supply
   assertRan("inventory-table-core", __runInventoryTableCoreTests(), 61); // R38 S2-S4: column registry, presets, page size, pager, export
