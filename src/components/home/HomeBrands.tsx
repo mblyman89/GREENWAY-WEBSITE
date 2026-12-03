@@ -83,7 +83,7 @@ export function HomeBrands({
             // clean display vendor the menu filter matches on (item.vendor).
             <Link
               key={vendor.slug}
-              href={`/menu?vendors=${encodeURIComponent(vendor.name)}`}
+              href={vendor.href ?? `/menu?vendors=${encodeURIComponent(vendor.name)}`}
               aria-label={`Shop ${vendor.name} products`}
               className="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--greenway)]/60"
             >

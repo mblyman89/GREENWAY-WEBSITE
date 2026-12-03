@@ -92,6 +92,7 @@ describe("vendor-relations wiring (public vendors page)", () => {
     const centerCore = readFileSync("src/lib/vendors/vendor-center-core.ts", "utf8");
     expect(centerCore).toContain("Email Our Buying Team");
     expect(centerCore).toContain("email: greenwayBusiness.email");
-    expect(page).toContain("enrichVendorDirectory(buildVendorDirectory(menuItems), profiles)");
+    // VB S5: the directory is brand-first; the vendor profile is the logo/blurb fallback.
+    expect(page).toContain("enrichBrandDirectory(buildBrandDirectory(menuItems), brandProfiles, profiles)");
   });
 });

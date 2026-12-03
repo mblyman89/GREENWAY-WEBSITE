@@ -1342,6 +1342,7 @@ import { __runBrandSuggestCoreTests } from "../../src/lib/inventory/brand-sugges
 import { __runBrandAssignCoreTests } from "../../src/lib/inventory/brand-assign-core";
 import { __runBrandFixerCoreTests } from "../../src/lib/inventory/brand-fixer-core";
 import { __runVendorProductsCoreTests } from "../../src/lib/vendors/vendor-products-core";
+import { __runBrandDirectoryCoreTests } from "../../src/lib/menu/brand-directory-core";
 import { __runLookupHistoryCoreTests } from "../../src/lib/catalog/lookup-history-core";
 import { __runCoaExtractCoreTests } from "../../src/lib/inventory/coa-extract-core";
 import { __runCoaPanelCoreTests } from "../../src/lib/inventory/coa-panel-core";
@@ -2784,6 +2785,7 @@ __runLiquidVolumeTests();
   assertRan("brand-assign-core", __runBrandAssignCoreTests(), 13); // VB S2: one bulk brand write plan (lots, drafts, enrichment overlay, cards; the selection agrees with itself)
   assertRan("brand-fixer-core", __runBrandFixerCoreTests(), 17); // VB S3: fixer page filters, links and brand choice parsing
   assertRan("vendor-products-core", __runVendorProductsCoreTests(), 18); // VB S4: vendor page Products section (brand groups, filter, paging)
+  assertRan("brand-directory-core", __runBrandDirectoryCoreTests(), 16); // VB S5: public directory is brand-first (Rove under Clarity), brand logo then vendor logo
   assertRan("lookup-history-core", __runLookupHistoryCoreTests(), 67); // R37 S6: search history + harvest verdict
   assertRan("inventory-metrics-core", __runInventoryMetricsTests(), 28); // R38 S2: ext cost/retail, sell-through, velocity, days of supply
   assertRan("inventory-table-core", __runInventoryTableCoreTests(), 61); // R38 S2-S4: column registry, presets, page size, pager, export

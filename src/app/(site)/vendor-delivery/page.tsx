@@ -7,9 +7,9 @@ import { pageMetadata } from "@/lib/seo/seo";
 import { withSeoOverride } from "@/lib/seo/seo-entries-server";
 import { getContentValues, isPreviewActive } from "@/lib/cms/render-content";
 import { getPageBanners } from "@/lib/cms/page-sections-store";
-import { buildVendorDirectory, enrichVendorDirectory } from "@/lib/menu/vendor-directory-core";
+import { buildBrandDirectory, enrichBrandDirectory } from "@/lib/menu/brand-directory-core";
 import { loadLiveMenuAllCached } from "@/lib/pos/live-menu";
-import { listPublicVendorProfiles } from "@/lib/vendors/store";
+import { listPublicBrandProfiles, listPublicVendorProfiles } from "@/lib/vendors/store";
 import {
   resolveVendorChannels,
   VENDOR_EDITABLE_CONTENT_KEYS,
@@ -32,7 +32,7 @@ export async function generateMetadata() {
 }
 
 export default async function VendorDeliveryPage() {
-  const [copy, preview, banners, menuItems, profiles] = await Promise.all([
+  const [copy, preview, banners, menuItems, profiles, brandProfiles] = await Promise.all([
     // SLICE 99: the outreach paragraph joins the heading as editable copy.
     // SLICE 114: also fetch the editable outreach subject + the five channel
     // cards' title/blurb/email/subject so Michael can set them manually.
@@ -46,6 +46,7 @@ export default async function VendorDeliveryPage() {
     getPageBanners("vendors", ["vendors.grow", "vendors.brands"]),
     loadLiveMenuAllCached(),
     listPublicVendorProfiles(),
+    listPublicBrandProfiles(),
   ]);
 
   // SLICE 48: vendor directory is now derived live from the menu instead of
@@ -53,7 +54,9 @@ export default async function VendorDeliveryPage() {
   // hidden items itself, so we hand it the full menu.
   // SLICE 97: fold in the back-office vendor profiles (uploaded logo +
   // about/mission copy) so a logo saved on the vendor detail page shows here.
-  const vendors = enrichVendorDirectory(buildVendorDirectory(menuItems), profiles);
+  // VB S5 (owner R12/R13): one card per BRAND as the product card shows it
+  // (brand, else the vendor is the brand). Logo: brand logo, then vendor logo.
+  const vendors = enrichBrandDirectory(buildBrandDirectory(menuItems), brandProfiles, profiles);
 
   // SLICE 114: overlay any published channel edits onto the byte-identical
   // defaults (blank edits fall back), and resolve the outreach subject.

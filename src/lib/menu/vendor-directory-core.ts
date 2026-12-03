@@ -26,6 +26,9 @@ export type VendorDirectoryEntry = {
   /** SLICE 97: real description from the back office (about, else mission
    * statement), when matched. null -> placeholder copy. */
   description?: string | null;
+  /** VB S5: the menu link for this card (brand-first directory). Absent on
+   * the older vendor-only directory, where callers build ?vendors=<name>. */
+  href?: string;
 };
 
 type VendorSourceItem = {
