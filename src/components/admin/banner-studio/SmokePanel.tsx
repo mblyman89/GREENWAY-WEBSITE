@@ -7,7 +7,6 @@
  * of the joint, the bowl, the mouth for an exhale). "▶ Play again" replays
  * one-time effects and the words reveal.
  */
-import { useSyncExternalStore } from "react";
 import {
   MAX_SMOKE_LAYERS,
   REVEAL,
@@ -34,8 +33,6 @@ const SPEEDS: { value: Speed; label: string }[] = [
 ];
 const box = "space-y-3 rounded-md border border-white/10 p-2";
 const hint = "text-[0.7rem] text-white/50";
-const noop = () => () => {};
-const hasGpu = () => typeof navigator !== "undefined" && "gpu" in navigator;
 
 export function SmokePanel({
   design,
@@ -54,7 +51,6 @@ export function SmokePanel({
 }) {
   const layers = design.smoke ?? [];
   const mobile = device === "mobile";
-  const gpu = useSyncExternalStore(noop, hasGpu, () => false);
   const set = (next: SmokeLayer[]) => onChange({ ...design, smoke: next.length ? next : undefined });
   const patch = (id: string, p: Partial<SmokeLayer>) => set(layers.map((l) => (l.id === id ? { ...l, ...p } : l)));
   const newId = () => {
@@ -98,8 +94,8 @@ export function SmokePanel({
           ))}
         </div>
         <p className={hint}>
-          Up to {MAX_SMOKE_LAYERS} layers. Fog, haze and wisps work everywhere (phones too). The bong hit uses a real smoke simulation in browsers
-          with WebGPU {gpu ? "(✓ this browser has it)" : "(this browser doesn't — you see the lighter version shoppers without it get)"}. Smoke
+          Up to {MAX_SMOKE_LAYERS} layers. Fog, haze and wisps work everywhere (phones too). Bong hits, rips and smoke walls use a real
+          smoke simulation that runs in every modern browser (phones too). Hits marked interactive swirl when a shopper moves over them. Smoke
           stops when the banner is off screen, and visitors who ask for less motion see still fog or none.
         </p>
       </div>

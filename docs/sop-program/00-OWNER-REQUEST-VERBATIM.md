@@ -4137,4 +4137,4 @@ Done in code on branch `ccrs/cv-missing-lines-ord44778` (not merged: the owner s
 
 ### Status
 
-In progress.
+Done. Root cause of the Newsletter/Banner Studio errors: the WebGPU bong-hit library fell back on machines without a WebGPU adapter by destroying the WebGL canvases, which triggered a context-lost rebuild loop and left a white/broken canvas. WebGPU removed; teardown guarded. All hit presets (bong, rip, exhale, mushroom, wall, puffs, psychedelic, plus styles) now run on a new WebGL2 fluid simulation (vorticity, pressure solve, buoyancy, self-shadowed lighting, pointer interaction) on every browser incl. phones. Fog/haze/wisp unchanged. Findings + roadmap: docs/roadmap/D302-SMOKE-EFFECTS.md. Test: tests/compliance/d302-smoke-realism.test.ts.
