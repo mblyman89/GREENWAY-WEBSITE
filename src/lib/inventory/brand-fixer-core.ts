@@ -1,0 +1,135 @@
+/**
+ * src/lib/inventory/brand-fixer-core.ts  (VB S3)
+ *
+ * Pure view logic for the "Vendors & brands" fixer page
+ * (/admin/inventory/brands): parse the URL filters, filter and sort one
+ * vendor's lots, group the brand counts, build links. No I/O.
+ */
+import { brandKey } from "@/lib/promotions/brand-match-core";
+
+export const BRAND_FIXER_PATH = "/admin/inventory/brands";
+export const BRAND_FIXER_PAGE_SIZE = 300;
+
+export type FixerShow = "missing" | "all" | "brand";
+export type FixerFilter = {
+  vendorId: string | null;
+  show: FixerShow;
+  /** Brand id when show = "brand". */
+  brandId: string | null;
+  onHandOnly: boolean;
+  q: string;
+  page: number;
+};
+
+type Raw = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export function parseFixerFilter(sp: Raw): FixerFilter {
+  const v = one(sp.vendor).trim();
+  const vendorId = v === "none" || UUID.test(v) ? v : null;
+  const b = one(sp.brand).trim();
+  const showRaw = one(sp.show).trim();
+  const show: FixerShow = showRaw === "all" ? "all" : showRaw === "brand" && UUID.test(b) ? "brand" : "missing";
+  const stock = one(sp.stock).trim();
+  const page = Math.max(1, Math.min(1000, Number.parseInt(one(sp.page), 10) || 1));
+  return { vendorId, show, brandId: show === "brand" ? b : null, onHandOnly: stock !== "all", q: one(sp.q).trim().slice(0, 80), page };
+}
+
+export function fixerHref(f: Partial<FixerFilter> & { msg?: string; err?: string }): string {
+  const p = new URLSearchParams();
+  if (f.vendorId) p.set("vendor", f.vendorId);
+  if (f.show && f.show !== "missing") p.set("show", f.show);
+  if (f.show === "brand" && f.brandId) p.set("brand", f.brandId);
+  if (f.onHandOnly === false) p.set("stock", "all");
+  if (f.q) p.set("q", f.q);
+  if (f.page && f.page > 1) p.set("page", String(f.page));
+  if (f.msg) p.set("msg", f.msg);
+  if (f.err) p.set("err", f.err);
+  const s = p.toString();
+  return s ? `${BRAND_FIXER_PATH}?${s}` : BRAND_FIXER_PATH;
+}
+
+export type FixerRowIn = { id: string; productName: string | null; brandId: string | null; onHand: number; status: string };
+
+/** Which lots the table shows, in name order. */
+export function filterFixerLots<T extends FixerRowIn>(lots: readonly T[], f: FixerFilter): T[] {
+  const q = brandKey(f.q);
+  const out = lots.filter((l) => {
+    if (f.onHandOnly && !(l.onHand > 0)) return false;
+    if (f.show === "missing" && l.brandId) return false;
+    if (f.show === "brand" && l.brandId !== f.brandId) return false;
+    if (q && !brandKey(l.productName).includes(q)) return false;
+    return true;
+  });
+  return out.sort((a, b) => (a.productName ?? "").localeCompare(b.productName ?? "") || a.id.localeCompare(b.id));
+}
+
+/** Brand counts for the vendor (on hand lots), "no brand" first, then by count. */
+export function brandCounts(lots: readonly FixerRowIn[], names: ReadonlyMap<string, string>, onHandOnly: boolean): { brandId: string | null; name: string; count: number }[] {
+  const m = new Map<string | null, number>();
+  for (const l of lots) {
+    if (onHandOnly && !(l.onHand > 0)) continue;
+    m.set(l.brandId, (m.get(l.brandId) ?? 0) + 1);
+  }
+  return [...m.entries()]
+    .map(([brandId, count]) => ({ brandId, name: brandId ? names.get(brandId) ?? "Unknown brand" : "No brand", count }))
+    .sort((a, b) => (a.brandId === null ? -1 : b.brandId === null ? 1 : b.count - a.count || a.name.localeCompare(b.name)));
+}
+
+/** Parse the brand choice on the assign form: an existing id, a new name, or "clear". */
+export function parseBrandChoice(form: { brand_id?: unknown; new_brand?: unknown }):
+  | { kind: "existing"; id: string }
+  | { kind: "new"; name: string }
+  | { kind: "clear" }
+  | { kind: "error"; error: string } {
+  const id = String(form.brand_id ?? "").trim();
+  const name = String(form.new_brand ?? "").replace(/\s+/g, " ").trim();
+  if (name) {
+    if (name.length > 80) return { kind: "error", error: "That brand name is too long (80 characters at most)." };
+    if (!brandKey(name)) return { kind: "error", error: "That brand name has no letters or numbers." };
+    return { kind: "new", name };
+  }
+  if (id === "__clear__") return { kind: "clear" };
+  if (UUID.test(id)) return { kind: "existing", id };
+  return { kind: "error", error: "Pick a brand (or type a new one) first." };
+}
+
+export function __runBrandFixerCoreTests(): { passed: number; failed: number } {
+  let passed = 0;
+  let failed = 0;
+  const ok = (name: string, cond: boolean) => {
+    if (cond) passed += 1;
+    else {
+      failed += 1;
+      console.error(`brand-fixer-core FAIL: ${name}`);
+    }
+  };
+  const U = "00000000-0000-0000-0000-000000000001";
+  const f0 = parseFixerFilter({});
+  ok("defaults", f0.vendorId === null && f0.show === "missing" && f0.onHandOnly && f0.page === 1);
+  const f1 = parseFixerFilter({ vendor: U, show: "brand", brand: U, stock: "all", q: " rove ", page: "3" });
+  ok("parse all", f1.vendorId === U && f1.show === "brand" && f1.brandId === U && !f1.onHandOnly && f1.q === "rove" && f1.page === 3);
+  ok("brand show needs id", parseFixerFilter({ show: "brand", brand: "x" }).show === "missing");
+  ok("junk vendor dropped", parseFixerFilter({ vendor: "'; drop" }).vendorId === null);
+  ok("none vendor kept", parseFixerFilter({ vendor: "none" }).vendorId === "none");
+  ok("href round trip", fixerHref(f1) === `${BRAND_FIXER_PATH}?vendor=${U}&show=brand&brand=${U}&stock=all&q=rove&page=3`);
+  ok("href bare", fixerHref({}) === BRAND_FIXER_PATH);
+  const lots = [
+    { id: "2", productName: "Rove - Cart", brandId: null, onHand: 3, status: "active" },
+    { id: "1", productName: "Blue Dream", brandId: "b1", onHand: 1, status: "active" },
+    { id: "3", productName: "Rove - Old", brandId: null, onHand: 0, status: "sold_out" },
+  ];
+  ok("missing + on hand", filterFixerLots(lots, { ...f0 }).map((l) => l.id).join() === "2");
+  ok("all stock", filterFixerLots(lots, { ...f0, onHandOnly: false }).map((l) => l.id).join() === "2,3");
+  ok("brand", filterFixerLots(lots, { ...f0, show: "brand", brandId: "b1" }).map((l) => l.id).join() === "1");
+  ok("search squeezed", filterFixerLots(lots, { ...f0, show: "all", onHandOnly: false, q: "ROVE-" }).length === 2);
+  const c = brandCounts(lots, new Map([["b1", "Clarity"]]), true);
+  ok("counts no-brand first", c[0].brandId === null && c[0].count === 1 && c[1].name === "Clarity");
+  ok("choice existing", parseBrandChoice({ brand_id: U }).kind === "existing");
+  ok("choice new wins", (() => { const r = parseBrandChoice({ brand_id: U, new_brand: "  Rove  " }); return r.kind === "new" && r.name === "Rove"; })());
+  ok("choice clear", parseBrandChoice({ brand_id: "__clear__" }).kind === "clear");
+  ok("choice none", parseBrandChoice({}).kind === "error");
+  ok("choice punctuation", parseBrandChoice({ new_brand: "--" }).kind === "error");
+  return { passed, failed };
+}
