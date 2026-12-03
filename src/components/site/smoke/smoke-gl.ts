@@ -9,8 +9,12 @@
  *    done here in 2D: the column sways more the higher it rises.
  *  - drawn at ½–¾ resolution and stretched by CSS (smoke is soft, so nobody
  *    can tell) and DPR capped at 1.5 → cheap enough for phones.
+ *  - D302: bong hits / exhales are a real fluid simulation (smoke-fluid.ts) on
+ *    the same canvas; the analytic plume below is only kept for the rare GPU
+ *    that can't render to float textures.
  */
 import { glParams, onceSeconds, type SmokeLayer } from "@/lib/cms/banner-atmos-core";
+import { FluidHit, FluidKit } from "./smoke-fluid";
 
 const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -99,6 +103,10 @@ export class GlSmoke {
   private still: boolean;
   private prog: WebGLProgram | null = null;
   private buf: WebGLBuffer | null = null;
+  /** D302: fluid-sim hits (undefined = not tried yet, null = this GPU can't). */
+  private kit: FluidKit | null | undefined;
+  private fluids = new Map<string, FluidHit>();
+  private clock = new Map<string, { T: number; now: number }>();
   ok = false;
 
   constructor(private canvas: HTMLCanvasElement, opts: { still?: boolean; capture?: boolean } = {}) {
@@ -116,6 +124,7 @@ export class GlSmoke {
     const p = gl.createProgram()!;
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(p, 0, "a"); // D302: the fluid programs share this vertex buffer at slot 0
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link");
     gl.useProgram(p);
@@ -123,9 +132,8 @@ export class GlSmoke {
     const buf = (this.buf = gl.createBuffer());
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(p, "a");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     for (const n of NAMES) this.u[n] = gl.getUniformLocation(p, n);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -136,7 +144,30 @@ export class GlSmoke {
     const known = new Set(this.layers.map((l) => l.id));
     for (const l of layers) if (!known.has(l.id)) this.resetAt.set(l.id, performance.now());
     this.layers = layers;
+    const ids = new Set(layers.map((l) => l.id));
+    for (const [id, f] of this.fluids)
+      if (!ids.has(id)) {
+        f.destroy();
+        this.fluids.delete(id);
+      }
     if (this.still) this.frame(performance.now());
+  }
+
+  /** D302: the visitor's mouse / finger pushes interactive hits (uv 0..1, y up, per second). */
+  push(x: number, y: number, dx: number, dy: number) {
+    for (const [id, f] of this.fluids) if (this.layers.find((l) => l.id === id)?.interactive) f.push(x, y, dx, dy);
+  }
+
+  /** True when hits run as the real fluid simulation on this GPU. */
+  fluid(): boolean {
+    if (this.kit === undefined) {
+      try {
+        this.kit = FluidKit.supported(this.gl) ? new FluidKit(this.gl) : null;
+      } catch {
+        this.kit = null;
+      }
+    }
+    return !!this.kit;
   }
 
   /** Replay "once" layers from the start (slide shown again / Studio ▶). */
@@ -167,6 +198,10 @@ export class GlSmoke {
    */
   destroy(lose = false) {
     this.stop();
+    for (const f of this.fluids.values()) f.destroy();
+    this.fluids.clear();
+    this.kit?.destroy();
+    this.kit = undefined;
     if (lose) this.gl.getExtension("WEBGL_lose_context")?.loseContext();
     else {
       this.gl.deleteProgram(this.prog);
@@ -192,8 +227,7 @@ export class GlSmoke {
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(u.uRes, w, h);
-    gl.uniform1f(u.uAspect, cw / ch);
+    const aspect = cw / ch;
     for (const l of this.layers) {
       const g = glParams(l, phone);
       const since = this.still ? 7 : (now - (this.resetAt.get(l.id) ?? this.t0)) / 1000 - (l.delay ?? 0);
@@ -207,7 +241,19 @@ export class GlSmoke {
         const cyc = l.once ? since : since % (D + 1.5);
         if (l.once && cyc >= D) continue;
         hitT = cyc;
-        fade = Math.min(1, cyc * 8) * (1 - smooth(D - 1.2, D, cyc));
+        fade = 1 - smooth(D - 1.2, D, cyc);
+        if (this.fluid()) {
+          // D302: real smoke — simulate from the start of the hit to now.
+          let f = this.fluids.get(l.id);
+          if (!f) this.fluids.set(l.id, (f = new FluidHit(this.kit!)));
+          const last = this.clock.get(l.id);
+          if (!last || cyc < last.T - 0.05) f.reset();
+          const dt = last && cyc >= last.T - 0.05 ? Math.max(0, (now - last.now) / 1000) : 1 / 60;
+          this.clock.set(l.id, { T: cyc, now });
+          f.frame(l, g, cyc, dt, fade, aspect, phone, [w, h], (now - this.t0) / 1000);
+          continue;
+        }
+        fade *= Math.min(1, cyc * 8);
       } else if (l.once) {
         const D = onceSeconds(l);
         const pr = since / D;
@@ -216,6 +262,9 @@ export class GlSmoke {
         life = 1 - (1 - life) * (1 - life);
         fade = Math.min(1, pr * 6) * (1 - smooth(0.6, 1, pr));
       }
+      gl.useProgram(this.prog);
+      gl.uniform2f(u.uRes, w, h);
+      gl.uniform1f(u.uAspect, aspect);
       gl.uniform1f(u.uTime, (this.still ? 7 : (now - this.t0) / 1000) * g.speed);
       gl.uniform1i(u.uMode, g.mode);
       gl.uniform2f(u.uOrigin, g.ox, g.oy);
