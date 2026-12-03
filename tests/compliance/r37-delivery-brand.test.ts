@@ -238,14 +238,19 @@ describe("R37 S5 setDeliveryBrand (real store, fake database)", () => {
     expect(db.tables.brands.find((b) => b.id === "b-unlinked")!.vendor_id).toBe(V1);
   });
 
-  it("another vendor's brand is REFUSED by name and nothing is written", async () => {
+  // VB S1 (owner, verbatim): "make sure nothing blocks updating and changing
+  // brands". A brand can be carried by more than one supplier (Rove delivered
+  // by Clarity Farms), so another vendor's brand is USED - never re-homed and
+  // never made this vendor's default - with a note naming its home vendor.
+  it("another vendor's brand is USED with a note, not re-homed, not made the default", async () => {
     const { setDeliveryBrand } = await store();
-    const before = JSON.stringify(db.tables);
     const r = await setDeliveryBrand({ manifestId: MAN, rawName: "Sticky Frog", mode: "replace", actorId: "u1" });
-    expect(r.code).toBe("refused");
+    expect(r.code).toBe("ok");
+    expect(r.brandId).toBe("b-other");
     expect(r.reason).toContain("Other Farm");
-    expect(JSON.stringify(db.tables)).toBe(before);
-    expect(db.pushes).toHaveLength(0);
+    expect(draft("d1").brand_id).toBe("b-other");
+    expect(db.tables.brands.find((b) => b.id === "b-other")!.vendor_id).toBe(V2);
+    expect(db.tables.vendors.find((v) => v.id === V1)!.default_brand_id ?? null).not.toBe("b-other");
   });
 
   it("before migration 0257: the brand is still applied; remembered is null (the banner warns)", async () => {

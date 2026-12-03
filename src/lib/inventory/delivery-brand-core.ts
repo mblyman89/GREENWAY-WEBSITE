@@ -89,7 +89,7 @@ export function brandSlugCandidate(name: string): string {
 }
 
 export type BrandDecision =
-  | { kind: "use"; brandId: string; name: string; adoptVendor: boolean; how: string }
+  | { kind: "use"; brandId: string; name: string; adoptVendor: boolean; how: string; crossVendor?: boolean }
   | { kind: "create"; name: string; slug: string }
   | { kind: "refuse"; reason: string };
 
@@ -142,6 +142,7 @@ export function decideBrandForVendor(input: {
       brandId: o.brandId,
       name: o.matched,
       adoptVendor: false,
+      crossVendor: true,
       how: `used the brand "${o.matched}", which lives on ${ownerName}'s page (a brand can be carried by more than one supplier)`,
     };
   }
@@ -343,7 +344,7 @@ export function __runDeliveryBrandCoreTests(): { passed: number; failed: number 
   const d3b = decideBrandForVendor({ name: "Orphan Farms", vendorId: null, all, complete: true });
   ok("unlinked no vendor not adopted", d3b.kind === "use" && !d3b.adoptVendor);
   const d4 = decideBrandForVendor({ name: "Ceres", vendorId: V1, all, complete: true, vendorNames: names });
-  ok("other vendor used (not re-homed) + named", d4.kind === "use" && d4.brandId === "b2" && !d4.adoptVendor && d4.how.includes("Ceres Wholesale"));
+  ok("other vendor used (not re-homed) + named", d4.kind === "use" && d4.brandId === "b2" && !d4.adoptVendor && d4.crossVendor === true && d4.how.includes("Ceres Wholesale"));
   const d4b = decideBrandForVendor({ name: "Ceres", vendorId: V2, all, complete: true });
   ok("owner vendor uses", d4b.kind === "use" && d4b.brandId === "b2");
   // High Tide (V1) vs HighTide (V2): V1 exact own wins; V1 squeezed own still unique within V1.
