@@ -1132,3 +1132,36 @@ export async function setVendorDefaultBrandAction(formData: FormData): Promise<v
   revalidatePath("/admin/inventory/drafts");
   redirect(`/admin/vendors/${id}?saved=1#default-brand`);
 }
+
+/**
+ * VB S4: "Add a brand to this vendor" on the vendor page (owner R2: adding
+ * brands is easy). Uses the same resolver as intake and the fixer page, so a
+ * name that already exists (any spelling brandKey folds together) is reused,
+ * never duplicated. No products move here; the fixer page does that.
+ */
+export async function addBrandToVendorAction(formData: FormData): Promise<void> {
+  const session = await requirePermission("vendors.manage");
+  const id = String(formData.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/admin/vendors?error=" + encodeURIComponent("Missing vendor id."));
+  const { parseBrandChoice } = await import("@/lib/inventory/brand-fixer-core");
+  const choice = parseBrandChoice({ new_brand: formData.get("new_brand") });
+  if (choice.kind !== "new") redirect(`/admin/vendors/${id}?error=` + encodeURIComponent(choice.kind === "error" ? choice.error : "Type the new brand's name.") + "#brands");
+  const { resolveOrCreateBrand } = await import("@/lib/inventory/delivery-brand-store");
+  const r = await resolveOrCreateBrand(createSupabaseAdminClient(), choice.name, id, session.userId);
+  if (!r.ok) redirect(`/admin/vendors/${id}?error=` + encodeURIComponent(r.reason) + "#brands");
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "brand.added_to_vendor",
+    entityType: "brand",
+    entityId: r.brandId,
+    after: { vendorId: id, name: r.name, created: r.created, how: r.how, from: "vendor_page" },
+  });
+  revalidatePath(`/admin/vendors/${id}`);
+  revalidatePath("/admin/vendors");
+  revalidatePath("/admin/inventory/brands");
+  const note = r.created
+    ? `Brand "${r.name}" added. Move products into it from the Products list above (Fix brands).`
+    : `"${r.name}" already exists (${r.how}).`;
+  redirect(`/admin/vendors/${id}?saved=1&note=${encodeURIComponent(note)}#brands`);
+}
