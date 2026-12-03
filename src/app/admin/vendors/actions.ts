@@ -1024,7 +1024,9 @@ export async function importHarvestImageAction(formData: FormData): Promise<void
  * function isn't installed yet (owner applies migrations manually).
  */
 export async function mergeVendorsAction(formData: FormData): Promise<void> {
-  const session = await requirePermission("vendors.manage");
+  // VB S1: a merge re-points every lot of the duplicates to the survivor, i.e.
+  // it changes lots' VENDOR - owner only (vendors.reassign), server-side.
+  const session = await requirePermission("vendors.reassign");
   const survivorId = String(formData.get("survivor_id") ?? "").trim();
   const duplicateIds = formData
     .getAll("duplicate_ids")

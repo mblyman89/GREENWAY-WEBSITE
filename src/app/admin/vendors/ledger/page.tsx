@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/roles";
+import { VENDOR_REASSIGN_LOCKED } from "@/lib/inventory/lot-edit-core";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BackLink, Breadcrumbs, HelpPanel } from "@/components/admin/ux";
@@ -73,7 +75,9 @@ export default async function VendorLedgerPage({
 }: {
   searchParams: Promise<{ error?: string; saved?: string; note?: string; back?: string; all?: string }>;
 }) {
-  await requirePermission("vendors.manage");
+  const session = await requirePermission("vendors.manage");
+  // VB S1: moving lots and merging cards change lots' vendor - owner only.
+  const reassignLock = can(session.profile.role, "vendors.reassign") ? null : VENDOR_REASSIGN_LOCKED;
   const sp = await searchParams;
   const showAll = sp.all === "1";
 
@@ -211,7 +215,7 @@ export default async function VendorLedgerPage({
                 </div>
                 <form action={ledgerMoveLotsAction}>
                   <input type="hidden" name="group_key" value={g.key} />
-                  <button type="submit" className={btn} disabled={ledger.problems.length > 0}>Move to {byId.get(g.toVendorId)?.display_name ?? "this business"}</button>
+                  <button type="submit" className={btn} disabled={ledger.problems.length > 0 || Boolean(reassignLock)} title={reassignLock ?? undefined}>{reassignLock ? "🔒 " : ""}Move to {byId.get(g.toVendorId)?.display_name ?? "this business"}</button>
                 </form>
               </div>
             </div>
@@ -267,6 +271,7 @@ export default async function VendorLedgerPage({
                 suggestedSurvivorId={g.suggestedSurvivorId}
                 reasonLabel={g.reason === "same_ubi" ? `Same UBI ${g.key.slice(4)}${g.lotsOnPaperwork ? ` · ${g.lotsOnPaperwork} lots on paperwork` : ""}` : `Same license ${g.key.slice(8)}`}
                 mergeAction={ledgerMergeAction}
+                lockedReason={reassignLock}
               />
             );
           })}

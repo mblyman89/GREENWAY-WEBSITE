@@ -27,12 +27,15 @@ export function ManualMergePicker({
   picked,
   removeHref,
   mergeAction,
+  lockedReason = null,
 }: {
   /** The hand-picked cards (2-5), in pick order. */
   picked: MergeCandidate[];
   /** id -> the page URL without that card. */
   removeHref: Record<string, string>;
   mergeAction: (formData: FormData) => void | Promise<void>;
+  /** VB S1: set when the viewer is not the owner - merging moves lots to another vendor (vendors.reassign). */
+  lockedReason?: string | null;
 }) {
   const suggested = useMemo(() => {
     // Most brands / products first: usually the real business card.
@@ -135,9 +138,10 @@ export function ManualMergePicker({
             I checked: these cards are the same business.
           </label>
         </div>
-        <SubmitButton disabled={Boolean(problem) || !confirmed} title={problem ?? (!confirmed ? "Tick the confirmation first" : "Combine these cards into one")} count={picked.length} />
+        <SubmitButton disabled={Boolean(lockedReason) || Boolean(problem) || !confirmed} title={lockedReason ?? problem ?? (!confirmed ? "Tick the confirmation first" : "Combine these cards into one")} count={picked.length} />
       </form>
       {problem && <p className="mt-2 text-xs text-[var(--admin-text-muted)]">{problem}</p>}
+      {lockedReason && <p className="mt-2 text-xs text-[var(--admin-text-faint)]">🔒 {lockedReason}</p>}
     </div>
   );
 }

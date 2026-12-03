@@ -18,6 +18,9 @@ import {
   parseLotEditInput,
   brandMatchesVendor,
   buildLotEditSummary,
+  crossVendorBrandNote,
+  decideVendorChange,
+  VENDOR_CHANGE_OWNER_ONLY,
 } from "@/lib/inventory/lot-edit-core";
 
 const ID_A = "11111111-2222-3333-4444-555555555555";
@@ -111,12 +114,25 @@ describe("lot-edit-core (SLICE 77)", () => {
     }
   });
 
-  it("brand⇄vendor consistency: a vendor-linked brand only pairs with its own vendor", () => {
+  it("brand home-vendor check (VB S1: information only, never a refusal)", () => {
     expect(brandMatchesVendor(null, ID_A)).toBe(true);
     expect(brandMatchesVendor({ vendor_id: null }, ID_A)).toBe(true);
     expect(brandMatchesVendor({ vendor_id: ID_A }, ID_A)).toBe(true);
     expect(brandMatchesVendor({ vendor_id: ID_A }, ID_B)).toBe(false);
     expect(brandMatchesVendor({ vendor_id: ID_A }, null)).toBe(true);
+  });
+
+  it("VB S1: a brand from another vendor is a note, not a refusal", () => {
+    expect(crossVendorBrandNote("Rove", { vendor_id: ID_A }, ID_A, "Clarity Farms")).toBeNull();
+    expect(crossVendorBrandNote("Greenrush", { vendor_id: ID_A }, ID_B, "Cassidy Cannabis")).toMatch(/allowed/);
+  });
+
+  it("VB S1: changing a lot's vendor is owner-only", () => {
+    expect(decideVendorChange(ID_A, ID_A, false)).toEqual({ ok: true, changed: false });
+    expect(decideVendorChange(ID_A, ID_B, false)).toEqual({ ok: false, error: VENDOR_CHANGE_OWNER_ONLY });
+    expect(decideVendorChange(null, ID_A, false).ok).toBe(false);
+    expect(decideVendorChange(ID_A, null, false).ok).toBe(false);
+    expect(decideVendorChange(ID_A, ID_B, true)).toEqual({ ok: true, changed: true });
   });
 
   it("audit summary lists only changed rows in plain English with (empty) placeholders", () => {

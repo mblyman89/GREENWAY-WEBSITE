@@ -103,7 +103,7 @@ function used(o: BrandResolveOutcome, adoptVendor: boolean, scope: string): Bran
 /**
  * Rule 2 - which brand row the typed name means for this vendor.
  * `all` is EVERY brand (id, display_name, vendor_id); `complete` false = the
- * read was cut short, which refuses. `vendorNames` labels a refusal.
+ * read was cut short, which refuses. `vendorNames` names the home vendor in the note when a brand from another vendor is used.
  */
 export function decideBrandForVendor(input: {
   name: string;
@@ -131,10 +131,18 @@ export function decideBrandForVendor(input: {
     const owner = row?.vendor_id ?? null;
     if (!owner) return used(o, Boolean(vendorId), "the unlinked")!;
     if (!vendorId || owner === vendorId) return used(o, false, "the")!;
+    // VB S1 (owner, verbatim): "there should be no reason a brand cannot be
+    // changed". A brand can be carried by more than one supplier (Dutchie keeps
+    // Brand and Vendor separate; GS1 separates Brand Owner from Data Provider),
+    // so a brand that lives on another vendor's page is USED, not refused. It is
+    // never re-homed (adoptVendor false) - the note just says where it lives.
     const ownerName = input.vendorNames?.get(owner) ?? "another vendor";
     return {
-      kind: "refuse",
-      reason: `The brand "${o.matched}" belongs to ${ownerName}. Move it to this vendor on Admin -> Vendors first, or type a different brand.`,
+      kind: "use",
+      brandId: o.brandId,
+      name: o.matched,
+      adoptVendor: false,
+      how: `used the brand "${o.matched}", which lives on ${ownerName}'s page (a brand can be carried by more than one supplier)`,
     };
   }
   const slug = brandSlugCandidate(name);
@@ -335,7 +343,7 @@ export function __runDeliveryBrandCoreTests(): { passed: number; failed: number 
   const d3b = decideBrandForVendor({ name: "Orphan Farms", vendorId: null, all, complete: true });
   ok("unlinked no vendor not adopted", d3b.kind === "use" && !d3b.adoptVendor);
   const d4 = decideBrandForVendor({ name: "Ceres", vendorId: V1, all, complete: true, vendorNames: names });
-  ok("other vendor refused + named", d4.kind === "refuse" && d4.reason.includes("Ceres Wholesale"));
+  ok("other vendor used (not re-homed) + named", d4.kind === "use" && d4.brandId === "b2" && !d4.adoptVendor && d4.how.includes("Ceres Wholesale"));
   const d4b = decideBrandForVendor({ name: "Ceres", vendorId: V2, all, complete: true });
   ok("owner vendor uses", d4b.kind === "use" && d4b.brandId === "b2");
   // High Tide (V1) vs HighTide (V2): V1 exact own wins; V1 squeezed own still unique within V1.
@@ -353,7 +361,7 @@ export function __runDeliveryBrandCoreTests(): { passed: number; failed: number 
   ok("own ambiguous refused", decideBrandForVendor({ name: "dab-co!", vendorId: V1, all: amb, complete: true }).kind === "refuse");
   ok("other vendor unnamed falls back", (() => {
     const d = decideBrandForVendor({ name: "Ceres", vendorId: V1, all, complete: true });
-    return d.kind === "refuse" && d.reason.includes("another vendor");
+    return d.kind === "use" && d.how.includes("another vendor");
   })());
 
   // Rule 3

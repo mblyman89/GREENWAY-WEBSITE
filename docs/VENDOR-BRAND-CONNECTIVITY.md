@@ -113,7 +113,7 @@ A third, quieter cause: `card-identity.ts` overlays the **published enrichment**
 | Inventory detail "Correct lot details", vendor select (`updateLotDetailsAction` → `store.updateLotDetails`) | `inventory.manage` (owner, admin, manager) | Vendor change requires `vendors.reassign` (owner only), enforced **server-side**: a non-owner submitting a different vendor_id is refused, and the select is disabled with an explanation. Brand and strain stay `inventory.manage`. |
 | `/admin/vendors/ledger` `ledgerMoveLotsAction` (re-home lots by license on paperwork) | `vendors.manage` (includes content_editor) | `vendors.reassign` |
 | `mergeVendorsAction` / `ledgerMergeAction` (moves every lot of a duplicate vendor) | `vendors.manage` | `vendors.reassign` (a merge re-points lots' vendor) |
-| `menu-imports/rehome-actions.ts` (Cultivera one-time re-home) | `inventory.manage` | `vendors.reassign` |
+| `menu-imports/rehome-actions.ts` (Cultivera one-time re-home) | `inventory.manage` | Unchanged. Re-checked in S1: it only moves lots to a new manifest (`manifest_id`); `cultivera-rehome-store.ts` never writes `vendor_id`, so it is not a vendor change. |
 | `intake-store.ts` accept-time repair (fills a NULL vendor from the manifest's own label) | system | Unchanged: fills a blank from the document and never changes an existing vendor |
 | `delivery-brand-store.ts:90` `brands.vendor_id` adopt | brand owner link, not a lot's vendor | Unchanged (brand ownership, not lot vendor) |
 
@@ -177,7 +177,7 @@ It then revalidates the public menu and promotion surfaces, and writes one audit
 - **S0: this document.**
 - **S1: unblock brand changes; vendor changes owner-only.**
   - Remove the cross-vendor refusal from `updateLotDetailsAction` and from `decideBrandForVendor` (a brand owned by another vendor is *used*, with a note).
-  - Add `vendors.reassign` and gate the vendor select (server and UI) on inventory detail, the ledger move, vendor merge and the Cultivera re-home.
+  - Add `vendors.reassign` and gate the vendor select (server and UI) on inventory detail, the ledger move and vendor merge (the Cultivera re-home turned out not to change vendors).
   - Inventory detail: when propagation skips a card because sibling lots disagree, offer a one-click "apply this brand to all N lots on this card".
   - Update the tests (`lot-edit-core.test.ts`, delivery-brand self-tests).
 - **S2: pure cores.**
@@ -208,4 +208,5 @@ Every slice follows standing rules 5, 6, 7 and 13: scoped tsc/eslint, self-tests
 
 | Slice | PR | Merged sha | Production | Notes |
 |---|---|---|---|---|
-| S0 | | | | this document |
+| S0 | #1940 | 61bb559ad | | this document |
+| S1 | | | | R6 + R9. New owner-only permission `vendors.reassign` (owner-only roster now 12, pinned in nav-gate-core test). Inventory detail: the "brand belongs to a different vendor" refusal is gone; a brand that lives on another vendor's page is saved with an info note (`crossVendorBrandNote`). The vendor select is disabled for non-owners, and `decideVendorChange` refuses ANY vendor change (fill, clear or swap) server-side without `vendors.reassign`. Intake brand (`decideBrandForVendor`): a brand owned by another vendor is now USED (never re-homed) with a note instead of refused. `ledgerMoveLotsAction` and `mergeVendorsAction` (and so `ledgerMergeAction`) now require `vendors.reassign`; their buttons show 🔒 with the reason for non-owners. The Cultivera re-home was re-checked and is not a vendor writer (see 4.5). Still open from root causes (b) and (c), the propagation sibling skip and the stale enrichment overlay: fixed by the single write path `assignBrandToLots` in S2/S3. |
