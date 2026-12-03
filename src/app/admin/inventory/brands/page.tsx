@@ -17,12 +17,12 @@ import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs } from "@/components/admin/ux";
 import { listVendors } from "@/lib/vendors/store";
-import { readBrandsAndAliases, readMissingBrandCounts, readVendorLots } from "@/lib/inventory/brand-fixer-store";
+import { liveCardKeys, readBrandsAndAliases, readMissingBrandCounts, readVendorLots } from "@/lib/inventory/brand-fixer-store";
 import { readVendorDefaultBrand } from "@/lib/inventory/delivery-brand-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { suggestBrands, leadingSegment, brandFromName, buildBrandIndex } from "@/lib/inventory/brand-suggest-core";
-import { BRAND_FIXER_PAGE_SIZE, brandCounts, filterFixerLots, fixerHref, parseFixerFilter } from "@/lib/inventory/brand-fixer-core";
+import { BRAND_FIXER_PAGE_SIZE, brandCounts, filterFixerLots, fixerHref, parseFixerFilter, productLinkFor } from "@/lib/inventory/brand-fixer-core";
 import { BrandFixerTable, type FixerBrandOption, type FixerSuggestion, type FixerTableRow } from "./BrandFixerTable";
 import { addVendorBrandAction, assignBrandAction, setVendorDefaultBrandAction } from "./actions";
 
@@ -105,6 +105,8 @@ export default async function BrandFixerPage({ searchParams }: { searchParams: P
           .map((b) => ({ id: b.id, name: b.display_name ?? "Unnamed", note: homeName(b) })),
       ];
 
+      // Fix-link rule 4: only a key on the published menu opens the product page.
+      const live = await liveCardKeys(pageRows.map((l) => l.posProductKey));
       const rows: FixerTableRow[] = pageRows.map((l) => ({
         id: l.id,
         productName: l.productName ?? "(no name)",
@@ -113,6 +115,7 @@ export default async function BrandFixerPage({ searchParams }: { searchParams: P
         status: l.status,
         lotCode: l.lotCode,
         posProductKey: l.posProductKey,
+        productHref: productLinkFor(l.posProductKey, live),
       }));
       const pages = Math.max(1, Math.ceil(shown.length / BRAND_FIXER_PAGE_SIZE));
 

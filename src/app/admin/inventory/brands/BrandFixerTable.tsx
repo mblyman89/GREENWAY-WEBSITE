@@ -16,6 +16,8 @@ export type FixerTableRow = {
   status: string;
   lotCode: string | null;
   posProductKey: string | null;
+  /** Product page (live key) or Product onboarding (not live); null = no link. */
+  productHref?: { href: string; label: string } | null;
 };
 
 export type FixerSuggestion = {
@@ -214,11 +216,11 @@ export function BrandFixerTable({
                     <Link href={`/admin/inventory/${r.id}`} className="text-[var(--admin-accent)] hover:underline">
                       Lot
                     </Link>
-                    {r.posProductKey && (
+                    {r.productHref && (
                       <>
                         {" · "}
-                        <Link href={`/admin/products/${encodeURIComponent(r.posProductKey)}`} className="text-[var(--admin-accent)] hover:underline">
-                          Enrichment
+                        <Link href={r.productHref.href} className="text-[var(--admin-accent)] hover:underline">
+                          {r.productHref.label}
                         </Link>
                       </>
                     )}
