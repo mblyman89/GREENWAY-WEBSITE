@@ -5,11 +5,11 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs, HelpPanel, EmptyState } from "@/components/admin/ux";
 import { StatCard } from "@/components/admin/StatCard";
 import { Input, Select, Button } from "@/components/admin/ui";
-import { listVendors, vendorLogoUrls, vendorInventoryFacts } from "@/lib/vendors/store";
+import { listVendors, vendorLogoUrls, vendorInventoryFacts, vendorAchReadyIds } from "@/lib/vendors/store";
+import { can } from "@/lib/auth/roles";
 import { vendorCompleteness } from "@/lib/vendors/completeness";
 import { CompletenessMeter } from "@/components/admin/vendors/CompletenessMeter";
 import { computeVendorStats, vendorGapInsights } from "@/lib/insight/vendors";
-import { MissingInsight } from "@/components/admin/insight/MissingInsight";
 import { pickVendorListParams, vendorDetailHref, resolveVendorScope } from "@/lib/vendors/list-state-core";
 import { withBackParam } from "@/lib/admin/back-link-core";
 
@@ -26,6 +26,8 @@ type Params = {
   itype?: string; // inventory_type filter
   icat?: string; // inventory category filter
   page?: string;
+  /** VB S7: "all" widens the What's missing banner from current vendors to every vendor. */
+  gaps?: string;
   /** S31: a vendor action's refusal (e.g. "Vendor not found."), shown not dropped. */
   error?: string;
 };
@@ -35,7 +37,7 @@ export default async function VendorsPage({
 }: {
   searchParams: Promise<Params>;
 }) {
-  await requirePermission("vendors.manage");
+  const session = await requirePermission("vendors.manage");
   const sp = await searchParams;
   const { q, status, scope, active, license, itype, icat } = sp;
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
@@ -99,9 +101,27 @@ export default async function VendorsPage({
   const logos = await vendorLogoUrls(visible);
   const allLogos = await vendorLogoUrls(all.filter((v) => v.logo_media_id));
 
-  const publishedCount = all.filter((v) => v.status === "published").length;
-  const stats = computeVendorStats(all, (id) => Boolean(allLogos.get(id)));
-  const gapInsights = vendorGapInsights(stats);
+  // VB S7: stats and "What's missing" describe CURRENT vendors (product in
+  // inventory) unless the owner widens the banner. ACH is part of completeness
+  // for viewers who may see banking (owner/admin, like the vendor page badge);
+  // the read is ids + status only and drops out if it fails.
+  const achReady = can(session.profile.role, "settings.manage") ? await vendorAchReadyIds(all) : null;
+  const achFn = achReady ? (id: string) => achReady.has(id) : undefined;
+  const hasLogoFn = (id: string) => Boolean(allLogos.get(id));
+  const current = inv.vendorIds.size > 0 ? all.filter((v) => inv.vendorIds.has(v.id)) : all;
+  const gapsAll = sp.gaps === "all";
+  const stats = computeVendorStats(current, hasLogoFn, achFn);
+  const gapStats = gapsAll ? computeVendorStats(all, hasLogoFn, achFn) : stats;
+  const gapInsights = vendorGapInsights(gapStats).filter((g) => !(g.key === "no-products" && !gapsAll));
+  const publishedCount = current.filter((v) => v.status === "published").length;
+  const completeCount = current.filter((v) => vendorCompleteness(v, hasLogoFn(v.id), achFn?.(v.id)).percent >= 100).length;
+  const gapsHref = (wide: boolean) => {
+    const params = new URLSearchParams(listParams as Record<string, string>);
+    if (wide) params.set("gaps", "all");
+    else params.delete("gaps");
+    const qs = params.toString();
+    return `/admin/vendors${qs ? `?${qs}` : ""}`;
+  };
 
   /** Preserve current filters in pagination links. */
   const pageHref = (p: number) => {
@@ -113,6 +133,7 @@ export default async function VendorsPage({
     if (license) params.set("license", license);
     if (itype) params.set("itype", itype);
     if (icat) params.set("icat", icat);
+    if (sp.gaps === "all") params.set("gaps", "all");
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
     return `/admin/vendors${qs ? `?${qs}` : ""}`;
@@ -180,20 +201,42 @@ export default async function VendorsPage({
           </div>
         </div>
 
+        {/* VB S7: stats describe current vendors (product in inventory). */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Total vendors" value={all.length} hint={`${stats.totalBrands} brands · ${stats.totalProducts} products`} accent="muted" />
-          <StatCard label="Current vendors" value={inv.vendorIds.size} hint="have product in inventory" accent="green" />
-          <StatCard label="Published" value={publishedCount} hint={`${all.length - publishedCount} drafts`} accent="orange" />
-          <StatCard label="Avg completeness" value={`${stats.avgCompleteness}%`} hint={`${stats.missing.logo} missing a logo`} accent={stats.avgCompleteness >= 70 ? "green" : "gold"} />
+          <StatCard label="Current vendors" value={current.length} hint={`${all.length} in the statewide directory`} accent="green" />
+          <StatCard label="Brands \u00b7 products" value={`${stats.totalBrands} \u00b7 ${stats.totalProducts}`} hint="across current vendors" accent="muted" />
+          <StatCard label="Published" value={publishedCount} hint={`${current.length - publishedCount} drafts \u00b7 ${completeCount} fully complete`} accent="orange" />
+          <StatCard
+            label="Avg completeness"
+            value={`${stats.avgCompleteness}%`}
+            hint={achFn ? `current vendors \u00b7 ${stats.missing.ach} missing ACH` : `current vendors \u00b7 ${stats.missing.logo} missing a logo`}
+            accent={stats.avgCompleteness >= 70 ? "green" : "gold"}
+          />
         </div>
 
-        {/* What's missing across all vendor profiles */}
+        {/* VB S7: What's missing, one short wide strip. Current vendors by
+            default; "Show all vendors" widens it to the whole directory. */}
         {all.length > 0 && (
-          <MissingInsight
-            noun="vendor"
-            subtitle="Ranked by impact"
-            gaps={gapInsights}
-          />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-2.5" data-testid="vendors-missing-strip">
+            <span className="mr-1 text-xs font-bold text-[var(--admin-text)]">What&apos;s missing</span>
+            <span className="mr-2 text-[11px] text-[var(--admin-text-faint)]">{gapsAll ? `all ${all.length} vendors` : `${current.length} current vendors`}</span>
+            {gapInsights.length === 0 ? (
+              <span className="text-xs text-[var(--admin-accent)]">Nothing missing. Every vendor has its key details filled in.</span>
+            ) : (
+              gapInsights.map((g) => (
+                <span
+                  key={g.key}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs ${g.weight >= 3 ? "border-[var(--admin-orange)]/40 text-[var(--admin-orange)]" : "border-white/15 text-[var(--admin-text-muted)]"}`}
+                >
+                  <span className="font-bold tabular-nums">{g.count}</span>
+                  {g.label.replace(/^missing an? /, "no ").replace(/^have no /, "no ")}
+                </span>
+              ))
+            )}
+            <Link href={gapsHref(!gapsAll)} className="ml-auto text-xs text-[var(--admin-text-faint)] underline-offset-2 hover:text-white hover:underline">
+              {gapsAll ? "Current vendors only" : "Show all vendors"}
+            </Link>
+          </div>
         )}
 
         {all.length === 0 && (
@@ -204,39 +247,25 @@ export default async function VendorsPage({
           />
         )}
 
-        {/* Filters */}
+        {/* VB S7: filters as one short wide bar: search, scope, status, type, category. */}
         {all.length > 0 && (
-          <form className="flex flex-wrap items-center gap-3" method="get">
+          <form className="flex flex-wrap items-center gap-2 rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2" method="get" data-testid="vendors-filter-bar">
             <div className="min-w-48 flex-1">
-              <Input name="q" defaultValue={q ?? ""} placeholder="Search name, DBA, or license…" />
+              <Input name="q" defaultValue={q ?? ""} placeholder="Search name, DBA, or license\u2026" />
             </div>
-            <Select
-              name="scope"
-              defaultValue={scopeResolution.requested === "current" ? "" : scopeResolution.requested}
-              aria-label="Scope"
-            >
-              <option value="">Current vendors (in inventory)</option>
-              <option value="all">All vendors (statewide directory)</option>
-              <option value="unused">Unused (directory only)</option>
+            <Select name="scope" defaultValue={scopeResolution.requested === "current" ? "" : scopeResolution.requested} aria-label="Scope">
+              <option value="">Current vendors</option>
+              <option value="all">All vendors</option>
+              <option value="unused">Unused vendors</option>
             </Select>
             <Select name="status" defaultValue={status ?? ""} aria-label="Status">
               <option value="">All statuses</option>
               <option value="draft">Draft</option>
               <option value="published">Published</option>
             </Select>
-            <Select name="active" defaultValue={active ?? ""} aria-label="Active">
-              <option value="">Active &amp; inactive</option>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </Select>
-            <Select name="license" defaultValue={license ?? ""} aria-label="License">
-              <option value="">Any license</option>
-              <option value="has">Has license #</option>
-              <option value="missing">Missing license #</option>
-            </Select>
             {inv.inventoryTypes.length > 0 && (
               <Select name="itype" defaultValue={itype ?? ""} aria-label="Inventory type">
-                <option value="">All product types</option>
+                <option value="">All types</option>
                 {inv.inventoryTypes.map((t) => (
                   <option key={t} value={t}>{t}</option>
                 ))}
@@ -250,6 +279,7 @@ export default async function VendorsPage({
                 ))}
               </Select>
             )}
+            {gapsAll && <input type="hidden" name="gaps" value="all" />}
             <Button type="submit" variant="neutral">Filter</Button>
             {(q || status || scope || active || license || itype || icat) && (
               <Link href="/admin/vendors" className="text-xs text-white/50 underline-offset-2 hover:text-white hover:underline">
@@ -299,7 +329,7 @@ export default async function VendorsPage({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((v) => {
             const logo = logos.get(v.id);
-            const completeness = vendorCompleteness(v, Boolean(logo));
+            const completeness = vendorCompleteness(v, Boolean(logo), achFn?.(v.id));
             const mine = inv.vendorIds.has(v.id);
             return (
               <Link

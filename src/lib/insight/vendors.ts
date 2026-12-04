@@ -23,6 +23,8 @@ export type VendorStats = {
     website: number;
     email: number;
     social: number;
+    /** VB S7: no active bank info and not opted out (0 when ACH is unknown). */
+    ach: number;
   };
   /** Vendors with zero brands / zero products. */
   noBrands: number;
@@ -36,13 +38,14 @@ export type VendorStats = {
  * Compute vendor aggregate stats. `hasLogo(id)` lets the caller supply the
  * batch-resolved logo presence map (the page already resolves logo URLs).
  */
-export function computeVendorStats(vendors: Vendor[], hasLogo: (id: string) => boolean): VendorStats {
+export function computeVendorStats(vendors: Vendor[], hasLogo: (id: string) => boolean, achReady?: (id: string) => boolean): VendorStats {
   let logo = 0,
     about = 0,
     mission = 0,
     website = 0,
     email = 0,
-    social = 0;
+    social = 0,
+    ach = 0;
   let completenessSum = 0;
   let noBrands = 0,
     noProducts = 0,
@@ -50,7 +53,7 @@ export function computeVendorStats(vendors: Vendor[], hasLogo: (id: string) => b
     totalProducts = 0;
 
   for (const v of vendors) {
-    const c = vendorCompleteness(v, hasLogo(v.id));
+    const c = vendorCompleteness(v, hasLogo(v.id), achReady ? achReady(v.id) : undefined);
     completenessSum += c.percent;
     for (const item of c.items) {
       if (item.done) continue;
@@ -60,6 +63,7 @@ export function computeVendorStats(vendors: Vendor[], hasLogo: (id: string) => b
       else if (item.key === "website") website++;
       else if (item.key === "email") email++;
       else if (item.key === "social") social++;
+      else if (item.key === "ach") ach++;
     }
     if ((v.brand_count ?? 0) === 0) noBrands++;
     if ((v.product_count ?? 0) === 0) noProducts++;
@@ -74,7 +78,7 @@ export function computeVendorStats(vendors: Vendor[], hasLogo: (id: string) => b
     published,
     drafts: vendors.length - published,
     avgCompleteness: vendors.length === 0 ? 0 : Math.round(completenessSum / vendors.length),
-    missing: { logo, about, mission, website, email, social },
+    missing: { logo, about, mission, website, email, social, ach },
     noBrands,
     noProducts,
     totalBrands,
@@ -91,6 +95,7 @@ export function vendorGapInsights(stats: VendorStats): GapInsight[] {
     { key: "website", label: "missing a website link", count: stats.missing.website, weight: 1 },
     { key: "email", label: "missing a contact email", count: stats.missing.email, weight: 1 },
     { key: "social", label: "missing a social link", count: stats.missing.social, weight: 1 },
+    { key: "ach", label: "missing ACH payment info", count: stats.missing.ach, weight: 3 },
     { key: "no-brands", label: "have no brands attached", count: stats.noBrands, weight: 2 },
     { key: "no-products", label: "have no products attached", count: stats.noProducts, weight: 2 },
   ];

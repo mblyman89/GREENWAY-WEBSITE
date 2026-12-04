@@ -2783,7 +2783,7 @@ __runLiquidVolumeTests();
   assertRan("delivery-brand-core", __runDeliveryBrandCoreTests(), 51); // R37 S5: delivery-wide brand, vendor memory
   assertRan("brand-suggest-core", __runBrandSuggestCoreTests(), 29); // VB S2: name-based brand suggestions (existing brand/alias, new prefix, vendor fallback); never writes
   assertRan("brand-assign-core", __runBrandAssignCoreTests(), 13); // VB S2: one bulk brand write plan (lots, drafts, enrichment overlay, cards; the selection agrees with itself)
-  assertRan("brand-fixer-core", __runBrandFixerCoreTests(), 24); // VB S3: fixer page filters, links and brand choice parsing
+  assertRan("brand-fixer-core", __runBrandFixerCoreTests(), 28); // VB S3: fixer page filters, links and brand choice parsing
   assertRan("vendor-products-core", __runVendorProductsCoreTests(), 18); // VB S4: vendor page Products section (brand groups, filter, paging)
   assertRan("brand-directory-core", __runBrandDirectoryCoreTests(), 16); // VB S5: public directory is brand-first (Rove under Clarity), brand logo then vendor logo
   assertRan("lookup-history-core", __runLookupHistoryCoreTests(), 67); // R37 S6: search history + harvest verdict

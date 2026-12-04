@@ -391,3 +391,23 @@ export async function vendorLogoUrls(vendors: Vendor[]): Promise<Map<string, str
   }
   return map;
 }
+
+/**
+ * VB S7: vendors whose ACH is settled, for list completeness: bank info is
+ * active in the vault, or the vendor chose not to be paid by ACH. Reads ids and
+ * status only (never numbers). Returns null when the read fails, so the caller
+ * leaves ACH out of the score instead of marking everyone as missing it.
+ */
+export async function vendorAchReadyIds(vendors: readonly Vendor[]): Promise<Set<string> | null> {
+  if (!isSupabaseServiceConfigured) return null;
+  const admin = createSupabaseAdminClient();
+  const res = await pagedAllChecked<{ id: string; vendor_id: string; status: string }>(async (from, to) => {
+    const { data, error } = await admin.from("vendor_bank_details").select("id, vendor_id, status").order("id").range(from, to);
+    return error ? { rows: [], ok: false } : { rows: (data ?? []) as { id: string; vendor_id: string; status: string }[], ok: true };
+  });
+  if (!res.verdict.complete) return null;
+  const out = new Set<string>();
+  for (const r of res.rows) if (r.status === "active") out.add(r.vendor_id);
+  for (const v of vendors) if ((v as unknown as Record<string, unknown>).ach_opted_out === true) out.add(v.id);
+  return out;
+}
