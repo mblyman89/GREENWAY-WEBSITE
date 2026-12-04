@@ -17,12 +17,13 @@ import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs } from "@/components/admin/ux";
 import { listVendors } from "@/lib/vendors/store";
-import { liveCardKeys, readBrandsAndAliases, readMissingBrandCounts, readVendorLots } from "@/lib/inventory/brand-fixer-store";
+import { liveCardKeys, readBrandsAndAliases, readVendorLots, readVendorStockCounts } from "@/lib/inventory/brand-fixer-store";
 import { readVendorDefaultBrand } from "@/lib/inventory/delivery-brand-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { suggestBrands, leadingSegment, brandFromName, buildBrandIndex } from "@/lib/inventory/brand-suggest-core";
 import { BRAND_FIXER_PAGE_SIZE, brandCounts, filterFixerLots, fixerHref, parseFixerFilter, productLinkFor } from "@/lib/inventory/brand-fixer-core";
+import { VendorPicker } from "./VendorPicker";
 import { BrandFixerTable, type FixerBrandOption, type FixerSuggestion, type FixerTableRow } from "./BrandFixerTable";
 import { addVendorBrandAction, assignBrandAction, setVendorDefaultBrandAction } from "./actions";
 
@@ -39,17 +40,18 @@ export default async function BrandFixerPage({ searchParams }: { searchParams: P
   const msg = typeof sp.msg === "string" ? sp.msg : null;
   const err = typeof sp.err === "string" ? sp.err : null;
 
-  const [vendors, missing, brandData] = await Promise.all([listVendors(), readMissingBrandCounts(), readBrandsAndAliases()]);
+  const [vendors, missing, brandData] = await Promise.all([listVendors(), readVendorStockCounts(), readBrandsAndAliases()]);
   const liveVendors = vendors.filter((v) => v.status !== "archived");
   const vendorById = new Map(vendors.map((v) => [v.id, v]));
   const brandName = new Map(brandData.brands.map((b) => [b.id, b.display_name ?? "Unnamed brand"]));
   const vendor = f.vendorId && f.vendorId !== "none" ? vendorById.get(f.vendorId) ?? null : null;
 
-  // Vendor dropdown: most missing first, then A-Z.
-  const options = liveVendors
-    .map((v) => ({ id: v.id, name: v.display_name, missing: missing.byVendor.get(v.id) ?? 0 }))
-    .sort((a, b) => b.missing - a.missing || a.name.localeCompare(b.name));
-  const totalMissing = [...missing.byVendor.values()].reduce((a, b) => a + b, 0) + missing.noVendor;
+  // VB S7: vendor picker rows (vendor, brands on hand, lots on hand, lots with no brand).
+  const pickRows = liveVendors.map((v) => {
+    const st = missing.byVendor.get(v.id);
+    return { id: v.id, name: v.display_name, onHand: st?.onHand ?? 0, brands: st?.brands ?? 0, missing: st?.missing ?? 0, href: fixerHref({ vendorId: v.id }) };
+  });
+  const totalMissing = [...missing.byVendor.values()].reduce((a, b) => a + b.missing, 0) + missing.noVendor;
 
   const hidden: Record<string, string> = {
     f_vendor: f.vendorId ?? "",
@@ -219,31 +221,14 @@ export default async function BrandFixerPage({ searchParams }: { searchParams: P
         {msg && <p className="rounded-xl border border-[var(--admin-accent)]/40 bg-[var(--admin-accent)]/10 px-4 py-2 text-sm text-white">{msg}</p>}
         {err && <p className="rounded-xl border border-[var(--admin-gold)]/40 bg-[var(--admin-gold-soft)] px-4 py-2 text-sm text-[var(--admin-gold)]">{err}</p>}
 
-        <form method="get" action="/admin/inventory/brands" className={`${CARD} flex flex-wrap items-center gap-3`}>
-          <label className="text-sm font-semibold text-white" htmlFor="vendor-pick">
-            Vendor
-          </label>
-          <select id="vendor-pick" name="vendor" defaultValue={f.vendorId ?? ""} className={`${CTL} min-w-[18rem] text-sm`}>
-            <option value="">Pick a vendor...</option>
-            {missing.noVendor > 0 && <option value="none">Products with no vendor ({missing.noVendor})</option>}
-            {options.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-                {o.missing > 0 ? ` (${o.missing} without a brand)` : ""}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={BTN}>
-            Open
-          </button>
-          <span className="text-xs text-[var(--admin-text-faint)]">
-            {missing.ok ? `${totalMissing} products on hand have no brand.` : "The missing-brand count could not be read completely."}
-          </span>
-        </form>
+        <VendorPicker rows={pickRows} currentId={f.vendorId} noVendor={missing.noVendor} noVendorHref={fixerHref({ vendorId: "none" })} />
+        <p className="-mt-2 px-1 text-[11px] text-[var(--admin-text-faint)]">
+          {missing.ok ? `${totalMissing} products on hand have no brand.` : "The on-hand counts could not be read completely."}
+        </p>
 
         {body ?? (
           <p className="text-sm text-[var(--admin-text-faint)]">
-            Pick a vendor above. Vendors with the most products missing a brand are listed first. A vendor is its own brand unless it says otherwise; when a
+            Pick a vendor above. Vendors with stock on hand are listed first; tick Show all vendors to see everyone. A vendor is its own brand unless it says otherwise; when a
             product name starts with a different brand (Rove from Clarity Farms), the suggestions will say so.
           </p>
         )}

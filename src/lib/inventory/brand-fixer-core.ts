@@ -133,6 +133,29 @@ export function productLinkFor(key: string | null, live: ReadonlySet<string> | n
   return { href: `/admin/inventory/drafts?status=draft&q=${encodeURIComponent(k)}`, label: "Onboarding" };
 }
 
+// VB S7: vendor picker ------------------------------------------------------
+
+export type PickerSort = "stock" | "missing" | "name";
+export type PickerRow = { id: string; name: string; onHand: number; brands: number; missing: number; href: string };
+
+/**
+ * Rows the vendor picker shows. Vendors with stock on hand come first and are
+ * the only ones shown unless `showAll`; the search folds case and punctuation.
+ */
+export function pickerRows(rows: readonly PickerRow[], opts: { q: string; sort: PickerSort; showAll: boolean }): PickerRow[] {
+  const q = brandKey(opts.q);
+  const out = rows.filter((r) => (opts.showAll || r.onHand > 0) && (!q || brandKey(r.name).includes(q)));
+  const byName = (a: PickerRow, b: PickerRow) => a.name.localeCompare(b.name);
+  out.sort((a, b) => {
+    if (opts.sort === "name") return byName(a, b);
+    // Stocked vendors always lead, even in "show all".
+    if ((a.onHand > 0) !== (b.onHand > 0)) return a.onHand > 0 ? -1 : 1;
+    if (opts.sort === "missing") return b.missing - a.missing || b.onHand - a.onHand || byName(a, b);
+    return b.onHand - a.onHand || byName(a, b);
+  });
+  return out;
+}
+
 export function __runBrandFixerCoreTests(): { passed: number; failed: number } {
   let passed = 0;
   let failed = 0;
@@ -183,6 +206,16 @@ export function __runBrandFixerCoreTests(): { passed: number; failed: number } {
   ok("a live key opens the product page", productLinkFor("K 1", new Set(["K 1"]))?.href === "/admin/products/K%201");
   ok("a key that is not live opens onboarding", productLinkFor("K2", new Set())?.href === "/admin/inventory/drafts?status=draft&q=K2");
   ok("no key or an unknown live set: no link", productLinkFor(null, new Set()) === null && productLinkFor("K", null) === null);
+  const pr: PickerRow[] = [
+    { id: "a", name: "Zeta", onHand: 5, brands: 1, missing: 0, href: "" },
+    { id: "b", name: "Alpha", onHand: 0, brands: 0, missing: 0, href: "" },
+    { id: "c", name: "Clarity Farms", onHand: 50, brands: 2, missing: 9, href: "" },
+    { id: "d", name: "Mid", onHand: 5, brands: 1, missing: 3, href: "" },
+  ];
+  ok("picker hides vendors with no stock by default", pickerRows(pr, { q: "", sort: "stock", showAll: false }).map((r) => r.id).join() === "c,d,a");
+  ok("picker show-all keeps stocked vendors first", pickerRows(pr, { q: "", sort: "missing", showAll: true }).map((r) => r.id).join() === "c,d,a,b");
+  ok("picker A-Z sorts by name only", pickerRows(pr, { q: "", sort: "name", showAll: true }).map((r) => r.id).join() === "b,c,d,a");
+  ok("picker search folds case and spaces", pickerRows(pr, { q: "clarity-FARMS", sort: "stock", showAll: false }).map((r) => r.id).join() === "c");
   ok("nothing missing: zeros", missingBrandSummary([{ brand_id: "x", vendor_id: "a", on_hand_qty: 1 }]).missing === 0);
   return { passed, failed };
 }

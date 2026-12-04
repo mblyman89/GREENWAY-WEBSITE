@@ -63,7 +63,7 @@ function filled(v: string | null | undefined): boolean {
  * Completeness for a vendor profile. `hasLogo` is supplied by the caller (the
  * page already resolves logo URLs in a batch).
  */
-export function vendorCompleteness(v: Vendor, hasLogo: boolean): CompletenessResult {
+export function vendorCompleteness(v: Vendor, hasLogo: boolean, achReady?: boolean): CompletenessResult {
   const items: CompletenessItem[] = [
     { key: "logo", label: "Logo image", done: hasLogo, weight: 3 },
     { key: "mission_statement", label: "Mission statement", done: filled(v.mission_statement), weight: 2 },
@@ -72,6 +72,9 @@ export function vendorCompleteness(v: Vendor, hasLogo: boolean): CompletenessRes
     { key: "email", label: "Contact email", done: filled(v.email), weight: 1 },
     { key: "social", label: "A social link", done: Boolean(v.social_json && Object.values(v.social_json).some((x) => filled(x))), weight: 1 },
   ];
+  // VB S7: ACH counts when the caller knows it (bank info active in the vault,
+  // or the vendor chose not to be paid by ACH). Unknown = not scored.
+  if (achReady !== undefined) items.push({ key: "ach", label: "ACH payment info", done: achReady, weight: 2 });
   return score(items);
 }
 

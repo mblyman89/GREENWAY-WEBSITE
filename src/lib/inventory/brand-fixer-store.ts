@@ -103,24 +103,40 @@ export async function readBrandsAndAliases(): Promise<{ brands: SuggestBrand[]; 
   return { brands: b.rows, aliases: a.rows, complete: b.verdict.complete && a.verdict.complete };
 }
 
-/** Lots-without-a-brand per vendor (on hand only), for the vendor dropdown. */
-export async function readMissingBrandCounts(): Promise<{ byVendor: Map<string, number>; noVendor: number; ok: boolean }> {
-  const out = { byVendor: new Map<string, number>(), noVendor: 0, ok: false };
+/**
+ * VB S7: on-hand stock per vendor for the vendor picker: lots on hand, how many
+ * distinct brands those lots carry, and how many have no brand.
+ */
+export type VendorStock = { onHand: number; brands: number; missing: number };
+export async function readVendorStockCounts(): Promise<{ byVendor: Map<string, VendorStock>; noVendor: number; ok: boolean }> {
+  const out = { byVendor: new Map<string, VendorStock>(), noVendor: 0, ok: false };
   if (!isSupabaseServiceConfigured) return out;
   const admin = createSupabaseAdminClient();
-  const res = await pagedAllChecked<{ id: string; vendor_id: string | null }>(async (from, to) => {
+  type R = { id: string; vendor_id: string | null; brand_id: string | null };
+  const res = await pagedAllChecked<R>(async (from, to) => {
     const { data, error } = await admin
       .from("inventory_lots")
-      .select("id, vendor_id")
-      .is("brand_id", null)
+      .select("id, vendor_id, brand_id")
       .gt("on_hand_qty", 0)
       .order("id")
       .range(from, to);
-    return error ? { rows: [], ok: false } : { rows: (data ?? []) as { id: string; vendor_id: string | null }[], ok: true };
-  }, { maxRows: 20000 });
+    return error ? { rows: [], ok: false } : { rows: (data ?? []) as R[], ok: true };
+  }, { maxRows: 40000 });
+  const brandSets = new Map<string, Set<string>>();
   for (const r of res.rows) {
-    if (!r.vendor_id) out.noVendor += 1;
-    else out.byVendor.set(r.vendor_id, (out.byVendor.get(r.vendor_id) ?? 0) + 1);
+    if (!r.vendor_id) {
+      if (!r.brand_id) out.noVendor += 1;
+      continue;
+    }
+    const cur = out.byVendor.get(r.vendor_id) ?? { onHand: 0, brands: 0, missing: 0 };
+    cur.onHand += 1;
+    if (r.brand_id) {
+      const set = brandSets.get(r.vendor_id) ?? new Set<string>();
+      set.add(r.brand_id);
+      brandSets.set(r.vendor_id, set);
+      cur.brands = set.size;
+    } else cur.missing += 1;
+    out.byVendor.set(r.vendor_id, cur);
   }
   out.ok = res.verdict.complete;
   return out;
