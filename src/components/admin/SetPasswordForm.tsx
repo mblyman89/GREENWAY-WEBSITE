@@ -74,7 +74,7 @@ export function SetPasswordForm() {
         if (sessionError || !data.session) {
           setError(
             sessionError?.message ??
-              "The sign-in link couldn't be verified. Ask for a fresh invite.",
+              "The link couldn't be verified. Use \u201cForgot your password?\u201d on the sign-in page for a fresh one.",
           );
           setStage("link-error");
           return;
@@ -119,7 +119,7 @@ export function SetPasswordForm() {
   if (stage === "checking") {
     return (
       <p className="text-center text-sm text-white/50" role="status">
-        Checking your invite link&hellip;
+        Checking your link&hellip;
       </p>
     );
   }
@@ -130,7 +130,7 @@ export function SetPasswordForm() {
         <div className="rounded-lg border border-[var(--admin-orange)]/40 bg-[var(--admin-orange)]/10 p-4 text-sm text-white/80">
           {stage === "link-error"
             ? error
-            : "This page needs a sign-in link to work. Open the invite email on this device, or sign in first."}
+            : "This page needs a sign-in link to work. Open the invite or reset email link, or sign in first."}
         </div>
         <Button href="/admin/login" variant="primary" size="lg" fullWidth>
           Go to sign-in

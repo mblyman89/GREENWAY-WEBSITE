@@ -4,13 +4,16 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { requirePermission } from "@/lib/auth/session";
-import { resolveSiteBase } from "@/lib/auth/set-password-core";
+import { resolveSiteBase, validateNewPassword } from "@/lib/auth/set-password-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAudit } from "@/lib/auth/audit";
 import {
   guardRoleChange,
   guardActiveChange,
   guardGrantRole,
+  guardAccountChange,
+  checkEmailChange,
+  emailDrift,
   isKnownRole,
   BAN_PERMANENT,
   BAN_LIFT,
@@ -255,4 +258,168 @@ export async function inviteUser(formData: FormData): Promise<void> {
   });
 
   bounce("ok", `Invite sent to ${email} as ${newRole}. They'll get an email to set a password.`);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sign-in account management — password reset, temp password, email   */
+/* ------------------------------------------------------------------ */
+// Owner request (verbatim): "I need your help enhancing the back office so my
+// employees/ users can have an easier time reseting their passwords. I am
+// hoping there is an all in app solution, so I do not have to go to supabase to
+// figure anything out anymore. I also need a way to edit the users email
+// address in the back office."
+//
+// Everything here goes through the Supabase Auth admin API (service role), so
+// nothing needs doing in the Supabase dashboard. The rank rule
+// (guardAccountChange) is enforced server-side and every outcome is audited.
+
+async function siteBaseFromHeaders(): Promise<string> {
+  const hdrs = await headers();
+  return resolveSiteBase({
+    envSiteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    forwardedProto: hdrs.get("x-forwarded-proto"),
+    forwardedHost: hdrs.get("x-forwarded-host"),
+    host: hdrs.get("host"),
+  });
+}
+
+/** Load the target and apply the rank rule; bounces (and audits) on refusal. */
+async function loadAccountTarget(action: string, formData: FormData) {
+  const session = await requirePermission("users.manage");
+  const userId = String(formData.get("userId") ?? "");
+  if (!userId) bounce("error", "Missing user id.");
+  const admin = createSupabaseAdminClient();
+  const { data: target, error } = await admin
+    .from("staff_profiles")
+    .select("role, email")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) bounce("error", `Could not read that user: ${error.message}`);
+  if (!target) bounce("error", "That user no longer exists.");
+  const guard = guardAccountChange({
+    actorId: session.userId,
+    actorRole: session.profile.role,
+    targetId: userId,
+    targetRole: target.role as StaffRole,
+  });
+  if (!guard.ok) {
+    await recordAudit({
+      actorId: session.userId,
+      actorEmail: session.email,
+      action: `${action}.blocked`,
+      entityType: "staff_profile",
+      entityId: userId,
+      after: { reason: guard.reason },
+    });
+    bounce("error", guard.reason);
+  }
+  // The sign-in email is the truth for where a reset email goes.
+  const { data: authUser } = await admin.auth.admin.getUserById(userId);
+  const signInEmail = authUser?.user?.email ?? target.email;
+  return { session, admin, userId, target, signInEmail };
+}
+
+/** Email the user a "set a new password" link (lands on /admin/account/set-password). */
+export async function sendPasswordReset(formData: FormData): Promise<void> {
+  const { session, admin, userId, signInEmail } = await loadAccountTarget("user.password.reset", formData);
+  const siteBase = await siteBaseFromHeaders();
+  // The service-role client uses the implicit flow, so the email link returns
+  // the session in the URL fragment — exactly what the invite set-password
+  // page already handles, and it works on any device (no PKCE verifier).
+  const { error } = await admin.auth.resetPasswordForEmail(
+    signInEmail,
+    siteBase ? { redirectTo: `${siteBase}/admin/account/set-password` } : {},
+  );
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: error ? "user.password.reset.failed" : "user.password.reset",
+    entityType: "staff_profile",
+    entityId: userId,
+    after: { email: signInEmail, error: error?.message },
+  });
+  if (error) bounce("error", `Reset email failed: ${error.message}. You can set a temporary password instead.`);
+  bounce("ok", `Password reset email sent to ${signInEmail}. The link opens a page where they choose a new password.`);
+}
+
+/** Set a temporary password directly — no email needed. */
+export async function setTemporaryPassword(formData: FormData): Promise<void> {
+  const password = String(formData.get("password") ?? "");
+  const check = validateNewPassword(password, String(formData.get("confirm") ?? ""));
+  if (!check.ok) bounce("error", check.reason);
+  const { session, admin, userId, signInEmail } = await loadAccountTarget("user.password.set", formData);
+  const { error } = await admin.auth.admin.updateUserById(userId, { password });
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: error ? "user.password.set.failed" : "user.password.set",
+    entityType: "staff_profile",
+    entityId: userId,
+    // Never record the password itself.
+    after: { email: signInEmail, error: error?.message },
+  });
+  if (error) bounce("error", `Could not set the password: ${error.message}`);
+  bounce(
+    "ok",
+    `Temporary password set for ${signInEmail}. Give it to them in person; they can change it from "Change my password" after signing in.`,
+  );
+}
+
+/** Change the sign-in email (Supabase Auth) and the back-office copy together. */
+export async function changeUserEmail(formData: FormData): Promise<void> {
+  const { session, admin, userId, target, signInEmail } = await loadAccountTarget("user.email.update", formData);
+  const check = checkEmailChange(
+    String(formData.get("email") ?? ""),
+    String(formData.get("confirm") ?? ""),
+    signInEmail,
+  );
+  if (!check.ok) bounce("error", check.reason);
+  // email_confirm: the admin vouches for the address, so the change applies
+  // immediately (no confirmation emails to old/new address).
+  const { error } = await admin.auth.admin.updateUserById(userId, { email: check.email, email_confirm: true });
+  if (error) {
+    await recordAudit({
+      actorId: session.userId,
+      actorEmail: session.email,
+      action: "user.email.update.failed",
+      entityType: "staff_profile",
+      entityId: userId,
+      before: { email: signInEmail },
+      after: { attempted_email: check.email, error: error.message },
+    });
+    bounce("error", `Could not change the sign-in email: ${error.message}`);
+  }
+  const { error: profErr } = await admin.from("staff_profiles").update({ email: check.email }).eq("id", userId);
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "user.email.update",
+    entityType: "staff_profile",
+    entityId: userId,
+    before: { email: target.email, sign_in_email: signInEmail },
+    after: { email: check.email, profile_ok: !profErr, profile_error: profErr?.message },
+  });
+  if (profErr) {
+    bounce("error", `Sign-in email changed to ${check.email}, but the back-office copy failed to save (${profErr.message}). Press "Use sign-in email" on their row to retry.`);
+  }
+  bounce("ok", `Email changed to ${check.email}. They sign in with the new address from now on.`);
+}
+
+/** Copy the sign-in email onto the back-office profile (fixes edits made in Supabase). */
+export async function syncUserEmail(formData: FormData): Promise<void> {
+  const { session, admin, userId, target, signInEmail } = await loadAccountTarget("user.email.sync", formData);
+  const drift = emailDrift(target.email, signInEmail);
+  if (!drift) bounce("ok", "Already matches the sign-in email.");
+  const { error } = await admin.from("staff_profiles").update({ email: drift }).eq("id", userId);
+  if (error) bounce("error", `Could not update the email: ${error.message}`);
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "user.email.sync",
+    entityType: "staff_profile",
+    entityId: userId,
+    before: { email: target.email },
+    after: { email: drift },
+  });
+  bounce("ok", `Back-office email updated to ${drift}.`);
 }

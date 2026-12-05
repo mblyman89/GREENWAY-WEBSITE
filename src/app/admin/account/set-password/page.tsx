@@ -24,10 +24,10 @@ export default function SetPasswordPage() {
         <div className="mb-6 text-center">
           <span className="font-[cursive] text-3xl text-[var(--admin-accent)]">Greenway</span>
           <h1 className="mt-1 text-lg font-semibold uppercase tracking-[0.2em] text-[var(--admin-gold)]">
-            Welcome to the team
+            Set your password
           </h1>
           <p className="mt-2 text-sm text-white/50">
-            Set the password you&apos;ll use to sign in to the back office.
+            Choose the password you&apos;ll use to sign in to the back office.
           </p>
         </div>
         <SetPasswordForm />

@@ -49,7 +49,7 @@ export function parseAuthFragment(rawHash: string): AuthFragment {
     const detail = errorDescription || errorCode || error || "Unknown error";
     const friendly =
       errorCode === "otp_expired"
-        ? "This invite link has expired. Ask for a fresh invite, or use \u201cemail me a sign-in link\u201d on the login page."
+        ? "This link has expired. Use \u201cForgot your password?\u201d on the sign-in page for a fresh one, or ask a manager to resend it."
         : detail;
     return { kind: "error", message: friendly };
   }

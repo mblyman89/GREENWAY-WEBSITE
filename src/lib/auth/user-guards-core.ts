@@ -111,6 +111,63 @@ export function guardActiveChange(input: {
 }
 
 /* ------------------------------------------------------------------ */
+/* Sign-in account changes (password reset, temp password, email)      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Owner request (verbatim): "I need your help enhancing the back office so my
+ * employees/ users can have an easier time reseting their passwords ... I also
+ * need a way to edit the users email address in the back office."
+ *
+ * Rank rule only: you may manage your own sign-in and anyone at or below your
+ * rank, never someone ranked above you. Activity/role rules do not apply —
+ * a password or email change does not grant or remove access.
+ */
+export function guardAccountChange(input: {
+  actorId: string;
+  actorRole: StaffRole;
+  targetId: string;
+  targetRole: StaffRole;
+}): GuardResult {
+  if (input.actorId === input.targetId) return ok;
+  if (ROLE_RANK[input.targetRole] > ROLE_RANK[input.actorRole]) {
+    return no("They are ranked above you — you can't change their sign-in.");
+  }
+  return ok;
+}
+
+export function normalizeEmail(raw: string): string {
+  return (raw ?? "").trim().toLowerCase();
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Validate an email change typed twice. Returns the normalized address. */
+export function checkEmailChange(
+  next: string,
+  confirm: string,
+  current: string | null,
+): { ok: true; email: string } | { ok: false; reason: string } {
+  const email = normalizeEmail(next);
+  if (!EMAIL_RE.test(email)) return { ok: false, reason: "Enter a valid email address." };
+  if (email !== normalizeEmail(confirm)) return { ok: false, reason: "The two email addresses don't match." };
+  if (current && email === normalizeEmail(current)) {
+    return { ok: false, reason: "That's already their email — nothing to change." };
+  }
+  return { ok: true, email };
+}
+
+/**
+ * The sign-in (Supabase Auth) email is the truth for logging in. Returns the
+ * auth email when the back-office copy differs from it, else null.
+ */
+export function emailDrift(profileEmail: string | null, authEmail: string | null | undefined): string | null {
+  const a = normalizeEmail(authEmail ?? "");
+  if (!a) return null;
+  return a === normalizeEmail(profileEmail ?? "") ? null : a;
+}
+
+/* ------------------------------------------------------------------ */
 /* Self-tests                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -325,6 +382,20 @@ export function __runUserGuardTests(): number {
 
   // --- ban constants sanity
   assert(BAN_PERMANENT === "876000h" && BAN_LIFT === "none", "ban constants pinned");
+
+  // --- account changes (password / email)
+  const AC = { actorId: "a1", actorRole: "admin" as StaffRole };
+  assert(guardAccountChange({ ...AC, targetId: "a1", targetRole: "admin" }).ok, "self may manage own sign-in");
+  assert(guardAccountChange({ ...AC, targetId: "s1", targetRole: "staff" }).ok, "admin may manage staff sign-in");
+  assert(!guardAccountChange({ ...AC, targetId: "o1", targetRole: "owner" }).ok, "admin may NOT manage owner sign-in");
+  const ec = checkEmailChange(" New@X.com ", "new@x.com", "old@x.com");
+  assert(ec.ok && ec.email === "new@x.com", "email change normalizes");
+  assert(!checkEmailChange("a@x.com", "b@x.com", null).ok, "mismatched confirm refused");
+  assert(!checkEmailChange("nope", "nope", null).ok, "invalid email refused");
+  assert(!checkEmailChange("Old@x.com", "old@x.com", "old@x.com").ok, "same email refused");
+  assert(emailDrift("old@x.com", "New@x.com") === "new@x.com", "drift detected");
+  assert(emailDrift("a@x.com", "A@X.com") === null, "case-only is not drift");
+  assert(emailDrift("a@x.com", null) === null, "no auth email -> no drift");
 
   return n;
 }
