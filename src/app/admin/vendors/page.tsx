@@ -60,7 +60,13 @@ export default async function VendorsPage({
   }
 
   // Full vendor set (paged past the 1000-row PostgREST cap) + inventory facts.
-  const [all, inv] = await Promise.all([listVendors(), vendorInventoryFacts()]);
+  const [stored, inv] = await Promise.all([listVendors(), vendorInventoryFacts()]);
+  // VB S8: show LIVE counts (from the lots), not the stored counters that
+  // drift. product_count = lots on hand, brand_count = brands on its lots.
+  const all = stored.map((v) => {
+    const lc = inv.liveCounts.get(v.id);
+    return { ...v, product_count: lc?.onHand ?? 0, brand_count: lc?.brands ?? 0 };
+  });
 
   // ── Apply filters (server-rendered, URL-driven) ────────────────────────────
   let filtered = all;
@@ -350,7 +356,7 @@ export default async function VendorsPage({
                     <p className="truncate text-sm font-semibold text-white group-hover:text-[var(--admin-accent)]">{v.display_name}</p>
                     <p className="truncate text-xs text-white/40">
                       {v.license_number ? `Lic ${v.license_number} · ` : ""}
-                      {v.brand_count} brand{v.brand_count === 1 ? "" : "s"} · {v.product_count} products
+                      {v.brand_count} brand{v.brand_count === 1 ? "" : "s"} · {v.product_count} on hand
                     </p>
                   </div>
                   <span className="flex flex-col items-end gap-1">

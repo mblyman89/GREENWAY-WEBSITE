@@ -8,7 +8,7 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { chunkedIn, MENU_READ_CONCURRENCY } from "@/lib/supabase/chunked-in";
+import { chunkedIn, MENU_READ_CONCURRENCY, pagedAllChecked } from "@/lib/supabase/chunked-in";
 import type { QtyLot, VendorLookups } from "./worklist-core";
 
 export type WorklistVendorData = VendorLookups & { labels: Map<string, string> };
@@ -20,15 +20,36 @@ export async function readWorklistVendorData(): Promise<WorklistVendorData | nul
   if (!isSupabaseServiceConfigured) return null;
   try {
     const admin = createSupabaseAdminClient();
-    const [v, a, b] = await Promise.all([
-      admin.from("vendors").select("id, display_name").order("display_name", { ascending: true }).range(0, 4999),
-      admin.from("vendor_aliases").select("vendor_id, source_name").range(0, 9999),
-      admin.from("brands").select("display_name, vendor_id").range(0, 9999),
+    // VB S8: PostgREST caps every response at 1,000 rows, so `.range(0, 4999)`
+    // returned only vendors 1-1,000 (A to "LTDN"). Every card from a vendor
+    // past that line (41 stocked vendors, 842 on-hand lots) had no "known"
+    // vendor and fell into "No vendor on file" in the copilot and worklist.
+    // Paged + checked now; a short read returns null (the page says so).
+    type VRow = { id: string; display_name: string };
+    type ARow = { id: string; vendor_id: string; source_name: string };
+    type BRow = { id: string; display_name: string; vendor_id: string | null };
+    const [vr, ar, br] = await Promise.all([
+      pagedAllChecked<VRow>(async (from, to) => {
+        const { data, error } = await admin.from("vendors").select("id, display_name").order("id", { ascending: true }).range(from, to);
+        return error ? { rows: [], ok: false } : { rows: (data as VRow[] | null) ?? [], ok: true };
+      }),
+      pagedAllChecked<ARow>(async (from, to) => {
+        const { data, error } = await admin.from("vendor_aliases").select("id, vendor_id, source_name").order("id", { ascending: true }).range(from, to);
+        return error ? { rows: [], ok: false } : { rows: (data as ARow[] | null) ?? [], ok: true };
+      }),
+      pagedAllChecked<BRow>(async (from, to) => {
+        const { data, error } = await admin.from("brands").select("id, display_name, vendor_id").order("id", { ascending: true }).range(from, to);
+        return error ? { rows: [], ok: false } : { rows: (data as BRow[] | null) ?? [], ok: true };
+      }),
     ]);
-    if (v.error) {
-      console.error("[worklist] vendor read failed:", v.error.message);
+    if (!vr.verdict.complete) {
+      console.error("[worklist] vendor read incomplete:", vr.verdict.message);
       return null;
     }
+    // Same name-collision rule as before: the alphabetically first vendor wins a shared name.
+    const v = { data: [...vr.rows].sort((x, y) => (x.display_name ?? "").localeCompare(y.display_name ?? "")) };
+    const a = { data: ar.rows };
+    const b = { data: br.rows };
     const labels = new Map<string, string>();
     const vendorByName = new Map<string, string>();
     for (const row of (v.data as { id: string; display_name: string }[] | null) ?? []) {

@@ -214,7 +214,9 @@ export default async function VendorEditPage({
     <div>
       <AdminPageHeader
         title={vendor.display_name}
-        subtitle={`${vendor.brand_count} brands · ${vendor.product_count} products · ${vendor.status}`}
+        // VB S8: live counts from this vendor's lots and brands (the stored
+        // vendors.brand_count / product_count drift and showed 0).
+        subtitle={`${brands.length} brand${brands.length === 1 ? "" : "s"} · ${onHandTotal} on hand · ${allLots.length} lots received · ${vendor.status}`}
         breadcrumbs={
           <Breadcrumbs
             items={[

@@ -42,10 +42,64 @@ export async function withCardIdentity<T extends CardIdentityItem>(items: T[]): 
       loadPublishedEnrichmentBrands(items),
       items.some((i) => (i.vendor ?? "").trim()) ? loadVendorShortLabels() : Promise.resolve(new Map<string, string>()),
     ]);
+    // VB S8: a card whose menu row has NO brand text (215 live cards) and no
+    // enrichment brand shows the brand set on its inventory lot instead of
+    // falling back to the vendor name. Fill-only: a card that already has a
+    // brand is never changed. Any read failure leaves the card as it was.
+    const blank = items.filter((i) => !(i.brand ?? "").trim() && !brandByKey.has(i.id)).map((i) => i.id);
+    if (blank.length > 0) {
+      const lotBrands = await loadLotBrandNames(blank).catch(() => new Map<string, string>());
+      for (const [k, name] of lotBrands) brandByKey.set(k, name);
+    }
     return applyCardIdentity(items, brandByKey, vendorShortByKey);
   } catch {
     return items;
   }
+}
+
+/** VB S8: pos_product_key -> brand name from the key's inventory lots (only when they agree on one brand). */
+async function loadLotBrandNames(keys: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const admin = createSupabaseAdminClient();
+  const lots = await chunkedIn<string, { id: string; pos_product_key: string; brand_id: string | null }>(
+    Array.from(new Set(keys)),
+    async (chunk, from, to) => {
+      const { data } = await admin
+        .from("inventory_lots")
+        .select("id, pos_product_key, brand_id")
+        .in("pos_product_key", chunk)
+        .not("brand_id", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to);
+      return (data as { id: string; pos_product_key: string; brand_id: string | null }[] | null) ?? [];
+    },
+    { chunkSize: 300, concurrency: MENU_READ_CONCURRENCY },
+  );
+  const byKey = new Map<string, Set<string>>();
+  for (const l of lots) {
+    if (!l.brand_id) continue;
+    const set = byKey.get(l.pos_product_key) ?? new Set<string>();
+    set.add(l.brand_id);
+    byKey.set(l.pos_product_key, set);
+  }
+  // A key whose lots disagree is left alone (never guess).
+  const single = new Map<string, string>();
+  for (const [k, set] of byKey) if (set.size === 1) single.set(k, [...set][0]);
+  if (single.size === 0) return out;
+  const brands = await chunkedIn<string, { id: string; display_name: string | null }>(
+    Array.from(new Set(single.values())),
+    async (chunk, from, to) => {
+      const { data } = await admin.from("brands").select("id, display_name").in("id", chunk).order("id", { ascending: true }).range(from, to);
+      return (data as { id: string; display_name: string | null }[] | null) ?? [];
+    },
+    { chunkSize: 300, concurrency: MENU_READ_CONCURRENCY },
+  );
+  const nameById = new Map(brands.map((b) => [b.id, (b.display_name ?? "").trim()]));
+  for (const [k, id] of single) {
+    const n = nameById.get(id);
+    if (n) out.set(k, n);
+  }
+  return out;
 }
 
 /**
