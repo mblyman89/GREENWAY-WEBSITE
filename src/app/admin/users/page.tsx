@@ -8,7 +8,17 @@ import { Breadcrumbs, HelpPanel } from "@/components/admin/ux";
 import { Button, CHIP_NEUTRAL } from "@/components/admin/ui";
 import { PermissionMatrix } from "@/components/admin/users/PermissionMatrix";
 import type { StaffProfile, StaffRole } from "@/lib/supabase/types";
-import { updateUserRole, setUserActive, inviteUser } from "./actions";
+import {
+  updateUserRole,
+  setUserActive,
+  inviteUser,
+  sendPasswordReset,
+  setTemporaryPassword,
+  changeUserEmail,
+  syncUserEmail,
+} from "./actions";
+import { emailDrift } from "@/lib/auth/user-guards-core";
+import { PASSWORD_MIN_LENGTH } from "@/lib/auth/set-password-core";
 import { linkedEmployeesBySignIn } from "@/lib/staffing/employee-login-link-store";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +40,25 @@ async function loadUsers(): Promise<StaffProfile[]> {
     .select("*")
     .order("created_at", { ascending: true });
   return (data as StaffProfile[]) ?? [];
+}
+
+/**
+ * Sign-in (Supabase Auth) email per user id. The back-office copy in
+ * staff_profiles can drift when an email is edited in the Supabase dashboard;
+ * this lets the page flag it and offer a one-click fix. Staff count is small;
+ * paged and bounded. A failed read just means no drift flags are shown.
+ */
+async function loadAuthEmails(): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!isSupabaseServiceConfigured) return out;
+  const admin = createSupabaseAdminClient();
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data?.users?.length) break;
+    for (const u of data.users) if (u.email) out.set(u.id, u.email);
+    if (data.users.length < 1000) break;
+  }
+  return out;
 }
 
 /** Last 15 user-management audit entries — every grant, cut-off, and refusal. */
@@ -55,6 +84,17 @@ const ACCESS_LOG_LABELS: Record<string, { label: string; tone: "green" | "orange
   "user.activate.blocked": { label: "Reactivate BLOCKED", tone: "red" },
   "user.deactivate": { label: "Deactivated", tone: "orange" },
   "user.deactivate.blocked": { label: "Deactivate BLOCKED", tone: "red" },
+  "user.password.reset": { label: "Reset email sent", tone: "green" },
+  "user.password.reset.failed": { label: "Reset email failed", tone: "red" },
+  "user.password.reset.blocked": { label: "Reset BLOCKED", tone: "red" },
+  "user.password.set": { label: "Temp password set", tone: "orange" },
+  "user.password.set.failed": { label: "Temp password failed", tone: "red" },
+  "user.password.set.blocked": { label: "Temp password BLOCKED", tone: "red" },
+  "user.email.update": { label: "Email changed", tone: "green" },
+  "user.email.update.failed": { label: "Email change failed", tone: "red" },
+  "user.email.update.blocked": { label: "Email change BLOCKED", tone: "red" },
+  "user.email.sync": { label: "Email synced", tone: "green" },
+  "user.email.sync.blocked": { label: "Email sync BLOCKED", tone: "red" },
 };
 // Phase 5 (G-54): a deactivation done by Terminate on the employee file is
 // recorded as user.deactivate with after.via = "terminate:<employeeId>".
@@ -72,7 +112,12 @@ export default async function UsersPage({
 }) {
   const session = await requirePermission("users.manage");
   const sp = await searchParams;
-  const [users, accessLog, links] = await Promise.all([loadUsers(), loadAccessLog(), linkedEmployeesBySignIn()]);
+  const [users, accessLog, links, authEmails] = await Promise.all([
+    loadUsers(),
+    loadAccessLog(),
+    linkedEmployeesBySignIn(),
+    loadAuthEmails(),
+  ]);
 
   const myRank = ROLE_RANK[session.profile.role];
   const activeOwnerCount = users.filter((u) => u.role === "owner" && u.active).length;
@@ -92,6 +137,7 @@ export default async function UsersPage({
               "Enter a teammate's email and choose their role.",
               "Send the invite — they get an email to set a password.",
               "Roles control what each person can see and change.",
+              "Forgot password? Open \"Sign-in & password\" on their row: email them a reset link, or set a temporary password and tell them in person. Change their email there too.",
               "Letting someone go? Press Terminate on their employee file: when the sign-in is linked it is deactivated and banned in the same step, future shifts are removed and an open punch is flagged. Deactivate here is for access-only changes.",
             ]}
           >
@@ -197,6 +243,23 @@ export default async function UsersPage({
                       )}
                     </p>
                     <p className="text-xs text-white/40">{u.email}</p>
+                    {(() => {
+                      const drift = emailDrift(u.email, authEmails.get(u.id));
+                      if (!drift) return null;
+                      return (
+                        <form action={syncUserEmail} className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--admin-orange)]">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <span>
+                            They sign in with <strong>{drift}</strong> (changed outside the back office).
+                          </span>
+                          {!outranksMe && (
+                            <button type="submit" className={CHIP_NEUTRAL}>
+                              Use sign-in email
+                            </button>
+                          )}
+                        </form>
+                      );
+                    })()}
                     {/* Phase 5 (G-53): the employee file this sign-in is linked to. */}
                     {(() => {
                       const emp = links.bySignIn.get(u.id);
@@ -279,6 +342,79 @@ export default async function UsersPage({
                       {u.active ? "Deactivate" : "Reactivate"}
                     </button>
                   </form>
+
+                  {!outranksMe && (
+                    <details className="sm:col-span-3 rounded-lg border border-white/10 px-3 py-2">
+                      <summary className="cursor-pointer text-xs font-medium text-white/60 hover:text-white">
+                        Sign-in & password{isSelf ? " (your own)" : ""}
+                      </summary>
+                      <div className="mt-3 grid gap-4 md:grid-cols-3">
+                        <form action={sendPasswordReset} className="space-y-2">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <p className="text-xs font-semibold text-white/80">Email a reset link</p>
+                          <p className="text-[11px] text-white/45">
+                            Sends {authEmails.get(u.id) ?? u.email} a link to choose a new password.
+                          </p>
+                          <button type="submit" className={CHIP_NEUTRAL}>
+                            Send reset email
+                          </button>
+                        </form>
+                        <form action={setTemporaryPassword} className="space-y-2">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <p className="text-xs font-semibold text-white/80">Set a temporary password</p>
+                          <p className="text-[11px] text-white/45">
+                            No email needed. Tell them in person; they change it after signing in.
+                          </p>
+                          <input
+                            name="password"
+                            type="text"
+                            required
+                            minLength={PASSWORD_MIN_LENGTH}
+                            autoComplete="off"
+                            placeholder={`New password (${PASSWORD_MIN_LENGTH}+ characters)`}
+                            className="w-full rounded-lg border border-white/15 bg-black px-2 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
+                          />
+                          <input
+                            name="confirm"
+                            type="text"
+                            required
+                            autoComplete="off"
+                            placeholder="Type it again"
+                            className="w-full rounded-lg border border-white/15 bg-black px-2 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
+                          />
+                          <button type="submit" className={CHIP_NEUTRAL}>
+                            Set password
+                          </button>
+                        </form>
+                        <form action={changeUserEmail} className="space-y-2">
+                          <input type="hidden" name="userId" value={u.id} />
+                          <p className="text-xs font-semibold text-white/80">Change email</p>
+                          <p className="text-[11px] text-white/45">
+                            Changes the address they sign in with and the one shown here. Takes effect right away.
+                          </p>
+                          <input
+                            name="email"
+                            type="email"
+                            required
+                            autoComplete="off"
+                            placeholder="new@email.com"
+                            className="w-full rounded-lg border border-white/15 bg-black px-2 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
+                          />
+                          <input
+                            name="confirm"
+                            type="email"
+                            required
+                            autoComplete="off"
+                            placeholder="Type it again"
+                            className="w-full rounded-lg border border-white/15 bg-black px-2 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
+                          />
+                          <button type="submit" className={CHIP_NEUTRAL}>
+                            Change email
+                          </button>
+                        </form>
+                      </div>
+                    </details>
+                  )}
                 </div>
               );
             })}

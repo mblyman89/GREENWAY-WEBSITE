@@ -6,8 +6,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { supportsPasskeys, authenticatePasskey } from "@/lib/auth/webauthn-client";
 import { classifyMagicLinkError } from "@/lib/auth/login-messages-core";
 import { Button } from "@/components/admin/ui";
+import { requestPasswordReset } from "@/app/admin/login/actions";
 
-type Mode = "password" | "magic";
+type Mode = "password" | "magic" | "forgot";
 
 export function LoginForm({ initialError }: { initialError?: string | null }) {
   const router = useRouter();
@@ -91,6 +92,29 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
     setStatus("sent");
   }
 
+  async function handleForgot(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setStatus("loading");
+    const res = await requestPasswordReset(email);
+    if (!res.ok) {
+      setError(res.message);
+      setStatus("idle");
+      return;
+    }
+    setStatus("sent");
+  }
+
+  if (status === "sent" && mode === "forgot") {
+    return (
+      <div className="rounded-lg border border-[var(--admin-accent)]/30 bg-[var(--admin-accent)]/10 p-4 text-center text-sm text-white/80">
+        If <span className="font-medium text-[var(--admin-accent)]">{email}</span> belongs to an active staff
+        account, a password reset link is on its way. Open it on any device to choose a new password. No email?
+        Ask a manager to reset it from the Users page.
+      </div>
+    );
+  }
+
   if (status === "sent") {
     return (
       <div className="rounded-lg border border-[var(--admin-accent)]/30 bg-[var(--admin-accent)]/10 p-4 text-center text-sm text-white/80">
@@ -102,7 +126,7 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
 
   return (
     <form
-      onSubmit={mode === "password" ? handlePassword : handleMagic}
+      onSubmit={mode === "password" ? handlePassword : mode === "forgot" ? handleForgot : handleMagic}
       className="space-y-4"
     >
       <div>
@@ -175,12 +199,23 @@ export function LoginForm({ initialError }: { initialError?: string | null }) {
       <button
         type="button"
         onClick={() => {
+          setMode((m) => (m === "forgot" ? "password" : "forgot"));
+          setError(null);
+        }}
+        className="w-full text-center text-xs text-white/50 hover:text-white"
+      >
+        {mode === "forgot" ? "Back to sign in" : "Forgot your password?"}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
           setMode((m) => (m === "password" ? "magic" : "password"));
           setError(null);
         }}
         className="w-full text-center text-xs text-white/50 hover:text-white"
       >
-        {mode === "password"
+        {mode !== "magic"
           ? "Use a one-time email link instead"
           : "Use email + password instead"}
       </button>

@@ -300,6 +300,12 @@ export function AdminTopNav({ role, fullName, email, badges }: Props) {
               <p className="truncate text-[10px] text-[var(--admin-text-faint)]">{email}</p>
             </div>
           </div>
+          <a
+            href="/admin/account/set-password"
+            className="text-[10px] text-[var(--admin-text-faint)] hover:text-[var(--admin-text)]"
+          >
+            Change my password
+          </a>
           <form action="/admin/logout" method="post">
             <button
               type="submit"
@@ -332,6 +338,9 @@ export function AdminTopNav({ role, fullName, email, badges }: Props) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-[var(--admin-text)]">{fullName || email}</p>
               <p className="truncate text-xs text-[var(--admin-text-faint)]">{email}</p>
+              <a href="/admin/account/set-password" className="text-[11px] text-[var(--admin-accent)] underline">
+                Change my password
+              </a>
             </div>
             <form action="/admin/logout" method="post">
               <button
