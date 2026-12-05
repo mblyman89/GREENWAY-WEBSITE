@@ -84,6 +84,14 @@ export type VendorInventoryFacts = {
   typesByVendor: Map<string, Set<string>>;
   /** vendor id -> set of category values it supplies. */
   categoriesByVendor: Map<string, Set<string>>;
+  /**
+   * VB S8: LIVE counts per vendor from inventory_lots. The stored
+   * vendors.product_count / brand_count only move on import and merge, so
+   * they drifted (101 of 103 stocked vendors wrong, 18 showing 0).
+   * lots = every lot ever received, onHand = lots with stock, brands =
+   * distinct brands on the vendor's lots.
+   */
+  liveCounts: Map<string, { lots: number; onHand: number; brands: number }>;
 };
 
 export async function vendorInventoryFacts(): Promise<VendorInventoryFacts> {
@@ -93,25 +101,38 @@ export async function vendorInventoryFacts(): Promise<VendorInventoryFacts> {
     categories: [],
     typesByVendor: new Map(),
     categoriesByVendor: new Map(),
+    liveCounts: new Map(),
   };
   if (!isSupabaseServiceConfigured) return empty;
   const admin = createSupabaseAdminClient();
   const PAGE = 1000;
   const LIMIT = 20000;
-  type LotRow = { vendor_id: string | null; inventory_type: string | null; category: string | null };
+  type LotRow = { id: string; vendor_id: string | null; inventory_type: string | null; category: string | null; brand_id: string | null; on_hand_qty: number | string | null };
+  const brandSets = new Map<string, Set<string>>();
   const facts = empty;
   const typeSet = new Set<string>();
   const catSet = new Set<string>();
   for (let from = 0; from < LIMIT; from += PAGE) {
     const { data, error } = await admin
       .from("inventory_lots")
-      .select("vendor_id, inventory_type, category")
+      .select("id, vendor_id, inventory_type, category, brand_id, on_hand_qty")
       .not("vendor_id", "is", null)
+      .order("id", { ascending: true })
       .range(from, Math.min(from + PAGE, LIMIT) - 1);
     if (error || !data) break;
     for (const r of data as LotRow[]) {
       if (!r.vendor_id) continue;
       facts.vendorIds.add(r.vendor_id);
+      const lc = facts.liveCounts.get(r.vendor_id) ?? { lots: 0, onHand: 0, brands: 0 };
+      lc.lots += 1;
+      if (Number(r.on_hand_qty ?? 0) > 0) lc.onHand += 1;
+      if (r.brand_id) {
+        const bs = brandSets.get(r.vendor_id) ?? new Set<string>();
+        bs.add(r.brand_id);
+        brandSets.set(r.vendor_id, bs);
+        lc.brands = bs.size;
+      }
+      facts.liveCounts.set(r.vendor_id, lc);
       const t = r.inventory_type?.trim();
       if (t) {
         typeSet.add(t);
