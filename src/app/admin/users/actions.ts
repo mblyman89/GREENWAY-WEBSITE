@@ -14,6 +14,8 @@ import {
   guardAccountChange,
   checkEmailChange,
   emailDrift,
+  nameAfterEmailChange,
+  checkDisplayName,
   isKnownRole,
   BAN_PERMANENT,
   BAN_LIFT,
@@ -291,7 +293,7 @@ async function loadAccountTarget(action: string, formData: FormData) {
   const admin = createSupabaseAdminClient();
   const { data: target, error } = await admin
     .from("staff_profiles")
-    .select("role, email")
+    .select("role, email, full_name")
     .eq("id", userId)
     .maybeSingle();
   if (error) bounce("error", `Could not read that user: ${error.message}`);
@@ -389,7 +391,11 @@ export async function changeUserEmail(formData: FormData): Promise<void> {
     });
     bounce("error", `Could not change the sign-in email: ${error.message}`);
   }
-  const { error: profErr } = await admin.from("staff_profiles").update({ email: check.email }).eq("id", userId);
+  const newName = nameAfterEmailChange(target.full_name, [target.email, signInEmail], check.email);
+  const { error: profErr } = await admin
+    .from("staff_profiles")
+    .update(newName ? { email: check.email, full_name: newName } : { email: check.email })
+    .eq("id", userId);
   await recordAudit({
     actorId: session.userId,
     actorEmail: session.email,
@@ -410,7 +416,11 @@ export async function syncUserEmail(formData: FormData): Promise<void> {
   const { session, admin, userId, target, signInEmail } = await loadAccountTarget("user.email.sync", formData);
   const drift = emailDrift(target.email, signInEmail);
   if (!drift) bounce("ok", "Already matches the sign-in email.");
-  const { error } = await admin.from("staff_profiles").update({ email: drift }).eq("id", userId);
+  const syncName = nameAfterEmailChange(target.full_name, [target.email], drift);
+  const { error } = await admin
+    .from("staff_profiles")
+    .update(syncName ? { email: drift, full_name: syncName } : { email: drift })
+    .eq("id", userId);
   if (error) bounce("error", `Could not update the email: ${error.message}`);
   await recordAudit({
     actorId: session.userId,
@@ -422,4 +432,23 @@ export async function syncUserEmail(formData: FormData): Promise<void> {
     after: { email: drift },
   });
   bounce("ok", `Back-office email updated to ${drift}.`);
+}
+
+/** Edit the name shown in large type on the Users page (blank = show the email). */
+export async function updateUserName(formData: FormData): Promise<void> {
+  const check = checkDisplayName(String(formData.get("fullName") ?? ""));
+  if (!check.ok) bounce("error", check.reason);
+  const { session, admin, userId, target } = await loadAccountTarget("user.name.update", formData);
+  const { error } = await admin.from("staff_profiles").update({ full_name: check.name }).eq("id", userId);
+  if (error) bounce("error", `Could not save the name: ${error.message}`);
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "user.name.update",
+    entityType: "staff_profile",
+    entityId: userId,
+    before: { full_name: target.full_name },
+    after: { full_name: check.name },
+  });
+  bounce("ok", check.name ? `Name saved: ${check.name}.` : `Name cleared; showing ${target.email}.`);
 }

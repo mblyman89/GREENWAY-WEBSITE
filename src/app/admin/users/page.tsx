@@ -16,6 +16,7 @@ import {
   setTemporaryPassword,
   changeUserEmail,
   syncUserEmail,
+  updateUserName,
 } from "./actions";
 import { emailDrift } from "@/lib/auth/user-guards-core";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/set-password-core";
@@ -95,6 +96,8 @@ const ACCESS_LOG_LABELS: Record<string, { label: string; tone: "green" | "orange
   "user.email.update.blocked": { label: "Email change BLOCKED", tone: "red" },
   "user.email.sync": { label: "Email synced", tone: "green" },
   "user.email.sync.blocked": { label: "Email sync BLOCKED", tone: "red" },
+  "user.name.update": { label: "Name changed", tone: "green" },
+  "user.name.update.blocked": { label: "Name change BLOCKED", tone: "red" },
 };
 // Phase 5 (G-54): a deactivation done by Terminate on the employee file is
 // recorded as user.deactivate with after.via = "terminate:<employeeId>".
@@ -348,6 +351,27 @@ export default async function UsersPage({
                       <summary className="cursor-pointer text-xs font-medium text-white/60 hover:text-white">
                         Sign-in & password{isSelf ? " (your own)" : ""}
                       </summary>
+                      <form action={updateUserName} className="mt-3 flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="userId" value={u.id} />
+                        <label className="flex-1 min-w-[12rem]">
+                          <span className="block text-xs font-semibold text-white/80">Name shown</span>
+                          <span className="block text-[11px] text-white/45">
+                            The large line on this row. Leave blank to show their email.
+                          </span>
+                          <input
+                            name="fullName"
+                            type="text"
+                            defaultValue={u.full_name ?? ""}
+                            maxLength={120}
+                            autoComplete="off"
+                            placeholder="e.g. Bailey Moore"
+                            className="mt-1 w-full rounded-lg border border-white/15 bg-black px-2 py-1.5 text-xs text-white outline-none focus:border-[var(--admin-accent)]"
+                          />
+                        </label>
+                        <button type="submit" className={CHIP_NEUTRAL}>
+                          Save name
+                        </button>
+                      </form>
                       <div className="mt-3 grid gap-4 md:grid-cols-3">
                         <form action={sendPasswordReset} className="space-y-2">
                           <input type="hidden" name="userId" value={u.id} />

@@ -167,6 +167,35 @@ export function emailDrift(profileEmail: string | null, authEmail: string | null
   return a === normalizeEmail(profileEmail ?? "") ? null : a;
 }
 
+/**
+ * Owner request (verbatim): "the main large email address is the old one, and
+ * the one below it in smaller print is the new one. I want the old email
+ * address changed too. please allow me to do this."
+ *
+ * The large line is staff_profiles.full_name, which sign-up fills with the
+ * email. When an email changes, a name that is just one of the old emails is
+ * replaced by the new email; a real name is never touched. Returns the name to
+ * store, or undefined when it should stay as is.
+ */
+export function nameAfterEmailChange(
+  fullName: string | null,
+  oldEmails: (string | null | undefined)[],
+  newEmail: string,
+): string | undefined {
+  const n = normalizeEmail(fullName ?? "");
+  if (!n) return undefined;
+  const olds = oldEmails.map((e) => normalizeEmail(e ?? "")).filter(Boolean);
+  return olds.includes(n) && n !== normalizeEmail(newEmail) ? normalizeEmail(newEmail) : undefined;
+}
+
+/** Validate a display name. Blank clears it (the page then shows the email). */
+export function checkDisplayName(raw: string): { ok: true; name: string | null } | { ok: false; reason: string } {
+  const name = (raw ?? "").trim().replace(/\s+/g, " ");
+  if (!name) return { ok: true, name: null };
+  if (name.length > 120) return { ok: false, reason: "Keep the name under 120 characters." };
+  return { ok: true, name };
+}
+
 /* ------------------------------------------------------------------ */
 /* Self-tests                                                          */
 /* ------------------------------------------------------------------ */
@@ -396,6 +425,14 @@ export function __runUserGuardTests(): number {
   assert(emailDrift("old@x.com", "New@x.com") === "new@x.com", "drift detected");
   assert(emailDrift("a@x.com", "A@X.com") === null, "case-only is not drift");
   assert(emailDrift("a@x.com", null) === null, "no auth email -> no drift");
+
+  // --- display name follows an email-shaped name only
+  assert(nameAfterEmailChange("Old@x.com", ["old@x.com"], "new@x.com") === "new@x.com", "email-shaped name follows email");
+  assert(nameAfterEmailChange("Bailey Moore", ["old@x.com"], "new@x.com") === undefined, "real name untouched");
+  assert(nameAfterEmailChange(null, ["old@x.com"], "new@x.com") === undefined, "no name -> untouched");
+  assert(checkDisplayName("  Bailey   Moore ").ok && (checkDisplayName("  Bailey   Moore ") as { name: string }).name === "Bailey Moore", "name trimmed");
+  assert((checkDisplayName("   ") as { name: string | null }).name === null, "blank name clears");
+  assert(!checkDisplayName("x".repeat(121)).ok, "overlong name refused");
 
   return n;
 }
