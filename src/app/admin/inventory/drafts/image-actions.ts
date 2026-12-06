@@ -32,6 +32,7 @@ import { attachImageToGallery } from "@/lib/ai/kb/product-images-core";
 import { attachKbProductImage } from "@/lib/ai/kb/store";
 import { readDraftForWaiting } from "@/lib/catalog/waiting-facts-server";
 import { draftsHref, normalizeDraftView } from "@/lib/catalog/draft-deep-link-core";
+import { onboardingListStateFromReferer } from "@/lib/catalog/onboarding-list-referer";
 import { imageIdentityKeys, rememberImageAttach, type ImageDraftRow } from "@/lib/catalog/image-memory-server";
 import { parseImageMemorySource, type ImageMemorySource } from "@/lib/catalog/image-recommend-core";
 import { publishOnPhoto } from "@/lib/enrichment/publish-on-photo-server";
@@ -40,12 +41,14 @@ function str(fd: FormData, key: string): string {
   return String(fd.get(key) ?? "").trim();
 }
 
-function back(fd: FormData, draftId: string, code: "attached" | "already" | "error", msg: string): string {
+async function back(fd: FormData, draftId: string, code: "attached" | "already" | "error", msg: string): Promise<string> {
+  // Keep-list fix: return to the same filtered list the form came from.
+  const list = await onboardingListStateFromReferer();
   return draftsHref({
     status: normalizeDraftView(str(fd, "return_status")),
     manifestId: str(fd, "return_manifest") || null,
     draftId,
-    extra: { img: code, ...(msg ? { img_msg: msg.slice(0, 300) } : {}) },
+    extra: { ...list, img: code, ...(msg ? { img_msg: msg.slice(0, 300) } : {}) },
   });
 }
 
@@ -140,14 +143,14 @@ export async function attachOnboardingImageAction(formData: FormData): Promise<v
   try {
     const asset = mediaId ? await getMedia(mediaId) : null;
     if (!asset || asset.status === "archived") {
-      target = back(formData, draftId, "error", "That image is no longer in the media library (or was archived).");
+      target = await back(formData, draftId, "error", "That image is no longer in the media library (or was archived).");
     } else {
       const r = await attachToDraftProduct({ draftId, mediaId: asset.id, source, session });
-      target = "error" in r ? back(formData, draftId, "error", r.error) : back(formData, draftId, r.code, r.sentence);
+      target = "error" in r ? await back(formData, draftId, "error", r.error) : await back(formData, draftId, r.code, r.sentence);
     }
   } catch (err) {
     unstable_rethrow(err);
-    target = back(formData, draftId, "error", `Could not attach: ${String(err).slice(0, 160)}`);
+    target = await back(formData, draftId, "error", `Could not attach: ${String(err).slice(0, 160)}`);
   }
   redirect(target);
 }
@@ -158,7 +161,7 @@ export async function importOnboardingImageAction(formData: FormData): Promise<v
   const label = str(formData, "label").slice(0, 160) || "Product";
   if (!draftId) redirect(draftsHref({ extra: { img: "error", img_msg: "Missing the onboarding draft id - refresh the page." } }));
   const check = validateResearchUrl(str(formData, "image_url"));
-  if (!check.ok) redirect(back(formData, draftId, "error", check.reason.replace("page's URL", "image URL")));
+  if (!check.ok) redirect(await back(formData, draftId, "error", check.reason.replace("page's URL", "image URL")));
   const imageUrl = (check as { ok: true; url: string }).url;
 
   let target = "";
@@ -179,17 +182,17 @@ export async function importOnboardingImageAction(formData: FormData): Promise<v
       assetId = asset.id;
       deduped = d;
     } catch (err) {
-      target = back(formData, draftId, "error", err instanceof HarvestImageError ? err.message : "Could not import that image.");
+      target = await back(formData, draftId, "error", err instanceof HarvestImageError ? err.message : "Could not import that image.");
     }
     if (assetId) {
       const r = await attachToDraftProduct({ draftId, mediaId: assetId, source: "import", session, extraAudit: { imageUrl, deduped } });
       target = "error" in r
-        ? back(formData, draftId, "error", r.error)
-        : back(formData, draftId, r.code, `${deduped ? "That image was already in your media library. " : "Imported to Content \u2192 Media as a draft (rights pending review). "}${r.sentence}`);
+        ? await back(formData, draftId, "error", r.error)
+        : await back(formData, draftId, r.code, `${deduped ? "That image was already in your media library. " : "Imported to Content \u2192 Media as a draft (rights pending review). "}${r.sentence}`);
     }
   } catch (err) {
     unstable_rethrow(err);
-    target = back(formData, draftId, "error", `Could not import: ${String(err).slice(0, 160)}`);
+    target = await back(formData, draftId, "error", `Could not import: ${String(err).slice(0, 160)}`);
   }
   redirect(target);
 }

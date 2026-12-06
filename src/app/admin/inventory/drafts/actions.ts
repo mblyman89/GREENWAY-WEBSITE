@@ -2,6 +2,7 @@
 
 import { safeFactReturnPath, PRODUCT_FACTS_ANCHOR } from "@/lib/inventory/coa-panel-core";
 import { headers } from "next/headers";
+import { onboardingListStateFromReferer } from "@/lib/catalog/onboarding-list-referer";
 import { listStateFromUrl } from "@/lib/catalog/onboarding-list-core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -616,7 +617,9 @@ export async function setDraftBrandAction(draftId: string, formData?: FormData) 
   revalidatePath("/admin/inventory");
   const anchor = onboardingV2RowOn() ? draftId : null;
   const raw = formData?.get("return_manifest");
-  redirect(draftsHref({ manifestId: typeof raw === "string" && raw ? raw : run.manifestId ?? null, draftId: anchor, extra: core.deliveryBrandParams(run) }));
+  // Keep-list fix: a row brand save comes back to the same filtered list.
+  const list = await onboardingListStateFromReferer();
+  redirect(draftsHref({ manifestId: typeof raw === "string" && raw ? raw : run.manifestId ?? null, draftId: anchor, extra: { ...list, ...core.deliveryBrandParams(run) } }));
 }
 
 /**

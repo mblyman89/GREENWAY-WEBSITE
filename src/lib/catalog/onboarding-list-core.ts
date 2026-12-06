@@ -190,7 +190,7 @@ export function buildDraftListPlan(input: DraftListInput): DraftListPlan {
   const search = draftSearchFilter(input.q);
   const newestFirst = { column: "created_at", ascending: false };
 
-  if (draftId) {
+  if (draftId && (manifestId || (!vendorId && !search))) {
     // S02, unchanged: ONE round trip for (tab [+ delivery]) OR the pinned id.
     // Search / vendor / page never apply: a deep link must land ON its product.
     const inTab = manifestId ? `and(status.eq.${view},manifest_id.eq.${manifestId})` : `status.eq.${view}`;
@@ -262,6 +262,9 @@ export function buildDraftListPlan(input: DraftListInput): DraftListPlan {
     page,
     pageSize,
     ignored: [],
+    // Keep-list fix: a row saved while a vendor filter / search is on comes
+    // back INSIDE that filtered list; the row itself is guaranteed by id.
+    pinnedId: draftId,
   };
 }
 
@@ -653,6 +656,9 @@ export function __runOnboardingListCoreTests(): { passed: number; failed: number
   ok(pinned.limit === DRAFT_LEGACY_LIMIT && pinned.pinnedId === D, "pin inside a delivery keeps the whole delivery");
   ok(buildDraftListPlan({ status: "draft", draftId: D, pageSize: 50 }).limit === 50, "pin without a delivery reads one page");
   ok(buildDraftListPlan({ status: "draft", draftId: D, pageSize: 100 }).limit === 100, "pin honours the page size");
+  const pinVendor = buildDraftListPlan({ status: "draft", draftId: D, vendorId: V, page: 1, pageSize: 50 });
+  ok(pinVendor.mode === "paged" && pinVendor.pinnedId === D && pinVendor.filters.some((f) => f.op === "eq" && f.column === VENDOR_JOIN_COLUMN), "pin keeps the vendor filter");
+  ok(buildDraftListPlan({ status: "draft", page: 1 }).pinnedId === null, "no pin -> no pinned id");
   ok(pinnedPageLimit(500) === 50 && pinnedPageLimit(25) === 25 && buildDraftListPlan({ status: "draft", draftId: D }).limit === DRAFT_LEGACY_LIMIT, "pin cap never 500; legacy callers unchanged");
   ok(buildDraftListPlan({ status: "bogus", page: 1 }).view === "draft", "unknown status -> draft");
   ok(buildDraftListPlan({ page: 1, pageSize: 7 }).pageSize === 50, "unknown size -> 50");

@@ -25,3 +25,25 @@
   by id (one small read), so a deep link always lands on its product.
 - No change to what a save writes, the gates, or the background menu restage.
 - Self-tests: onboarding-list-core 84 assertions (floor 80).
+
+## Slice SPEED-2: a row save keeps the filtered list (Cultivera clean-up workflow)
+
+Owner workflow: filter to one vendor (~60 rows), "Expand every row", work top
+to bottom, each row clears within a second or two of saving.
+
+Found: 1,759 of the 1,876 rows in review are `cultivera-reconstructed`
+(385 deliveries, 1 to a few rows each), so they are worked by vendor, not by
+delivery. A vendor-filtered page load does its DB work in about 2 s (edge
+logs). But a row save (attach a waiting fact, image, row brand) came back to
+the page pinned to the row, and a pin dropped the vendor filter, search and
+expand-all: the owner landed on the whole unfiltered queue (SPEED-1 had cut
+that from 500 to 50 rows). Approve already kept the list (backTo + referer).
+
+Fix:
+- `buildDraftListPlan`: a pin with a vendor filter or search (and no
+  delivery) now stays in the paged, filtered list, and `pinnedId` makes
+  sure the pinned row is shown (read by id if it is not on the page).
+- Attach waiting fact, image attach/import and row brand save return with
+  the list state from the referer (`onboarding-list-referer.ts`, same
+  `listStateFromUrl` Approve uses): vendor, search, page size, expand-all.
+- Tests: onboarding-list-core 86 assertions; 51 related test files pass.
