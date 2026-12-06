@@ -1,0 +1,27 @@
+# Onboarding save speed (owner: "takes minutes to save… outlasts Vercel's 300 s")
+
+## What was measured (Supabase API edge logs, 2026-12-06 21:00-21:20 UTC)
+
+- No slow SQL: the slowest single request in the window was ~1 s; no locks or
+  long-running queries in `pg_stat_activity`. The save writes themselves
+  (attach facts, approve) finished their DB work in about 1 s.
+- Every row save (Approve, attach a waiting fact, save brand, image, lookup
+  save) ends with `revalidatePath` + a redirect back to the page **pinned to
+  that row** (`?draft=<id>`). The pinned list query was
+  `or(status.eq.draft, id.eq.<pin>)` **limit 500** with no delivery filter
+  (e.g. `catalog_product_drafts?select=*&or=(status.eq.draft,id.eq.b87369c1…)&limit=500`
+  → `Content-Range: 0-499/*`). There are 1,876 drafts in review across 389
+  deliveries, so every save re-rendered **500 product rows**: lab views, image
+  recommendations, waiting facts, strain signals, saved facts (25 deliveries ×
+  paged fact-review reads, ~50 per render), restock preview, and so on. That
+  render, not the save, is what ran into minutes and the 300 s limit.
+
+## Fix (slice SPEED-1)
+
+- `buildDraftListPlan` pinned mode: without a delivery, the pinned read is one
+  page (the owner's page size 25/50/100, default 50) instead of 500. Inside a
+  delivery it still reads the whole delivery (bounded by the delivery).
+- `runDraftListPlan`: when the pinned row is older than that page, it is read
+  by id (one small read), so a deep link always lands on its product.
+- No change to what a save writes, the gates, or the background menu restage.
+- Self-tests: onboarding-list-core 84 assertions (floor 80).
