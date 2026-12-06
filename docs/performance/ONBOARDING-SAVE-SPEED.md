@@ -19,7 +19,7 @@
 ## Fix (slice SPEED-1)
 
 - `buildDraftListPlan` pinned mode: without a delivery, the pinned read is one
-  page (the owner's page size 25/50/100, default 50) instead of 500. Inside a
+  page (the owner's page size 25/50/100, default 50) instead of 500; callers that pass no page size keep the old 500 exactly. Inside a
   delivery it still reads the whole delivery (bounded by the delivery).
 - `runDraftListPlan`: when the pinned row is older than that page, it is read
   by id (one small read), so a deep link always lands on its product.

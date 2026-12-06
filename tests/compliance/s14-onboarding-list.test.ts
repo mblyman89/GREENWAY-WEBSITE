@@ -560,7 +560,7 @@ describe("S14 listCatalogDraftsPage — the actual PostgREST request", () => {
     const { listCatalogDraftsPage } = await import("@/lib/inventory/catalog-drafts");
     replies.push(() => ({ status: 200, body: [{ id: OTHER_ID, status: "draft" }] }));
     replies.push(() => ({ status: 200, body: { id: A, status: "approved" } }));
-    const res = await listCatalogDraftsPage({ status: "draft", draftId: A });
+    const res = await listCatalogDraftsPage({ status: "draft", draftId: A, pageSize: 50 });
     expect(reqs).toHaveLength(2);
     expect(one(reqs[0], "limit")).toBe("50");
     expect(all(reqs[1], "id")).toEqual([`eq.${A}`]);
