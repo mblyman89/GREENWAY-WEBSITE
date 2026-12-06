@@ -84,6 +84,7 @@ vi.mock("@/lib/supabase/admin", async () => {
 });
 
 const A = "0b6f3c1e-2d4a-4f5b-9c8d-1a2b3c4d5e6f";
+const OTHER_ID = "1c7a4d2f-3e5b-4a6c-8d9e-2b3c4d5e6f70";
 const M = "9f8e7d6c-5b4a-4321-8fed-cba987654321";
 const V = "11111111-2222-4333-8444-555555555555";
 const V2 = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -111,7 +112,7 @@ describe("S14 pure core — embedded self-tests", () => {
   it("pass with no failures", () => {
     const r = __runOnboardingListCoreTests();
     expect(r.failed).toBe(0);
-    expect(r.passed).toBe(80);
+    expect(r.passed).toBe(84);
   });
 });
 
@@ -538,7 +539,7 @@ describe("S14 listCatalogDraftsPage — the actual PostgREST request", () => {
 
   it("pinned: S02's single or(), no count, limit 500 — search/vendor/page never sent", async () => {
     const { listCatalogDraftsPage } = await import("@/lib/inventory/catalog-drafts");
-    replies.push(() => ({ status: 200, body: [], headers: { "content-range": "0-0/99" } }));
+    replies.push(() => ({ status: 200, body: [{ id: A, status: "draft" }], headers: { "content-range": "0-0/99" } }));
     const res = await listCatalogDraftsPage({ status: "draft", manifestId: M, draftId: A, vendorId: V, q: "zzz", page: 3 });
     expect(reqs).toHaveLength(1);
     const r = reqs[0];
@@ -553,6 +554,17 @@ describe("S14 listCatalogDraftsPage — the actual PostgREST request", () => {
     // Not counted, so no total even if a header came back.
     expect(res.total).toBeNull();
     expect(res.plan.ignored).toEqual(["q", "vendor", "page"]);
+  });
+
+  it("speed fix: a pin without a delivery reads ONE page, and re-reads the pinned row by id when it is older", async () => {
+    const { listCatalogDraftsPage } = await import("@/lib/inventory/catalog-drafts");
+    replies.push(() => ({ status: 200, body: [{ id: OTHER_ID, status: "draft" }] }));
+    replies.push(() => ({ status: 200, body: { id: A, status: "approved" } }));
+    const res = await listCatalogDraftsPage({ status: "draft", draftId: A });
+    expect(reqs).toHaveLength(2);
+    expect(one(reqs[0], "limit")).toBe("50");
+    expect(all(reqs[1], "id")).toEqual([`eq.${A}`]);
+    expect(res.rows.map((r) => r.id)).toEqual([OTHER_ID, A]);
   });
 
   it("the legacy listCatalogDrafts is byte-for-byte the S02 request", async () => {
