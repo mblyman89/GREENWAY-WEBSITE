@@ -112,7 +112,7 @@ describe("S14 pure core — embedded self-tests", () => {
   it("pass with no failures", () => {
     const r = __runOnboardingListCoreTests();
     expect(r.failed).toBe(0);
-    expect(r.passed).toBe(84);
+    expect(r.passed).toBe(86);
   });
 });
 

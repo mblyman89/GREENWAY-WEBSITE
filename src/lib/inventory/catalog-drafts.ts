@@ -847,7 +847,8 @@ async function runDraftListPlan(plan: DraftListPlan): Promise<DraftListPage> {
   const rawRows = ((data as unknown as (CatalogDraft & { inbound_manifests?: unknown })[] | null) ?? []).slice();
   // Speed fix: the pinned read is one page now; when the pinned row is older
   // than that page, fetch it by id (one tiny read) so the link still lands.
-  if (!error && plan.mode === "pinned" && plan.pinnedId && (plan.limit ?? DRAFT_LEGACY_LIMIT) < DRAFT_LEGACY_LIMIT && !rawRows.some((r) => r?.id === plan.pinnedId)) {
+  const capped = plan.mode === "paged" || (plan.mode === "pinned" && (plan.limit ?? DRAFT_LEGACY_LIMIT) < DRAFT_LEGACY_LIMIT);
+  if (!error && plan.pinnedId && capped && !rawRows.some((r) => r?.id === plan.pinnedId)) {
     const { data: one } = await admin.from("catalog_product_drafts").select("*").eq("id", plan.pinnedId).maybeSingle();
     if (one) rawRows.push(one as CatalogDraft);
   }

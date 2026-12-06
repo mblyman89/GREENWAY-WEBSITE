@@ -77,6 +77,7 @@ import { recallForDraft } from "@/lib/catalog/fact-memory";
 // R23 (items 2 + 6): attach one waiting fact from the row's AI card.
 import { attachedFactsOf } from "@/lib/catalog/fact-chips-core";
 import { draftsHref, normalizeDraftView } from "@/lib/catalog/draft-deep-link-core";
+import { onboardingListStateFromReferer } from "@/lib/catalog/onboarding-list-referer";
 import {
   PICK_BAD_FIELD,
   PICK_NO_MEMORY,
@@ -646,10 +647,13 @@ export async function saveLookupToKbAction(formData: FormData): Promise<SaveLook
 // ---------------------------------------------------------------------------
 
 /** Where the form returns to (the row stays pinned and open). */
-function waitingBack(formData: FormData, draftId: string, code: WaitingResultCode, msg: string): string {
+async function waitingBack(formData: FormData, draftId: string, code: WaitingResultCode, msg: string): Promise<string> {
   const manifest = str(formData, "return_manifest");
   const status = normalizeDraftView(str(formData, "return_status"));
-  return draftsHref({ status, manifestId: manifest || null, draftId, extra: { wf: code, ...(msg ? { wf_msg: msg.slice(0, 300) } : {}) } });
+  // Keep-list fix: come back to the SAME list (vendor, search, expand-all,
+  // page size) the form was posted from.
+  const list = await onboardingListStateFromReferer();
+  return draftsHref({ status, manifestId: manifest || null, draftId, extra: { ...list, wf: code, ...(msg ? { wf_msg: msg.slice(0, 300) } : {}) } });
 }
 
 export async function attachWaitingFactAction(formData: FormData): Promise<void> {
@@ -659,15 +663,15 @@ export async function attachWaitingFactAction(formData: FormData): Promise<void>
   const origin = str(formData, "origin");
   const suggestionId = str(formData, "suggestion_id");
   if (!draftId) redirect(draftsHref({ extra: { wf: "error", wf_msg: "Missing the onboarding draft id - refresh the page and try again." } }));
-  if (!isWaitingField(field)) redirect(waitingBack(formData, draftId, "error", PICK_BAD_FIELD));
+  if (!isWaitingField(field)) redirect(await waitingBack(formData, draftId, "error", PICK_BAD_FIELD));
 
   let target = "";
   try {
     const draft = await readDraftForWaiting(draftId);
     if (!draft) {
-      target = waitingBack(formData, draftId, "error", "This onboarding draft could not be read just now - refresh the page.");
+      target = await waitingBack(formData, draftId, "error", "This onboarding draft could not be read just now - refresh the page.");
     } else if (draft.status !== "draft" && draft.status !== "approved") {
-      target = waitingBack(formData, draftId, "error", "This product was dismissed, so nothing was attached. Restore it first.");
+      target = await waitingBack(formData, draftId, "error", "This product was dismissed, so nothing was attached. Restore it first.");
     } else {
       // 1. Re-read the value on the server.
       let suggestionRow: WaitingSuggestionRow | null = null;
@@ -682,14 +686,14 @@ export async function attachWaitingFactAction(formData: FormData): Promise<void>
         pick = { ok: false, reason: "Unknown fact - refresh the page." };
       }
       if (!pick.ok) {
-        target = waitingBack(formData, draftId, "error", pick.reason);
+        target = await waitingBack(formData, draftId, "error", pick.reason);
       } else {
         // 2. The same compliance gate as a web reply (today's banned list).
         const banned = await loadBannedPhrases();
         const safe = postProcessLookup(rawLookupForField(field, pick.value), banned);
         const gated = gatedValue(field, safe);
         if ((Array.isArray(gated) && gated.length === 0) || gated === "") {
-          target = waitingBack(formData, draftId, "skipped", "That fact did not pass the compliance check (a medical claim, a banned phrase or a non-experiential effect), so it was not attached.");
+          target = await waitingBack(formData, draftId, "skipped", "That fact did not pass the compliance check (a medical claim, a banned phrase or a non-experiential effect), so it was not attached.");
         } else {
           // 3. The single write door, as a person's confirmed answer.
           const res = await attachProductFacts({
@@ -703,7 +707,7 @@ export async function attachWaitingFactAction(formData: FormData): Promise<void>
             confirmedBy: "human",
           });
           if (!res.ok) {
-            target = waitingBack(formData, draftId, "error", res.error);
+            target = await waitingBack(formData, draftId, "error", res.error);
           } else {
             const landed = res.receipt.attached.some((a) => a.field === field);
             const skip = res.receipt.skipped.find((s) => s.field === field);
@@ -731,8 +735,8 @@ export async function attachWaitingFactAction(formData: FormData): Promise<void>
             });
             const note = res.notes.length > 0 ? ` ${res.notes.join(" ")}` : "";
             target = landed
-              ? waitingBack(formData, draftId, "attached", `${res.sentence}${note}`)
-              : waitingBack(formData, draftId, "skipped", `${skip?.reason ?? res.sentence}${note}`);
+              ? await waitingBack(formData, draftId, "attached", `${res.sentence}${note}`)
+              : await waitingBack(formData, draftId, "skipped", `${skip?.reason ?? res.sentence}${note}`);
             revalidatePath("/admin/inventory/drafts");
           }
         }
@@ -740,7 +744,7 @@ export async function attachWaitingFactAction(formData: FormData): Promise<void>
     }
   } catch (err) {
     unstable_rethrow(err);
-    target = waitingBack(formData, draftId, "error", `Could not attach: ${String(err).slice(0, 160)}`);
+    target = await waitingBack(formData, draftId, "error", `Could not attach: ${String(err).slice(0, 160)}`);
   }
   redirect(target);
 }
