@@ -211,7 +211,8 @@ export function buildDraftListPlan(input: DraftListInput): DraftListPlan {
       // (500 rows) and rendered every one of them. One page is enough; the
       // pinned row itself is guaranteed by pinnedId. Inside one delivery the
       // whole delivery still shows (it is bounded by the delivery itself).
-      limit: manifestId ? DRAFT_LEGACY_LIMIT : pinnedPageLimit(input.pageSize),
+      // Legacy callers (no page size) keep S02's exact 500.
+      limit: manifestId || input.pageSize == null ? DRAFT_LEGACY_LIMIT : pinnedPageLimit(input.pageSize),
       page: null,
       pageSize: null,
       ignored,
@@ -650,9 +651,9 @@ export function __runOnboardingListCoreTests(): { passed: number; failed: number
   ok(pinned.mode === "pinned" && pinned.filters.length === 1 && pinned.range === null, "pin ignores paging");
   ok(pinned.ignored.join() === "q,vendor,page", "pin says what it ignored");
   ok(pinned.limit === DRAFT_LEGACY_LIMIT && pinned.pinnedId === D, "pin inside a delivery keeps the whole delivery");
-  ok(buildDraftListPlan({ status: "draft", draftId: D }).limit === DRAFT_PAGE_SIZE_DEFAULT, "pin without a delivery reads one page");
+  ok(buildDraftListPlan({ status: "draft", draftId: D, pageSize: 50 }).limit === 50, "pin without a delivery reads one page");
   ok(buildDraftListPlan({ status: "draft", draftId: D, pageSize: 100 }).limit === 100, "pin honours the page size");
-  ok(pinnedPageLimit(500) === 50 && pinnedPageLimit(25) === 25, "pin cap never 500");
+  ok(pinnedPageLimit(500) === 50 && pinnedPageLimit(25) === 25 && buildDraftListPlan({ status: "draft", draftId: D }).limit === DRAFT_LEGACY_LIMIT, "pin cap never 500; legacy callers unchanged");
   ok(buildDraftListPlan({ status: "bogus", page: 1 }).view === "draft", "unknown status -> draft");
   ok(buildDraftListPlan({ page: 1, pageSize: 7 }).pageSize === 50, "unknown size -> 50");
   ok(draftSearchFilter("   ") === null && draftSearchFilter("()") === null, "blank search skipped");
