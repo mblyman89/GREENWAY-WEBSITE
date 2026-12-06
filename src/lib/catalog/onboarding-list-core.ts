@@ -152,10 +152,22 @@ export type DraftListPlan = {
   pageSize: number | null;
   /** Filters the plan deliberately did NOT apply, for honest UI copy. */
   ignored: ("q" | "vendor" | "page")[];
+  /**
+   * Speed fix: the pinned draft's id (pinned mode only). The pinned read is
+   * capped at one page, so the runner re-reads this one row by id when it
+   * fell outside that page - the deep link still always lands on it.
+   */
+  pinnedId?: string | null;
 };
 
 function uuidOrNull(v: unknown): string | null {
   return isUuid(v) ? v.trim().toLowerCase() : null;
+}
+
+/** The pinned read's cap: the owner's page size (25/50/100), else 50. */
+export function pinnedPageLimit(pageSize: unknown): number {
+  const n = Number(pageSize);
+  return (DRAFT_PAGE_SIZES as readonly number[]).includes(n) ? n : DRAFT_PAGE_SIZE_DEFAULT;
 }
 
 /** The `.or()` string that searches the draft's name/brand/vendor/strain/key. */
@@ -194,10 +206,16 @@ export function buildDraftListPlan(input: DraftListInput): DraftListPlan {
       filters: [{ op: "or", filter: `${inTab},id.eq.${draftId}` }],
       order: [newestFirst],
       range: null,
-      limit: DRAFT_LEGACY_LIMIT,
+      // Speed fix (onboarding save took minutes): every row save redirects
+      // back pinned, and a pin without a delivery read the WHOLE review queue
+      // (500 rows) and rendered every one of them. One page is enough; the
+      // pinned row itself is guaranteed by pinnedId. Inside one delivery the
+      // whole delivery still shows (it is bounded by the delivery itself).
+      limit: manifestId ? DRAFT_LEGACY_LIMIT : pinnedPageLimit(input.pageSize),
       page: null,
       pageSize: null,
       ignored,
+      pinnedId: draftId,
     };
   }
 
@@ -631,6 +649,10 @@ export function __runOnboardingListCoreTests(): { passed: number; failed: number
   const pinned = buildDraftListPlan({ status: "draft", draftId: D, manifestId: M, q: "x", vendorId: V, page: 3 });
   ok(pinned.mode === "pinned" && pinned.filters.length === 1 && pinned.range === null, "pin ignores paging");
   ok(pinned.ignored.join() === "q,vendor,page", "pin says what it ignored");
+  ok(pinned.limit === DRAFT_LEGACY_LIMIT && pinned.pinnedId === D, "pin inside a delivery keeps the whole delivery");
+  ok(buildDraftListPlan({ status: "draft", draftId: D }).limit === DRAFT_PAGE_SIZE_DEFAULT, "pin without a delivery reads one page");
+  ok(buildDraftListPlan({ status: "draft", draftId: D, pageSize: 100 }).limit === 100, "pin honours the page size");
+  ok(pinnedPageLimit(500) === 50 && pinnedPageLimit(25) === 25, "pin cap never 500");
   ok(buildDraftListPlan({ status: "bogus", page: 1 }).view === "draft", "unknown status -> draft");
   ok(buildDraftListPlan({ page: 1, pageSize: 7 }).pageSize === 50, "unknown size -> 50");
   ok(draftSearchFilter("   ") === null && draftSearchFilter("()") === null, "blank search skipped");
