@@ -1,0 +1,29 @@
+# Vendor / brand dedupe (DEDUPE V1)
+
+Owner: "assign those 35 or so products to their vendors ... combine all vendors/brands that show up more than once
+... so I only ever have to deal with one vendor for all things related to that vendor."
+
+## What the read-only production scan found (before 0375)
+
+- **Vendors.** 37 current vendors had duplicates, for example Clarity Farms with 3 cards (419690 live; 412901 and
+  419114 archived). Every one of those duplicates had **already been merged**: archived, `merged_into_id` set, with
+  0 lots, 0 manifests and 0 brands left on it. They still showed up because some pickers (the competition form and
+  the product editor's brand list) listed archived cards. The fix is to hide archived cards in those pickers.
+- **Live vendor duplicates still split:** EVERI GREENE (draft, empty) next to Everigreene (431776, 33 lots). Merged.
+  SWEETWATER FARMS vs SWEETWATERFARMS are both empty drafts that we have never carried, so they were left alone.
+- **Brand duplicates still split:** HighTide/High Tide, Ray's Lemonade/Rays Lemonade, 420 Bar/4.20 Bar, SUBX/Sub X.
+  All merged. No brand-merge tool existed before, so 0375 adds `merge_brands()`.
+- **The "3 Clarity Farms":** besides the vendor cards above, "Clarity Farms" is also a real **brand** (28 lots)
+  owned by the Clarity Farms vendor, next to Rove and nine others. That one is correct and stays.
+- **Vendorless deliveries:** 7 manifests with 33 review drafts (plus 3 lots-only manifests). Assigned from their
+  manifest labels. R&B GROUP and TTL HOLDINGS were merged into Dope Synergy earlier, and FIREBROS into Fire Bros.;
+  those manifests keep their sending license in `raw_payload.from_license_number` (CCRS). Left alone: MY WEED BUNNY
+  (its lot belongs to Pastime Brands, so the owner should confirm) and the multi-vendor POS-import container.
+
+## Ledger
+
+- **V1 (0375, `vendor-brand-dedupe-v1`).** Adds `brands.merged_into_id` and `merged_at`; `merge_brands(survivor,
+  dups)` (catalog-driven repoint of every brand FK and brand media, alias kept, duplicate archived, service role
+  only); a follow-the-merge trigger on brand_id; the vendorless-manifest assignment; and the live merges listed
+  above. Pickers hide archived cards: the competition vendor/brand choices and `listAllBrands`. PG check:
+  scripts/recon/vendor-brand-dedupe-0375-pg-check.sql.
