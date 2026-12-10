@@ -522,6 +522,17 @@ export function __runCompetitionsCoreTests(): { passed: number; failed: number; 
   ok(Math.abs(comp.reduce((x, r) => x + r.score, 0) / comp.length - 100) < 0.01, "composite: team average is 100");
   const compS = computeStandings(cl, { rules: {}, metric: "net_sales", scoring: { composite: { salesWeight: 100, unitsWeight: 0 } } });
   ok(compS[0].employeeId === "big", "composite 100/0 = sales order");
+  // C5: the worked example in docs/reports/SALES-COMPETITIONS.md (team avg $2,000 / 90 units)
+  const ex = [
+    L({ orderId: "x1", employeeId: "ana", quantity: 60, unitPriceMinor: 5000 }), // $3,000, 60 units
+    L({ orderId: "x2", employeeId: "ben", quantity: 150, unitPriceMinor: 1000 }), // $1,500, 150 units
+    L({ orderId: "x3", employeeId: "cara", quantity: 105, unitPriceMinor: 2143 }), // ~$2,250, 105 units
+    L({ orderId: "x4", employeeId: "dan", quantity: 45, unitPriceMinor: 2778 }), // ~$1,250, 45 units
+  ];
+  const at = (w: number) => computeStandings(ex, { rules: {}, metric: "net_sales", scoring: { composite: { salesWeight: w, unitsWeight: 100 - w } } });
+  ok(at(70)[0].employeeId === "ana" && Math.abs((at(70)[0].score) - 125) < 0.2, "doc example 70/30: Ana leads at 125");
+  ok(at(50)[0].employeeId === "ben" && at(50)[1].employeeId === "cara", "doc example 50/50: Ben then Cara");
+  ok(at(30).map((r) => r.employeeId).join() === "ben,cara,ana,dan", "doc example 30/70: Ben, Cara, Ana, Dan");
   ok(describeScoring("units", { fairness: "per_hour", minHours: 6 }) === "Units sold, per hour worked (at least 6 h to qualify)", "describe scoring");
 
   return { passed, failed, messages };
