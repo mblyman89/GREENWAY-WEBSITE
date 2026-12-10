@@ -925,6 +925,53 @@ export async function loadOnboardingPicker(
 }
 
 /**
+ * VENDOR PICKER FIX: the vendor dropdown used to be built from the delivery
+ * picker (last 30 days, max 100 deliveries), so vendors whose drafts sit on
+ * older (e.g. Cultivera-reconstructed) deliveries never appeared. This reads
+ * EVERY draft in the tab (paged, two-ish pages) with its delivery's vendor
+ * and returns each vendor once with its draft count. `null` on failure so the
+ * page can fall back to the old picker-derived list.
+ */
+export async function loadOnboardingVendorChoices(
+  status: string,
+): Promise<{ id: string; label: string; count: number }[] | null> {
+  if (!isSupabaseServiceConfigured) return null;
+  try {
+    const admin = createSupabaseAdminClient();
+    type Row = { id: string; inbound_manifests: { vendor_id: string | null; vendor_label: string | null } | null };
+    const res = await pagedAllChecked<Row>(
+      async (from, to) => {
+        const { data, error } = await admin
+          .from("catalog_product_drafts")
+          .select("id, inbound_manifests!inner(vendor_id, vendor_label)")
+          .eq("status", status)
+          .order("id", { ascending: true })
+          .range(from, to);
+        if (error) console.error("[catalog-drafts] vendor choices read failed:", error.message);
+        return { rows: (data as unknown as Row[] | null) ?? [], ok: !error };
+      },
+      { pageSize: 1000, maxRows: 20000 },
+    );
+    const byId = new Map<string, { label: string; count: number }>();
+    for (const r of res.rows) {
+      const m = Array.isArray(r.inbound_manifests) ? r.inbound_manifests[0] : r.inbound_manifests;
+      const id = m?.vendor_id?.trim().toLowerCase();
+      if (!id) continue;
+      const cur = byId.get(id);
+      if (cur) cur.count++;
+      else byId.set(id, { label: (m?.vendor_label ?? "").trim() || "Unnamed vendor", count: 1 });
+    }
+    if (byId.size === 0 && res.rows.length === 0 && !res.verdict.complete) return null;
+    return Array.from(byId.entries())
+      .map(([id, v]) => ({ id, label: v.label, count: v.count }))
+      .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }) || (a.id < b.id ? -1 : 1));
+  } catch (err) {
+    console.error("[catalog-drafts] vendor choices threw:", err);
+    return null;
+  }
+}
+
+/**
  * SLICE 18F — prior compliance classifications, for the onboarding memory.
  *
  * READ-ONLY. This function writes nothing and decides nothing; it hands rows

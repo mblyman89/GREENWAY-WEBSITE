@@ -11,6 +11,7 @@ import { CatalogStageStrip } from "@/components/admin/catalog/CatalogStageStrip"
 import {
   listCatalogDraftsPage,
   loadOnboardingPicker,
+  loadOnboardingVendorChoices,
   countCatalogDrafts,
   loadStrainTypeSignals,
   listPriorClassifications,
@@ -281,6 +282,8 @@ export default async function CatalogDraftsPage({
   }
 
   const now = new Date();
+  // Every vendor with drafts in this tab (not just recent deliveries).
+  const vendorChoicesP = loadOnboardingVendorChoices(focus.view);
   const [listPage, counts, categoryLabelMap, ownerTypes, picker] = await Promise.all([
     // ONE read: the page of the tab (optionally one delivery / vendor /
     // search) WITH its total; a pinned row keeps S02's unpaged query.
@@ -479,7 +482,9 @@ export default async function CatalogDraftsPage({
     focusManifest && picker?.countsComplete ? picker.counts.get(focusManifest.id) ?? null : null,
     now,
   );
-  const vendorChoices = picker ? pickerVendors(picker.manifests) : [];
+  const allVendorChoices = await vendorChoicesP;
+  const vendorChoices: { id: string; label: string; count?: number }[] =
+    allVendorChoices ?? (picker ? pickerVendors(picker.manifests) : []);
   const listFilters = { status: view, manifestId: focus.manifestId, q: list.q, vendorId: list.vendorId, pageSize: list.pageSize, rows: list.rows };
   const filtered = Boolean(list.q || list.vendorId);
   const filterVendors = focus.manifestId
@@ -1687,9 +1692,12 @@ export default async function CatalogDraftsPage({
                 <span className="font-semibold text-[var(--admin-text-faint)]">Vendor</span>
                 <Select name="vendor" defaultValue={list.vendorId ?? ""} className="w-48 text-xs" aria-label="Vendor">
                   <option value="">Every vendor</option>
+                  {list.vendorId && !vendorChoices.some((v) => v.id === list.vendorId) && (
+                    <option value={list.vendorId}>Selected vendor (none left here)</option>
+                  )}
                   {vendorChoices.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.label}
+                      {v.count != null ? `${v.label} (${v.count})` : v.label}
                     </option>
                   ))}
                 </Select>

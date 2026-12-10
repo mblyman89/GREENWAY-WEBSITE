@@ -47,3 +47,13 @@ Fix:
   the list state from the referer (`onboarding-list-referer.ts`, same
   `listStateFromUrl` Approve uses): vendor, search, page size, expand-all.
 - Tests: onboarding-list-core 86 assertions; 51 related test files pass.
+
+## VENDOR-PICKER — every vendor with drafts in the tab
+
+Symptom: "Needs review" showed 1,135 left but every vendor in the dropdown was done.
+Cause: the vendor dropdown was derived from the delivery picker (last 30 days, max 100
+deliveries); 1,135 drafts actually span 70 vendors on older (Cultivera-era) deliveries.
+Fix: `loadOnboardingVendorChoices(status)` pages ALL drafts in the tab joined to their
+delivery's vendor, dedupes with counts ("Vendor (12)"); falls back to the old list on
+failure. 33 drafts sit on deliveries with no vendor_id (GREEN NETWORK, R&B GROUP, SOUTH BAY
+MASTER GROWERS, TTL HOLDINGS) — reachable via search / "Every vendor", not the dropdown.
