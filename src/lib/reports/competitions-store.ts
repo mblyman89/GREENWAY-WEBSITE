@@ -1,0 +1,244 @@
+/**
+ * src/lib/reports/competitions-store.ts - COMP C2 (server-only I/O)
+ *
+ * Loads competitions and the register lines that score them. Every decision
+ * (what qualifies, how it scores, ranks) lives in competitions-core.ts.
+ *
+ * Seller attribution: pos_sale_events.employee_id (event_type = sale) by order.
+ * Vendor / brand / type / category: inventory_lots by the line's CCRS
+ * inventory id. Returns: customer_returns by order_line_id (netted off).
+ * Every read checks its error; a failed read throws so the page shows a
+ * plain error instead of a short (wrong) leaderboard.
+ */
+import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
+import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
+import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { isRevenueOrder } from "@/lib/reports/revenue-basis";
+import {
+  normalizeRules,
+  type CompetitionFormat,
+  type CompetitionLine,
+  type CompetitionMetric,
+  type CompetitionRules,
+  type StandingRow,
+} from "@/lib/reports/competitions-core";
+
+export type Prize = { place: number; label: string };
+
+export type CompetitionRow = {
+  id: string;
+  name: string;
+  description: string;
+  format: CompetitionFormat;
+  metric: CompetitionMetric;
+  starts_on: string;
+  ends_on: string;
+  sponsor_vendor_id: string | null;
+  sponsor_label: string;
+  rules: CompetitionRules;
+  eligible_employee_ids: string[] | null;
+  goal_value: number | null;
+  min_qualifying: number | null;
+  prizes: Prize[];
+  status: string;
+  final_results: { standings: StandingRow[]; frozenAt: string } | null;
+  finalized_at: string | null;
+  archived_at: string | null;
+  created_at: string;
+};
+
+const COLS =
+  "id, name, description, format, metric, starts_on, ends_on, sponsor_vendor_id, sponsor_label, rules, eligible_employee_ids, goal_value, min_qualifying, prizes, status, final_results, finalized_at, archived_at, created_at";
+
+function shape(r: Record<string, unknown>): CompetitionRow {
+  const c = r as unknown as CompetitionRow;
+  return {
+    ...c,
+    rules: normalizeRules(r.rules),
+    prizes: Array.isArray(r.prizes) ? (r.prizes as Prize[]) : [],
+    goal_value: r.goal_value == null ? null : Number(r.goal_value),
+    min_qualifying: r.min_qualifying == null ? null : Number(r.min_qualifying),
+  };
+}
+
+export async function listCompetitions(includeArchived = false): Promise<CompetitionRow[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  const admin = createSupabaseAdminClient();
+  let q = admin.from("sales_competitions").select(COLS).order("starts_on", { ascending: false }).limit(500);
+  if (!includeArchived) q = q.is("archived_at", null);
+  const { data, error } = await q;
+  if (error) throw new Error(`Competitions could not be read (${error.code ?? "?"}): ${error.message}`);
+  return ((data as Record<string, unknown>[] | null) ?? []).map(shape);
+}
+
+export async function getCompetition(id: string): Promise<CompetitionRow | null> {
+  if (!isSupabaseServiceConfigured) return null;
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin.from("sales_competitions").select(COLS).eq("id", id).maybeSingle();
+  if (error) throw new Error(`Competition could not be read (${error.code ?? "?"}): ${error.message}`);
+  return data ? shape(data as Record<string, unknown>) : null;
+}
+
+/** Every completed register line between two Pacific store days, scored-ready. */
+export async function loadCompetitionLines(startsOn: string, endsOn: string): Promise<CompetitionLine[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  const admin = createSupabaseAdminClient();
+  const fromISO = pacificWallTimeToUtcISO(startsOn, "start");
+  const toISO = pacificWallTimeToUtcISO(endsOn, "end");
+
+  type O = { id: string; status: string; placed_at: string };
+  const orders = (
+    await pagedAll<O>(async (from, to) => {
+      const { data, error } = await admin
+        .from("orders")
+        .select("id, status, placed_at")
+        .gte("placed_at", fromISO)
+        .lte("placed_at", toISO)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Competition: orders could not be read: ${error.message}`);
+      return (data as O[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY })
+  ).filter((o) => isRevenueOrder(o.status));
+  if (orders.length === 0) return [];
+  const orderIds = orders.map((o) => o.id);
+  const placed = new Map(orders.map((o) => [o.id, o.placed_at]));
+
+  type Ln = {
+    id: string; order_id: string; product_id: string | null; product_name: string; quantity: number;
+    price_minor_units: number; regular_price_minor_units: number | null; category: string | null;
+    unit_grams: number | null; ccrs_inventory_external_id: string | null;
+  };
+  type Ev = { order_id: string; employee_id: string | null };
+  const [lines, events] = await Promise.all([
+    chunkedIn<string, Ln>(orderIds, async (chunk, from, to) => {
+      const { data, error } = await admin
+        .from("order_lines")
+        .select("id, order_id, product_id, product_name, quantity, price_minor_units, regular_price_minor_units, category, unit_grams, ccrs_inventory_external_id")
+        .in("order_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Competition: order lines could not be read: ${error.message}`);
+      return (data as Ln[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
+    chunkedIn<string, Ev>(orderIds, async (chunk, from, to) => {
+      const { data, error } = await admin
+        .from("pos_sale_events")
+        .select("order_id, employee_id")
+        .eq("event_type", "sale")
+        .in("order_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Competition: sellers could not be read: ${error.message}`);
+      return (data as Ev[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
+  ]);
+  const seller = new Map<string, string>();
+  for (const e of events) if (e.order_id && e.employee_id && !seller.has(e.order_id)) seller.set(e.order_id, e.employee_id);
+
+  type Lot = { ccrs_inventory_external_id: string; vendor_id: string | null; brand_id: string | null; category: string | null; inventory_type: string | null; unit_weight: number | null };
+  type Ret = { order_line_id: string | null; quantity: number | null; refund_minor_units: number | null };
+  const extIds = Array.from(new Set(lines.map((l) => l.ccrs_inventory_external_id).filter((x): x is string => Boolean(x))));
+  const [lots, rets] = await Promise.all([
+    chunkedIn<string, Lot>(extIds, async (chunk, from, to) => {
+      const { data, error } = await admin
+        .from("inventory_lots")
+        .select("ccrs_inventory_external_id, vendor_id, brand_id, category, inventory_type, unit_weight")
+        .in("ccrs_inventory_external_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Competition: lots could not be read: ${error.message}`);
+      return (data as Lot[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
+    chunkedIn<string, Ret>(lines.map((l) => l.id), async (chunk, from, to) => {
+      const { data, error } = await admin
+        .from("customer_returns")
+        .select("order_line_id, quantity, refund_minor_units")
+        .in("order_line_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Competition: returns could not be read: ${error.message}`);
+      return (data as Ret[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
+  ]);
+  const lotBy = new Map<string, Lot>();
+  for (const l of lots) if (!lotBy.has(l.ccrs_inventory_external_id)) lotBy.set(l.ccrs_inventory_external_id, l);
+  const retBy = new Map<string, { qty: number; refund: number }>();
+  for (const r of rets) {
+    if (!r.order_line_id) continue;
+    const a = retBy.get(r.order_line_id) ?? { qty: 0, refund: 0 };
+    a.qty += Number(r.quantity ?? 0);
+    a.refund += Number(r.refund_minor_units ?? 0);
+    retBy.set(r.order_line_id, a);
+  }
+
+  return lines.map((l) => {
+    const lot = l.ccrs_inventory_external_id ? lotBy.get(l.ccrs_inventory_external_id) : undefined;
+    const ret = retBy.get(l.id);
+    return {
+      orderId: l.order_id,
+      employeeId: seller.get(l.order_id) ?? null,
+      placedAt: placed.get(l.order_id) ?? "",
+      productKey: l.product_id,
+      productName: l.product_name ?? "",
+      vendorId: lot?.vendor_id ?? null,
+      brandId: lot?.brand_id ?? null,
+      category: lot?.category ?? l.category,
+      inventoryType: lot?.inventory_type ?? null,
+      unitGrams: l.unit_grams != null ? Number(l.unit_grams) : null,
+      quantity: Number(l.quantity ?? 0),
+      unitPriceMinor: Number(l.price_minor_units ?? 0),
+      regularPriceMinor: l.regular_price_minor_units,
+      returnedQty: ret?.qty ?? 0,
+      refundMinor: ret?.refund ?? 0,
+    };
+  });
+}
+
+export type CompetitionChoices = {
+  vendors: { id: string; label: string }[];
+  brands: { id: string; label: string; vendorId: string | null }[];
+  employees: { id: string; label: string; active: boolean }[];
+  categories: string[];
+  inventoryTypes: string[];
+  sizesGrams: number[];
+};
+
+/** Everything the setup page offers to pick from. */
+export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
+  const empty: CompetitionChoices = { vendors: [], brands: [], employees: [], categories: [], inventoryTypes: [], sizesGrams: [] };
+  if (!isSupabaseServiceConfigured) return empty;
+  const admin = createSupabaseAdminClient();
+  type Lot = { category: string | null; inventory_type: string | null };
+  const [v, b, e, lots, sizes] = await Promise.all([
+    admin.from("vendors").select("id, display_name").order("display_name").limit(2000),
+    admin.from("brands").select("id, display_name, vendor_id").order("display_name").limit(3000),
+    admin.from("employees").select("id, full_name, active").order("full_name").limit(500),
+    pagedAll<Lot>(async (from, to) => {
+      const { data, error } = await admin.from("inventory_lots").select("category, inventory_type").order("id").range(from, to);
+      if (error) throw new Error(`Competition: lot categories could not be read: ${error.message}`);
+      return (data as Lot[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
+    admin.from("order_lines").select("unit_grams").not("unit_grams", "is", null).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  for (const r of [v, b, e, sizes]) if (r.error) throw new Error(`Competition choices could not be read: ${r.error.message}`);
+  const cats = new Set<string>();
+  const types = new Set<string>();
+  for (const l of lots) {
+    if (l.category?.trim()) cats.add(l.category.trim());
+    if (l.inventory_type?.trim()) types.add(l.inventory_type.trim());
+  }
+  const sz = new Set<number>();
+  for (const s of (sizes.data as { unit_grams: number | null }[] | null) ?? []) if (s.unit_grams != null && Number(s.unit_grams) > 0) sz.add(Number(s.unit_grams));
+  const sort = (xs: Iterable<string>) => Array.from(xs).sort((a, c) => a.localeCompare(c, "en", { sensitivity: "base" }));
+  return {
+    vendors: ((v.data as { id: string; display_name: string }[] | null) ?? []).map((x) => ({ id: x.id, label: x.display_name })),
+    brands: ((b.data as { id: string; display_name: string; vendor_id: string | null }[] | null) ?? []).map((x) => ({ id: x.id, label: x.display_name, vendorId: x.vendor_id })),
+    employees: ((e.data as { id: string; full_name: string; active: boolean }[] | null) ?? []).map((x) => ({ id: x.id, label: x.full_name, active: x.active })),
+    categories: sort(cats),
+    inventoryTypes: sort(types),
+    sizesGrams: Array.from(sz).sort((a, c) => a - c),
+  };
+}

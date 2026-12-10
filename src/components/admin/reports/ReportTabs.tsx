@@ -32,6 +32,8 @@ export const REPORT_TABS: ReportTab[] = [
   // Register round S3: minus / remove / cancel + voids, per employee.
   { href: "/admin/reports/register-adjustments", label: "Register Adjustments", icon: "➖" },
   { href: "/admin/reports/employees", label: "Employees", icon: "⏱" },
+  // COMP C2: vendor/brand sales competitions (SPIFF leaderboards).
+  { href: "/admin/reports/competitions", label: "Competitions", icon: "🥇" },
   { href: "/admin/reports/medical", label: "Medical", icon: "⚕" },
   { href: "/admin/reports/compliance", label: "Compliance (CCRS)", icon: "🛡️" },
   { href: "/admin/reports/excise", label: "Excise Tax (LIQ-1295)", icon: "🧾" },
