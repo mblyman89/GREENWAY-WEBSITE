@@ -617,6 +617,7 @@ import { __runImportLineageCoreTests } from "../../src/lib/inventory/import-line
 import { __runCultiveraRehomeCoreTests } from "../../src/lib/inventory/cultivera-rehome-core";
 import { __runCultiveraRehomeUiCoreTests } from "../../src/lib/inventory/cultivera-rehome-ui-core";
 import { __runCultiveraMissingLinesCoreTests } from "../../src/lib/inventory/cultivera-missing-lines-core";
+import { __runCompetitionsCoreTests } from "../../src/lib/reports/competitions-core";
 import { __runCultiveraFetchCoreTests } from "../../src/lib/pos/cultivera-fetch-core";
 import { __runCultiveraFetchButtonCoreTests } from "../../src/lib/pos/cultivera-fetch-button-core";
 import { __runCultiveraCountCoreTests } from "../../src/lib/pos/cultivera-count-core";
@@ -3117,6 +3118,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("nc-shop-cards-core", { passed: __runNcShopCardsTests(), failed: 0 }, 12); // OI-ACC S5: one shop card per in-stock live non-merch type, price range in cents, zero stock hidden, public fields only
   assertRan("nc-online-core", { passed: __runNcOnlineTests(), failed: 0 }, 12); // OI-ACC S6: online accessory orders held OFF by default; shelf price, stock, merch refused; nc- key keeps lines off CCRS
   assertRan("cultivera-missing-lines-core", __runCultiveraMissingLinesCoreTests(), 72); // CV-ML: add the WCIA document lines Cultivera left out of a rebuilt manifest (filed CCRS ids, no new ids, guarded rollback)
+  assertRan("competitions-core", __runCompetitionsCoreTests(), 32); // COMP C1: vendor/brand sales competitions - OR within / AND across dimensions, returns netted, ties share rank, goal + minimum
   console.log("ALL PURE SELF-TESTS PASSED");
 }
 
