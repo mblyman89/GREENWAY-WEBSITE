@@ -26,3 +26,42 @@ report setup page ... pick a time period ... start tracking."
   exact POS keys, full-price-only, 1st-3rd prizes), detail page with live leaderboard (rank, score, units, net,
   tickets, goal %, prize), Finalize & freeze (writes final_results), cancel / reopen / archive. View = reports.view;
   setup = promotions.manage (owner/admin/manager). Every write audited (`competition.*`).
+
+## C3 research: fair scoring (beyond cannabis)
+
+Owner: "a score that combines total sales and total units ... Sundays we sell 3-4 times ... Tuesdays are our slowest
+... some of them have an unfair advantage getting to work the busiest days ... make it fair for everyone."
+
+How enterprise sales-performance platforms handle this:
+- **Weighted scorecards, indexed to a target (Ambition, Xactly, Spiff, Salesforce Spiff/ICM).** Each metric is
+  turned into "% of target", then weighted (e.g. 80% revenue + 20% deals) into one 0-100+ score. Ambition: "you
+  cannot assign point values directly to metrics ... to maintain a 1-100+ system so users intuitively understand
+  their performance." **What we built:** the composite score is weighted net sales + units, each indexed so
+  100 = the team average for the window. A $10 unit and a $60 unit are comparable that way, and no one has to
+  guess targets up front.
+- **Normalize by opportunity, not raw totals (retail workforce management: StoreForce, Reflexis, Legion, Zebra).**
+  Retail ranks associates on rates: sales per labor hour (SPLH), conversion, average ticket, units per transaction,
+  attach / penetration rate. StoreForce warns against "attributing the result entirely to employees. Traffic,
+  pricing, promotions ... also influence productivity" and says "an associate's sales results depend partly on
+  traffic, shift assignment." **Built:** "per hour worked" (time clock, with a minimum-hours gate so a 2-hour shift
+  can't win on a tiny sample) and "per 100 customers rung" (attach-rate style: the share of their own customers
+  who bought the product).
+- **Traffic / seasonality indexing (day-of-week weighting).** Quota and forecasting tools spread a monthly target by
+  a day-of-week index, then judge each day against its own expected volume. **Built:** "busy-day adjusted". Each
+  sale is weighted by average-day ÷ that-weekday's average from the store's last 12 weeks. On today's data,
+  Sunday averages about $12.6k against a ~$8k average day, so a Sunday unit counts about 0.6 and a slow-day unit
+  counts more than 1. The weights are shown on the leaderboard and frozen at finalize.
+
+Which one to choose (guidance for the owner):
+- **Per hour worked** is the most common enterprise answer. It also corrects for full-time vs part-time, but it
+  rewards working the busy days a little, since busy hours have more customers.
+- **Per 100 customers rung** removes both schedule and traffic effects. It measures how often the employee sells the
+  product to the people they actually served, which is how SparkPlug-style attach contests are judged.
+- **Busy-day adjusted** keeps "total" contests (more is better) while taking the Sunday advantage out.
+- Any of these can be combined with the composite score.
+
+- **C3** (no migration: options live in `rules.scoring` jsonb): `normalizeScoring`, `weekdayFactors`,
+  `computeStandings` scoring options, `describeScoring`; store `loadScoringInputs` (12-week daily totals,
+  `time_punches` work minutes); form "Score by: Composite" + sales weight + "Make it fair across schedules" +
+  minimum hours; leaderboard shows the adjusted score next to the real units / net sales, the hours or customer
+  column, the busy-day weights, and "No time-clock hours" / "Under N h worked". 49 self-tests.

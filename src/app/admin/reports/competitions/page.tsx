@@ -6,7 +6,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { pacificToday } from "@/lib/reports/timezone";
-import { competitionPhase, describeRules, METRIC_LABEL } from "@/lib/reports/competitions-core";
+import { competitionPhase, describeRules, describeScoring } from "@/lib/reports/competitions-core";
 import { listCompetitions, loadCompetitionChoices } from "@/lib/reports/competitions-store";
 import { CompetitionForm } from "./CompetitionForm";
 
@@ -113,7 +113,7 @@ export default async function CompetitionsPage({ searchParams }: { searchParams:
                     <td className="p-3 text-white/70">
                       {c.starts_on} → {c.ends_on}
                     </td>
-                    <td className="p-3 text-white/70">{METRIC_LABEL[c.metric]}</td>
+                    <td className="p-3 text-white/70">{describeScoring(c.metric, c.rules.scoring)}</td>
                     <td className="p-3 text-white/60">{describeRules(c.rules, { vendors: vendorNames, brands: brandNames })}</td>
                   </tr>
                 );
