@@ -26,8 +26,8 @@ begin
   end if;
   insert into public.inventory_lots (brand_id, vendor_id) values (bd, vk) returning id into l1;
   -- rev 2: both cards hold the same BudAlerts slug (the owner's real failure on budalerts_brand_links_uq)
-  delete from public.budalerts_brand_links where vendor_id in (vk, vd) and slug = '__0376slug';
-  insert into public.budalerts_brand_links (vendor_id, slug, brand_name) values (vk, '__0376slug', 'x'), (vd, '__0376slug', 'x');
+  delete from public.budalerts_brand_links where vendor_id in (vk, vd) and slug = 'zz-0376-slug';
+  insert into public.budalerts_brand_links (vendor_id, slug, brand_name) values (vk, 'zz-0376-slug', 'x'), (vd, 'zz-0376-slug', 'x');
   perform set_config('dedupe0376.lot', l1::text, true);
 end
 $$;
@@ -46,7 +46,7 @@ begin
   assert (select merged_into_id from public.brands where id = bd) = bk, 'Pasttime merged into Pastime';
   assert (select brand_id from public.inventory_lots where id = current_setting('dedupe0376.lot')::uuid) = bk, 'lot follows to Pastime';
   assert exists (select 1 from public.brand_aliases where brand_id = bk), 'old brand name kept as alias';
-  assert (select count(*) from public.budalerts_brand_links where slug = '__0376slug') = 1, 'one BudAlerts link kept, no collision';
+  assert (select count(*) from public.budalerts_brand_links where slug = 'zz-0376-slug') = 1, 'one BudAlerts link kept, no collision';
   raise notice 'DEDUPE 0376 CHECK PASSED';
 end
 $$;
