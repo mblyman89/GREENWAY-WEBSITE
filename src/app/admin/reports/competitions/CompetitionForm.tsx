@@ -6,11 +6,11 @@ import { Button, Input, Select } from "@/components/admin/ui";
 import { METRIC_LABEL, COMPETITION_METRICS, FAIRNESS_MODES, FAIRNESS_LABEL } from "@/lib/reports/competitions-core";
 import type { CompetitionChoices, CompetitionRow } from "@/lib/reports/competitions-store";
 import { saveCompetitionAction } from "./actions";
+import { PickList } from "./PickList";
 
 const box = "rounded-xl border border-white/10 bg-white/[0.02] p-4";
 const lbl = "flex flex-col gap-1 text-xs";
 const cap = "font-semibold text-[var(--admin-text-faint)]";
-const multi = "min-h-[9rem] w-full rounded-lg border border-white/10 bg-black/30 p-1 text-xs text-white";
 
 /** Goal / minimum are dollars only when the score itself is plain dollars (see actions.ts). */
 function scoreIsDollars(c: CompetitionRow | null): boolean {
@@ -42,6 +42,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
   const prize = (p: number) => c?.prizes.find((x) => x.place === p)?.label ?? "";
   const st = choices.inStock;
   const vendors = onShelf(choices.vendors, (v) => v.id, st.vendorIds, [...(r.vendorIds ?? []), ...(c?.sponsor_vendor_id ? [c.sponsor_vendor_id] : [])]);
+  const vendorName = new Map(choices.vendors.map((v) => [v.id, v.label]));
   const brands = onShelf(choices.brands, (b) => b.id, st.brandIds, r.brandIds);
   const categories = onShelf(choices.categories, (x) => x, st.categories, r.categories);
   const inventoryTypes = onShelf(choices.inventoryTypes, (x) => x, st.inventoryTypes, r.inventoryTypes);
@@ -73,7 +74,15 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
         <label className={lbl}>
           <span className={cap}>Composite weight on sales (%)<Tip text={"How much of the composite score comes from dollars sold vs. units sold. 50 = half and half; 70 = 70% dollars, 30% units. Each half is compared to the team average (100 = average), so a person at 120 on sales and 80 on units with 50% scores 100. Only used when Score by = Composite."} /></span>
           <Input name="sales_weight" inputMode="numeric" defaultValue={String(c?.rules.scoring?.composite?.salesWeight ?? 50)} placeholder="50" />
-          <span className="text-[0.65rem] text-white/40">The rest goes to units. Each part is indexed so 100 = team average.</span>
+          <details className="text-[0.65rem] text-white/50">
+            <summary className="cursor-pointer text-white/60">How this number works</summary>
+            <div className="mt-1 space-y-1">
+              <p>The slider decides which matters more: dollars or units. Each person gets a sales grade and a units grade, where 100 = the team average (150 = 50% above average). The score blends the two grades.</p>
+              <p>Team avg $2,000 / 90 units. Ana: $3,000, 60 units (grades 150 / 67). Ben: $1,500, 150 units (75 / 167).</p>
+              <p>70 → Ana 125, Ben 103 (dollars win). 50 → Ben 121, Ana 108. 30 → Ben 139, Ana 92 (units win).</p>
+              <p>Use 70+ to push premium/high-ticket items, 50 for a balanced push, 30 or less for a unit push (e.g. moving pre-rolls).</p>
+            </div>
+          </details>
         </label>
         <label className={`${lbl} sm:col-span-2`}>
           <span className={cap}>Make it fair across schedules<Tip text={"None = raw totals. Busy-day adjusted = slow days (e.g. Tuesdays) count more and busy days (e.g. Sundays) count less, using the store's last 12 weeks. Per 100 customers = score divided by customers rung. Per hour worked = score divided by clocked hours."} /></span>
@@ -126,58 +135,56 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
         <h3 className="mb-1 text-xs font-black uppercase tracking-[0.14em] text-white/80">Which sales count</h3>
         <p className="mb-3 text-xs text-white/45">
           Leave a box empty for no limit. Picks inside one box are OR (Brand A <em>or</em> Brand B); boxes combine with AND
-          (Brand A <em>and</em> Pre-roll <em>and</em> 1 g). Ctrl/Cmd-click to pick several. Vendor, brand, category and type menus
-          list only what is in stock right now (plus anything this competition already picked).
+          (Brand A <em>and</em> Pre-roll <em>and</em> 1 g). Tick items to add them; each box lists what is included
+          with an × to remove. Vendor, brand, category and type lists show only what is in stock now (plus anything already picked).
+          Changes take effect when you save, and the leaderboard recalculates from the start date.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className={lbl}>
-            <span className={cap}>Vendors<Tip text="Only vendors with product in stock right now (plus any already picked)." /></span>
-            <select name="vendorIds" multiple className={multi} defaultValue={r.vendorIds ?? []}>
-              {vendors.map((v) => (
-                <option key={v.id} value={v.id}>{v.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className={lbl}>
-            <span className={cap}>Brands</span>
-            <select name="brandIds" multiple className={multi} defaultValue={r.brandIds ?? []}>
-              {brands.map((b) => (
-                <option key={b.id} value={b.id}>{b.label}</option>
-              ))}
-            </select>
-          </label>
-          <label className={lbl}>
-            <span className={cap}>Categories</span>
-            <select name="categories" multiple className={multi} defaultValue={r.categories ?? []}>
-              {categories.map((x) => (
-                <option key={x} value={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label className={lbl}>
-            <span className={cap}>Inventory types</span>
-            <select name="inventoryTypes" multiple className={multi} defaultValue={r.inventoryTypes ?? []}>
-              {inventoryTypes.map((x) => (
-                <option key={x} value={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label className={lbl}>
-            <span className={cap}>Sizes</span>
-            <select name="sizesGrams" multiple className={multi} defaultValue={(r.sizesGrams ?? []).map(String)}>
-              {choices.sizesGrams.map((g) => (
-                <option key={g} value={String(g)}>{g} g</option>
-              ))}
-            </select>
-          </label>
-          <label className={lbl}>
-            <span className={cap}>Eligible employees (empty = everyone)</span>
-            <select name="eligible" multiple className={multi} defaultValue={c?.eligible_employee_ids ?? []}>
-              {choices.employees.map((e) => (
-                <option key={e.id} value={e.id}>{e.active ? e.label : `${e.label} (inactive)`}</option>
-              ))}
-            </select>
-          </label>
+          <PickList
+            name="vendorIds"
+            title="Vendors"
+            help="Only vendors with product in stock right now (plus any already picked)."
+            options={vendors.map((v) => ({ value: v.id, label: v.label }))}
+            initial={r.vendorIds ?? []}
+            emptyMeaning="Any vendor"
+          />
+          <PickList
+            name="brandIds"
+            title="Brands"
+            help="Only brands in stock right now (plus any already picked). Search also matches the vendor name."
+            options={brands.map((b) => ({ value: b.id, label: b.label, hint: b.vendorId ? vendorName.get(b.vendorId) : undefined }))}
+            initial={r.brandIds ?? []}
+            emptyMeaning="Any brand"
+          />
+          <PickList
+            name="categories"
+            title="Categories"
+            options={categories.map((x) => ({ value: x, label: x }))}
+            initial={r.categories ?? []}
+            emptyMeaning="Any category"
+          />
+          <PickList
+            name="inventoryTypes"
+            title="Inventory types"
+            options={inventoryTypes.map((x) => ({ value: x, label: x }))}
+            initial={r.inventoryTypes ?? []}
+            emptyMeaning="Any type"
+          />
+          <PickList
+            name="sizesGrams"
+            title="Sizes"
+            help="Package sizes seen in sales over the last 180 days."
+            options={choices.sizesGrams.map((g) => ({ value: String(g), label: `${g} g` }))}
+            initial={(r.sizesGrams ?? []).map(String)}
+            emptyMeaning="Any size"
+          />
+          <PickList
+            name="eligible"
+            title="Eligible employees"
+            options={choices.employees.map((e) => ({ value: e.id, label: e.active ? e.label : `${e.label} (inactive)` }))}
+            initial={c?.eligible_employee_ids ?? []}
+            emptyMeaning="Everyone"
+          />
           <label className={lbl}>
             <span className={cap}>Product name contains (comma separated)</span>
             <Input name="nameContains" defaultValue={(r.nameContains ?? []).join(", ")} placeholder="live resin, rosin" />

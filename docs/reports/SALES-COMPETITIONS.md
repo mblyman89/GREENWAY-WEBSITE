@@ -76,3 +76,29 @@ Which one to choose (guidance for the owner):
   brand, category and type menus show only in-stock items **plus anything the competition already picked**,
   so editing an old competition never drops its rules. Name lookups on list/detail pages still use the full lists.
 - Sizes (from sales) and employees are unchanged.
+
+## C5 - visible, editable selections + composite guide (no migration)
+
+- "Which sales count" boxes (vendors, brands, categories, types, sizes, eligible employees) now use
+  `PickList.tsx`, a client dual-pane picker (transfer-list pattern): search + checkboxes on top, an
+  **Included (n)** chip list below with × to remove and "Clear all", and "Add all n" for a search result
+  (e.g. type "pre-roll" then add every match). Brand search also matches the vendor name.
+- It posts the same hidden fields (`vendorIds`, `brandIds`, ...), so `saveCompetitionAction` and the stored
+  `rules` are unchanged. Picks that are no longer listed (sold out) still show and can be removed.
+- Editing a live competition (Edit on its page) shows what's included; saving recalculates the board
+  from the start date (live boards are computed on read; finalized ones stay frozen).
+- Composite weight: an in-form "How this number works" disclosure, backed by 3 self-tests locking the
+  worked example below (floor 49 -> 52).
+
+### Composite weight, worked example
+
+Grade = person / team average × 100. Score = grade_sales × w% + grade_units × (100 − w)%.
+Team: Ana $3,000/60u, Ben $1,500/150u, Cara $2,250/105u, Dan $1,250/45u (avg $2,000 / 90u).
+
+| w (sales %) | Ana (150/67) | Ben (75/167) | Cara (113/117) | Dan (63/50) | Winner |
+|---|---|---|---|---|---|
+| 100 | 150 | 75 | 113 | 63 | Ana (pure dollars) |
+| 70 | 125 | 103 | 114 | 59 | Ana |
+| 50 | 108 | 121 | 115 | 56 | Ben |
+| 30 | 92 | 139 | 115 | 54 | Ben |
+| 0 | 67 | 167 | 117 | 50 | Ben (pure units) |
