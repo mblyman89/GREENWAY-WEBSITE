@@ -471,7 +471,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // write site is added, update this number AFTER reading the new code.
     // Phase 5 added the ninth: employee-login-link-store.ts setEmployeeSignInLink
     // (update only, owner/admin, audited). It is the sanctioned link writer.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(9);
+    // SB2 added the tenth: books/sage/actions.ts saveSetupAction writes only employees.sage_employee_id
+    // (financials.view, audited); it never touches staff_id.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(10);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,
