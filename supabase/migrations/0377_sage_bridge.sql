@@ -48,7 +48,7 @@ create table if not exists public.sage_bank_rules (
 
 create table if not exists public.sage_bank_assignments (
   id                   uuid primary key default gen_random_uuid(),
-  plaid_transaction_id uuid not null unique references public.plaid_transactions(id),
+  plaid_transaction_id uuid not null unique, -- plain uuid (no FK): plaid_transactions is wiped by a factory reset
   vendor_id            uuid references public.vendors(id),
   debit_account        text,
   credit_account       text,
