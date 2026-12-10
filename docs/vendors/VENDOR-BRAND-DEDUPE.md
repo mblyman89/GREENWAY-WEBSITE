@@ -42,3 +42,14 @@ Owner: "My weed bunny should go under pastime brands."
 - Remaining same-name vendor pairs are all **unused drafts with different licenses** (CS INC./C&S, CASCADE
   GNOME/THE CASCADE GNOME, SWEETWATER FARMS/SWEETWATERFARMS, TUMBLE WEED/Tumbleweed Farm, THE HIGH END/HIGH END
   FARMS): distinct licensees, left alone.
+
+## INTAKE ALIASES - receiving reads brand_aliases (no migration)
+
+- `resolveBrandDecision(label, candidates, aliases?)` gains a 4th step, only after exact + squeezed miss:
+  the squeezed label is compared to `brand_aliases.source_name` (old names saved by 0375/0376 merges and the
+  brand fixer). Outcome `alias`. Accepted only when the alias points at ONE brand **inside the candidate set**
+  (the vendor's own brands when the vendor is known), so an alias never moves inventory to another vendor;
+  two brands = `ambiguous` (human picks).
+- `resolveBrandIdDetailed` reads `brand_aliases` (pagedAllChecked) only on a miss; an incomplete read keeps
+  the honest miss. +6 self-tests (brand-resolve-core 98).
+- Non-cannabis brand_id (S6b) stays pinned.
