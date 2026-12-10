@@ -20,3 +20,9 @@ report setup page ... pick a time period ... start tracking."
 ## Ledger
 - **C1** migration 0374 `sales_competitions` (service role only, archive never delete, final_results frozen) +
   `competitions-core.ts` (rules, qualification, standings, phase, validation; 32 self-tests).
+- **C2** Reports > **Competitions** tab: list (phase, dates, metric, plain-English rule), setup form (name, dates,
+  metric = net sales / units / tickets, leaderboard or goal, optional minimum, sponsor vendor + note, staff-facing
+  rules, multi-pick vendors / brands / categories / inventory types / sizes / eligible employees, name-contains,
+  exact POS keys, full-price-only, 1st-3rd prizes), detail page with live leaderboard (rank, score, units, net,
+  tickets, goal %, prize), Finalize & freeze (writes final_results), cancel / reopen / archive. View = reports.view;
+  setup = promotions.manage (owner/admin/manager). Every write audited (`competition.*`).
