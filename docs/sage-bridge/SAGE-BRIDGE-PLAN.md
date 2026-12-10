@@ -1,0 +1,63 @@
+# Sage Bridge — strategy + slice roadmap (SB S0, recon only)
+
+Owner (verbatim, abridged): "I will use Sage for another few months ... I need to start moving data from our
+system to my Sage app ... vendor ids for non cannabis vendors and business vendors for paying expenses ...
+types and categories ids ... sales ids ... tax ids ... import timecard hours ... see [Plaid] transactions in a
+table, so I can assign chart of account numbers ... remember what I use so it can automate it ... assign a
+vendor and a coa for the debit and credit side." Budget: ~80k tokens for the whole build.
+
+## Principle
+The Sage Bridge is a SEPARATE, export-only track. It never posts to the in-house ledger (gl_journals), so
+nothing done for Sage disturbs the books we will switch to later. Every number exported is a Sage ID the
+owner typed or imported — never guessed. Each export marks what it sent so nothing is sent twice.
+
+## Recon — what already exists (verified in Supabase 2026-12-10)
+| Need | Already built | Gap |
+|---|---|---|
+| Cannabis vendor IDs | `vendors.sage_vendor_id` + field on vendor page (0 filled) | owner fills |
+| Purchases by line item | Purchases export (manifest lines → AP 30000, 20009) | none |
+| Sales by day by type | Cash Receipts export: per day per bucket, 01-* customers, COGS via 07-* | review only |
+| Type/category IDs | `sage_category_accounts` (7 buckets: customer IDs + sales/COGS/inventory GL) + `sage_category_map` (10 POS categories → bucket) on Reports → Accounting | clearer labels |
+| Tax IDs | `accounting_settings.sales_tax_id_cannabis/other` + excise/sales tax GL | 3 agencies (WA_LCB01, WA_DOR01 state, WA_DOR02 local) need their own fields |
+| Inventory adjustments | General Journal export | none |
+| Plaid | `plaid_transactions` 8,145 rows (2024-10 → today), 11 accounts | no Sage table/assignments |
+| Rules | `gl_account_rules` (in-house GL, 0 rows), `expense-classification-core` (merchant normalizer) | reuse normalizer only |
+| Timecards | `time_punches` 203 rows (minutes, employee) | no Sage employee ID, no TIME.CSV |
+| Non-cannabis / business vendors | `vendors` table (1,467) only cannabis licensees in practice | vendor kind + quick add |
+| Sage COA list | upload of Sage reports exists (`sage_import_uploads`) | no stored Sage account list for dropdowns |
+
+## Research — Sage 50 import facts used (docs/sage50-knowledge.md + Sage help)
+- Import order: Chart → Employees → Vendors → Customers → Items; then GJ → Purchases → Sales → Payments → Cash Receipts → Payroll. Time tickets after employees.
+- **Payments Journal** (PAYMENTS.CSV): vendor ID, date, check/ref #, cash account (credit), distribution GL (debit), amount. Best for vendor-tied bank withdrawals — keeps vendor history in Sage.
+- **General Journal** (GENERAL.CSV): date, reference ≤20, # distributions, GL ≤15, amount (+debit/−credit). For bank items with no vendor (transfers, deposits, fees, owner draws).
+- **Time tickets** (TIME.CSV, Premium+): Employee/Vendor=0, Recorded-by = Sage employee ID, unique Ticket # ≤20, date MM/DD/YY, Activity Item ID (an item of class 6 must exist in Sage), Customer/Job/Adm=3 (administrative), Pay Level 1–20, Has-been-used-in-Payroll FALSE, Manual/Timed=1, Duration HH:MM ≤23:59, Billing Type 1, Billing Status 2 (non-billable).
+- Sales tax codes/agencies cannot be imported; they must already exist in Sage and are referenced by ID.
+- No double quotes in text; duplicate invoice numbers are rejected; dates within the open fiscal years.
+
+## Design
+1. **`sage_accounts`** — the owner's Sage chart (account ID, description, type), loaded by uploading Sage's own CHART.CSV export. All COA pickers use it, so only real Sage accounts can be chosen.
+2. **Vendors for expenses** — `vendors.vendor_kind` (`cannabis` default, `non_cannabis`, `business`) + a quick "Add expense vendor" (name + Sage vendor ID) on the Sage page; all kinds appear in accounting vendor dropdowns.
+3. **Tax IDs** — `accounting_settings` gains state/local/excise agency IDs (WA_DOR01 / WA_DOR02 / WA_LCB01 seeded from the owner's real exports, editable).
+4. **Bank → Sage cash account** — `plaid_accounts.sage_cash_account` (e.g. 10005-GRNWY checking).
+5. **Bank transaction table** — `sage_bank_assignments` (one per plaid transaction: vendor, debit account, credit account, memo, status, exported batch). Credit defaults to the bank's Sage cash account for withdrawals (debit for deposits). Filters: unassigned / assigned / exported, account, date, search; bulk apply.
+6. **Learning** — `sage_bank_rules` keyed on the normalized merchant (shared normalizer) + direction: on save the rule is created/updated; new rows are pre-filled from rules and shown as "suggested" until confirmed (bulk "accept suggestions"). Never auto-exported without the owner's confirmation.
+7. **Exports** — bank: Payments Journal for rows with a vendor, General Journal for the rest; each export stamps `exported_batch` so a re-download can't double-import. Time: TIME.CSV from closed punches (one ticket per employee per day, Duration HH:MM), needs `employees.sage_employee_id` + Activity Item ID + Pay Level in settings.
+
+## Slice roadmap (each: migration-free unless noted, lint + scoped tsc, self-tests, ledger entry)
+| Slice | Scope | Migration |
+|---|---|---|
+| SB1 | Schema: sage_accounts, sage_bank_assignments, sage_bank_rules, vendors.vendor_kind, plaid_accounts.sage_cash_account, employees.sage_employee_id, tax agency + time-ticket settings | 0377 |
+| SB2 | Sage setup page: CHART.CSV upload → sage_accounts; tax IDs; bank → cash account; employee Sage IDs; add expense vendor + kind | — |
+| SB3 | Bank transactions table: filters, assign vendor/debit/credit/memo, bulk, rules learn + suggest | — |
+| SB4 | Bank exports (Payments + General Journal) with batch stamping; pure core + self-tests | — |
+| SB5 | Time tickets TIME.CSV export; pure core + self-tests | — |
+| SB6 | Sales/tax polish (3 tax agency IDs into Cash Receipts) + owner how-to-import guide | — |
+
+## Owner inputs needed (before SB2 testing)
+1. Export **CHART.CSV** from Sage (File → Select Import/Export → General Ledger → Chart of Accounts → Export) and upload it in SB2.
+2. Sage time tickets: confirm the Sage edition is Premium or higher, the **Activity Item ID** to use (e.g. `LABOR`; create an Activity-class item in Sage if none), and the **Pay Level** (usually 1 = Regular).
+3. Each employee's **Sage employee ID**.
+4. Which bank accounts map to which Sage cash account (e.g. checking 10005-GRNWY).
+
+## Ledger
+- SB0 (this file): recon + research + plan. No code.
