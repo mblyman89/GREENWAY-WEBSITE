@@ -64,6 +64,7 @@ import {
   resolveBrandDecision,
   brandIdFromOutcome,
   describeBrandOutcome,
+  type BrandAlias,
   type BrandCandidate,
   type BrandResolveOutcome,
 } from "@/lib/inventory/brand-resolve-core";
@@ -695,13 +696,27 @@ export async function resolveBrandIdDetailed(
     return { brandId: null, outcome };
   }
 
-  const outcome = resolveBrandDecision(clean, rows);
+  let outcome = resolveBrandDecision(clean, rows);
+  // INTAKE ALIASES: on a true miss, try remembered old names (brand_aliases, incl. 0375/0376 merges).
+  // Read only on a miss; a failed/incomplete alias read keeps the honest miss (never a guess).
+  if (outcome.kind === "miss") {
+    const al = await pagedAllChecked<BrandAlias>(
+      async (from, to) => {
+        const { data, error } = await admin.from("brand_aliases").select("brand_id, source_name").order("id", { ascending: true }).range(from, to);
+        if (error) return { rows: [], ok: false };
+        return { rows: (data as BrandAlias[] | null) ?? [], ok: true };
+      },
+      { maxRows: BRAND_SCAN_MAX_ROWS },
+    );
+    if (al.verdict.complete) outcome = resolveBrandDecision(clean, rows, al.rows);
+    else console.warn(`[intake-store] brand alias read incomplete (${al.verdict.reason}); "${clean}" left as a miss`);
+  }
   const brandId = brandIdFromOutcome(outcome);
 
   if (outcome.kind === "ambiguous") {
     // Physical inventory ownership is not a coin flip (standing rule 3).
     console.error(`[intake-store] ${describeBrandOutcome(outcome)}`);
-  } else if (outcome.kind === "squeezed") {
+  } else if (outcome.kind === "squeezed" || outcome.kind === "alias") {
     console.warn(`[intake-store] ${describeBrandOutcome(outcome)}`);
   }
 
@@ -1135,7 +1150,7 @@ export async function stageManifest(
     const brandId = brandPick.brandId;
     if (brandPick.source === "vendor-default") defaultBrandLines += 1;
     const matchedBrand =
-      brandRes.outcome.kind === "exact" || brandRes.outcome.kind === "squeezed"
+      brandRes.outcome.kind === "exact" || brandRes.outcome.kind === "squeezed" || brandRes.outcome.kind === "alias"
         ? brandRes.outcome.matched
         : brandPick.source === "vendor-default"
           ? vendorDefaultBrand?.name ?? null

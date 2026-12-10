@@ -96,6 +96,12 @@ export type BrandResolveOutcome =
    * `candidates` goes in front of a human.
    */
   | { kind: "ambiguous"; label: string; candidates: readonly BrandCandidate[] }
+  /**
+   * INTAKE ALIASES - the label is a remembered old name (brand_aliases: merged duplicates, fixer picks).
+   * Only accepted when it points at exactly ONE brand inside the candidate set the caller passed
+   * (the vendor's own brands when the vendor is known), so an alias can never move inventory to another vendor.
+   */
+  | { kind: "alias"; brandId: string; matched: string; label: string }
   /** Genuinely unknown brand. Caller decides (today: brand_id stays NULL). */
   | { kind: "miss"; label: string }
   /**
@@ -127,9 +133,13 @@ export function ilikeExact(a: string | null | undefined, b: string | null | unde
  * and promotions share ONE definition of brand identity, `brandKey()`, and
  * cannot drift apart again by construction.
  */
+/** A brand_aliases row: an old/other spelling that means `brand_id`. */
+export type BrandAlias = { brand_id: string; source_name: string | null };
+
 export function resolveBrandDecision(
   label: string | null | undefined,
   candidates: readonly BrandCandidate[] | null | undefined,
+  aliases?: readonly BrandAlias[] | null,
 ): BrandResolveOutcome {
   const raw = (label ?? "").trim();
   if (!raw) return { kind: "no-label" };
@@ -175,12 +185,24 @@ export function resolveBrandDecision(
     return { kind: "ambiguous", label: raw, candidates: [...byId.values()] };
   }
 
+  // 4) ALIAS PATH - only after a real miss. Same squeeze, against remembered names.
+  if (aliases?.length) {
+    const inScope = new Map(rows.map((r) => [r.id, r]));
+    const ids = new Set<string>();
+    for (const a of aliases) if (inScope.has(a.brand_id) && brandKey(a.source_name) === key) ids.add(a.brand_id);
+    if (ids.size === 1) {
+      const row = inScope.get([...ids][0])!;
+      return { kind: "alias", brandId: row.id, matched: row.display_name ?? raw, label: raw };
+    }
+    if (ids.size > 1) return { kind: "ambiguous", label: raw, candidates: [...ids].map((id) => inScope.get(id)!) };
+  }
+
   return { kind: "miss", label: raw };
 }
 
 /** Convenience: the id to write, or null when we must not guess. */
 export function brandIdFromOutcome(outcome: BrandResolveOutcome): string | null {
-  return outcome.kind === "exact" || outcome.kind === "squeezed" ? outcome.brandId : null;
+  return outcome.kind === "exact" || outcome.kind === "squeezed" || outcome.kind === "alias" ? outcome.brandId : null;
 }
 
 /**
@@ -195,6 +217,8 @@ export function describeBrandOutcome(outcome: BrandResolveOutcome): string {
       return `exact match on "${outcome.matched}"`;
     case "squeezed":
       return `matched "${outcome.label}" to brand "${outcome.matched}" ignoring case, spacing and punctuation`;
+    case "alias":
+      return `matched "${outcome.label}" to brand "${outcome.matched}" through a remembered brand alias`;
     case "ambiguous":
       return `AMBIGUOUS: "${outcome.label}" squeezes to ${outcome.candidates.length} different brands (${outcome.candidates
         .map((c) => `${c.display_name ?? "?"}`)
@@ -382,6 +406,17 @@ export function __runBrandResolveCoreTests(): { passed: number; failed: number }
       (s) => brandIdFromOutcome(resolveBrandDecision(s, one)) === "b1",
     ),
   );
+
+  // ---- INTAKE ALIASES: old names from merges resolve, scoped + never a guess ----
+  const merged = [B("hb", "HighTide", "v1"), B("rl", "Ray's Lemonade", "v2")];
+  const al: BrandAlias[] = [{ brand_id: "hb", source_name: "High Tide Farms" }, { brand_id: "rl", source_name: "Rays" }];
+  const a1 = resolveBrandDecision("HIGH-TIDE farms", merged, al);
+  check("alias resolves an old merged name", a1.kind === "alias" && brandIdFromOutcome(a1) === "hb");
+  check("alias outcome is described", describeBrandOutcome(a1).includes("alias"));
+  check("alias out of scope (other vendor) -> miss", resolveBrandDecision("Rays", [merged[0]], al).kind === "miss");
+  check("exact still wins over alias", resolveBrandDecision("HighTide", merged, [{ brand_id: "rl", source_name: "HighTide" }]).kind === "exact");
+  check("alias to two brands -> ambiguous", resolveBrandDecision("Rays", merged, [...al, { brand_id: "hb", source_name: "rays" }]).kind === "ambiguous");
+  check("no aliases -> unchanged miss", resolveBrandDecision("Rays", merged).kind === "miss");
 
   if (failures.length > 0) {
     throw new Error(
