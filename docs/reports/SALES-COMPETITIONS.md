@@ -65,3 +65,14 @@ Which one to choose (guidance for the owner):
   `time_punches` work minutes); form "Score by: Composite" + sales weight + "Make it fair across schedules" +
   minimum hours; leaderboard shows the adjusted score next to the real units / net sales, the hours or customer
   column, the busy-day weights, and "No time-clock hours" / "Under N h worked". 49 self-tests.
+
+## C4 - hover help + in-stock menus (no migration)
+
+- Setup form: "?" hover tips (native `title`) on composite weight, fairness, per-hour minimum hours,
+  goal and minimum to qualify. The goal is **per employee** (Goal format: everyone who reaches it wins;
+  the competition page shows each person's Goal % and "Goal hit ✓"); label renamed "Goal per employee (Goal format only)".
+- `loadCompetitionChoices()` now also returns `inStock` (vendor/brand ids, categories, types from
+  `inventory_lots` with `on_hand_qty > 0`, same single paged read as before). The form's vendor, sponsor,
+  brand, category and type menus show only in-stock items **plus anything the competition already picked**,
+  so editing an old competition never drops its rules. Name lookups on list/detail pages still use the full lists.
+- Sizes (from sales) and employees are unchanged.

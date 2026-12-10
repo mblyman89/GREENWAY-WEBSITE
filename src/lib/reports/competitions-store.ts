@@ -205,14 +205,16 @@ export type CompetitionChoices = {
   categories: string[];
   inventoryTypes: string[];
   sizesGrams: number[];
+  /** COMP C4 - what is on the shelf now (lots with on_hand_qty > 0); setup menus show only these. */
+  inStock: { vendorIds: string[]; brandIds: string[]; categories: string[]; inventoryTypes: string[] };
 };
 
 /** Everything the setup page offers to pick from. */
 export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
-  const empty: CompetitionChoices = { vendors: [], brands: [], employees: [], categories: [], inventoryTypes: [], sizesGrams: [] };
+  const empty: CompetitionChoices = { vendors: [], brands: [], employees: [], categories: [], inventoryTypes: [], sizesGrams: [], inStock: { vendorIds: [], brandIds: [], categories: [], inventoryTypes: [] } };
   if (!isSupabaseServiceConfigured) return empty;
   const admin = createSupabaseAdminClient();
-  type Lot = { category: string | null; inventory_type: string | null };
+  type Lot = { category: string | null; inventory_type: string | null; vendor_id: string | null; brand_id: string | null; on_hand_qty: number | null };
   type V = { id: string; display_name: string };
   type B = { id: string; display_name: string; vendor_id: string | null };
   type E = { id: string; full_name: string; active: boolean };
@@ -230,15 +232,23 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
     page<V>("vendors", "id, display_name", (q) => q.neq("status", "archived")),
     page<B>("brands", "id, display_name, vendor_id", (q) => q.neq("status", "archived")),
     page<E>("employees", "id, full_name, active"),
-    page<Lot>("inventory_lots", "category, inventory_type"),
+    page<Lot>("inventory_lots", "category, inventory_type, vendor_id, brand_id, on_hand_qty"),
     page<S>("order_lines", "unit_grams", (q) => q.not("unit_grams", "is", null).gte("created_at", new Date(Date.now() - 180 * 86400000).toISOString())),
   ]);
   const byLabel = <T,>(xs: T[], f: (x: T) => string) => xs.sort((a, c) => f(a).localeCompare(f(c), "en", { sensitivity: "base" }));
   const cats = new Set<string>();
   const types = new Set<string>();
+  const sv = new Set<string>(), sb = new Set<string>(), sc = new Set<string>(), st = new Set<string>();
   for (const l of lots) {
-    if (l.category?.trim()) cats.add(l.category.trim());
-    if (l.inventory_type?.trim()) types.add(l.inventory_type.trim());
+    const cat = l.category?.trim(), typ = l.inventory_type?.trim();
+    if (cat) cats.add(cat);
+    if (typ) types.add(typ);
+    if (Number(l.on_hand_qty ?? 0) > 0) {
+      if (l.vendor_id) sv.add(l.vendor_id);
+      if (l.brand_id) sb.add(l.brand_id);
+      if (cat) sc.add(cat);
+      if (typ) st.add(typ);
+    }
   }
   const sz = new Set<number>();
   for (const s of sizes) if (s.unit_grams != null && Number(s.unit_grams) > 0) sz.add(Number(s.unit_grams));
@@ -250,6 +260,7 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
     categories: sort(cats),
     inventoryTypes: sort(types),
     sizesGrams: Array.from(sz).sort((a, c) => a - c),
+    inStock: { vendorIds: Array.from(sv), brandIds: Array.from(sb), categories: Array.from(sc), inventoryTypes: Array.from(st) },
   };
 }
 
