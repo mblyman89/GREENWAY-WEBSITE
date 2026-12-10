@@ -138,7 +138,18 @@ function fakeBrandsAdmin(rows: readonly BrandCandidate[], opts: { failRanged?: b
     return api;
   };
 
+  // INTAKE ALIASES: on a miss the resolver also reads brand_aliases (none here, so the miss stays honest).
+  const aliasBuilder = () => {
+    const api: Record<string, unknown> = {
+      select: () => api,
+      order: () => api,
+      range: () => api,
+      then: (resolve: (v: { data: unknown; error: unknown }) => unknown) => Promise.resolve(resolve({ data: [], error: null })),
+    };
+    return api;
+  };
   const admin = { from: (table: string) => {
+    if (table === "brand_aliases") return aliasBuilder();
     expect(table).toBe("brands");
     return builder();
   } };
