@@ -53,3 +53,6 @@ Owner: "My weed bunny should go under pastime brands."
 - `resolveBrandIdDetailed` reads `brand_aliases` (pagedAllChecked) only on a miss; an incomplete read keeps
   the honest miss. +6 self-tests (brand-resolve-core 98).
 - Non-cannabis brand_id (S6b) stays pinned.
+
+## DEDUPE V2 hotfix (0376 rev 2)
+The owner ran 0376 and it failed on `budalerts_brand_links_uq (vendor_id, slug)`. Both My Weed Bunny and Pastime Brands had a BudAlerts link with slug `pastime`, so re-pointing the duplicate's link collided. Rev 2 first deletes the duplicate's link, but only when the keeper already holds the same slug. Snapshots are keyed by slug, so no history is lost. No other vendor-unique tables have rows for My Weed Bunny (checked: gl_vendor_profiles, vendor_website_candidates, vendor_bank_details, ach_authorizations, payee_contacts, vendor_esign_invites). The first run failed inside a transaction, so nothing was applied, and re-running the edited 0376 is safe.
