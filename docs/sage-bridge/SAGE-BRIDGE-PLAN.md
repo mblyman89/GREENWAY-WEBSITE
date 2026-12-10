@@ -61,3 +61,11 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 
 ## Ledger
 - SB0 (this file): recon + research + plan. No code.
+
+---
+## Build ledger
+- **SB1 (0377)**: schema shipped.
+  - New tables: sage_accounts (chart from CHART.CSV), sage_bank_rules (unique merchant_key + direction), sage_bank_assignments (one per Plaid txn, status confirmed/ignored/exported, exported_batch).
+  - New columns: vendors.vendor_kind (cannabis/non_cannabis/business), plaid_accounts.sage_cash_account, employees.sage_employee_id.
+  - accounting_settings gains sage_excise_agency_id (WA_LCB01), sage_state_tax_agency_id (WA_DOR01), sage_local_tax_agency_id (WA_DOR02), and sage_time_activity_item_id / sage_time_pay_level / sage_time_recorded_by.
+  - PG check: scripts/recon/sage-bridge-0377-pg-check.sql.
