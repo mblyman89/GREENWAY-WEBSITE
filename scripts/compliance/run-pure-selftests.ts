@@ -954,6 +954,7 @@ import { __runAdminNavTests } from "../../src/components/admin/admin-nav-core";
 import { __runSageExportsCoreTests } from "../../src/lib/accounting/sage-exports-core";
 import { __runSageHelperCoreTests } from "../../src/lib/accounting/sage-helper-core";
 import { __runSage50CoreTests } from "../../src/lib/accounting/sage50-core";
+import { __runSageBridgeCoreTests } from "../../src/lib/accounting/sage-bridge-core"; // SB3-SB6
 import { __runAuditAnomalyTests } from "../../src/lib/admin/audit-anomaly-core";
 import { __runCockpitTests } from "../../src/lib/admin/cockpit-core";
 import { __runMobileCoreTests } from "../../src/lib/admin/mobile-core";
@@ -2099,6 +2100,11 @@ __runLiquidVolumeTests();
   __runSageExportsCoreTests();
   __runSageHelperCoreTests();
   __runSage50CoreTests();
+  {
+    const n = __runSageBridgeCoreTests();
+    if (n < 22) throw new Error(`sage-bridge-core ran only ${n} assertions; expected at least 22.`);
+    console.log(`sage-bridge-core: all ${n} tests passed`);
+  }
   __runAuditAnomalyTests();
   __runCockpitTests();
   __runMobileCoreTests();

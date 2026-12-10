@@ -411,3 +411,15 @@ Implementation notes (verified, not guessed):
   same no-PII posture as the generic CSV summary) and injected into the
   assistant's store context, so the Sage AI can reference the tie-out result and
   AP totals when coaching the restructure phases.
+
+## Import errors: causes and fixes (Sage Bridge doctor, SB6)
+- **Account not found / invalid G/L:** the file's account ID is not in the Sage chart (often 50000 vs 50000-GRNWY). Re-upload CHART.CSV in Sage Bridge, fix the mapping, or create the account (Maintain → Chart of Accounts).
+- **Vendor/Customer/Employee not found:** lists come before journals. Create or import the ID first; the back-office ID must match exactly.
+- **Out of balance:** every General Journal entry's rows share Date + Reference and sum to 0. Do not edit CSVs in Excel; re-download.
+- **Date outside period:** only two open fiscal years. Closed years are read-only; past the second open year, run the Year-End Wizard first (after a backup).
+- **Duplicate reference/invoice/ticket:** usually already imported. Check Sage first. Sage Bridge stamps exported bank rows so they cannot export twice.
+- **Tax ID/agency not found:** tax codes and agencies cannot be imported. Create agencies WA_LCB01 / WA_DOR01 / WA_DOR02 and a Sales Tax Code of 8 characters or fewer by hand. The Cash Receipts "Sales Tax ID" is that code; there is no per-line agency field.
+- **Field too long:** Reference ≤20, G/L ≤15, Description ≤160, IDs ≤20, Sales Tax ID ≤8.
+- **Template/field order:** the Fields tab must tick exactly the CSV header columns in order; Options → First row contains headings. Save the template (GW Receipts / GW Purchases / GW Payments / GW Bank GJ / GW Time).
+- **Time tickets:** need an Activity item (Item Class Activity, e.g. HOURS), existing Employee IDs and a Pay Level 1–20 that has an hourly rate. TIME.CSV: Employee/Vendor 0, Customer/Job/Adm 3, Manual/Timed 1, Duration HH:MM ≤23:59, Billing Type 1, Billing Status 2.
+- **Owner model (on record):** summary model. No Sage inventory items. COGS by category via 07- receipts at back-office lot cost. Fixed assets: land (no depreciation), building, ATM. Two investors (mom, grandpa) as equity or loan per their paperwork. Bank expenses are coded in Sage Bridge and exported as Payments (vendor) or General Journal.
