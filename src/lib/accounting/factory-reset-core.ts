@@ -938,6 +938,10 @@ export const TABLE_RULES: readonly TableRule[] = [
   // receipt_printer_settings, so a reset never unpairs the shop Pi.
   { table: "label_printer_settings", disposition: "KEEP", because: "Label printer setup (the shop Pi pairing and the Brother's address)." },
   { table: "label_print_jobs", disposition: "KEEP", because: "Recent label print jobs sent to the Brother (pictures of labels only)." },
+  // sales_competitions (0374, COMP C1): vendor/brand sales contest rules and
+  // their frozen results. Setup + a record of prizes promised; no money, stock
+  // or customer data, no FK.
+  { table: "sales_competitions", disposition: "KEEP", because: "Your vendor and brand sales competitions and their final standings." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.

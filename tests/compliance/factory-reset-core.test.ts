@@ -1375,7 +1375,8 @@ describe("D-65 — the connections survive the reset", () => {
     // D263 S8: +1 KEEP print_designs (0370; Print Studio pieces + templates, no FK).
     // OI-ACC S3: +1 KEEP noncannabis_types (0371; Other Inventory type list + accessory card copy, no FK to wiped data).
     // D289: +2 KEEP label_printer_settings, label_print_jobs (0373; Brother label printer pairing + raster-only queue, no FK).
-    expect(plan.keep.length).toBe(229);
+    // COMP C1: +1 KEEP sales_competitions (0374; contest rules + frozen results, no FK).
+    expect(plan.keep.length).toBe(230);
     expect(plan.wipe.length).toBe(139);
   });
 
