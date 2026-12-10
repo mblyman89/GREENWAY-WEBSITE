@@ -19,6 +19,19 @@ function scoreIsDollars(c: CompetitionRow | null): boolean {
   return (c?.metric ?? "net_sales") === "net_sales" && !sc?.composite && (f === "none" || f === "weekday");
 }
 
+/** COMP C4 - hover help: a small "?" whose browser tooltip explains the field. */
+function Tip({ text }: { text: string }) {
+  return (
+    <span title={text} aria-label={text} className="ml-1 cursor-help rounded-full border border-white/25 px-1 text-[0.6rem] text-white/60">?</span>
+  );
+}
+
+/** COMP C4 - menus list only what is in stock now, plus anything this competition already picked. */
+function onShelf<T>(xs: T[], key: (x: T) => string, stock: string[], picked: readonly string[] | undefined | null): T[] {
+  const keep = new Set([...stock, ...(picked ?? [])]);
+  return xs.filter((x) => keep.has(key(x)));
+}
+
 function fromStore(c: CompetitionRow | null, v: number | null): string {
   if (v == null) return "";
   return scoreIsDollars(c) ? String(v / 100) : String(v);
@@ -27,6 +40,11 @@ function fromStore(c: CompetitionRow | null, v: number | null): string {
 export function CompetitionForm({ choices, c, todayYmd }: { choices: CompetitionChoices; c: CompetitionRow | null; todayYmd: string }) {
   const r = c?.rules ?? {};
   const prize = (p: number) => c?.prizes.find((x) => x.place === p)?.label ?? "";
+  const st = choices.inStock;
+  const vendors = onShelf(choices.vendors, (v) => v.id, st.vendorIds, [...(r.vendorIds ?? []), ...(c?.sponsor_vendor_id ? [c.sponsor_vendor_id] : [])]);
+  const brands = onShelf(choices.brands, (b) => b.id, st.brandIds, r.brandIds);
+  const categories = onShelf(choices.categories, (x) => x, st.categories, r.categories);
+  const inventoryTypes = onShelf(choices.inventoryTypes, (x) => x, st.inventoryTypes, r.inventoryTypes);
   return (
     <form action={saveCompetitionAction} className="space-y-4">
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
@@ -53,12 +71,12 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           </Select>
         </label>
         <label className={lbl}>
-          <span className={cap}>Composite weight on sales (%)</span>
+          <span className={cap}>Composite weight on sales (%)<Tip text={"How much of the composite score comes from dollars sold vs. units sold. 50 = half and half; 70 = 70% dollars, 30% units. Each half is compared to the team average (100 = average), so a person at 120 on sales and 80 on units with 50% scores 100. Only used when Score by = Composite."} /></span>
           <Input name="sales_weight" inputMode="numeric" defaultValue={String(c?.rules.scoring?.composite?.salesWeight ?? 50)} placeholder="50" />
           <span className="text-[0.65rem] text-white/40">The rest goes to units. Each part is indexed so 100 = team average.</span>
         </label>
         <label className={`${lbl} sm:col-span-2`}>
-          <span className={cap}>Make it fair across schedules</span>
+          <span className={cap}>Make it fair across schedules<Tip text={"None = raw totals. Busy-day adjusted = slow days (e.g. Tuesdays) count more and busy days (e.g. Sundays) count less, using the store's last 12 weeks. Per 100 customers = score divided by customers rung. Per hour worked = score divided by clocked hours."} /></span>
           <Select name="fairness" defaultValue={c?.rules.scoring?.fairness ?? "none"}>
             {FAIRNESS_MODES.map((m) => (
               <option key={m} value={m}>{FAIRNESS_LABEL[m]}</option>
@@ -67,7 +85,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           <span className="text-[0.65rem] text-white/40">Busy-day adjusted uses the store&apos;s own last 12 weeks: a day that sells 2x average counts half.</span>
         </label>
         <label className={lbl}>
-          <span className={cap}>Per hour: minimum hours to qualify</span>
+          <span className={cap}>Per hour: minimum hours to qualify<Tip text={"Only used when fairness = Per hour worked. Anyone clocked in fewer hours than this in the competition window is not ranked, so a 2-hour shift with one big sale can't beat a full-time week. Default 8 hours."} /></span>
           <Input name="min_hours" inputMode="decimal" defaultValue={c?.rules.scoring?.minHours != null ? String(c.rules.scoring.minHours) : "8"} />
         </label>
         <label className={lbl}>
@@ -78,18 +96,18 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           </Select>
         </label>
         <label className={lbl}>
-          <span className={cap}>Goal (goal format; $ for plain net sales, otherwise the score)</span>
+          <span className={cap}>Goal per employee (Goal format only)<Tip text={"A per-employee target, not a team total. Only used when Format = Goal: every employee who reaches it wins. The competition page shows each person's Goal % and 'Goal hit \u2713'. Dollars when scoring plain net sales; otherwise the same number as the score column."} /></span>
           <Input name="goal_value" inputMode="decimal" defaultValue={fromStore(c, c?.goal_value ?? null)} placeholder="e.g. 500" />
         </label>
         <label className={lbl}>
-          <span className={cap}>Minimum to qualify (optional)</span>
+          <span className={cap}>Minimum to qualify (optional)<Tip text={"Per employee. Anyone whose score is below this is shown 'Below minimum' and can't place or win. Leave blank for no minimum."} /></span>
           <Input name="min_qualifying" inputMode="decimal" defaultValue={fromStore(c, c?.min_qualifying ?? null)} placeholder="none" />
         </label>
         <label className={lbl}>
           <span className={cap}>Sponsored by vendor</span>
           <Select name="sponsor_vendor_id" defaultValue={c?.sponsor_vendor_id ?? ""}>
             <option value="">(house competition)</option>
-            {choices.vendors.map((v) => (
+            {vendors.map((v) => (
               <option key={v.id} value={v.id}>{v.label}</option>
             ))}
           </Select>
@@ -108,13 +126,14 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
         <h3 className="mb-1 text-xs font-black uppercase tracking-[0.14em] text-white/80">Which sales count</h3>
         <p className="mb-3 text-xs text-white/45">
           Leave a box empty for no limit. Picks inside one box are OR (Brand A <em>or</em> Brand B); boxes combine with AND
-          (Brand A <em>and</em> Pre-roll <em>and</em> 1 g). Ctrl/Cmd-click to pick several.
+          (Brand A <em>and</em> Pre-roll <em>and</em> 1 g). Ctrl/Cmd-click to pick several. Vendor, brand, category and type menus
+          list only what is in stock right now (plus anything this competition already picked).
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className={lbl}>
-            <span className={cap}>Vendors</span>
+            <span className={cap}>Vendors<Tip text="Only vendors with product in stock right now (plus any already picked)." /></span>
             <select name="vendorIds" multiple className={multi} defaultValue={r.vendorIds ?? []}>
-              {choices.vendors.map((v) => (
+              {vendors.map((v) => (
                 <option key={v.id} value={v.id}>{v.label}</option>
               ))}
             </select>
@@ -122,7 +141,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           <label className={lbl}>
             <span className={cap}>Brands</span>
             <select name="brandIds" multiple className={multi} defaultValue={r.brandIds ?? []}>
-              {choices.brands.map((b) => (
+              {brands.map((b) => (
                 <option key={b.id} value={b.id}>{b.label}</option>
               ))}
             </select>
@@ -130,7 +149,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           <label className={lbl}>
             <span className={cap}>Categories</span>
             <select name="categories" multiple className={multi} defaultValue={r.categories ?? []}>
-              {choices.categories.map((x) => (
+              {categories.map((x) => (
                 <option key={x} value={x}>{x}</option>
               ))}
             </select>
@@ -138,7 +157,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           <label className={lbl}>
             <span className={cap}>Inventory types</span>
             <select name="inventoryTypes" multiple className={multi} defaultValue={r.inventoryTypes ?? []}>
-              {choices.inventoryTypes.map((x) => (
+              {inventoryTypes.map((x) => (
                 <option key={x} value={x}>{x}</option>
               ))}
             </select>
