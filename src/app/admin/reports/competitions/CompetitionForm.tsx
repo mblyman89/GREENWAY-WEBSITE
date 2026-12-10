@@ -3,7 +3,7 @@
  * Every product dimension is optional; picks inside one box are OR, boxes are AND.
  */
 import { Button, Input, Select } from "@/components/admin/ui";
-import { METRIC_LABEL, COMPETITION_METRICS } from "@/lib/reports/competitions-core";
+import { METRIC_LABEL, COMPETITION_METRICS, FAIRNESS_MODES, FAIRNESS_LABEL } from "@/lib/reports/competitions-core";
 import type { CompetitionChoices, CompetitionRow } from "@/lib/reports/competitions-store";
 import { saveCompetitionAction } from "./actions";
 
@@ -12,9 +12,16 @@ const lbl = "flex flex-col gap-1 text-xs";
 const cap = "font-semibold text-[var(--admin-text-faint)]";
 const multi = "min-h-[9rem] w-full rounded-lg border border-white/10 bg-black/30 p-1 text-xs text-white";
 
+/** Goal / minimum are dollars only when the score itself is plain dollars (see actions.ts). */
+function scoreIsDollars(c: CompetitionRow | null): boolean {
+  const sc = c?.rules.scoring;
+  const f = sc?.fairness ?? "none";
+  return (c?.metric ?? "net_sales") === "net_sales" && !sc?.composite && (f === "none" || f === "weekday");
+}
+
 function fromStore(c: CompetitionRow | null, v: number | null): string {
   if (v == null) return "";
-  return c?.metric === "net_sales" ? String(v / 100) : String(v);
+  return scoreIsDollars(c) ? String(v / 100) : String(v);
 }
 
 export function CompetitionForm({ choices, c, todayYmd }: { choices: CompetitionChoices; c: CompetitionRow | null; todayYmd: string }) {
@@ -38,11 +45,30 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
         </label>
         <label className={lbl}>
           <span className={cap}>Score by</span>
-          <Select name="metric" defaultValue={c?.metric ?? "net_sales"}>
+          <Select name="metric" defaultValue={c?.rules.scoring?.composite ? "composite" : c?.metric ?? "net_sales"}>
             {COMPETITION_METRICS.map((m) => (
               <option key={m} value={m}>{METRIC_LABEL[m]}</option>
             ))}
+            <option value="composite">Composite: sales + units together</option>
           </Select>
+        </label>
+        <label className={lbl}>
+          <span className={cap}>Composite weight on sales (%)</span>
+          <Input name="sales_weight" inputMode="numeric" defaultValue={String(c?.rules.scoring?.composite?.salesWeight ?? 50)} placeholder="50" />
+          <span className="text-[0.65rem] text-white/40">The rest goes to units. Each part is indexed so 100 = team average.</span>
+        </label>
+        <label className={`${lbl} sm:col-span-2`}>
+          <span className={cap}>Make it fair across schedules</span>
+          <Select name="fairness" defaultValue={c?.rules.scoring?.fairness ?? "none"}>
+            {FAIRNESS_MODES.map((m) => (
+              <option key={m} value={m}>{FAIRNESS_LABEL[m]}</option>
+            ))}
+          </Select>
+          <span className="text-[0.65rem] text-white/40">Busy-day adjusted uses the store&apos;s own last 12 weeks: a day that sells 2x average counts half.</span>
+        </label>
+        <label className={lbl}>
+          <span className={cap}>Per hour: minimum hours to qualify</span>
+          <Input name="min_hours" inputMode="decimal" defaultValue={c?.rules.scoring?.minHours != null ? String(c.rules.scoring.minHours) : "8"} />
         </label>
         <label className={lbl}>
           <span className={cap}>Format</span>
@@ -52,7 +78,7 @@ export function CompetitionForm({ choices, c, todayYmd }: { choices: Competition
           </Select>
         </label>
         <label className={lbl}>
-          <span className={cap}>Goal (goal format; $ for net sales)</span>
+          <span className={cap}>Goal (goal format; $ for plain net sales, otherwise the score)</span>
           <Input name="goal_value" inputMode="decimal" defaultValue={fromStore(c, c?.goal_value ?? null)} placeholder="e.g. 500" />
         </label>
         <label className={lbl}>

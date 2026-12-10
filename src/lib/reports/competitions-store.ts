@@ -14,10 +14,11 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
-import { isRevenueOrder } from "@/lib/reports/revenue-basis";
+import { addPacificDays, pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { isRevenueOrder, REVENUE_STATUS } from "@/lib/reports/revenue-basis";
 import {
   normalizeRules,
+  weekdayFactors,
   type CompetitionFormat,
   type CompetitionLine,
   type CompetitionMetric,
@@ -43,7 +44,7 @@ export type CompetitionRow = {
   min_qualifying: number | null;
   prizes: Prize[];
   status: string;
-  final_results: { standings: StandingRow[]; frozenAt: string } | null;
+  final_results: { standings: StandingRow[]; frozenAt: string; scoring?: unknown; dayFactors?: number[] | null } | null;
   finalized_at: string | null;
   archived_at: string | null;
   created_at: string;
@@ -250,4 +251,85 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
     inventoryTypes: sort(types),
     sizesGrams: Array.from(sz).sort((a, c) => a - c),
   };
+}
+
+/**
+ * COMP C3 - busy-day factors from the store's own completed-order totals over the
+ * 12 weeks before the competition ends (so a Sunday-heavy store's Sundays count less).
+ * Pacific store days. A failed read throws (never a silent "no adjustment").
+ */
+export async function loadDayFactorInputs(endsOn: string): Promise<{ ymd: string; minor: number }[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  const admin = createSupabaseAdminClient();
+  const fromISO = pacificWallTimeToUtcISO(addPacificDays(endsOn, -83), "start");
+  const toISO = pacificWallTimeToUtcISO(endsOn, "end");
+  type O = { placed_at: string; total_minor_units: number | null };
+  const rows = await pagedAll<O>(async (from, to) => {
+    const { data, error } = await admin
+      .from("orders")
+      .select("placed_at, total_minor_units")
+      .eq("status", REVENUE_STATUS)
+      .gte("placed_at", fromISO)
+      .lte("placed_at", toISO)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new Error(`Competition: daily sales for the busy-day adjustment could not be read: ${error.message}`);
+    return (data as O[] | null) ?? [];
+  }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+  const by = new Map<string, number>();
+  for (const r of rows) {
+    const d = pacificDayKey(r.placed_at);
+    by.set(d, (by.get(d) ?? 0) + Number(r.total_minor_units ?? 0));
+  }
+  return Array.from(by.entries()).map(([ymd, minor]) => ({ ymd, minor }));
+}
+
+/**
+ * COMP C3 - hours on the time clock (work punches, breaks are separate punches) per
+ * employee for punches that START inside the competition's store days. An open punch
+ * counts up to now. A failed read throws.
+ */
+export async function loadHoursWorked(startsOn: string, endsOn: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!isSupabaseServiceConfigured) return out;
+  const admin = createSupabaseAdminClient();
+  const fromISO = pacificWallTimeToUtcISO(startsOn, "start");
+  const toISO = pacificWallTimeToUtcISO(endsOn, "end");
+  type P = { employee_id: string | null; clock_in_at: string; clock_out_at: string | null; minutes: number | null };
+  const rows = await pagedAll<P>(async (from, to) => {
+    const { data, error } = await admin
+      .from("time_punches")
+      .select("employee_id, clock_in_at, clock_out_at, minutes")
+      .eq("punch_kind", "work")
+      .gte("clock_in_at", fromISO)
+      .lte("clock_in_at", toISO)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new Error(`Competition: time-clock hours could not be read: ${error.message}`);
+    return (data as P[] | null) ?? [];
+  }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+  const now = Date.now();
+  for (const p of rows) {
+    if (!p.employee_id) continue;
+    let mins = p.minutes != null ? Number(p.minutes) : NaN;
+    if (!Number.isFinite(mins)) {
+      const a = Date.parse(p.clock_in_at);
+      const b = p.clock_out_at ? Date.parse(p.clock_out_at) : now;
+      mins = Number.isFinite(a) && Number.isFinite(b) && b > a ? Math.min((b - a) / 60000, 16 * 60) : 0;
+    }
+    const k = p.employee_id.toLowerCase();
+    out.set(k, (out.get(k) ?? 0) + Math.max(0, mins) / 60);
+  }
+  return out;
+}
+
+/** COMP C3 - everything computeStandings needs for a competition's scoring options. */
+export async function loadScoringInputs(
+  c: Pick<CompetitionRow, "rules" | "starts_on" | "ends_on">,
+  throughYmd: string,
+): Promise<{ dayFactors: number[] | null; hoursByEmployee: Map<string, number> | null }> {
+  const f = c.rules.scoring?.fairness ?? "none";
+  if (f === "weekday") return { dayFactors: weekdayFactors(await loadDayFactorInputs(throughYmd)), hoursByEmployee: null };
+  if (f === "per_hour") return { dayFactors: null, hoursByEmployee: await loadHoursWorked(c.starts_on, throughYmd) };
+  return { dayFactors: null, hoursByEmployee: null };
 }
