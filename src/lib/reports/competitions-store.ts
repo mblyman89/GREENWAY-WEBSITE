@@ -212,18 +212,26 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
   if (!isSupabaseServiceConfigured) return empty;
   const admin = createSupabaseAdminClient();
   type Lot = { category: string | null; inventory_type: string | null };
-  const [v, b, e, lots, sizes] = await Promise.all([
-    admin.from("vendors").select("id, display_name").order("display_name").limit(2000),
-    admin.from("brands").select("id, display_name, vendor_id").order("display_name").limit(3000),
-    admin.from("employees").select("id, full_name, active").order("full_name").limit(500),
-    pagedAll<Lot>(async (from, to) => {
-      const { data, error } = await admin.from("inventory_lots").select("category, inventory_type").order("id").range(from, to);
-      if (error) throw new Error(`Competition: lot categories could not be read: ${error.message}`);
-      return (data as Lot[] | null) ?? [];
-    }, { concurrency: ADMIN_PAGED_CONCURRENCY }),
-    admin.from("order_lines").select("unit_grams").not("unit_grams", "is", null).order("created_at", { ascending: false }).limit(1000),
+  type V = { id: string; display_name: string };
+  type B = { id: string; display_name: string; vendor_id: string | null };
+  type E = { id: string; full_name: string; active: boolean };
+  type S = { unit_grams: number | null };
+  const page = <R,>(table: string, cols: string, apply?: (q: any) => any) => // eslint-disable-line @typescript-eslint/no-explicit-any
+    pagedAll<R>(async (from, to) => {
+      let q = admin.from(table).select(cols).order("id").range(from, to);
+      if (apply) q = apply(q);
+      const { data, error } = await q;
+      if (error) throw new Error(`Competition choices (${table}) could not be read: ${error.message}`);
+      return (data as R[] | null) ?? [];
+    }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+  const [vs, bs, es, lots, sizes] = await Promise.all([
+    page<V>("vendors", "id, display_name"),
+    page<B>("brands", "id, display_name, vendor_id"),
+    page<E>("employees", "id, full_name, active"),
+    page<Lot>("inventory_lots", "category, inventory_type"),
+    page<S>("order_lines", "unit_grams", (q) => q.not("unit_grams", "is", null).gte("created_at", new Date(Date.now() - 180 * 86400000).toISOString())),
   ]);
-  for (const r of [v, b, e, sizes]) if (r.error) throw new Error(`Competition choices could not be read: ${r.error.message}`);
+  const byLabel = <T,>(xs: T[], f: (x: T) => string) => xs.sort((a, c) => f(a).localeCompare(f(c), "en", { sensitivity: "base" }));
   const cats = new Set<string>();
   const types = new Set<string>();
   for (const l of lots) {
@@ -231,12 +239,12 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
     if (l.inventory_type?.trim()) types.add(l.inventory_type.trim());
   }
   const sz = new Set<number>();
-  for (const s of (sizes.data as { unit_grams: number | null }[] | null) ?? []) if (s.unit_grams != null && Number(s.unit_grams) > 0) sz.add(Number(s.unit_grams));
+  for (const s of sizes) if (s.unit_grams != null && Number(s.unit_grams) > 0) sz.add(Number(s.unit_grams));
   const sort = (xs: Iterable<string>) => Array.from(xs).sort((a, c) => a.localeCompare(c, "en", { sensitivity: "base" }));
   return {
-    vendors: ((v.data as { id: string; display_name: string }[] | null) ?? []).map((x) => ({ id: x.id, label: x.display_name })),
-    brands: ((b.data as { id: string; display_name: string; vendor_id: string | null }[] | null) ?? []).map((x) => ({ id: x.id, label: x.display_name, vendorId: x.vendor_id })),
-    employees: ((e.data as { id: string; full_name: string; active: boolean }[] | null) ?? []).map((x) => ({ id: x.id, label: x.full_name, active: x.active })),
+    vendors: byLabel(vs, (x) => x.display_name ?? "").map((x) => ({ id: x.id, label: x.display_name })),
+    brands: byLabel(bs, (x) => x.display_name ?? "").map((x) => ({ id: x.id, label: x.display_name, vendorId: x.vendor_id })),
+    employees: byLabel(es, (x) => x.full_name ?? "").map((x) => ({ id: x.id, label: x.full_name, active: x.active })),
     categories: sort(cats),
     inventoryTypes: sort(types),
     sizesGrams: Array.from(sz).sort((a, c) => a - c),
