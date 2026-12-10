@@ -1376,7 +1376,8 @@ describe("D-65 — the connections survive the reset", () => {
     // OI-ACC S3: +1 KEEP noncannabis_types (0371; Other Inventory type list + accessory card copy, no FK to wiped data).
     // D289: +2 KEEP label_printer_settings, label_print_jobs (0373; Brother label printer pairing + raster-only queue, no FK).
     // COMP C1: +1 KEEP sales_competitions (0374; contest rules + frozen results, no FK).
-    expect(plan.keep.length).toBe(230);
+    // SB1: +3 KEEP sage_accounts, sage_bank_rules, sage_bank_assignments (0377; FK only to vendors KEEP).
+    expect(plan.keep.length).toBe(233);
     expect(plan.wipe.length).toBe(139);
   });
 

@@ -18,7 +18,7 @@
  *
  * To regenerate: npx tsx scripts/generate-schema-tables.ts
  *
- * Measured 361 tables across 368 migrations at the time of writing.
+ * Measured 372 tables across 377 migrations at the time of writing.
  */
 
 export const SCHEMA_TABLES: readonly string[] = [
@@ -224,7 +224,9 @@ export const SCHEMA_TABLES: readonly string[] = [
   "kb_strains",
   "kb_terpenes",
   "lab_results",
+  "label_print_jobs",
   "label_print_log",
+  "label_printer_settings",
   "label_templates",
   "leaflink_menu_items",
   "leaflink_menu_snapshots",
@@ -275,6 +277,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "noncannabis_invoices",
   "noncannabis_products",
   "noncannabis_sku_sequences",
+  "noncannabis_types",
   "obligation_waivers",
   "ofac_match_reviews",
   "ofac_screening_results",
@@ -310,10 +313,6 @@ export const SCHEMA_TABLES: readonly string[] = [
   "pos_sale_events",
   "pricing_settings",
   "print_designs",
-  "label_printer_settings",
-  "label_print_jobs",
-  "sales_competitions",
-  "noncannabis_types",
   "product_classification_overrides",
   "product_enrichments",
   "product_fact_provenance",
@@ -347,10 +346,14 @@ export const SCHEMA_TABLES: readonly string[] = [
   "reorder_settings",
   "safe_counts",
   "safe_swaps",
+  "sage_accounts",
+  "sage_bank_assignments",
+  "sage_bank_rules",
   "sage_category_accounts",
   "sage_category_map",
   "sage_chat_messages",
   "sage_import_uploads",
+  "sales_competitions",
   "sales_limit_events",
   "sales_limit_settings",
   "sample_json_imports",

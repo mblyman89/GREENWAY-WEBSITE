@@ -942,6 +942,12 @@ export const TABLE_RULES: readonly TableRule[] = [
   // their frozen results. Setup + a record of prizes promised; no money, stock
   // or customer data, no FK.
   { table: "sales_competitions", disposition: "KEEP", because: "Your vendor and brand sales competitions and their final standings." },
+  // Sage Bridge (0377, SB1): the owner's Sage chart (CHART.CSV), remembered bank
+  // coding rules and per-transaction Sage coding with export batch stamps. Books
+  // setup for the parallel run; FKs only to vendors KEEP (plaid id is a plain uuid).
+  { table: "sage_accounts", disposition: "KEEP", because: "Your Sage 50 chart of accounts, loaded from CHART.CSV." },
+  { table: "sage_bank_rules", disposition: "KEEP", because: "How you taught the system to code bank lines for Sage." },
+  { table: "sage_bank_assignments", disposition: "KEEP", because: "Which bank lines you already coded and exported to Sage, so nothing is sent twice." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.
