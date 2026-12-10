@@ -312,6 +312,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "print_designs",
   "label_printer_settings",
   "label_print_jobs",
+  "sales_competitions",
   "noncannabis_types",
   "product_classification_overrides",
   "product_enrichments",
