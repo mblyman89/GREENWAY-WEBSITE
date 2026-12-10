@@ -225,8 +225,9 @@ export async function loadCompetitionChoices(): Promise<CompetitionChoices> {
       return (data as R[] | null) ?? [];
     }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   const [vs, bs, es, lots, sizes] = await Promise.all([
-    page<V>("vendors", "id, display_name"),
-    page<B>("brands", "id, display_name, vendor_id"),
+    // Archived cards (including every merged duplicate) are hidden: one card per vendor/brand.
+    page<V>("vendors", "id, display_name", (q) => q.neq("status", "archived")),
+    page<B>("brands", "id, display_name, vendor_id", (q) => q.neq("status", "archived")),
     page<E>("employees", "id, full_name, active"),
     page<Lot>("inventory_lots", "category, inventory_type"),
     page<S>("order_lines", "unit_grams", (q) => q.not("unit_grams", "is", null).gte("created_at", new Date(Date.now() - 180 * 86400000).toISOString())),

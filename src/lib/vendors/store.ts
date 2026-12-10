@@ -209,7 +209,8 @@ export async function getBrandById(id: string): Promise<Brand | null> {
 export async function listAllBrands(): Promise<Pick<Brand, "id" | "display_name" | "vendor_id">[]> {
   if (!isSupabaseServiceConfigured) return [];
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("brands").select("id, display_name, vendor_id").order("display_name");
+  // Archived (incl. merged duplicates, 0375) are hidden so a dropdown shows each brand once.
+  const { data } = await admin.from("brands").select("id, display_name, vendor_id").neq("status", "archived").order("display_name");
   return (data as Pick<Brand, "id" | "display_name" | "vendor_id">[] | null) ?? [];
 }
 
