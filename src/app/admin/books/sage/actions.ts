@@ -1,0 +1,111 @@
+"use server";
+
+/** Sage Bridge hub actions (SB2–SB5). financials.view gated, audit-logged. */
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requirePermission } from "@/lib/auth/session";
+import { recordAudit } from "@/lib/auth/audit";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadChartCsv, confirmBankLines, listVendorPicks } from "@/lib/accounting/sage-bridge";
+
+const BASE = "/admin/books/sage";
+const back = (tab: string, msg: string, err = false): never => redirect(`${BASE}?tab=${tab}&${err ? "error" : "msg"}=${encodeURIComponent(msg)}`);
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+export async function uploadChartAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) back("chart", "Choose your CHART.CSV file first.", true);
+  const text = Buffer.from(await (file as File).arrayBuffer()).toString("utf8");
+  const r = await loadChartCsv(text);
+  if (!r.ok) back("chart", r.error, true);
+  const ok = r as { ok: true; count: number; warnings: string[] };
+  await recordAudit({ actorId: session.profile.id, action: "sage.chart_loaded", entityType: "sage_accounts", entityId: "chart", after: { accounts: ok.count } });
+  revalidatePath(BASE);
+  back("chart", `Loaded ${ok.count} Sage accounts.${ok.warnings.length ? " " + ok.warnings.join(" ") : ""}`);
+}
+
+export async function saveSetupAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const admin = createSupabaseAdminClient();
+  const level = Math.min(20, Math.max(1, Number(s(fd, "pay_level")) || 1));
+  const { error } = await admin
+    .from("accounting_settings")
+    .update({
+      sage_excise_agency_id: s(fd, "excise") || "WA_LCB01",
+      sage_state_tax_agency_id: s(fd, "state_tax") || "WA_DOR01",
+      sage_local_tax_agency_id: s(fd, "local_tax") || "WA_DOR02",
+      sage_time_activity_item_id: s(fd, "activity_item") || null,
+      sage_time_pay_level: level,
+    })
+    .eq("id", true);
+  if (error) back("setup", error.message, true);
+  for (const [k, v] of fd.entries()) {
+    const val = String(v).trim() || null;
+    if (k.startsWith("bank_")) await admin.from("plaid_accounts").update({ sage_cash_account: val }).eq("account_id", k.slice(5));
+    if (k.startsWith("emp_")) await admin.from("employees").update({ sage_employee_id: val }).eq("id", k.slice(4));
+  }
+  await recordAudit({ actorId: session.profile.id, action: "sage.bridge_setup_saved", entityType: "accounting_settings", entityId: "sage_bridge" });
+  revalidatePath(BASE);
+  back("setup", "Saved.");
+}
+
+export async function addExpenseVendorAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const name = s(fd, "name");
+  const sageId = s(fd, "sage_vendor_id").toUpperCase();
+  const kind = s(fd, "kind") === "business" ? "business" : "non_cannabis";
+  if (!name || !sageId) back("setup", "Give the vendor a name and its Sage Vendor ID (e.g. 03-LOWES).", true);
+  if (sageId.length > 20 || sageId.includes('"')) back("setup", "Sage Vendor IDs are up to 20 characters, no quotes.", true);
+  const admin = createSupabaseAdminClient();
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
+  const { data, error } = await admin
+    .from("vendors")
+    .insert({ display_name: name, slug, status: "draft", vendor_kind: kind, sage_vendor_id: sageId })
+    .select("id")
+    .single();
+  if (error) back("setup", error.message, true);
+  await recordAudit({ actorId: session.profile.id, action: "sage.expense_vendor_added", entityType: "vendors", entityId: (data as { id: string }).id, after: { name, sageId, kind } });
+  revalidatePath(BASE);
+  back("setup", `Added ${name} (${sageId}). Create the same Vendor ID in Sage: Maintain → Vendors.`);
+}
+
+export async function setVendorSageAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const id = s(fd, "vendor_id");
+  const kind = ["cannabis", "non_cannabis", "business"].includes(s(fd, "kind")) ? s(fd, "kind") : "cannabis";
+  const sageId = s(fd, "sage_vendor_id").toUpperCase() || null;
+  if (!id) back("setup", "Pick a vendor.", true);
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("vendors").update({ vendor_kind: kind, sage_vendor_id: sageId }).eq("id", id);
+  if (error) back("setup", error.message, true);
+  await recordAudit({ actorId: session.profile.id, action: "sage.vendor_coded", entityType: "vendors", entityId: id, after: { kind, sageId } });
+  revalidatePath(BASE);
+  back("setup", "Vendor updated.");
+}
+
+/** Bank table: confirm or ignore the ticked lines. Vendor is typed by name (datalist) and resolved here. */
+export async function codeBankLinesAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const ignore = s(fd, "op") === "ignore";
+  const ids = fd.getAll("pick").map(String);
+  if (!ids.length) back("bank", "Tick at least one line.", true);
+  const vendors = await listVendorPicks();
+  const byName = new Map(vendors.map((v) => [v.display_name.toLowerCase(), v.id]));
+  const items = ids.map((id) => ({
+    id,
+    vendorId: byName.get(s(fd, `vendor_${id}`).toLowerCase()) ?? null,
+    account: s(fd, `acct_${id}`),
+    memo: s(fd, `memo_${id}`).replace(/"/g, "").slice(0, 160),
+    ignore,
+  }));
+  const r = await confirmBankLines(items, session.email ?? session.profile.id);
+  if (!r.ok) back("bank", r.error, true);
+  const ok = r as { ok: true; saved: number; skipped: number };
+  await recordAudit({ actorId: session.profile.id, action: ignore ? "sage.bank_ignored" : "sage.bank_confirmed", entityType: "sage_bank_assignments", entityId: "batch", after: { saved: ok.saved, skipped: ok.skipped } });
+  revalidatePath(BASE);
+  back(
+    "bank",
+    `${ignore ? "Ignored" : "Coded"} ${ok.saved} line(s).${ok.skipped ? ` Skipped ${ok.skipped}: no account picked, the bank has no Sage cash account yet (Setup), or already exported.` : ""}`,
+  );
+}

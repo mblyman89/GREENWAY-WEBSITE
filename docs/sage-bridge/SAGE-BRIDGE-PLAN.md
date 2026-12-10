@@ -69,3 +69,23 @@ owner typed or imported — never guessed. Each export marks what it sent so not
   - New columns: vendors.vendor_kind (cannabis/non_cannabis/business), plaid_accounts.sage_cash_account, employees.sage_employee_id.
   - accounting_settings gains sage_excise_agency_id (WA_LCB01), sage_state_tax_agency_id (WA_DOR01), sage_local_tax_agency_id (WA_DOR02), and sage_time_activity_item_id / sage_time_pay_level / sage_time_recorded_by.
   - PG check: scripts/recon/sage-bridge-0377-pg-check.sql.
+- **SB2–SB6**: shipped as one PR (no migration).
+  - New hub: `/admin/books/sage` (nav: Accounting → Sage Bridge). Tabs:
+    1. Start here: a **live checklist** read from real data (chart loaded, banks mapped, activity item, employee IDs, bank lines to code, coded-not-sent), a "Next up" line, and the rhythm reminders.
+    2. Setup: tax agency IDs, time-ticket Activity Item + Pay Level, bank → Sage cash account, employee → Sage Employee ID, "Add expense vendor", set any vendor's kind + Sage ID.
+    3. Chart: upload CHART.CSV. Upsert into `sage_accounts`; accounts missing from a new file are marked inactive, never deleted. Feeds every account picker.
+    4. Bank lines: Plaid lines (filter: needs coding / coded / sent / all, bank, dates). Rules suggest vendor + account + memo (pre-ticked); "Code" saves and learns one rule per normalized merchant + direction. Exported rows are locked.
+    5. Downloads: bank Payments Journal (vendor with a Sage ID, money out) and bank General Journal (everything else). Preview, or "Download + mark sent" (batch stamp SB-YYYYMMDD-HHMM). TIME.CSV for a date range. Links to Reports → Accounting for sales/COGS/purchases.
+    6. Import doctor + ask: paste a Sage import error and get a pattern-matched cause + fix (9 families); unknown errors go to the existing Sage advisor chat on the same tab.
+    7. Guide: the setup guide summary.
+  - Pure core: `src/lib/accounting/sage-bridge-core.ts` (22 self-tests, registered). Server store: `sage-bridge.ts`. Actions + export route under `src/app/admin/books/sage/`.
+  - **SB6 tax finding (verified against Sage's Cash Receipts field list):** the receipt has one `Sales Tax ID` field (a Sales Tax **code**, ≤8 chars). There is no per-line agency field. The agencies (WA_LCB01 / WA_DOR01 / WA_DOR02) are attached to that code inside Sage. So the agency IDs are stored for guidance/doctor use, and the Cash Receipts export now warns when a tax code is longer than 8 characters.
+  - Owner guide: `docs/sage-bridge/SAGE-SETUP-GUIDE.md` (summary model, no inventory items, fixed assets, investors, payroll, rhythm).
+
+## Standing requirements (do not drift)
+- Massive hand-holding: every Sage step has its menu path on screen.
+- The Start-here checklist must stay **data-driven** (no typed status).
+- Error recovery: the doctor plus the advisor. New error families go in `diagnoseImportError` and in docs/sage50-knowledge.md §Import errors.
+- No Sage inventory items, ever (summary model). COGS comes from back-office lot costs.
+- Nothing auto-posts. Exports are stamped. Exported rows are locked.
+- Pinned (owner hold): non-cannabis brand_id work (S6b).

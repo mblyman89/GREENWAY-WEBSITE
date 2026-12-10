@@ -221,6 +221,11 @@ export function buildCashReceiptsCsv(
   if (missing.length) {
     warnings.push(`Set these accounts in Accounting settings before importing: ${missing.join(", ")}.`);
   }
+  // SB6: Sage's Cash Receipts "Sales Tax ID" is a Sales Tax CODE (max 8 chars). The agencies behind it
+  // (WA_LCB01 / WA_DOR01 / WA_DOR02) are attached to that code inside Sage; there is no per-line agency field.
+  for (const [label, id] of [["cannabis", settings.salesTaxIdCannabis], ["non-cannabis", settings.salesTaxIdOther]] as const) {
+    if (id && id.length > 8) warnings.push(`The ${label} Sales Tax ID "${id}" is longer than Sage's 8-character limit; Sage will reject it.`);
+  }
 
   // Stable ordering: by day, then bucket.
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.bucket.localeCompare(b.bucket));

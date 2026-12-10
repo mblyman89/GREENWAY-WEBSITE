@@ -1,0 +1,315 @@
+/**
+ * Sage Bridge server store (SB2–SB5). Service-role reads/writes for the /admin/books/sage hub.
+ * Pure logic lives in sage-bridge-core.ts. docs/sage-bridge/SAGE-BRIDGE-PLAN.md
+ */
+import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAll, chunkedIn } from "@/lib/supabase/chunked-in";
+import { parseChartOfAccounts } from "@/lib/accounting/sage-helper-core";
+import {
+  directionOf,
+  merchantKeyOf,
+  suggestFor,
+  sidesFor,
+  splitForExport,
+  buildBankPaymentsCsv,
+  buildBankJournalCsv,
+  buildTimeTicketsCsv,
+  batchId,
+  type BankRule,
+  type CodedBankLine,
+  type WorkPunch,
+} from "@/lib/accounting/sage-bridge-core";
+
+export type SageAccount = { account_id: string; description: string; account_type: string | null; inactive: boolean };
+
+export type SageBridgeSettings = {
+  excise: string;
+  stateTax: string;
+  localTax: string;
+  activityItem: string;
+  payLevel: number;
+};
+
+/** Replace the stored chart with an uploaded CHART.CSV. Returns counts. */
+export async function loadChartCsv(text: string): Promise<{ ok: true; count: number; warnings: string[] } | { ok: false; error: string }> {
+  const coa = parseChartOfAccounts(text);
+  if (!coa.ok || coa.accounts.length === 0) return { ok: false, error: "No accounts found. Is this Sage's CHART.CSV export?" };
+  const admin = createSupabaseAdminClient();
+  const rows = coa.accounts
+    .filter((a) => a.id && a.id.length <= 15)
+    .map((a) => ({ account_id: a.id, description: a.description ?? "", account_type: a.typeLabel || null, inactive: a.inactive, loaded_at: new Date().toISOString() }));
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await admin.from("sage_accounts").upsert(rows.slice(i, i + 500), { onConflict: "account_id" });
+    if (error) return { ok: false, error: error.message };
+  }
+  // Accounts no longer in the file are marked inactive (never silently deleted).
+  const keep = new Set(rows.map((r) => r.account_id));
+  const existing = await listSageAccounts();
+  const gone = existing.filter((a) => !keep.has(a.account_id) && !a.inactive).map((a) => a.account_id);
+  if (gone.length) await admin.from("sage_accounts").update({ inactive: true }).in("account_id", gone);
+  return { ok: true, count: rows.length, warnings: [...coa.warnings, ...(gone.length ? [`${gone.length} account(s) not in this file were marked inactive.`] : [])] };
+}
+
+export async function listSageAccounts(): Promise<SageAccount[]> {
+  const admin = createSupabaseAdminClient();
+  return pagedAll<SageAccount>(async (from, to) => {
+    const { data } = await admin.from("sage_accounts").select("account_id, description, account_type, inactive").order("account_id").range(from, to);
+    return (data ?? []) as SageAccount[];
+  });
+}
+
+export async function getSageBridgeSettings(): Promise<SageBridgeSettings> {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("accounting_settings")
+    .select("sage_excise_agency_id, sage_state_tax_agency_id, sage_local_tax_agency_id, sage_time_activity_item_id, sage_time_pay_level")
+    .eq("id", true)
+    .maybeSingle();
+  const d = (data ?? {}) as Record<string, unknown>;
+  return {
+    excise: String(d.sage_excise_agency_id ?? "WA_LCB01"),
+    stateTax: String(d.sage_state_tax_agency_id ?? "WA_DOR01"),
+    localTax: String(d.sage_local_tax_agency_id ?? "WA_DOR02"),
+    activityItem: String(d.sage_time_activity_item_id ?? ""),
+    payLevel: Number(d.sage_time_pay_level ?? 1) || 1,
+  };
+}
+
+export type BankAccountRow = { account_id: string; label: string; sage_cash_account: string | null };
+export async function listBankAccounts(): Promise<BankAccountRow[]> {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, sage_cash_account").order("name");
+  return ((data ?? []) as { account_id: string; name: string | null; custom_name: string | null; mask: string | null; sage_cash_account: string | null }[]).map((a) => ({
+    account_id: a.account_id,
+    label: `${a.custom_name || a.name || "Account"}${a.mask ? ` ••${a.mask}` : ""}`,
+    sage_cash_account: a.sage_cash_account,
+  }));
+}
+
+export type EmployeeRow = { id: string; full_name: string; sage_employee_id: string | null };
+export async function listActiveEmployees(): Promise<EmployeeRow[]> {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("employees").select("id, full_name, sage_employee_id").eq("active", true).order("full_name");
+  return (data ?? []) as EmployeeRow[];
+}
+
+export type VendorPick = { id: string; display_name: string; sage_vendor_id: string | null; vendor_kind: string };
+export async function listVendorPicks(): Promise<VendorPick[]> {
+  const admin = createSupabaseAdminClient();
+  return pagedAll<VendorPick>(async (from, to) => {
+    const { data } = await admin
+      .from("vendors")
+      .select("id, display_name, sage_vendor_id, vendor_kind")
+      .is("merged_into_id", null)
+      .neq("status", "archived")
+      .order("display_name")
+      .range(from, to);
+    return (data ?? []) as VendorPick[];
+  });
+}
+
+export async function listRules(): Promise<(BankRule & { id: string })[]> {
+  const admin = createSupabaseAdminClient();
+  const rows = await pagedAll<{ id: string; merchant_key: string; direction: "in" | "out"; vendor_id: string | null; gl_account: string; memo: string | null }>(async (from, to) => {
+    const { data } = await admin.from("sage_bank_rules").select("id, merchant_key, direction, vendor_id, gl_account, memo").eq("active", true).range(from, to);
+    return (data ?? []) as never[];
+  });
+  return rows.map((r) => ({ id: r.id, merchantKey: r.merchant_key, direction: r.direction, vendorId: r.vendor_id, glAccount: r.gl_account, memo: r.memo }));
+}
+
+export type BankTableRow = {
+  id: string;
+  date: string;
+  name: string;
+  amountCents: number;
+  accountId: string;
+  direction: "in" | "out";
+  status: "open" | "suggested" | "confirmed" | "ignored" | "exported";
+  vendorId: string | null;
+  account: string; // the non-bank side
+  memo: string;
+  batch: string | null;
+};
+
+/** The bank table for a date range + filter. Suggestions are computed, never saved until confirmed. */
+export async function loadBankTable(from: string, to: string, filter: string, accountId: string): Promise<BankTableRow[]> {
+  const admin = createSupabaseAdminClient();
+  type Tx = { id: string; date: string; name: string | null; merchant_name: string | null; amount_cents: number; account_id: string };
+  const txs = await pagedAll<Tx>(async (f, t) => {
+    let q = admin
+      .from("plaid_transactions")
+      .select("id, date, name, merchant_name, amount_cents, account_id")
+      .gte("date", from)
+      .lte("date", to)
+      .eq("pending", false)
+      .not("removed", "is", true)
+      .order("date", { ascending: false })
+      .order("id")
+      .range(f, t);
+    if (accountId) q = q.eq("account_id", accountId);
+    const { data } = await q;
+    return (data ?? []) as Tx[];
+  });
+  type As = { plaid_transaction_id: string; vendor_id: string | null; debit_account: string | null; credit_account: string | null; memo: string | null; status: string; exported_batch: string | null };
+  const assigned = await chunkedIn<string, As>(txs.map((t) => t.id), async (chunk, f, t) => {
+    const { data } = await admin
+      .from("sage_bank_assignments")
+      .select("plaid_transaction_id, vendor_id, debit_account, credit_account, memo, status, exported_batch")
+      .in("plaid_transaction_id", chunk)
+      .range(f, t);
+    return (data ?? []) as As[];
+  });
+  const byTx = new Map(assigned.map((a) => [a.plaid_transaction_id, a]));
+  const rules = await listRules();
+  const rows: BankTableRow[] = txs.map((t) => {
+    const dir = directionOf(t.amount_cents);
+    const a = byTx.get(t.id);
+    if (a) {
+      return {
+        id: t.id, date: t.date, name: t.merchant_name || t.name || "", amountCents: t.amount_cents, accountId: t.account_id, direction: dir,
+        status: a.status as BankTableRow["status"], vendorId: a.vendor_id,
+        account: (dir === "out" ? a.debit_account : a.credit_account) ?? "", memo: a.memo ?? "", batch: a.exported_batch,
+      };
+    }
+    const s = suggestFor(rules, merchantKeyOf(t.merchant_name, t.name), dir);
+    return {
+      id: t.id, date: t.date, name: t.merchant_name || t.name || "", amountCents: t.amount_cents, accountId: t.account_id, direction: dir,
+      status: s ? "suggested" : "open", vendorId: s?.vendorId ?? null, account: s?.glAccount ?? "", memo: s?.memo ?? "", batch: null,
+    };
+  });
+  if (filter === "todo") return rows.filter((r) => r.status === "open" || r.status === "suggested");
+  if (filter === "ready") return rows.filter((r) => r.status === "confirmed");
+  if (filter === "exported") return rows.filter((r) => r.status === "exported");
+  return rows;
+}
+
+/** Confirm (code) bank lines. Learns a rule per merchant + direction. Never touches exported rows. */
+export async function confirmBankLines(
+  items: { id: string; vendorId: string | null; account: string; memo: string; ignore?: boolean }[],
+  actor: string,
+): Promise<{ ok: true; saved: number; skipped: number } | { ok: false; error: string }> {
+  if (!items.length) return { ok: true, saved: 0, skipped: 0 };
+  const admin = createSupabaseAdminClient();
+  type Tx = { id: string; name: string | null; merchant_name: string | null; amount_cents: number; account_id: string };
+  const txs = await chunkedIn<string, Tx>(items.map((i) => i.id), async (chunk, f, t) => {
+    const { data } = await admin.from("plaid_transactions").select("id, name, merchant_name, amount_cents, account_id").in("id", chunk).range(f, t);
+    return (data ?? []) as Tx[];
+  });
+  const exported = await chunkedIn<string, { plaid_transaction_id: string }>(items.map((i) => i.id), async (chunk, f, t) => {
+    const { data } = await admin.from("sage_bank_assignments").select("plaid_transaction_id").eq("status", "exported").in("plaid_transaction_id", chunk).range(f, t);
+    return (data ?? []) as { plaid_transaction_id: string }[];
+  });
+  const locked = new Set(exported.map((e) => e.plaid_transaction_id));
+  const txById = new Map(txs.map((t) => [t.id, t]));
+  const banks = new Map((await listBankAccounts()).map((b) => [b.account_id, b.sage_cash_account ?? ""]));
+  let saved = 0;
+  let skipped = 0;
+  const rules = new Map<string, { merchant_key: string; direction: string; vendor_id: string | null; gl_account: string; memo: string | null }>();
+  const rows = [];
+  for (const it of items) {
+    const tx = txById.get(it.id);
+    if (!tx || locked.has(it.id)) { skipped += 1; continue; }
+    const dir = directionOf(tx.amount_cents);
+    if (it.ignore) {
+      rows.push({ plaid_transaction_id: it.id, status: "ignored", vendor_id: null, debit_account: null, credit_account: null, memo: it.memo || null, confirmed_by: actor });
+      saved += 1;
+      continue;
+    }
+    const bank = banks.get(tx.account_id) ?? "";
+    if (!it.account || !bank) { skipped += 1; continue; }
+    const s = sidesFor(dir, it.account, bank);
+    rows.push({ plaid_transaction_id: it.id, status: "confirmed", vendor_id: it.vendorId, debit_account: s.debit, credit_account: s.credit, memo: it.memo || null, confirmed_by: actor });
+    const key = merchantKeyOf(tx.merchant_name, tx.name);
+    if (key) rules.set(`${key}|${dir}`, { merchant_key: key, direction: dir, vendor_id: it.vendorId, gl_account: it.account, memo: it.memo || null });
+    saved += 1;
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await admin.from("sage_bank_assignments").upsert(rows.slice(i, i + 500), { onConflict: "plaid_transaction_id" });
+    if (error) return { ok: false, error: error.message };
+  }
+  if (rules.size) {
+    const { error } = await admin.from("sage_bank_rules").upsert([...rules.values()], { onConflict: "merchant_key,direction" });
+    if (error) return { ok: false, error: `Saved, but the rule could not be remembered: ${error.message}` };
+  }
+  return { ok: true, saved, skipped };
+}
+
+/** Build the bank export for every confirmed (not yet exported) line; optionally stamp them exported. */
+export async function buildBankExport(kind: "payments" | "journal", stamp: boolean) {
+  const admin = createSupabaseAdminClient();
+  type As = { id: string; plaid_transaction_id: string; vendor_id: string | null; debit_account: string; credit_account: string; memo: string | null };
+  const as = await pagedAll<As>(async (f, t) => {
+    const { data } = await admin
+      .from("sage_bank_assignments")
+      .select("id, plaid_transaction_id, vendor_id, debit_account, credit_account, memo")
+      .eq("status", "confirmed")
+      .order("id")
+      .range(f, t);
+    return (data ?? []) as As[];
+  });
+  const txs = await chunkedIn<string, { id: string; date: string; name: string | null; merchant_name: string | null; amount_cents: number }>(
+    as.map((a) => a.plaid_transaction_id),
+    async (chunk, f, t) => {
+      const { data } = await admin.from("plaid_transactions").select("id, date, name, merchant_name, amount_cents").in("id", chunk).range(f, t);
+      return (data ?? []) as never[];
+    },
+  );
+  const vIds = [...new Set(as.map((a) => a.vendor_id).filter((v): v is string => !!v))];
+  const vendors = await chunkedIn<string, { id: string; sage_vendor_id: string | null }>(vIds, async (chunk, f, t) => {
+    const { data } = await admin.from("vendors").select("id, sage_vendor_id").in("id", chunk).range(f, t);
+    return (data ?? []) as never[];
+  });
+  const sageId = new Map(vendors.map((v) => [v.id, v.sage_vendor_id]));
+  const txById = new Map(txs.map((t) => [t.id, t]));
+  const lines: (CodedBankLine & { assignmentId: string })[] = [];
+  for (const a of as) {
+    const t = txById.get(a.plaid_transaction_id);
+    if (!t) continue;
+    lines.push({
+      assignmentId: a.id, id: t.id, date: t.date, amountCents: t.amount_cents, name: t.merchant_name || t.name || "",
+      vendorSageId: a.vendor_id ? sageId.get(a.vendor_id) ?? null : null, debit: a.debit_account, credit: a.credit_account, memo: a.memo ?? "",
+    });
+  }
+  const split = splitForExport(lines);
+  const pick = (kind === "payments" ? split.payments : split.journal) as (CodedBankLine & { assignmentId: string })[];
+  const batch = batchId(new Date());
+  const built = kind === "payments" ? buildBankPaymentsCsv(pick, batch) : buildBankJournalCsv(pick, batch);
+  const noSageId = lines.filter((l) => l.amountCents > 0 && !l.vendorSageId && as.find((a) => a.id === l.assignmentId)?.vendor_id).length;
+  if (noSageId && kind === "journal") built.warnings.push(`${noSageId} line(s) have a vendor without a Sage Vendor ID, so they went to the General Journal.`);
+  if (stamp && pick.length) {
+    const ids = pick.map((p) => p.assignmentId);
+    for (let i = 0; i < ids.length; i += 500) {
+      await admin
+        .from("sage_bank_assignments")
+        .update({ status: "exported", exported_batch: batch, exported_at: new Date().toISOString() })
+        .in("id", ids.slice(i, i + 500));
+    }
+  }
+  return built;
+}
+
+/** TIME.CSV for a date range: closed work punches grouped per employee per Pacific day. */
+export async function buildTimeExport(from: string, to: string) {
+  const admin = createSupabaseAdminClient();
+  const s = await getSageBridgeSettings();
+  type P = { employee_id: string; clock_in_at: string; minutes: number | null };
+  const rows = await pagedAll<P>(async (f, t) => {
+    const { data } = await admin
+      .from("time_punches")
+      .select("employee_id, clock_in_at, minutes")
+      .eq("punch_kind", "work")
+      .not("clock_out_at", "is", null)
+      .gte("clock_in_at", `${from}T00:00:00-08:00`)
+      .lte("clock_in_at", `${to}T23:59:59-08:00`)
+      .order("clock_in_at")
+      .range(f, t);
+    return (data ?? []) as P[];
+  });
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+  const punches: WorkPunch[] = rows.map((r) => ({ employeeId: r.employee_id, day: fmt.format(new Date(r.clock_in_at)), minutes: Number(r.minutes ?? 0) }));
+  const emps = await listActiveEmployees();
+  const ids: Record<string, string> = {};
+  for (const e of emps) if (e.sage_employee_id) ids[e.id] = e.sage_employee_id;
+  return buildTimeTicketsCsv(punches, ids, { activityItemId: s.activityItem, payLevel: s.payLevel });
+}
