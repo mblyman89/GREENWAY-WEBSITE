@@ -27,3 +27,18 @@ Owner: "assign those 35 or so products to their vendors ... combine all vendors/
   only); a follow-the-merge trigger on brand_id; the vendorless-manifest assignment; and the live merges listed
   above. Pickers hide archived cards: the competition vendor/brand choices and `listAllBrands`. PG check:
   scripts/recon/vendor-brand-dedupe-0375-pg-check.sql.
+
+## DEDUPE V2 - Pastime (migration 0376, owner applies in the SQL editor)
+
+Owner: "My weed bunny should go under pastime brands."
+
+- Vendor: My Weed Bunny (412031, no lots/deliveries, brand "Pastime") merged into Pastime Brands (441644,
+  69 lots, 10 deliveries) via `merge_vendors_v2`; name + license kept as vendor aliases, old card archived.
+- Brand: misspelled "Pasttime" (69 lots) merged into "Pastime" via `merge_brands`; "Pasttime" kept as an alias.
+- Guarded + idempotent; PG check `scripts/recon/pastime-dedupe-0376-pg-check.sql`.
+- Verified after 0375: every earlier merge is applied and no vendorless delivery is left (the only two
+  vendorless manifests are the POS-import container and one Cultivera reconstruction whose lot is already on
+  Pastime Brands).
+- Remaining same-name vendor pairs are all **unused drafts with different licenses** (CS INC./C&S, CASCADE
+  GNOME/THE CASCADE GNOME, SWEETWATER FARMS/SWEETWATERFARMS, TUMBLE WEED/Tumbleweed Farm, THE HIGH END/HIGH END
+  FARMS): distinct licensees, left alone.
