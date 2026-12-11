@@ -465,6 +465,43 @@ export type AtmSettlementRow = {
 
 const SETTLEMENT_COLS = colsOf(SETTLEMENT_COL_MAP);
 
+/**
+ * ATM surcharge income for a Pacific date range (settlement_date inclusive),
+ * for the tax report's B&O Service line. Scoped by date, paged with a UNIQUE
+ * order, and a failed read THROWS (rule 15): a filing figure is never an
+ * empty list that looks like $0. Surcharge only - never withdrawal cash.
+ */
+export async function sumAtmSurchargeForRange(
+  fromDate: string,
+  toDate: string,
+): Promise<{ surchargeCents: number; settlements: number; missingSurcharge: number }> {
+  if (!isSupabaseServiceConfigured) return { surchargeCents: 0, settlements: 0, missingSurcharge: 0 };
+  const admin = createSupabaseAdminClient();
+  let surchargeCents = 0;
+  let settlements = 0;
+  let missingSurcharge = 0;
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from("atm_settlements")
+      .select("id, settlement_date, surcharge_cents")
+      .gte("settlement_date", fromDate)
+      .lte("settlement_date", toDate)
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`ATM settlements could not be read (${error.code ?? "error"}): ${error.message}`);
+    const rows = rowsOf<{ id: string; surcharge_cents: number | string | null }>(data ?? [], "atm_settlements");
+    for (const r of rows) {
+      settlements += 1;
+      const c = numOrNull(r.surcharge_cents, "atm_settlements", "surcharge_cents");
+      if (c === null) missingSurcharge += 1;
+      else surchargeCents += c;
+    }
+    if (rows.length < PAGE) break;
+  }
+  return { surchargeCents, settlements, missingSurcharge };
+}
+
 /** List settlements, newest settlement_date first. Empty when DB unconfigured. */
 export async function listAtmSettlements(limit = 400): Promise<AtmSettlementRow[]> {
   if (!isSupabaseServiceConfigured) return [];
