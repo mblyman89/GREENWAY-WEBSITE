@@ -36,6 +36,12 @@ export const TAB_HELP: Record<string, Help> = {
     does: ["Every export (sales, COGS, purchases, bank) uses these mappings to build the Sage file.", "The chart validator flags any mapped account that is not in your uploaded chart."],
     you: ["Pick a Sage account for each row. Set your Sales Tax Code (8 characters or fewer) and cash-on-hand account.", "Fix anything shown in red before downloading exports."],
   },
+  payroll: {
+    what: "Each employee's Sage payroll account IDs, in the same two windows Sage uses: Employee Fields (wages and withholdings) and Company Fields (your employer share).",
+    does: ["Suggests an account for every field from your uploaded Sage chart (account type + description).", "Warns when wages go to Cost of Sales for someone whose labor role can never be COGS under §280E, so you choose your risk knowingly."],
+    you: ["Pick a person, choose Expense (safe) or Cost of sales, check the suggested IDs, then save.", "Type the same IDs in Sage: Maintain → Employees → Employee Fields / Company Fields."],
+    tip: "Our own books keep using the labor roles on Payroll setup; these IDs are your Sage-side setup.",
+  },
   bank: {
     what: "Your bank transactions pulled in from Plaid, waiting to be given a Sage account.",
     does: ["Pre-fills a suggestion from what you coded before (rules learn as you go).", "Marks each line coded so it can be exported once, and only once."],

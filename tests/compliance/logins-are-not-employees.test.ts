@@ -475,7 +475,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // (financials.view, audited); it never touches staff_id.
     // UX2 added the eleventh: sage-lists.ts applySageList writes only employees.sage_employee_id on a
     // name-matched existing row (financials.view, audited, ticked rows only); it never inserts or touches staff_id.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(11);
+    // PS2 added the twelfth: staffing/employees/[id]/actions.ts updateEmployeeProfileAction writes only
+    // the contact/personal columns built by buildProfilePatch (staffing.manage, audited); never staff_id.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(12);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,

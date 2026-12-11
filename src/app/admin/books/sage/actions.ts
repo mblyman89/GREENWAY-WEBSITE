@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { loadChartCsv, confirmBankLines, listVendorPicks } from "@/lib/accounting/sage-bridge";
+import { loadChartCsv, confirmBankLines, listVendorPicks, listSageAccounts, saveEmployeeSageAccounts } from "@/lib/accounting/sage-bridge";
+import { parseAccountsForm } from "@/lib/accounting/sage-payroll-accounts-core";
 import { applySageList } from "@/lib/accounting/sage-lists";
 
 const BASE = "/admin/books/sage";
@@ -122,4 +123,28 @@ export async function applySageListAction(fd: FormData) {
   await recordAudit({ actorId: session.profile.id, action: `sage.${kind}_list_applied`, entityType: kind === "vendor" ? "vendors" : "employees", entityId: "sage_list", after: { ...r } });
   revalidatePath(BASE);
   back("setup", `${kind === "vendor" ? "Vendors" : "Employees"}: ${r.linked} linked to their Sage ID${kind === "vendor" ? `, ${r.created} added` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+}
+
+/** PS3: save one employee's Sage payroll account IDs (Employee Fields + Company Fields). */
+export async function saveEmployeeSageAccountsAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const employeeId = s(fd, "employee_id");
+  const lean = s(fd, "lean") === "cogs" ? "cogs" : "expense";
+  const where = `${BASE}?tab=payroll&emp=${encodeURIComponent(employeeId)}&lean=${lean}`;
+  const done = (k: "msg" | "error", t: string): never => redirect(`${where}&${k}=${encodeURIComponent(t)}`);
+  if (!/^[0-9a-f-]{36}$/i.test(employeeId)) back("payroll", "Pick an employee first.", true);
+  const chart = await listSageAccounts();
+  const parsed = parseAccountsForm((k) => s(fd, k), new Set(chart.filter((a) => !a.inactive).map((a) => a.account_id)));
+  if (!parsed.ok) done("error", `Nothing was saved. ${parsed.errors.join(" ")}`);
+  const rows = parsed.ok ? parsed.rows : [];
+  let failure: string | null = null;
+  try {
+    await saveEmployeeSageAccounts(employeeId, rows, session.profile.id);
+  } catch (e) {
+    failure = e instanceof Error ? e.message : String(e);
+  }
+  if (failure) done("error", failure);
+  await recordAudit({ actorId: session.profile.id, action: "sage.payroll_accounts.save", entityType: "employee", entityId: employeeId, after: rows }).catch(() => {});
+  revalidatePath(BASE);
+  done("msg", "Saved. Type the same IDs in Sage: Maintain → Employees → this person → Employee Fields / Company Fields tabs.");
 }

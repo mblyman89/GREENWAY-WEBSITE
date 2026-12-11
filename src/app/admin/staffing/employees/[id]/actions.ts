@@ -22,6 +22,7 @@ import type { DocumentStatus, EmploymentStatus } from "@/lib/staffing/employee-l
 import { generateHrAdvice, isAiConfigured, type HrAdvice } from "@/lib/staffing/hr-advisor";
 import { rosterOverview } from "@/lib/staffing/employee-lifecycle-store";
 import { can } from "@/lib/auth/roles";
+import { buildProfilePatch } from "@/lib/staffing/employee-profile-core";
 import { openWorkPunch, openPunchAny } from "@/lib/staffing/store";
 import { deactivateSignIn } from "@/lib/auth/sign-in-deactivate";
 import {
@@ -502,4 +503,37 @@ export async function generateHrAdviceAction(question?: string): Promise<HrAdvis
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "The HR helper failed. Try again." };
   }
+}
+
+// ---------------------------------------------------------------------------
+// PS2: contact & personal details (Sage Maintain Employees parity, 0208 + 0380)
+// ---------------------------------------------------------------------------
+
+export async function updateEmployeeProfileAction(formData: FormData): Promise<void> {
+  const session = await requirePermission("staffing.manage");
+  const employeeId = str(formData, "employee_id");
+  if (!employeeId) redirect("/admin/staffing/employees");
+  const built = buildProfilePatch((k) => str(formData, k), new Date().toISOString().slice(0, 10));
+  if (!built.ok) bounce(employeeId, "error", `Nothing was saved. ${built.errors.join(" ")}`);
+  const patch = built.ok ? built.patch : {};
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("employees").update(patch).eq("id", employeeId);
+  if (error) {
+    const msg =
+      error.code === "42703" || /column .* does not exist/i.test(error.message ?? "")
+        ? "Apply migration 0380_payroll_sage_parity.sql first, then save again."
+        : error.message;
+    bounce(employeeId, "error", msg);
+  }
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "employee.profile_updated",
+    entityType: "employee",
+    entityId: employeeId,
+    // Field NAMES only: addresses, phones and EEO answers stay out of the audit log.
+    after: { fields: Object.keys(patch).filter((k) => (patch as Record<string, unknown>)[k] !== null) },
+  });
+  revalidatePath(fileUrl(employeeId));
+  bounce(employeeId, "ok", "Contact and personal details saved.");
 }

@@ -8,6 +8,7 @@ import { employeeBankingBadge } from "@/lib/payments/banking-vault-ui-core";
 import { employeeAchCard, type EmployeeAchCard as EmployeeAchCardModel } from "@/lib/payroll/employee-ach-card-core";
 import { getEmployeeAchOverview, type EmployeeAuthHistoryRow } from "@/lib/payroll/employee-deposit-plans-store";
 import { EmployeeAchCard } from "./EmployeeAchCard";
+import { EmployeeProfileCard } from "./EmployeeProfileCard";
 import { AchDocumentDropCard } from "@/components/admin/ach/AchDocumentDropCard";
 import { listAchDocuments } from "@/lib/payments/ach-document-store";
 import { canDropDocuments } from "@/lib/payments/ach-document-intake-core";
@@ -720,6 +721,9 @@ export default async function EmployeeFilePage({
                 </>
               )}
             </div>
+
+            {/* PS2: contact & personal details (Sage Maintain Employees parity) */}
+            <EmployeeProfileCard employee={employee as unknown as Parameters<typeof EmployeeProfileCard>[0]["employee"]} />
 
             {/* Hire info */}
             <div className="rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5">

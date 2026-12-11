@@ -27,6 +27,7 @@ import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
 import { SageListsSection } from "./lists-section";
 import { HoursSection } from "./hours-section";
+import { PayrollAccountsSection } from "./payroll-accounts-section";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -37,6 +38,7 @@ const TABS = [
   ["chart", "2 · From Sage (chart + reports)"],
   ["setup", "3 · Setup"],
   ["mappings", "4 · Mappings"],
+  ["payroll", "4b · Payroll accounts"],
   ["bank", "5 · Bank lines"],
   ["sales", "6 · Sales & purchases"],
   ["exports", "7 · Bank & time downloads"],
@@ -206,6 +208,8 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
       {tab === "chart" && <FromSageUploads sp={sp} />}
 
       {tab === "mappings" && <MappingsSection />}
+
+      {tab === "payroll" && <PayrollAccountsSection employeeId={one("emp")} lean={one("lean") === "cogs" ? "cogs" : "expense"} />}
 
       {tab === "sales" && <SalesSection sp={sp} />}
 

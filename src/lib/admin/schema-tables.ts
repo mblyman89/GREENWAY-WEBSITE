@@ -18,7 +18,7 @@
  *
  * To regenerate: npx tsx scripts/generate-schema-tables.ts
  *
- * Measured 375 tables across 379 migrations at the time of writing.
+ * Measured 377 tables across 380 migrations at the time of writing.
  */
 
 export const SCHEMA_TABLES: readonly string[] = [
@@ -51,6 +51,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "announcer_queue",
   "announcer_settings",
   "announcer_sounds",
+  "annual_form_comparisons",
   "atm_cash_loads",
   "atm_connection",
   "atm_drop_reviews",
@@ -150,6 +151,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "employee_pay",
   "employee_product_loans",
   "employee_provisioning_policy",
+  "employee_sage_accounts",
   "employee_scorp_health_premiums",
   "employee_ssn_reveals",
   "employee_training_log",

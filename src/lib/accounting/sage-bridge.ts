@@ -6,6 +6,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll, chunkedIn } from "@/lib/supabase/chunked-in";
 import { parseChartOfAccounts } from "@/lib/accounting/sage-helper-core";
+import type { AccountsForm, SavedAccount } from "@/lib/accounting/sage-payroll-accounts-core";
 import { getSageExportSettings } from "@/lib/accounting/sage-exports";
 import {
   directionOf,
@@ -390,4 +391,40 @@ export async function buildTimeExport(from: string, to: string) {
   const ids: Record<string, string> = {};
   for (const e of emps) if (e.sage_employee_id) ids[e.id] = e.sage_employee_id;
   return buildTimeTicketsCsv(punches, ids, { activityItemId: s.activityItem, payLevel: s.payLevel });
+}
+
+// ---------------------------------------------------------------------------
+// PS3: per-employee Sage payroll account IDs (employee_sage_accounts, 0380)
+// ---------------------------------------------------------------------------
+export type EmployeeRoleFact = { laborRoleCode: string; label: string; costClass: string; neverInventoriable: boolean };
+
+/** The person's current labor role (employee_pay) joined to gl_payroll_labor_roles (0188). Null when unknown. */
+export async function loadEmployeeRoleFact(employeeId: string): Promise<EmployeeRoleFact | null> {
+  const admin = createSupabaseAdminClient();
+  const { data: pay } = await admin.from("employee_pay").select("labor_role_code").eq("employee_id", employeeId).eq("is_current", true).maybeSingle();
+  const code = (pay as { labor_role_code?: string } | null)?.labor_role_code;
+  if (!code) return null;
+  const { data: role } = await admin.from("gl_payroll_labor_roles").select("code, label, cost_class, never_inventoriable").eq("code", code).maybeSingle();
+  const r = role as { code: string; label: string; cost_class: string; never_inventoriable: boolean } | null;
+  return r ? { laborRoleCode: r.code, label: r.label, costClass: r.cost_class, neverInventoriable: r.never_inventoriable } : null;
+}
+
+export async function loadEmployeeSageAccounts(employeeId: string): Promise<{ ok: true; rows: SavedAccount[] } | { ok: false; missing: boolean; message: string }> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("employee_sage_accounts")
+    .select("side, field_key, liability_account, expense_account")
+    .eq("employee_id", employeeId);
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /employee_sage_accounts/.test(error.message ?? "");
+    return { ok: false, missing, message: missing ? "Apply migration 0380_payroll_sage_parity.sql to save payroll accounts." : error.message };
+  }
+  return { ok: true, rows: (data ?? []) as SavedAccount[] };
+}
+
+export async function saveEmployeeSageAccounts(employeeId: string, rows: AccountsForm, actorId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const { error } = await createSupabaseAdminClient()
+    .from("employee_sage_accounts")
+    .upsert(rows.map((r) => ({ employee_id: employeeId, ...r, updated_by: actorId, updated_at: now })), { onConflict: "employee_id,side,field_key" });
+  if (error) throw new Error(/employee_sage_accounts/.test(error.message ?? "") && /exist|schema cache|find/i.test(error.message ?? "") ? "Apply migration 0380_payroll_sage_parity.sql first." : error.message);
 }

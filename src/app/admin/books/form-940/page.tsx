@@ -65,6 +65,8 @@ import { loadForm940 } from "@/lib/payroll/form-940-store";
 import { formatCents } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import { readScope, scopeHref, scopeYears, type FormScope } from "@/lib/payroll/form-scope-core";
+import { AnnualComparePanel } from "@/components/admin/books/AnnualComparePanel";
+import { oursFrom940 } from "@/lib/payroll/annual-compare-core";
 
 export const dynamic = "force-dynamic";
 
@@ -347,6 +349,7 @@ export default async function Form940Page({
           actually paid over there.
         </p>
       </Card>
+      <AnnualComparePanel form="940" year={year} ours={result.ok ? oursFrom940(result.ret) : null} msg={sp.cmp_msg} err={sp.cmp_err} />
     </div>
   );
 }

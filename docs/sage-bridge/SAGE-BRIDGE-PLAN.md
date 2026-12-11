@@ -135,6 +135,20 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Migration 0379 `wa_quarter_comparisons` (year, quarter, source sage|filed, figures jsonb; service role only; factory-reset KEEP, keep count 236). pg-check `wa-compare-0379-pg-check.sql`.
 - Store + `saveWaComparisonAction` (requireBooksAccess, audited, refuses the whole save on any bad cell).
 
+### PS1 — Form 940 and W-3 comparisons (migration 0380)
+- `annual-compare-core.ts` (pure, 15 tests) + `annual-compare-store.ts` + shared `components/admin/books/AnnualComparePanel.tsx` (+ `annual-compare-actions.ts`, books access, audited `payroll.annual_compare.save`).
+- Rendered at the bottom of `/admin/books/form-940` and `/admin/books/form-w2` (the pages that compute those returns). Ours = buildForm940 lines / buildW3 totals; cell parsing reused from wa-compare-core.
+- Migration 0380 also adds the employee fields (PS2) and `employee_sage_accounts` (PS3).
+
+### PS2 — Employee contact & personal details (0380)
+- `staffing/employee-profile-core.ts` (pure, 15 tests). Card `EmployeeProfileCard.tsx` on `/admin/staffing/employees/[id]` (the employee file), action `updateEmployeeProfileAction` (staffing.manage, audit stores field names only).
+- Fields follow Sage Maintain Employees: address (+ line 2), phones, e-mail, birth date, type, last raise; plus preferred name, emergency contact, voluntary EEO gender/ethnicity. logins test write count 12.
+
+### PS3 — Per-employee Sage payroll accounts (0380)
+- `accounting/sage-payroll-accounts-core.ts` (pure, 18 tests): Sage Employee Fields / Company Fields for a WA employer, chart-based suggestions, §280E risk note from the labor role (0188).
+- Sage hub tab `4b · Payroll accounts` (`payroll-accounts-section.tsx`), store fns in `sage-bridge.ts`, `saveEmployeeSageAccountsAction` (financials.view, audited). Sage-side setup only; the ledger keeps using labor roles.
+- Advisor knowledge: per-employee payroll accounts, employee record, 940/W-3 comparison.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

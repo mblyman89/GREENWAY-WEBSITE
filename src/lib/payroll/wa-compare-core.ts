@@ -101,7 +101,7 @@ export function parseWaFigures(raw: unknown): { figures: Partial<Record<WaCompar
 }
 
 /** Parse one typed cell. Money: "$1,234.56" or "(12.00)" to cents. Counts: whole numbers. */
-export function parseWaCell(field: WaCompareField, s: string): { ok: true; value: number | null } | { ok: false; error: string } {
+export function parseWaCell(field: Pick<WaCompareField, "label" | "measure">, s: string): { ok: true; value: number | null } | { ok: false; error: string } {
   let t = s.trim();
   if (t === "") return { ok: true, value: null };
   if (field.measure === "count") {
