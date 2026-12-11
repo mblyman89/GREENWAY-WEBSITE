@@ -37,7 +37,7 @@ export const REPORT_TABS: ReportTab[] = [
   { href: "/admin/reports/medical", label: "Medical", icon: "⚕" },
   { href: "/admin/reports/compliance", label: "Compliance (CCRS)", icon: "🛡️" },
   { href: "/admin/reports/excise", label: "Excise Tax (LIQ-1295)", icon: "🧾" },
-  { href: "/admin/reports/accounting", label: "Accounting (Sage 50)", icon: "📒" },
+  { href: "/admin/books/sage?tab=sales", label: "Sage Bridge (Sage 50)", icon: "📒" },
 ];
 
 /**

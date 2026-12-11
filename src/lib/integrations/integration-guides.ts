@@ -84,7 +84,7 @@ export const INTEGRATION_GUIDES: IntegrationGuide[] = [
     id: "sage50",
     title: "📒 Sage 50 accounting export",
     summary: "Export a balanced General Journal CSV to import into Sage 50.",
-    href: "/admin/reports/accounting",
+    href: "/admin/books/sage",
     steps: [
       "Open Types & Categories / accounting settings and map your GL accounts (cash, cannabis-sales, sales-tax-payable).",
       "Once all required GL accounts are mapped, this integration shows ‘Ready’.",

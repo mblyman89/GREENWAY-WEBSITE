@@ -759,13 +759,13 @@ export const HELP_SECTIONS: HelpSection[] = [
     items: [
       {
         q: "How do I get sales into Sage 50?",
-        a: "Reports → Accounting builds a balanced Sage 50 General Journal file you import into Sage. No live connection is needed. Map your GL accounts once and the export lines up automatically.",
-        href: "/admin/reports/accounting",
+        a: "Accounting → Sage Bridge (Sales & purchases tab) builds balanced Sage 50 import files you import into Sage. No live connection is needed. Map your GL accounts once and the export lines up automatically.",
+        href: "/admin/books/sage",
       },
       {
         q: "Can something help me with Sage 50?",
-        a: "Yes — the Accounting page has an upload area for your Sage/POS reports and a Sage 50 assistant grounded in the official import rules that answers questions in plain language.",
-        href: "/admin/reports/accounting",
+        a: "Yes — the Sage Bridge has a \"From Sage\" upload area for your Sage/POS reports and a Sage 50 assistant grounded in the official import rules that answers questions in plain language.",
+        href: "/admin/books/sage",
       },
     ],
   },

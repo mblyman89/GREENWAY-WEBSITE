@@ -84,6 +84,8 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 
 - **U5**: auto-import research → SAGE-AUTO-IMPORT-RESEARCH.md. No web API exists; the closest AccuPOS-style path is a Windows SDK agent that pulls approved batches. The agent is not built (owner approval plus a Sage app ID needed).
 
+- **U1**: one Sage command center. The Reports → Accounting (Sage 50) UI moved into /admin/books/sage tabs: From Sage (chart + report uploads), Mappings, Sales & purchases (GJ + per-type downloads + daily preview), with the assistant inside the Import doctor. The old URL redirects (keeps its financials.view gate). Actions and routes stay in reports/accounting/* (journal-advisor test pins them) but now revalidate/redirect to the hub. ReportTabs, help, settings, integrations and the concierge now point to the hub.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

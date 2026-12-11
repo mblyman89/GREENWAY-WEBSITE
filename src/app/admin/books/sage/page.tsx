@@ -20,18 +20,22 @@ import {
   listVendorPicks,
   loadBankTable,
 } from "@/lib/accounting/sage-bridge";
+import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
+import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const TABS = [
   ["start", "1 · Start here"],
-  ["setup", "2 · Setup"],
-  ["chart", "3 · Chart of accounts"],
-  ["bank", "4 · Bank lines"],
-  ["exports", "5 · Downloads"],
-  ["doctor", "6 · Import doctor + ask"],
-  ["guide", "7 · Sage setup guide"],
+  ["chart", "2 · From Sage (chart + reports)"],
+  ["setup", "3 · Setup"],
+  ["mappings", "4 · Mappings"],
+  ["bank", "5 · Bank lines"],
+  ["sales", "6 · Sales & purchases"],
+  ["exports", "7 · Bank & time downloads"],
+  ["doctor", "8 · Import doctor + ask"],
+  ["guide", "9 · Sage setup guide"],
 ] as const;
 
 const box = "rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4";
@@ -114,7 +118,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: S
           </ol>
           <h3 className="mt-4 font-bold">Your rhythm</h3>
           <ul className="list-disc pl-5 text-sm">
-            <li><b>Daily or weekly:</b> Sales + COGS (Cash Receipts) and Purchases from <Link className="underline" href="/admin/reports/accounting">Reports → Accounting</Link>. Code the new bank lines here.</li>
+            <li><b>Daily or weekly:</b> Sales + COGS (Cash Receipts) and Purchases from <Link className="underline" href="?tab=sales">Sales & purchases</Link>. Code the new bank lines here.</li>
             <li><b>Each pay period:</b> Download time tickets (Downloads tab), import them in Sage, then run payroll in Sage.</li>
             <li><b>Monthly:</b> Reconcile every bank in Sage. Compare the inventory accounts (20000–20006) to the back office valuation and book one adjustment if they differ.</li>
             <li><b>When an import fails:</b> paste the error in the Import doctor. It says why and how to fix it.</li>
@@ -186,6 +190,12 @@ export default async function SageBridgePage({ searchParams }: { searchParams: S
         </section>
       )}
 
+      {tab === "chart" && <FromSageUploads sp={sp} />}
+
+      {tab === "mappings" && <MappingsSection />}
+
+      {tab === "sales" && <SalesSection sp={sp} />}
+
       {tab === "bank" && <BankTab rows={todo} banks={banks} accounts={activeAccounts} from={from} to={to} filter={one("filter") || "todo"} account={one("account")} />}
 
       {tab === "exports" && (
@@ -212,7 +222,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: S
           </form>
           <div>
             <h2 className="font-bold">Sales + COGS, Purchases, Vendor payments, Vendor list</h2>
-            <p>These live on <Link className="underline" href="/admin/reports/accounting">Reports → Accounting → &quot;Sage 50 imports&quot;</Link>. Import order: Chart → Vendors → Purchases → Cash Receipts (sales + COGS) → Payments → bank General Journal → Time tickets.</p>
+            <p>Sales, COGS, Purchases, Payments and Vendors live on the <Link className="underline" href="?tab=sales">Sales & purchases</Link> tab. Import order: Chart → Vendors → Purchases → Cash Receipts (sales + COGS) → Payments → bank General Journal → Time tickets.</p>
           </div>
         </section>
       )}
@@ -338,6 +348,11 @@ async function DoctorTab({ text }: { text: string }) {
       ))}
       <h2 className="pt-2 font-bold">Ask the Sage advisor (&quot;how do I set this up so I can import it?&quot;)</h2>
       <SageAssistantChat aiEnabled={isAiConfigured} initialMessages={history} />
+      {history.length > 0 ? (
+        <form action={clearSageChatAction}>
+          <button className="text-xs underline">Clear conversation</button>
+        </form>
+      ) : null}
     </section>
   );
 }
@@ -352,7 +367,7 @@ function Guide() {
         <li><b>The back office is your inventory system.</b> Sage gets totals, not items. You do not need Sage inventory items, UPCs or a product list.</li>
         <li><b>Chart of accounts, a trio per category:</b> Sales 5000x, COGS 6000x, Inventory 2000x (e.g. FLOWER = 50000 / 60000 / 20000). Add a trio before adding a new category in the back office.</li>
         <li><b>Customers as categories:</b> 01-FLOWER, 01-PREROLL… for sales and 07-FLOWER… for COGS (your existing style). Daily sales import as Cash Receipts per category. COGS imports as a 07- receipt that debits COGS and credits that category&apos;s inventory, at your real lot cost.</li>
-        <li><b>Taxes:</b> create agencies WA_LCB01 (excise), WA_DOR01 (state) and WA_DOR02 (local) by hand, then a Sales Tax Code (≤8 characters) that groups them. Put the code in Reports → Accounting settings.</li>
+        <li><b>Taxes:</b> create agencies WA_LCB01 (excise), WA_DOR01 (state) and WA_DOR02 (local) by hand, then a Sales Tax Code (≤8 characters) that groups them. Put the code in the Mappings tab (Sage export settings).</li>
         <li><b>Receiving:</b> Purchases import (vendor invoice → AP 30000, debit inventory 20009). Paying: the Payments export, or bank lines coded here.</li>
         <li><b>Expenses:</b> code the bank lines here (Lowe&apos;s → repairs, PSE → utilities). The system remembers each merchant.</li>
         <li><b>Fixed assets you own:</b> Land (not depreciated), Building and ATM as fixed-asset accounts with accumulated depreciation. Your CPA books depreciation yearly with one General Journal entry.</li>

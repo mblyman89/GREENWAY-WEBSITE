@@ -100,7 +100,7 @@ export const CONCIERGE_KB: ConciergeTopic[] = [
     facts: [
       "The Reports tab is a single button that opens the reporting hub.",
       "Available reports include: Sales, Tax, Excise, COGS (cost of goods), Customers, Employees, Loyalty, Medical, Compliance, and a Forecast.",
-      "The Accounting export builds a balanced Sage 50 general journal (one entry per business day) — see Reports → Accounting, and map your GL accounts in Settings → Accounting settings.",
+      "The Accounting export builds a balanced Sage 50 general journal (one entry per business day) — see Accounting → Sage Bridge (Sales & purchases tab); map your GL accounts on its Mappings tab.",
     ],
   },
 
