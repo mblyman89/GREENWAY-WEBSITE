@@ -59,3 +59,7 @@ Risks:
 3. If Sage rejects a file, paste the error into **Import Doctor**.
 
 A monthly routine is about 10 minutes.
+
+## Status (A2–A4 built)
+
+The agent described above now exists. The back office side is migration 0378, `/api/sage-agent/next` and `/report`, and hub tab 7b. The Windows side is `tools/sage-agent/` (see its README). The setup check (A4) compares the owner's own Sage exports with our files, under hub tab 2 using the "Sage sample export" upload types. The first real-SDK build and approval happen on the owner's Sage server.
