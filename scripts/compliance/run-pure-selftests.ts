@@ -3141,7 +3141,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("sage-mappings-core", { passed: __runSageMappingsCoreTests(), failed: 0 }, 30); // MP1: Mappings tab — every category auto-listed, chart checks, readiness
   assertRan("sage-alignment-core", { passed: __runSageAlignmentCoreTests(), failed: 0 }, 30); // AL1: step-by-step Sage alignment plan from uploads vs back office
   assertRan("sage-history-core", { passed: __runSageHistoryCoreTests(), failed: 0 }, 18); // SH1: learn cash accounts, bank rules, payroll from Sage history
-  assertRan("sage-profile-core", { passed: __runSageProfileCoreTests(), failed: 0 }, 19); // SP1: employee details + vendor details from Sage lists, PDF forms
+  assertRan("sage-profile-core", { passed: __runSageProfileCoreTests(), failed: 0 }, 20); // SP1: employee details + vendor details from Sage lists, PDF forms
   assertRan("payroll-stats-core", __runPayrollStatsCoreTests(), 43); // D248 slice 5: payroll stats - week ranges, per-week OT split, estimated labor, weekday/hour coverage, break compliance, sick, exclusions
   assertRan("intent-prefetch-core", __runIntentPrefetchTests(), 24); // USAGE-7a: public links prefetch on intent (hover / focus / touch), not on sight; repo guard keeps next/link out of public files
   assertRan("layout-cache-core", __runLayoutCacheTests(), 14); // USAGE-7b: the shared site layout never reads a `live-menu`-tagged cache; menu-card fallbacks have their own tag

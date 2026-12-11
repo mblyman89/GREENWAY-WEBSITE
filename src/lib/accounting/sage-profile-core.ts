@@ -48,6 +48,12 @@ export type SageEmpProfile = {
   hireDate: string; terminated: string; ssnLast4: string; rate1Cents: number; w4: SageW4;
 };
 
+/** Sage's real export has "Employee" as a TRUE/FALSE flag (the name lives in First/Middle/Last). */
+const empName = (full: string, emp: string, parts: string[]) => {
+  if (full) return full;
+  if (emp && !/^(true|false|yes|no|0|1)$/i.test(emp)) return emp;
+  return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+};
 export function parseEmployeeProfiles(text: string, today: string): SageEmpProfile[] {
   const { head, rows } = table(text);
   const c = (n: string) => head.indexOf(normH(n));
@@ -80,7 +86,7 @@ export function parseEmployeeProfiles(text: string, today: string): SageEmpProfi
     const code = get(r, "Federal Filing Status");
     const ssn = get(r, "Employee Social Security #").replace(/\D/g, "");
     out.push({
-      id, name: get(r, "Employee") || `${get(r, "Employee First Name")} ${get(r, "Employee Last Name")}`.trim() || id,
+      id, name: empName(get(r, "Employee Name"), get(r, "Employee"), [get(r, "Employee First Name"), get(r, "Employee Middle Initial"), get(r, "Employee Last Name")]) || id,
       inactive: /^(true|yes|1)$/i.test(get(r, "Inactive")),
       fields: f,
       hireDate: sageDate(get(r, "Date Hired"), today),
@@ -300,5 +306,7 @@ export function __runSageProfileCoreTests(): number {
     { kind: "form_941", file: "941", analysis: ["INFO Gross wages $12,000.00.", "INFO Federal income tax withheld $1,000.00."] },
   ]);
   ok(x.some((l) => /Gross wages differ/.test(l)) && x.some((l) => /OK Federal withholding agree/.test(l)), "form cross-check");
+  const real = parseEmployeeProfiles("Employee ID,Employee First Name,Employee Middle Initial,Employee Last Name,Employee,Inactive\nLUKE A MEIER,LUKE,A,MEIER,TRUE,FALSE\n", today);
+  ok(real[0]?.name === "LUKE A MEIER" && real[0]?.inactive === false, "real export: Employee is a flag, name from first/middle/last");
   return n;
 }
