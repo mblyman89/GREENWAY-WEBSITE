@@ -12,7 +12,8 @@
  */
 import { splitCsvLine } from "@/lib/accounting/sage-helper-core";
 import { PAYROLL_FIELDS } from "@/lib/accounting/sage-payroll-accounts-core";
-import { isStandardSageBucket } from "@/lib/accounting/sage-exports-core";
+import { isStandardSageBucket, GJ_IMPORT_HEADER } from "@/lib/accounting/sage-exports-core";
+import { TIME_HEADER } from "@/lib/accounting/sage-bridge-core";
 
 export type ChartRow = { account_id: string; description: string; account_type: string | null; inactive: boolean };
 export type Bucket = { bucket: string; label: string; salesCustomerId: string; cogsCustomerId: string; glSales: string; glCogs: string; glInventory: string; isCannabis: boolean };
@@ -34,6 +35,16 @@ export type AlignmentInput = {
   payrollAccountIds: readonly string[]; // every account ID saved on tab 4b
   banks: readonly { label: string; cash: string | null }[];
   categories: readonly { label: string; source: string; bucket: string; live: boolean; products: number }[];
+  /** SH1: evidence from the rest of the uploads (all optional). */
+  history?: {
+    gjHeaders: readonly string[] | null; // General Journal export header (even with no entries)
+    timeHeaders: readonly string[] | null; // Time Tickets export header
+    timeUsed: boolean; // the time export had rows
+    activityItem: string; // tab 3 setting
+    payLevels: string | null; // e.g. "level 1 = regular …"
+    receiptMethods: readonly string[] | null; // Payment Method values in the Receive Money sample
+    balanceFindings: readonly string[]; // CHECK lines from trial balance / GL summary / balance sheet
+  };
 };
 
 const up = (s: string) => s.trim().toUpperCase();
@@ -129,7 +140,9 @@ export function buildAlignmentPlan(f: AlignmentInput): { steps: PlanStep[]; coun
       custItems.push({ status: known ? "do" : "verify", text: `${known ? "Add" : "Make sure you have"} customer ${cid} (${b.label} ${what}).` });
     }
   }
-  custItems.push({ status: known?.has("TRANSFER") ? "ok" : known ? "do" : "verify", text: `${known?.has("TRANSFER") ? "Customer TRANSFER exists" : "Add customer TRANSFER"} (used for cash moved between your own accounts).` });
+  const own05 = f.sampleCustomerIds?.filter((c) => /^05-/.test(c)) ?? [];
+  if (!known?.has("TRANSFER") && own05.length) custItems.push({ status: "verify", text: `Cash moves: you already use ${own05.slice(0, 4).join(", ")}. Type one of them in the \u201cSage Customer ID for cash moves\u201d box on tab 7 instead of creating TRANSFER.` });
+  else custItems.push({ status: known?.has("TRANSFER") ? "ok" : known ? "do" : "verify", text: `${known?.has("TRANSFER") ? "Customer TRANSFER exists" : "Add customer TRANSFER"} (used for cash moved between your own accounts).` });
   steps.push({ key: "customers", title: "Customers that carry each category", where: "Sage → Maintain → Customers/Prospects", why: "Daily sales import as Receive Money per category customer (01-…); cost of sales as 07-… .", items: custItems });
 
   // 3 · Sales taxes
@@ -179,6 +192,44 @@ export function buildAlignmentPlan(f: AlignmentInput): { steps: PlanStep[]; coun
   if (noCash.length) bo.push({ status: "do", text: `Set the Sage cash account for ${noCash.map((b) => b.label).join(", ")} on tab 3.` });
   if (bo.length === 0) bo.push({ status: "ok", text: "The back office side is complete." });
   steps.push({ key: "backoffice", title: "Finish the back office side", where: "Back office → Sage Bridge", why: "Sage can only receive what the back office knows where to send.", items: bo });
+
+  // SH1 · General Journal, time tickets, payment methods, CPA clean-up
+  const h = f.history;
+  if (h) {
+    const missingOf = (heads: readonly string[] | null, ours: string) => heads ? ours.split(",").filter((x) => !heads.map(normH).includes(normH(x))) : null;
+    const gjMissing = missingOf(h.gjHeaders, GJ_IMPORT_HEADER);
+    const gj: StepItem[] = [];
+    if (gjMissing === null) gj.push({ status: "verify", text: "Export File \u2192 Select Import/Export \u2192 General Ledger \u2192 General Journal (any dates, even with no entries) and upload it as \u201cSage sample export \u2014 General Journal\u201d; the header row proves the template." });
+    else if (gjMissing.length) gj.push({ status: "do", text: `In the General Journal import template, Fields tab, tick (Show): ${gjMissing.join(", ")}.` });
+    else gj.push({ status: "ok", text: "Your General Journal template has every field we send. Having no entries this year is fine." });
+    gj.push({ status: "verify", text: "Import template Options tab: tick \u201cFirst row contains headings\u201d. Each entry's rows share a Date and Reference and add up to 0.00 (debits positive, credits negative); we build them that way." });
+    gj.push({ status: "verify", text: "What we send as General Journal: bank lines you code without a Sage vendor (tab 5), and stock adjustments. A CPA also uses it for month-end entries: depreciation, loan interest/principal splits, owner draws, and moving Beginning Balance Equity to the right accounts." });
+    steps.push({ key: "gj", title: "General Journal imports", where: "Sage \u2192 File \u2192 Select Import/Export \u2192 General Ledger \u2192 General Journal", why: "The General Journal carries every entry that is not a sale, bill or check. Sage maps columns by position, so the template must match our file.", items: gj });
+
+    const tMissing = missingOf(h.timeHeaders, TIME_HEADER);
+    const tt: StepItem[] = [];
+    tt.push({ status: "verify", text: "Time & Billing needs Sage 50 Premium Accounting or higher (Tasks \u2192 Time/Expense \u2192 Time Tickets). If that menu is missing, tickets cannot be imported; type hours into Payroll Entry from tab 7 instead." });
+    tt.push({ status: h.activityItem ? "ok" : "do", text: h.activityItem ? `Activity item ${h.activityItem} is set on tab 3; make sure it exists in Sage with Item Class \u201cActivity item\u201d.` : "Sage \u2192 Maintain \u2192 Inventory Items: add item ID HOURS, Item Class \u201cActivity item\u201d, description \u201cHours worked\u201d, billing rate 0. Then type HOURS as the time-ticket item on tab 3." });
+    tt.push({ status: "do", text: "Sage \u2192 Maintain \u2192 Employees \u2192 Pay Info: for each hourly employee set Pay Method to \u201cHourly \u2013 Time Ticket Hours\u201d. With any other method Payroll Entry ignores the tickets." });
+    tt.push({ status: "verify", text: `Pay level: we send level 1.${h.payLevels ? ` Your Sage: ${h.payLevels}.` : ""} Overtime stays a Payroll Entry decision (level 2).` });
+    if (tMissing === null) tt.push({ status: "verify", text: "Upload a Time Tickets export (any dates) so the template can be checked." });
+    else if (tMissing.length) tt.push({ status: "do", text: `In the Time Tickets import template, tick (Show): ${tMissing.join(", ")}.` });
+    else tt.push({ status: "ok", text: `Your Time Tickets template has every field we send${h.timeUsed ? "" : " (no tickets yet, which is expected)"}.` });
+    tt.push({ status: "verify", text: "Every employee in the export needs a Sage Employee ID saved on tab 3 (Recorded by uses the same ID)." });
+    steps.push({ key: "time", title: "Time tickets (first time)", where: "Sage \u2192 Maintain \u2192 Inventory Items / Employees, then File \u2192 Select Import/Export \u2192 Time/Expense", why: "Our time clock already has every punch. Time tickets carry those hours into Sage Payroll Entry so nobody retypes them.", items: tt });
+
+    const pm: StepItem[] = [];
+    const methods = h.receiptMethods?.map(up) ?? null;
+    for (const m of ["Cash", "Check", "Transfer"]) {
+      if (methods && methods.includes(up(m))) continue;
+      pm.push({ status: methods ? "do" : "verify", text: `Add Receipt payment method \u201c${m}\u201d (Maintain \u2192 Default Information \u2192 Customer Defaults \u2192 Payment Methods).` });
+    }
+    pm.push({ status: "verify", text: "Vendor payment methods Check, Electronic and Cash exist (your Payments export already uses them)." });
+    if (pm.length === 1 && methods) pm.unshift({ status: "ok", text: "Every receipt payment method we send already exists." });
+    steps.push({ key: "methods", title: "Payment methods", where: "Sage \u2192 Maintain \u2192 Default Information \u2192 Customer / Vendor Defaults \u2192 Payment Methods", why: "An import row with a payment method Sage does not know is rejected.", items: pm });
+
+    if (h.balanceFindings.length) steps.push({ key: "cpa", title: "Clean-up a CPA would do first", where: "Sage \u2192 General Journal (with your CPA)", why: "These come from your uploaded Trial Balance / GL summary / Balance Sheet. Fixing them makes Sage's statements trustworthy before more detail flows in.", items: h.balanceFindings.slice(0, 12).map((t) => ({ status: "do" as const, text: t.replace(/^CHECK\s+/, "") })) });
+  }
 
   // 7 · More detail (optional)
   const detail: StepItem[] = [];
@@ -265,5 +316,12 @@ export function __runSageAlignmentCoreTests(): number {
   ok(noChart.steps.find((x) => x.key === "customers")!.items.every((i) => i.status !== "do" || /no cost of sales/.test(i.text)), "no sample → verify");
   ok(r.counts.do > 0 && r.counts.verify > 0, "counts");
   ok(/\[DO\]/.test(planAsText(r.steps)), "text");
+  // SH1: history-driven steps
+  const hx = buildAlignmentPlan({ ...base, sampleCustomerIds: ["01-FLOWER", "05-CASH DEPOSIT"], history: { gjHeaders: ["Date", "Reference", "Number of Distributions", "G/L Account", "Description", "Amount", "Recur Number", "Recur Frequency"], timeHeaders: ["Employee/Vendor", "Ticket Date"], timeUsed: false, activityItem: "", payLevels: "level 1 = regular rate", receiptMethods: ["Cash", "Check"], balanceFindings: ["CHECK 12000 ATM CASH is negative"] } });
+  const hs = (k: string, re: RegExp) => !!hx.steps.find((x) => x.key === k)?.items.some((i) => re.test(i.text));
+  ok(hs("gj", /every field we send/) && hs("time", /add item ID HOURS/) && hs("time", /tick \(Show\): .*Activity Item ID/), "gj ok, time setup");
+  ok(hs("methods", /Transfer/) && !hs("methods", /\u201cCash\u201d \(/), "only missing receipt methods");
+  ok(hs("cpa", /^12000 ATM CASH/) && hs("customers", /05-CASH DEPOSIT/), "cpa + own cash-move customer");
+  ok(!r.steps.some((x) => x.key === "gj"), "no history → no new steps");
   return n;
 }

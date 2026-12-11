@@ -74,13 +74,13 @@ Covers cash deposits from the registers, **transfers between your three checking
 
 ### C3. Purchases: vendor invoices (Sales & purchases → "Purchases")
 - **Program:** Accounts Payable → **Purchases Journal**.
-- **Show, in order:** Vendor ID, Invoice #, Date, Date Due, Accounts Payable Account, Number of Distributions, Quantity, Description, G/L Account, Unit Price, Amount.
+- **Show, in order:** Vendor ID, Invoice/CM #, Date, Date Due, Accounts Payable Account, Number of Distributions, Quantity, Description, G/L Account, Unit Price, Amount.
 - **Needs:** vendors with matching IDs and AP account 30000.
 - **Duplicates:** Sage rejects a duplicate Invoice # for the same vendor (it's already imported, so skip it).
 
 ### C4. Payments: vendor payments (Sales & purchases → "Payments", and bank lines → "Download Payments")
 - **Program:** Accounts Payable → **Payments Journal** (Cash Disbursements).
-- **Show, in order:** Vendor ID, Check Number, Date, Memo, Cash Account, Total Paid on Invoice(s), Detailed Payment, Number of Distributions, Invoice Paid, Discount Amount, Description, G/L Account, Amount, Payment Method.
+- **Show, in order:** Vendor ID, Check Number, Date, Memo, Cash Account, Total Paid on Invoice(s), Detailed Payments, Number of Distributions, Invoice Paid, Discount Amount, Description, G/L Account, Amount, Payment Method.
 - **Needs:** the vendors, the bank cash accounts and the payment method **Electronic**.
 - The Check Number holds the batch ID (for example `SB-20261210-1530`), so you can find every line from one export.
 
@@ -96,7 +96,7 @@ Covers cash deposits from the registers, **transfers between your three checking
 
 ### C7. Time tickets (Bank & time downloads → "Download time tickets")
 - **Program:** Time/Expense → **Time Tickets**.
-- **Show, in order:** Employee/Vendor, Recorded by ID, Ticket Number, Ticket Date, Has been used in Sales/Invoicing, Activity Item ID, Customer/Job/Adm, Pay Level, Has been used in Payroll, Manual/Timed, Duration, Billing Type, Billing Status.
+- **Show, in order:** Employee/Vendor, Recorded by ID, Ticket Number, Ticket Date, Has been used in Sales/Invoicing, Activity Item ID, Customer/Job/Adm, Pay Level, Has been used in Payroll, Manual/Timed Option, Duration, Billing Type, Billing Status.
 - **Needs:** employee IDs that match Setup, and the Activity item (class *Activity*).
 - **Then:** Tasks → Payroll Entry (or Select for Payroll Entry) pulls the hours in.
 

@@ -23,6 +23,7 @@ import {
 } from "@/lib/accounting/sage-bridge";
 import { SalesSection, FromSageUploads } from "./hub-sections";
 import { MappingsSection } from "./mappings-section";
+import { HistorySection } from "./history-section";
 import { AlignmentPlanPanel } from "./alignment-plan";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
@@ -209,6 +210,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
 
       {tab === "chart" && <FromSageUploads sp={sp} />}
 
+      {tab === "mappings" && <HistorySection />}
       {tab === "mappings" && <MappingsSection />}
 
       {tab === "payroll" && <PayrollAccountsSection employeeId={one("emp")} lean={one("lean") === "cogs" ? "cogs" : "expense"} />}

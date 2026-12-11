@@ -30,7 +30,7 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Import order: Chart → Employees → Vendors → Customers → Items; then GJ → Purchases → Sales → Payments → Cash Receipts → Payroll. Time tickets after employees.
 - **Payments Journal** (PAYMENTS.CSV): vendor ID, date, check/ref #, cash account (credit), distribution GL (debit), amount. Best for vendor-tied bank withdrawals — keeps vendor history in Sage.
 - **General Journal** (GENERAL.CSV): date, reference ≤20, # distributions, GL ≤15, amount (+debit/−credit). For bank items with no vendor (transfers, deposits, fees, owner draws).
-- **Time tickets** (TIME.CSV, Premium+): Employee/Vendor=0, Recorded-by = Sage employee ID, unique Ticket # ≤20, date MM/DD/YY, Activity Item ID (an item of class 6 must exist in Sage), Customer/Job/Adm=3 (administrative), Pay Level 1–20, Has-been-used-in-Payroll FALSE, Manual/Timed=1, Duration HH:MM ≤23:59, Billing Type 1, Billing Status 2 (non-billable).
+- **Time tickets** (TIME.CSV, Premium+): Employee/Vendor=0, Recorded-by = Sage employee ID, unique Ticket # ≤20, date MM/DD/YY, Activity Item ID (an item of class 6 must exist in Sage), Customer/Job/Adm=3 (administrative), Pay Level 1–20, Has-been-used-in-Payroll FALSE, Manual/Timed Option=1, Duration HH:MM ≤23:59, Billing Type 1, Billing Status 2 (non-billable).
 - Sales tax codes/agencies cannot be imported; they must already exist in Sage and are referenced by ID.
 - No double quotes in text; duplicate invoice numbers are rejected; dates within the open fiscal years.
 

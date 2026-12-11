@@ -20,6 +20,7 @@ import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { SAGE_REPORT_KINDS, sageReportKindLabel } from "@/lib/accounting/sage-helper-core";
 import { ChartOfAccountsValidator } from "@/components/admin/reports/ChartOfAccountsValidator";
 import { uploadSageReportAction, deleteSageReportAction } from "@/app/admin/reports/accounting/sage-actions";
+import { reanalyzeUploadsAction } from "./actions";
 
 type SPv = Record<string, string | string[] | undefined>;
 const str = (sp: SPv, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -199,10 +200,13 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
             “Financial statement — …” or “Sage form / payroll report — …” type. We run quick checks (does it balance, leftover
             Beginning Balance Equity, negative cash or payables, COGS %, draws in expenses, Social Security/Medicare rates), then open
             the <Link className="underline" href="?tab=doctor">Import doctor + ask</Link> tab and ask: “Review my latest statements and tell me what to fix.”
-            PDFs are stored but can&apos;t be read for numbers. Upload the payroll register, 941 and W-2 for the same period and the
+            Excel (.xlsx) and CSV are read; PDFs are stored but can&apos;t be read for numbers. Upload the payroll register, 941 and W-2 for the same period and the
             assistant cross-checks their totals. A side-by-side with the back office&apos;s own reports comes later.
           </p>
         </div>
+        <form action={reanalyzeUploadsAction}>
+          <button className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-emerald-400/60" title="Reads every stored file again with the newest readers (Excel support, corrected Sage field names).">Re-read all uploads</button>
+        </form>
         <form action={uploadSageReportAction} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-white/60">
             Report type
