@@ -479,7 +479,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // the contact/personal columns built by buildProfilePatch (staffing.manage, audited); never staff_id.
     // SH1 added the thirteenth: books/sage/actions.ts applyHistoryAction writes only employees.sage_employee_id
     // (only when null, ticked rows, financials.view, audited); it never inserts or touches staff_id.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(13);
+    // SP1 added the fourteenth: sage-profile.ts applyEmployeeFills writes only blank profile fields +
+    // sage_employee_id (when null) for ticked rows (financials.view, audited); never staff_id, W-4 or pay.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(14);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,
