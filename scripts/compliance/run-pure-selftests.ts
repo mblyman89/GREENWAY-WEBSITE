@@ -950,6 +950,7 @@ import { __runImageSeoCoreTests } from "../../src/lib/seo/image-seo-core";
 import { __runMenuCardFallbackTests } from "../../src/lib/menu/menu-card-fallback-core";
 import { __runDuplicateDeliveryGuardTests } from "../../src/lib/inventory/duplicate-delivery-guard-core";
 import { __runNcPosCatalogTests } from "../../src/lib/noncannabis/pos-catalog-core";
+import { __runNcReportFactsTests } from "../../src/lib/noncannabis/report-facts-core";
 import { __runNcTypesCoreTests } from "../../src/lib/noncannabis/types-core";
 import { __runNcShopCardsTests } from "../../src/lib/noncannabis/shop-cards-core";
 import { __runNcOnlineTests } from "../../src/lib/noncannabis/online-core";
@@ -2965,6 +2966,7 @@ __runLiquidVolumeTests();
   assertRan("inbound-reconcile-core", __runInboundReconcileCoreTests(), 131); // D230 +5 reopen; // Fix Phase 3.2a (G-17 / F-04-4): mailbox check - match by key / Message-ID / fingerprint, temporary vs permanent, backoff, alerts once, heartbeat
   assertRan("pdf-growflow-invoice-core", __runGrowFlowInvoiceTests(), 11); // Fix Phase 3.3 (F-04-22): GrowFlow invoice -> unit prices by lot (split ids rejoined, qty x unit = total checked)
   assertRan("nc-pos-catalog-core", { passed: __runNcPosCatalogTests(), failed: 0 }, 40); // Phase 4 (G-29/G-30/G-32): Other Inventory on the register - nc- keys, menu cards, barcode merge (cannabis wins), COGS by line, moving-average cost, direction by reason, price/cost edit rules, sales summary, website in-store cards
+  assertRan("nc-report-facts-core", { passed: __runNcReportFactsTests(), failed: 0 }, 10); // Other Inventory + keypad lines classified non-cannabis in every report (shared menu-facts loader)
   assertRan("invoice-adjustments-core", __runInvoiceAdjustmentsTests(), 25); // Fix Phase 3.4 (F-04-24): credits / discounts / negative lines read off the invoice; manual credits validated; invoice amount = lines + credits
   assertRan("manifest-sibling-core", __runManifestSiblingTests(), 36); // Fix Phase 3.3 (F-04-23): same delivery under another number (same vendor + invoice/lots) -> duplicate, dismissable; label-like vendor names refused
   assertRan("audit-count-flow-core", { passed: __runAuditCountFlowTests(), failed: 0 }, 29); // Fix Phase 4.1-4.3 (G-33/G-34/G-36): one counter, +1 per scan, ask on re-scan, third count, I'm done, owner stage buttons, movement note; 4.4a (G-39): Pacific default name + hub date
