@@ -19,6 +19,9 @@ import {
   type WaTaxCategoryRow,
   type WaTaxTypeRow,
 } from "@/lib/reports/wa-tax";
+import { getBoTaxReport } from "@/lib/reports/bo-tax-report";
+import { merchSalesReport } from "@/lib/merch/merch-reports-core";
+import { loadMerchSales } from "@/lib/merch/merch-reports-server";
 // SLICE 78: DB-backed category labels (owner renames propagate to reports).
 import { getCategoryLabeler } from "@/lib/pos/category-registry";
 
@@ -103,7 +106,15 @@ export default async function TaxReportPage({
 
   // PERF2 round 4: the report and the category labels are read together.
   const categoryLabelP = getCategoryLabeler();
+  const merchP = loadMerchSales().then(
+    (board) => ({ board, report: merchSalesReport(board.orders, range) }),
+    (e: unknown) => ({ board: null, report: null, error: e instanceof Error ? e.message : String(e) }),
+  );
   const report = await getWaTaxReport(range.fromISO, range.toISO);
+  const [bo, merch] = await Promise.all([
+    getBoTaxReport({ retailBaseCents: report.totalBaseMinor, fromDate: range.fromDate, toDate: range.toDate }),
+    merchP,
+  ]);
   // SLICE 78: owner's live category labels (renames at Settings → Types show here).
   const categoryLabel = await categoryLabelP;
   const catColumns = catColumnsFor(categoryLabel);
@@ -251,6 +262,71 @@ export default async function TaxReportPage({
         />
       </section>
 
+      {/* B&O (Greenway's own tax: retail + ATM surcharge) */}
+      <Section
+        title="B&O tax (Washington DOR)"
+        subtitle="Business & Occupation tax on gross receipts - Greenway's own expense, not collected from customers. Retailing = in-store sales; Service and Other = ATM surcharge income. Rates: Settings \u2192 Tax."
+        exportHref={`/admin/reports/tax/export?view=bo&${qs}`}
+      >
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="B&O tax owed" value={formatMinorCurrency(bo.boTaxCents)} hint="Expense (75040)" accent="orange" />
+          <StatCard label="ATM surcharge income" value={formatMinorCurrency(bo.atmSurchargeCents)} hint={`${bo.atmSettlements} settlement(s)`} accent="muted" />
+          <StatCard label="Sales + excise + B&O" value={formatMinorCurrency(report.totalTaxMinor + bo.boTaxCents)} hint="Total owed to the state" accent="gold" />
+          <StatCard label="In-store taxable sales" value={formatMinorCurrency(report.totalBaseMinor)} hint="Retailing B&O base" accent="muted" />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[0.7rem] uppercase tracking-wider text-white/40">
+                <th className="py-2 pr-3">Classification</th>
+                <th className="py-2 pr-3 text-right">Gross receipts</th>
+                <th className="py-2 pr-3 text-right">Rate</th>
+                <th className="py-2 text-right">B&O tax</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bo.lines.map((l) => (
+                <tr key={l.classification} className="border-t border-white/5 text-white/80">
+                  <td className="py-2 pr-3">{l.label}</td>
+                  <td className="py-2 pr-3 text-right">{formatMinorCurrency(l.grossCents)}</td>
+                  <td className="py-2 pr-3 text-right">{(l.rate / 1_000_000).toFixed(6)}</td>
+                  <td className="py-2 text-right font-bold">{formatMinorCurrency(l.taxCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {bo.ratesFromDefaults ? (
+          <p className="mt-3 text-xs text-white/40">Using the filed default rates (0.004710 / 0.015000). Enter your rates on Settings \u2192 Tax.</p>
+        ) : null}
+        {bo.problems.map((p) => (
+          <p key={p} className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">{p}</p>
+        ))}
+      </Section>
+
+      {/* Online merch (separate company, separate DOR account) */}
+      <Section
+        title="Online merch sales tax (greenwaymerch.com)"
+        subtitle="Sold by Greenway Merchandising LLC on its own website. It files its own DOR return, so these figures are NOT added to the store totals above. Full detail: Reports \u2192 Merch."
+      >
+        {merch.report ? (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label="Merch orders" value={merch.report.totals.orders.toLocaleString()} accent="muted" />
+            <StatCard label="Merch sales (before tax)" value={formatMinorCurrency(merch.report.totals.subtotalCents - merch.report.totals.discountCents)} accent="muted" />
+            <StatCard label="Sales tax collected" value={formatMinorCurrency(merch.report.totals.taxCents)} hint={merch.report.totals.taxUnknown ? `${merch.report.totals.taxUnknown} order(s) with no tax figure` : "Charged at Stripe checkout"} accent="gold" />
+            <StatCard label="Merch total paid" value={formatMinorCurrency(merch.report.totals.totalCents)} accent="muted" />
+          </div>
+        ) : null}
+        {merch.board && !merch.board.configured ? (
+          <p className="text-xs text-white/40">Printful is not connected in this environment, so online merch orders cannot be read.</p>
+        ) : null}
+        {merch.board?.problem || ("error" in merch && merch.error) ? (
+          <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            {merch.board?.problem || ("error" in merch ? merch.error : "")}
+          </p>
+        ) : null}
+      </Section>
+
       {(report.medicalExemptLines > 0 || report.medicalExemptUnmatchedRecords > 0) && (
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <div className="mb-4">
@@ -293,7 +369,7 @@ export default async function TaxReportPage({
       <p className="px-1 text-[0.7rem] leading-relaxed text-white/30">
         Excise is charged on cannabis products only; sales tax applies to all retail goods. Medical sales with a valid
         card are exempt from both taxes when the store holds the medical endorsement. These figures are computed from
-        completed online orders and should be reconciled against your POS and CCRS submissions before filing.
+        completed orders (register and online), including Other Inventory and keypad non-cannabis lines, and should be reconciled against your POS and CCRS submissions before filing.
       </p>
     </div>
   );

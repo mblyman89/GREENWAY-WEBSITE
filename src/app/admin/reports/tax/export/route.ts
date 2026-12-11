@@ -8,6 +8,7 @@
 import { requirePermission } from "@/lib/auth/session";
 import { resolveRange } from "@/lib/reports/range";
 import { getWaTaxReport } from "@/lib/reports/wa-tax";
+import { getBoTaxReport } from "@/lib/reports/bo-tax-report";
 import {
   exportResponse,
   parseFormat,
@@ -35,6 +36,14 @@ const TYPE_COLUMNS: TableColumn[] = [
   { key: "salesTax", header: "Sales tax", type: "currency" },
   { key: "exciseTax", header: "Excise tax", type: "currency" },
   { key: "units", header: "Units", type: "integer" },
+];
+
+const BO_COLUMNS: TableColumn[] = [
+  { key: "classification", header: "B&O classification", type: "text" },
+  { key: "source", header: "Revenue", type: "text" },
+  { key: "gross", header: "Gross receipts", type: "currency" },
+  { key: "rate", header: "Rate", type: "text" },
+  { key: "tax", header: "B&O tax", type: "currency" },
 ];
 
 const MONTH_COLUMNS: TableColumn[] = [
@@ -65,7 +74,31 @@ export async function GET(request: Request) {
   const stamp = `${range.fromISO.slice(0, 10)}_${range.toISO.slice(0, 10)}`;
 
   let spec: WorkbookSpec;
-  if (view === "type") {
+  if (view === "bo") {
+    const bo = await getBoTaxReport({ retailBaseCents: report.totalBaseMinor, fromDate: range.fromDate, toDate: range.toDate });
+    if (bo.problems.length > 0) {
+      // A filing export is never built on a partial read.
+      return new Response(`B&O export refused: ${bo.problems.join(" ")}`, { status: 409 });
+    }
+    const rows: TableRow[] = bo.lines.map((l) => ({
+      classification: l.label,
+      source: l.classification === "retailing" ? "In-store sales (pre-tax, cannabis + non-cannabis)" : "ATM surcharge income",
+      gross: l.grossCents,
+      rate: (l.rate / 1_000_000).toFixed(6),
+      tax: l.taxCents,
+    }));
+    spec = {
+      filename: `greenway_bo_tax_${stamp}`,
+      title: "Greenway \u2014 WA B&O tax",
+      sheets: [{
+        name: "B&O tax",
+        caption: range.label,
+        columns: BO_COLUMNS,
+        rows,
+        totals: { classification: "TOTAL", source: "", gross: null, rate: "", tax: bo.boTaxCents },
+      }],
+    };
+  } else if (view === "type") {
     const rows: TableRow[] = report.byType.map((r) => ({
       type: r.type,
       isCannabis: r.isCannabis ? "Yes" : "No",
