@@ -36,6 +36,8 @@ import type { AccountingSettings } from "@/lib/accounting/sage50-core";
 import * as XLSX from "xlsx";
 import { csvCell } from "@/lib/accounting/sage50-core";
 import { balancesFromReport, balanceFindings } from "@/lib/accounting/sage-history-core";
+import { pdfTextToCsv } from "@/lib/accounting/sage-profile-core";
+import { extractPdfText } from "@/lib/inventory/pdf-extract";
 
 const SAGE_BUCKET = "sage-imports";
 
@@ -144,11 +146,19 @@ export function uploadText(fileName: string, buffer: Buffer): string | null {
 /** Summary + kind-aware analysis for one upload (used on upload and on "Re-read all"). */
 async function summarizeUpload(fileName: string, reportKind: string, buffer: Buffer): Promise<SageUploadSummary | null> {
   const ext = fileExtension(fileName);
-  const text = uploadText(fileName, buffer);
+  let text = uploadText(fileName, buffer);
+  // SP1: Sage forms (941, W-2/W-3, payroll register) are usually PDFs. Read their text into label/amount rows.
+  if (text === null && ext === ".pdf" && (reportKind.startsWith("form_") || reportKind.startsWith("fs_"))) {
+    try {
+      const rows = pdfTextToCsv(await extractPdfText(new Uint8Array(buffer)));
+      if (rows) text = `Label,Amount\n${rows}`;
+    } catch { /* stored as a file below */ }
+  }
   if (text === null) return { format: "non-csv", rowCount: 0, columnCount: 0, columns: [], numericTotals: [], note: `${ext} stored as a file; totals not auto-extracted.` };
   try {
     const summary = summarizeCsv(text);
-    if (ext !== ".csv" && ext !== ".txt") summary.note = `${ext} read as a table (first sheet).`;
+    if (ext === ".pdf") summary.note = "PDF read as text (label + amount per line). Check the findings against the form.";
+    else if (ext !== ".csv" && ext !== ".txt") summary.note = `${ext} read as a table (first sheet).`;
     // Kind-aware analysis (trial balance tie-out, aged payables totals, …).
     let analysis = isSampleKind(reportKind)
       ? analyzeSageSample(reportKind, text)

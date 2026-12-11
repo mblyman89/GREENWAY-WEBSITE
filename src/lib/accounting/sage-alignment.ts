@@ -15,6 +15,35 @@ import { buildCategoryRows } from "@/lib/accounting/sage-mappings-core";
 import { buildAlignmentPlan, customerIdsFromSample, csvHeaders, type PlanStep } from "@/lib/accounting/sage-alignment-core";
 import { payrollFromEmployeeList, payLevelSummary } from "@/lib/accounting/sage-history-core";
 import { splitCsvLine } from "@/lib/accounting/sage-helper-core";
+import { balancesFromReport } from "@/lib/accounting/sage-history-core";
+import { formCrossCheck, isGroup3Plus } from "@/lib/accounting/sage-profile-core";
+import { loadEmployeeSync } from "@/lib/accounting/sage-profile";
+import { previewSageList } from "@/lib/accounting/sage-lists";
+
+type PlaidAcct = { account_id: string; name: string | null; custom_name: string | null; mask: string | null; type: string | null; sage_cash_account: string | null; current_balance_cents: number | null; active: boolean };
+
+/** SP1: connected accounts with their type (cards are liabilities, investments are not Greenway cash). */
+async function plaidAccounts(): Promise<(PlaidAcct & { lines: number })[]> {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, type, sage_cash_account, current_balance_cents, active").order("name");
+  const rows = ((data ?? []) as PlaidAcct[]).filter((a) => a.active && (a.type === "credit" || a.type === "depository"));
+  return Promise.all(rows.map(async (a) => {
+    const { count } = await admin.from("plaid_transactions").select("id", { count: "exact", head: true }).eq("account_id", a.account_id).eq("removed", false);
+    return { ...a, lines: count ?? 0 };
+  }));
+}
+
+/** SP1: the cross-form checks on every uploaded payroll form summary. */
+async function formSummaries(): Promise<{ kind: string; file: string; analysis: string[] }[]> {
+  const { data } = await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind, file_name, summary").like("report_kind", "form_%").order("created_at", { ascending: false }).range(0, 49);
+  return ((data ?? []) as { report_kind: string; file_name: string; summary: { analysis?: string[] } | null }[]).map((r) => ({ kind: r.report_kind, file: r.file_name, analysis: r.summary?.analysis ?? [] }));
+}
+
+/** SP1: vendors that receive product (deliveries this year) but cannot be sent to Sage. */
+async function cannabisVendorsWithoutId(): Promise<number> {
+  const { count } = await createSupabaseAdminClient().from("vendors").select("id", { count: "exact", head: true }).eq("vendor_kind", "cannabis").is("merged_into_id", null).is("sage_vendor_id", null).gt("total_accepted_ytd_cents", 0);
+  return count ?? 0;
+}
 
 async function payrollAccountIds(): Promise<string[]> {
   type R = { liability_account: string | null; expense_account: string | null; employee_id: string; side: string; field_key: string };
@@ -67,6 +96,9 @@ export async function loadAlignmentPlan(): Promise<{ steps: PlanStep[]; counts: 
     listLiveCategoryCounts(), listWebsiteCategoryTypes({ includeInactive: false }), listBankAccounts(), listActiveEmployees(), listVendorPicks(),
     getSageBridgeSettings(), payrollAccountIds(), latestUploadText("sample_gj"), latestUploadText("sample_time"), balanceCheckLines(),
   ]);
+  const [accts, tbUp, empSync, venPrev, forms, cannNoId] = await Promise.all([
+    plaidAccounts(), latestUploadText("trial_balance"), loadEmployeeSync().catch(() => null), previewSageList("vendor"), formSummaries(), cannabisVendorsWithoutId(),
+  ]);
   const sageEmps = empUp ? payrollFromEmployeeList(empUp.text) : [];
   const buckets = Object.values(accounts).filter((a): a is NonNullable<typeof a> => !!a);
   const cats = buildCategoryRows({ registry: registry.map((r) => ({ value: r.value, label: r.label })), live, map, buckets: buckets.map((b) => ({ bucket: b.bucket, label: b.label, isCannabis: b.isCannabis })) });
@@ -99,7 +131,7 @@ export async function loadAlignmentPlan(): Promise<{ steps: PlanStep[]; counts: 
     vendors: vendors.map((v) => ({ name: v.display_name, sageId: v.sage_vendor_id, kind: v.vendor_kind })),
     employees: employees.map((e) => ({ name: e.full_name, sageId: e.sage_employee_id })),
     payrollAccountIds: payIds,
-    banks: banks.map((b) => ({ label: b.label, cash: b.sage_cash_account })),
+    banks: banks.filter((b) => accts.some((a) => a.account_id === b.account_id && a.type === "depository")).map((b) => ({ label: b.label, cash: b.sage_cash_account })),
     categories: cats.map((c) => ({ label: c.label, source: c.source, bucket: c.staleBucket ? "" : c.bucket, live: c.live, products: c.products })),
     history: {
       gjHeaders: gjUp ? csvHeaders(gjUp.text) : null,
@@ -110,5 +142,41 @@ export async function loadAlignmentPlan(): Promise<{ steps: PlanStep[]; counts: 
       receiptMethods: recUp ? columnValues(recUp.text, "Payment Method") : null,
       balanceFindings: findings,
     },
+    extra: (() => {
+      const label = (a: PlaidAcct) => a.custom_name || a.name || "Account";
+      const tb = tbUp ? balancesFromReport(tbUp.text) : [];
+      const tbNet = tb.reduce((t, b) => t + b.cents, 0);
+      const es = empSync ? {
+        fills: empSync.rows.reduce((t, r) => t + r.fills.length, 0),
+        people: empSync.rows.filter((r) => r.fills.length).length,
+        diffs: empSync.rows.flatMap((r) => r.diffs.map((d) => `${r.boName ?? r.sageName}: ${d}`)),
+        sageMissing: empSync.rows.filter((r) => r.boActive && !r.sageInactive && r.sageMissing.length).map((r) => `${r.sageName} is missing ${r.sageMissing.join(", ")}.`),
+        notInSage: empSync.notInSage,
+      } : null;
+      const v3 = venPrev ? venPrev.proposals.filter((p) => isGroup3Plus(p.sage.id) && !p.sage.inactive) : null;
+      const activeEmps = employees.filter((e) => !/@/.test(e.full_name));
+      const storeSet = [exp.glCashOnHand, exp.glBankAccount, exp.glApAccount, exp.glPurchasesDefault, settings.glSalesTaxPayable, settings.glExciseTaxPayable].every(Boolean);
+      const live = cats.filter((c) => c.live);
+      return {
+        cards: accts.filter((a) => a.type === "credit").map((a) => ({ label: label(a), mask: a.mask ?? "", cash: a.sage_cash_account, balanceCents: a.current_balance_cents, lines: a.lines })),
+        chartBalances: tb.map((b) => ({ id: b.id, cents: b.cents })),
+        employeeSync: es,
+        vendors3Plus: v3 ? { total: v3.length, unlinked: v3.filter((p) => p.status !== "already").length } : null,
+        forms: { uploaded: [...kinds].filter((k) => k.startsWith("form_")), crossCheck: formCrossCheck(forms) },
+        audit: [
+          { label: `Sage chart of accounts loaded (${chart.length} accounts)`, ok: chart.length > 0, fix: "Upload CHART.CSV on tab 2 as “Sage Chart of Accounts”." },
+          { label: "Store-wide accounts set (cash on hand, bank, payables, purchases, sales tax, excise)", ok: storeSet, fix: "Tab 4 → Store-wide export accounts." },
+          { label: "Every checking/savings account has its Sage cash account", ok: accts.filter((a) => a.type === "depository" && a.lines > 0).every((a) => !!a.sage_cash_account), fix: "Tab 4 → approve the history suggestions, or type them on tab 3." },
+          { label: "Every credit card has its Sage liability account", ok: accts.filter((a) => a.type === "credit").every((a) => !!a.sage_cash_account), fix: "Follow the Credit cards step above, then type the account on tab 3." },
+          { label: "Cannabis vendors with deliveries have a Sage Vendor ID", ok: cannNoId === 0, fix: `${cannNoId} vendor(s) would be skipped in the Purchases file. Tab 3 → Sage lists → Vendors: tick the name matches; add any missing 01- vendors in Sage first.` },
+          { label: "Every active employee has a Sage Employee ID", ok: activeEmps.length > 0 && activeEmps.every((e) => !!e.sage_employee_id), fix: "Tab 3 → Employee details from Sage (fills the ID too)." },
+          { label: "Employees have their payroll accounts", ok: payIds.length > 0, fix: "Tab 4 → approve the payroll suggestions, or tab 4b." },
+          { label: "Time-ticket activity item set", ok: !!bridge.activityItem, fix: "Create HOURS in Sage, then type it on tab 3." },
+          { label: "Every live category is mapped to a bucket", ok: live.every((c) => !!c.bucket && !c.staleBucket), fix: `${live.filter((c) => !c.bucket || c.staleBucket).length} left. Tab 4 → “Save + fill with suggestions”.` },
+          { label: "Every bucket has its Sage customers", ok: buckets.every((b) => !!(b.salesCustomerId && b.cogsCustomerId)), fix: "Tab 4 → Sage category buckets." },
+          { label: "Sage trial balance nets to zero", ok: tb.length > 0 && Math.abs(tbNet) <= 1, fix: tb.length ? `It is off by $${(tbNet / 100).toFixed(2)}. Follow the CPA clean-up step with your CPA before sending.` : "Upload the Working Trial Balance on tab 2." },
+        ],
+      };
+    })(),
   });
 }

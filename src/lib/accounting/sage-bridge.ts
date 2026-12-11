@@ -311,11 +311,15 @@ export async function loadConfirmedSplit() {
   // go out as Cash Receipts, the way the owner books them in Sage. Paired transfer "out" halves are
   // stamped together with the receipts so a transfer is never counted twice.
   const [{ data: banksRaw }, cashSettings] = await Promise.all([
-    admin.from("plaid_accounts").select("sage_cash_account"),
+    admin.from("plaid_accounts").select("sage_cash_account, type"),
     getSageExportSettings(),
   ]);
-  const bankCash = new Set(((banksRaw ?? []) as { sage_cash_account: string | null }[]).map((b) => b.sage_cash_account ?? "").filter(Boolean));
-  const split = splitBankLines(lines, cashSettings.glCashOnHand, bankCash);
+  // SP1: a credit card's "cash account" is its Sage liability account. It is not cash: it never makes a
+  // cash move, and paying the card from checking is paired once and journaled.
+  const rawBanks = (banksRaw ?? []) as { sage_cash_account: string | null; type: string | null }[];
+  const cardAccts = new Set(rawBanks.filter((b) => b.type === "credit").map((b) => b.sage_cash_account ?? "").filter(Boolean));
+  const bankCash = new Set(rawBanks.filter((b) => b.type !== "credit").map((b) => b.sage_cash_account ?? "").filter(Boolean));
+  const split = splitBankLines(lines, cashSettings.glCashOnHand, bankCash, true, cardAccts);
   return { lines, split, bankCash, cashOnHand: cashSettings.glCashOnHand, as, noSageId: lines.filter((l) => l.amountCents > 0 && !l.vendorSageId && as.find((x) => x.id === l.assignmentId)?.vendor_id).length };
 }
 

@@ -20,9 +20,12 @@ export function AccountingSettingsForm({
   settings,
   canEdit,
   chartListId,
+  suggestions,
 }: {
   settings: AccountingSettings;
   canEdit: boolean;
+  /** SP1: account suggested from the Sage chart for each empty field (form name → ID). Pre-filled, saved only on Save. */
+  suggestions?: Record<string, string>;
   /** MP1: datalist id of the uploaded Sage chart (account picker). */
   chartListId?: string;
 }) {
@@ -46,13 +49,13 @@ export function AccountingSettingsForm({
             <span className="mb-1 block text-xs font-bold uppercase tracking-[0.1em] text-white/50">{f.label}</span>
             <input
               name={f.name}
-              defaultValue={String(settings[f.key] ?? "")}
+              defaultValue={String(settings[f.key] ?? "") || suggestions?.[f.name] || ""}
               disabled={!canEdit}
               list={chartListId}
               placeholder="GL acct id"
-              className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none transition focus:border-white/30 disabled:opacity-50"
+              className={`w-full rounded-lg border bg-black/30 px-3 py-2 text-sm outline-none transition focus:border-white/30 disabled:opacity-50 ${!settings[f.key] && suggestions?.[f.name] ? "border-sky-400/60 text-sky-200" : "border-white/10 text-white"}`}
             />
-            <span className="mt-1 block text-[0.65rem] text-white/30">{f.hint}</span>
+            <span className="mt-1 block text-[0.65rem] text-white/30">{!settings[f.key] && suggestions?.[f.name] ? "Suggested from your Sage chart (not saved yet). " : ""}{f.hint}</span>
           </label>
         ))}
         <label className="block">
