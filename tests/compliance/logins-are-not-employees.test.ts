@@ -477,7 +477,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // name-matched existing row (financials.view, audited, ticked rows only); it never inserts or touches staff_id.
     // PS2 added the twelfth: staffing/employees/[id]/actions.ts updateEmployeeProfileAction writes only
     // the contact/personal columns built by buildProfilePatch (staffing.manage, audited); never staff_id.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(12);
+    // SH1 added the thirteenth: books/sage/actions.ts applyHistoryAction writes only employees.sage_employee_id
+    // (only when null, ticked rows, financials.view, audited); it never inserts or touches staff_id.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(13);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,
