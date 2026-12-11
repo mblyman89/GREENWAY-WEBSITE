@@ -25,6 +25,7 @@ import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
+import { SageListsSection } from "./lists-section";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -136,6 +137,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
 
       {tab === "setup" && (
         <>
+          <SageListsSection />
           <form action={saveSetupAction} className={`${box} space-y-3`}>
             <h2 className="font-bold">Tax agencies (they must already exist in Sage; agencies can&apos;t be imported)</h2>
             <div className="grid gap-2 sm:grid-cols-3 text-sm">

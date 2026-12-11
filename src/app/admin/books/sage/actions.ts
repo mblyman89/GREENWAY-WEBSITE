@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadChartCsv, confirmBankLines, listVendorPicks } from "@/lib/accounting/sage-bridge";
+import { applySageList } from "@/lib/accounting/sage-lists";
 
 const BASE = "/admin/books/sage";
 const back = (tab: string, msg: string, err = false): never => redirect(`${BASE}?tab=${tab}&${err ? "error" : "msg"}=${encodeURIComponent(msg)}`);
@@ -108,4 +109,17 @@ export async function codeBankLinesAction(fd: FormData) {
     "bank",
     `${ignore ? "Ignored" : "Coded"} ${ok.saved} line(s).${ok.skipped ? ` Skipped ${ok.skipped}: no account picked, the bank has no Sage cash account yet (Setup), or already exported.` : ""}`,
   );
+}
+
+/** UX2: apply the ticked rows of the uploaded Sage Employee / Vendor List (match recomputed server-side). */
+export async function applySageListAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const kind = s(fd, "kind") === "vendor" ? "vendor" : "employee";
+  const picked = new Set(fd.getAll("pick").map((v) => String(v)));
+  if (picked.size === 0) back("setup", "Tick at least one row first.", true);
+  const r = await applySageList(kind, picked);
+  if (r.error) back("setup", r.error, true);
+  await recordAudit({ actorId: session.profile.id, action: `sage.${kind}_list_applied`, entityType: kind === "vendor" ? "vendors" : "employees", entityId: "sage_list", after: { ...r } });
+  revalidatePath(BASE);
+  back("setup", `${kind === "vendor" ? "Vendors" : "Employees"}: ${r.linked} linked to their Sage ID${kind === "vendor" ? `, ${r.created} added` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
 }

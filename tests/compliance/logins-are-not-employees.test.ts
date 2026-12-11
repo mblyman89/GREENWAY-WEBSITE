@@ -473,7 +473,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // (update only, owner/admin, audited). It is the sanctioned link writer.
     // SB2 added the tenth: books/sage/actions.ts saveSetupAction writes only employees.sage_employee_id
     // (financials.view, audited); it never touches staff_id.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(10);
+    // UX2 added the eleventh: sage-lists.ts applySageList writes only employees.sage_employee_id on a
+    // name-matched existing row (financials.view, audited, ticked rows only); it never inserts or touches staff_id.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(11);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,

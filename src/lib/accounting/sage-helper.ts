@@ -12,6 +12,7 @@
  */
 import "server-only";
 import { analyzeSageSample, isSampleKind } from "@/lib/accounting/sage-sample-core";
+import { analyzeSageList } from "@/lib/accounting/sage-lists-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { generate, isAiConfigured, aiModelId } from "@/lib/ai/provider";
@@ -105,7 +106,11 @@ export async function uploadSageReport(
       const text = input.buffer.toString("utf8");
       summary = summarizeCsv(text);
       // Kind-aware analysis (trial balance tie-out, aged payables totals, …).
-      const analysis = isSampleKind(reportKind) ? analyzeSageSample(reportKind, text) : analyzeUploadByKind(reportKind, text);
+      const analysis = isSampleKind(reportKind)
+        ? analyzeSageSample(reportKind, text)
+        : reportKind === "employee_list" || reportKind === "vendor_list"
+          ? analyzeSageList(reportKind === "employee_list" ? "employee" : "vendor", text)
+          : analyzeUploadByKind(reportKind, text);
       if (analysis && analysis.length > 0) summary.analysis = analysis;
     } catch {
       summary = null;
@@ -203,6 +208,24 @@ export async function validateChartOfAccounts(uploadId: string): Promise<ChartVa
   const settings = await getAccountingSettings();
   const validation = validateGlMappingAgainstCoa(glMappingsFromSettings(settings), coa);
   return { ok: true, accountsInCoa: coa.accounts.length, validation, warnings: coa.warnings };
+}
+
+/** UX2: text of the newest CSV/TXT upload of a kind (for the list matchers). */
+export async function latestUploadText(kind: string): Promise<{ text: string; fileName: string; at: string } | null> {
+  if (!isSupabaseServiceConfigured) return null;
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("sage_import_uploads")
+    .select("storage_path, file_name, created_at")
+    .eq("report_kind", kind)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = data as { storage_path: string; file_name: string; created_at: string } | null;
+  if (!row || ![".csv", ".txt"].includes(fileExtension(row.file_name))) return null;
+  const { data: blob } = await admin.storage.from(SAGE_BUCKET).download(row.storage_path);
+  if (!blob) return null;
+  return { text: Buffer.from(await blob.arrayBuffer()).toString("utf8"), fileName: row.file_name, at: row.created_at };
 }
 
 export async function getSageChatHistory(limit = 40): Promise<SageChatMessage[]> {
