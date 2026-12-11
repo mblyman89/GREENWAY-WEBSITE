@@ -44,9 +44,8 @@ const btn = "rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white
 const money = (c: number) => `${c < 0 ? "+" : "−"}$${(Math.abs(c) / 100).toFixed(2)}`;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-type SP = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function SageBridgePage({ searchParams }: { searchParams: SP }) {
+export default async function SageBridgePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requirePermission("financials.view");
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
