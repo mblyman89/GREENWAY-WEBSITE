@@ -51,19 +51,19 @@ export async function MappingsSection() {
   const active = chart.filter((a) => !a.inactive);
 
   // Store-wide accounts (unique DB columns; the two forms below share some of them).
-  const store: { label: string; id: string; kind: AccountKind; words: string[]; required: boolean }[] = [
+  const store: { label: string; id: string; kind: AccountKind; words: string[]; required: boolean; key?: string }[] = [
     { label: "Cash on hand", id: exportSettings.glCashOnHand, kind: "cash", words: ["cash on hand", "cash drawer", "petty", "cash"], required: true },
     { label: "Bank / checking", id: exportSettings.glBankAccount, kind: "cash", words: ["checking", "bank"], required: true },
     { label: "Accounts payable", id: exportSettings.glApAccount, kind: "ap", words: ["accounts payable", "payable"], required: true },
     { label: "Purchases default", id: exportSettings.glPurchasesDefault, kind: "asset_or_expense", words: ["inventory", "purchases"], required: true },
-    { label: "Sales tax payable", id: settings.glSalesTaxPayable, kind: "liability", words: ["sales tax", "dor"], required: true },
-    { label: "Excise tax payable", id: settings.glExciseTaxPayable, kind: "liability", words: ["excise", "lcb", "cannabis tax"], required: true },
-    { label: "Sales discounts (optional)", id: settings.glDiscounts, kind: "income", words: ["discount"], required: false },
-    { label: "Daily journal: cash/card clearing", id: settings.glCashClearing, kind: "any", words: ["clearing", "undeposited"], required: false },
-    { label: "Daily journal: sales cannabis", id: settings.glSalesCannabis, kind: "income", words: ["cannabis", "sales"], required: false },
-    { label: "Daily journal: sales non-cannabis", id: settings.glSalesNonCannabis, kind: "income", words: ["non", "merch", "accessor"], required: false },
-    { label: "Daily journal: COGS", id: settings.glCogs, kind: "cogs", words: ["cost of goods", "cogs"], required: false },
-    { label: "Daily journal: inventory", id: settings.glInventory, kind: "inventory", words: ["inventory"], required: false },
+    { label: "Sales tax payable", id: settings.glSalesTaxPayable, kind: "liability", words: ["sales tax", "dor"], required: true , key: "gl_sales_tax_payable" },
+    { label: "Excise tax payable", id: settings.glExciseTaxPayable, kind: "liability", words: ["excise", "lcb", "cannabis tax"], required: true , key: "gl_excise_tax_payable" },
+    { label: "Sales discounts (optional)", id: settings.glDiscounts, kind: "income", words: ["discount"], required: false , key: "gl_discounts" },
+    { label: "Daily journal: cash/card clearing", id: settings.glCashClearing, kind: "any", words: ["undeposited", "clearing", "cash on hand"], required: false , key: "gl_cash_clearing" },
+    { label: "Daily journal: sales cannabis", id: settings.glSalesCannabis, kind: "income", words: ["cannabis", "sales"], required: false , key: "gl_sales_cannabis" },
+    { label: "Daily journal: sales non-cannabis", id: settings.glSalesNonCannabis, kind: "income", words: ["non", "merch", "accessor"], required: false , key: "gl_sales_non_cannabis" },
+    { label: "Daily journal: COGS", id: settings.glCogs, kind: "cogs", words: ["cost of goods", "cogs"], required: false , key: "gl_cogs" },
+    { label: "Daily journal: inventory", id: settings.glInventory, kind: "inventory", words: ["inventory"], required: false , key: "gl_inventory" },
   ];
   const storeChecks = store.map((s) => ({ ...s, check: checkAccount(active.length ? chart : [], s.id, s.kind) }));
   const bucketChecks = bucketRows.map((b) => {
@@ -141,13 +141,13 @@ export async function MappingsSection() {
                           <input type="hidden" name={`cur.${c.source}`} value={cur} />
                           {c.via === "map" ? <input type="hidden" name={`saved.${c.source}`} value="1" /> : null}
                           {c.suggested ? <input type="hidden" name={`sug.${c.source}`} value={c.suggested} /> : null}
-                          <select name={`cat.${c.source}`} defaultValue={cur} className={sel}>
+                          <select name={`cat.${c.source}`} defaultValue={cur || c.suggested || ""} className={`${sel} ${!cur && c.suggested ? "border-sky-400/60 text-sky-200" : ""}`} title={!cur && c.suggested ? "Pre-filled from the suggestion; saved only when you press Save" : undefined}>
                             <option value="">— empty —</option>
                             {buckets.map((b) => <option key={b.bucket} value={b.bucket}>{b.label}{b.isCannabis ? "" : " (non-cannabis)"}</option>)}
                             {c.via === "map" ? <option value={CLEAR_MAPPING}>✕ remove saved mapping</option> : null}
                           </select>
                         </td>
-                        <td className="text-xs">{c.suggested ? <span className="text-sky-300">{buckets.find((b) => b.bucket === c.suggested)?.label ?? c.suggested}</span> : !cur ? <span className="text-[var(--admin-text-faint)]">no guess</span> : null}</td>
+                        <td className="text-xs">{c.suggested ? <span className="text-sky-300">{!cur ? "pre-filled: " : ""}{buckets.find((b) => b.bucket === c.suggested)?.label ?? c.suggested}</span> : !cur ? <span className="text-[var(--admin-text-faint)]">no guess</span> : null}</td>
                       </tr>
                     );
                   })}
@@ -209,7 +209,7 @@ export async function MappingsSection() {
       </div>
       <div className={box}>
         <Head id="gl" title="Tax payables + daily journal accounts" help="Sales tax and excise payable (used by every receipts export), the optional discounts account, and the accounts for the daily journal summary on tab 6." />
-        <AccountingSettingsForm settings={settings} canEdit chartListId={CHART_LIST} />
+        <AccountingSettingsForm settings={settings} canEdit chartListId={CHART_LIST} suggestions={Object.fromEntries(storeChecks.filter((x) => x.key).map((x) => [x.key, sugg(x.kind, x.words, x.check)]))} />
       </div>
       <p className="text-xs text-[var(--admin-text-muted)]">
         Related mappings live where they are used: bank cash accounts, employee IDs, tax agency IDs and expense vendors on <Link className="underline" href="?tab=setup">3 · Setup</Link>; per-employee payroll accounts on <Link className="underline" href="?tab=payroll">4b · Payroll accounts</Link>; bank-line rules on <Link className="underline" href="?tab=bank">5 · Bank lines</Link>; new categories on <Link className="underline" href="/admin/settings/types">Settings → Types</Link>.

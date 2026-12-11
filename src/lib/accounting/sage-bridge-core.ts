@@ -106,15 +106,20 @@ export type BankSplit = { payments: CodedBankLine[]; journal: CodedBankLine[]; r
  * the rest -> General Journal. Transfer "out" lines with a matching "in" line (same amount, same two
  * accounts, dates within 3 days) -> paired (not exported, so nothing is counted twice).
  */
-export function splitBankLines(lines: CodedBankLine[], cashOnHand: string, bankCash: ReadonlySet<string>, receiptsForCashMoves = true): BankSplit {
+export function splitBankLines(lines: CodedBankLine[], cashOnHand: string, bankCash: ReadonlySet<string>, receiptsForCashMoves = true, cardAccts: ReadonlySet<string> = new Set()): BankSplit {
   const base = splitForExport(lines);
   const out: BankSplit = { payments: base.payments, journal: [], receipts: [], paired: [], skipped: base.skipped };
   const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000;
-  const ins = base.journal.filter((l) => l.amountCents < 0 && cashMoveKind(l, cashOnHand, bankCash) === "transfer");
+  // SP1: a credit-card payment from a connected checking account shows up twice (out of checking, in on
+  // the card). Both halves carry DR card / CR bank; keep one, pair the other. It is a liability payment,
+  // so it goes to the General Journal, never to Cash Receipts.
+  const isCardPay = (l: CodedBankLine) => cardAccts.has(l.debit) && bankCash.has(l.credit);
+  const pairable = (l: CodedBankLine) => cashMoveKind(l, cashOnHand, bankCash) === "transfer" || isCardPay(l);
+  const ins = base.journal.filter((l) => l.amountCents < 0 && pairable(l));
   const used = new Set<string>();
   for (const l of base.journal) {
-    const kind = cashMoveKind(l, cashOnHand, bankCash);
-    if (kind === "transfer" && l.amountCents > 0) {
+    const kind = cardAccts.has(l.debit) || cardAccts.has(l.credit) ? null : cashMoveKind(l, cashOnHand, bankCash);
+    if ((kind === "transfer" || isCardPay(l)) && l.amountCents > 0) {
       const twin = ins.find((i) => !used.has(i.id) && -i.amountCents === l.amountCents && i.debit === l.debit && i.credit === l.credit && Math.abs(day(i.date) - day(l.date)) <= 3);
       if (twin) {
         used.add(twin.id);
@@ -404,6 +409,16 @@ export function __runSageBridgeCoreTests(): number {
   ok(suggestFor(rules, merchantKeyOf("Lowe's", ""), "in") === null, "direction matters");
   ok(suggestFor(rules, "", "out") === null, "empty key never matches");
   ok(sidesFor("out", "70000", "10005-GRNWY").credit === "10005-GRNWY", "money out credits the bank");
+  {
+    // SP1: card payment from checking + the same payment seen on the card = one GJ line, not a receipt.
+    const base = { name: "CITI", vendorSageId: null, memo: "" };
+    const cardSplit = splitBankLines([
+      { ...base, id: "c1", date: "2026-03-01", amountCents: 50000, debit: "37009-GRNWY", credit: "10005-GRNWY" },
+      { ...base, id: "c2", date: "2026-03-02", amountCents: -50000, debit: "37009-GRNWY", credit: "10005-GRNWY" },
+      { ...base, id: "c3", date: "2026-03-03", amountCents: 1200, debit: "70001-GRNWY", credit: "37009-GRNWY" },
+    ], "10000-GRNWY", new Set(["10005-GRNWY"]), true, new Set(["37009-GRNWY"]));
+    ok(cardSplit.paired.length === 1 && cardSplit.receipts.length === 0 && cardSplit.journal.length === 2, "card payment paired once and kept out of receipts");
+  }
   ok(sidesFor("in", "10000-GRNWY", "10005-GRNWY").debit === "10005-GRNWY", "money in debits the bank");
   ok(batchId(new Date(Date.UTC(2026, 11, 10, 15, 30))) === "SB-20261210-1530", "batch id");
 

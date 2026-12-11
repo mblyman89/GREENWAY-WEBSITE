@@ -45,6 +45,15 @@ export type AlignmentInput = {
     receiptMethods: readonly string[] | null; // Payment Method values in the Receive Money sample
     balanceFindings: readonly string[]; // CHECK lines from trial balance / GL summary / balance sheet
   };
+  /** SP1: credit cards, employee/vendor completeness, forms and the go-live audit (all optional). */
+  extra?: {
+    cards: readonly { label: string; mask: string; cash: string | null; balanceCents: number | null; lines: number }[];
+    chartBalances: readonly { id: string; cents: number }[]; // Sage ending balances (trial balance / GL summary)
+    employeeSync: { fills: number; people: number; diffs: readonly string[]; sageMissing: readonly string[]; notInSage: readonly string[] } | null;
+    vendors3Plus: { total: number; unlinked: number } | null;
+    forms: { uploaded: readonly string[]; crossCheck: readonly string[] };
+    audit: readonly { label: string; ok: boolean; fix: string }[];
+  };
 };
 
 const up = (s: string) => s.trim().toUpperCase();
@@ -231,6 +240,66 @@ export function buildAlignmentPlan(f: AlignmentInput): { steps: PlanStep[]; coun
     if (h.balanceFindings.length) steps.push({ key: "cpa", title: "Clean-up a CPA would do first", where: "Sage \u2192 General Journal (with your CPA)", why: "These come from your uploaded Trial Balance / GL summary / Balance Sheet. Fixing them makes Sage's statements trustworthy before more detail flows in.", items: h.balanceFindings.slice(0, 12).map((t) => ({ status: "do" as const, text: t.replace(/^CHECK\s+/, "") })) });
   }
 
+  // SP1 · Credit cards, people, vendors, forms, go-live audit
+  const x = f.extra;
+  if (x) {
+    const cc: StepItem[] = [];
+    const liab = f.chart.filter((a) => !a.inactive && /credit card|master ?card|visa|amex|card/i.test(a.description));
+    const okType = (a: ChartRow | undefined) => !!a && /other current liab|credit card/i.test(a.account_type ?? "");
+    const cardTaken = new Set(used);
+    for (const c of x.cards) {
+      const a = c.cash ? chartBy.get(c.cash.toLowerCase()) : undefined;
+      const owed = c.balanceCents !== null ? `$${(c.balanceCents / 100).toFixed(2)}` : "unknown";
+      if (!c.cash) {
+        const words = (c.label.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !["card", "credit", "preferred", "anywhere"].includes(w));
+        const guess = liab.find((l) => okType(l) && words.some((w) => l.description.toLowerCase().includes(w)) && !x.cards.some((o) => o.cash?.toLowerCase() === l.account_id.toLowerCase()));
+        const newId = nextFreeId(highest(f.chart.filter((r) => /^37\d{3}/.test(r.account_id)).map((r) => r.account_id)) || "37009-GRNWY", cardTaken);
+        if (newId) cardTaken.add(newId.toLowerCase());
+        const name = c.label.replace(/[®\u00a0]/g, " ").replace(/\s+/g, " ").trim().toUpperCase().slice(0, 30);
+        cc.push({ status: "do", text: `${c.label} ••${c.mask} (${c.lines} bank lines, owes ${owed}): give it its own Sage account.${guess ? ` If ${guess.account_id} “${guess.description}” is this card, use it.` : ""} Otherwise in Sage → Maintain → Chart of Accounts add ${newId || "a new 37xxx ID"} “${name}”, Account Type “Other Current Liabilities”. Then type that ID as this card's account on tab 3 (bank cash accounts).` });
+      } else if (!a) cc.push({ status: "do", text: `${c.label}: account ${c.cash} is not in your Sage chart. Add it (Other Current Liabilities) or fix the ID on tab 3.` });
+      else if (!okType(a)) cc.push({ status: "do", text: `${c.label} posts to ${a.account_id} “${a.description}”, Account Type ${a.account_type}. Change the Account Type to “Other Current Liabilities” in Sage (Maintain → Chart of Accounts). A card set up as Accounts Payable mixes with your vendor bills and breaks the Aged Payables report.` });
+      else {
+        cc.push({ status: "ok", text: `${c.label} → ${a.account_id} “${a.description}”.` });
+        const bal = x.chartBalances.find((b) => b.id.toLowerCase() === a.account_id.toLowerCase());
+        if (bal && c.balanceCents !== null && Math.abs(Math.abs(bal.cents) - c.balanceCents) > 100) cc.push({ status: "do", text: `${a.account_id} shows $${(Math.abs(bal.cents) / 100).toFixed(2)} in Sage but the card owes ${owed} today (Plaid). After the card lines are imported, reconcile it (Tasks → Account Reconciliation) against the latest statement; post any gap with your CPA.` });
+      }
+    }
+    for (const a of f.chart.filter((r) => !r.inactive && /credit card|master ?card/i.test(r.description) && /accounts payable/i.test(r.account_type ?? ""))) {
+      if (!x.cards.some((c) => c.cash?.toLowerCase() === a.account_id.toLowerCase())) cc.push({ status: "verify", text: `${a.account_id} “${a.description}” is typed Accounts Payable. Cards are Other Current Liabilities; if it is a personal card, keep it out of Greenway's books (move it to the owner's own file or mark it inactive once it is zero).` });
+    }
+    if (x.cards.length) {
+      cc.push({ status: "verify", text: "How each card line goes to Sage (built for you): a purchase on the card = DR the expense, CR the card account (General Journal). A refund = the reverse. Paying the card from checking = DR card, CR checking, sent once even though both accounts show it." });
+      cc.push({ status: "verify", text: "Interest and annual fees: code them on tab 5 to an Interest Expense / Bank Charges account, never to the card itself. Personal purchases on a business card: code them to Owner Withdrawals (41000-GRNWY), not an expense." });
+      cc.push({ status: "verify", text: "Starting point: post the card's balance on the day before the first line we send (DR Beginning Balance Equity / CR the card) so Sage starts from the true balance. Your CPA can confirm the date." });
+      steps.push({ key: "cards", title: "Credit cards (set up once)", where: "Sage → Maintain → Chart of Accounts, then back office tab 3 and tab 5", why: "A credit card is money you owe, so in Sage it is a liability account. Every card purchase is an expense paid with that debt, and every payment from checking reduces it. Set up this way, the card balance in Sage matches the statement.", items: cc });
+    }
+
+    if (x.employeeSync) {
+      const es: StepItem[] = [];
+      const e = x.employeeSync;
+      if (e.fills) es.push({ status: "do", text: `${e.fills} blank detail${e.fills === 1 ? "" : "s"} for ${e.people} employee${e.people === 1 ? "" : "s"} can be filled from Sage in one click: tab 3 → “Employee details from Sage”.` });
+      for (const d of e.diffs.slice(0, 15)) es.push({ status: "do", text: d });
+      for (const d of e.sageMissing.slice(0, 10)) es.push({ status: "do", text: `In Sage (Maintain → Employees): ${d}` });
+      for (const n of e.notInSage.slice(0, 10)) es.push({ status: "do", text: `${n} is active here but not in your Sage Employee List. Add them in Sage (same name, Employee ID), re-export the list and upload it.` });
+      if (es.length === 0) es.push({ status: "ok", text: "Every employee matches between Sage and the back office." });
+      steps.push({ key: "people", title: "Employee details in sync", where: "Back office tab 3 + Sage → Maintain → Employees", why: "W-2s, W-4 withholding and time tickets all depend on the same person looking the same in both places.", items: es });
+    }
+
+    if (x.vendors3Plus) {
+      const v = x.vendors3Plus;
+      steps.push({ key: "vendors3", title: "Business vendors (03- and above)", where: "Back office tab 3 → Sage lists", why: "Bank lines are coded to a vendor; a vendor with its Sage ID goes to Sage as a Payment instead of a journal line.", items: [v.unlinked ? { status: "do", text: `${v.unlinked} of ${v.total} active 03-and-above Sage vendors are not in the back office yet. Tab 3 → “Add all 03-and-above vendors” adds them with their Sage ID, address and phone in one click.` } : { status: "ok", text: `All ${v.total} active 03-and-above vendors are linked.` }] });
+    }
+
+    const fm: StepItem[] = [];
+    const want: [string, string][] = [["form_941", "Form 941 for each quarter (Reports & Forms → Forms → Federal Payroll Forms)"], ["form_w2", "W-2 / W-3 for last year"], ["form_payroll_register", "Payroll Register for the same period"]];
+    for (const [k, label] of want) if (!x.forms.uploaded.includes(k)) fm.push({ status: "verify", text: `Upload ${label} on tab 2 (PDF is fine; it is read).` });
+    for (const l of x.forms.crossCheck) fm.push({ status: l.startsWith("OK") ? "ok" : "do", text: l.replace(/^OK\s+/, "") });
+    if (fm.length) steps.push({ key: "forms", title: "Payroll forms agree with each other", where: "Back office tab 2", why: "Gross wages and withholding on the payroll register, the 941s and the W-3 must agree; a gap means a check was changed after filing.", items: fm });
+
+    if (x.audit.length) steps.push({ key: "golive", title: "Ready to send? (go-live audit)", where: "Back office → Sage Bridge", why: "Every item must be green before the first file goes to Sage. Each red item says where to fix it.", items: x.audit.map((a) => ({ status: a.ok ? "ok" as const : "do" as const, text: a.ok ? a.label : `${a.label} — ${a.fix}` })) });
+  }
+
   // 7 · More detail (optional)
   const detail: StepItem[] = [];
   const salesSeries = highest(f.buckets.map((b) => b.glSales).filter(Boolean));
@@ -323,5 +392,23 @@ export function __runSageAlignmentCoreTests(): number {
   ok(hs("methods", /Transfer/) && !hs("methods", /\u201cCash\u201d \(/), "only missing receipt methods");
   ok(hs("cpa", /^12000 ATM CASH/) && hs("customers", /05-CASH DEPOSIT/), "cpa + own cash-move customer");
   ok(!r.steps.some((x) => x.key === "gj"), "no history → no new steps");
+  // SP1: credit cards, people, vendors, forms, go-live audit
+  const card = (cash: string | null) => ({ label: "Citi Diamond Preferred Card", mask: "7977", cash, balanceCents: 816459, lines: 511 });
+  const cx = (cards: ReturnType<typeof card>[], chartAdd: ChartRow[] = []) => buildAlignmentPlan({ ...base, chart: [...base.chart, ...chartAdd], extra: {
+    cards, chartBalances: [{ id: "37009-GRNWY", cents: -2458840 }],
+    employeeSync: { fills: 12, people: 4, diffs: ["Hourly rate: back office $18.75, Sage $22.00."], sageMissing: ["Zach: e-mail"], notInSage: ["New Hire"] },
+    vendors3Plus: { total: 200, unlinked: 180 }, forms: { uploaded: ["form_payroll_register"], crossCheck: ["Gross wages differ: A vs B"] },
+    audit: [{ label: "Chart of accounts loaded", ok: true, fix: "" }, { label: "Bank cash accounts", ok: false, fix: "tab 3" }],
+  } });
+  const cs = (p: ReturnType<typeof buildAlignmentPlan>, k: string, re: RegExp) => !!p.steps.find((x) => x.key === k)?.items.some((i) => re.test(i.text));
+  const ap: ChartRow = { account_id: "37000-OTHER", description: "CITI CREDIT CARD", account_type: "Accounts Payable", inactive: false };
+  const ocl: ChartRow = { account_id: "37009-GRNWY", description: "CITI MASTER CARD", account_type: "Other Current Liabilities", inactive: false };
+  const c1 = cx([card(null)], [ap, ocl]);
+  ok(cs(c1, "cards", /37010-GRNWY .*Other Current Liabilities/) && cs(c1, "cards", /If 37009-GRNWY/), "unmapped card → new liability id + reuse hint");
+  ok(cs(c1, "cards", /37000-OTHER .*typed Accounts Payable/), "card typed AP flagged");
+  ok(cs(cx([card("37000-OTHER")], [ap]), "cards", /Change the Account Type/), "mapped to AP account → fix type");
+  ok(cs(cx([card("37009-GRNWY")], [ocl]), "cards", /reconcile it/), "balance gap → reconcile");
+  ok(cs(c1, "people", /12 blank details/) && cs(c1, "people", /New Hire is active here/) && cs(c1, "vendors3", /180 of 200/), "people + vendors");
+  ok(cs(c1, "forms", /Form 941/) && !cs(c1, "forms", /Payroll Register for/) && cs(c1, "golive", /Bank cash accounts — tab 3/), "forms + audit");
   return n;
 }
