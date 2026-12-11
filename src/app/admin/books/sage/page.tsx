@@ -28,6 +28,7 @@ import { AlignmentPlanPanel } from "./alignment-plan";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
+import { EmployeeSyncSection } from "./employee-sync-section";
 import { SageListsSection } from "./lists-section";
 import { HoursSection } from "./hours-section";
 import { PayrollAccountsSection } from "./payroll-accounts-section";
@@ -144,6 +145,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
       {tab === "setup" && (
         <>
           <SageListsSection />
+          <EmployeeSyncSection />
           <form action={saveSetupAction} className={`${box} space-y-3`}>
             <h2 className="font-bold">Tax agencies (they must already exist in Sage; agencies can&apos;t be imported)</h2>
             <div className="grid gap-2 sm:grid-cols-3 text-sm">
@@ -164,7 +166,7 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
             <datalist id="sage-accts">{activeAccounts.map((a) => <option key={a.account_id} value={a.account_id}>{a.description}</option>)}</datalist>
             <div className="grid gap-2 sm:grid-cols-2 text-sm">
               {banks.map((b) => (
-                <label key={b.account_id}>{b.label} <input name={`bank_${b.account_id}`} list="sage-accts" defaultValue={b.sage_cash_account ?? ""} placeholder="10005-GRNWY" className={input} /></label>
+                <label key={b.account_id}>{b.label}{b.type === "credit" ? " (credit card → its Sage liability account, e.g. 37010-GRNWY)" : ""} <input name={`bank_${b.account_id}`} list="sage-accts" defaultValue={b.sage_cash_account ?? ""} placeholder={b.type === "credit" ? "37010-GRNWY" : "10005-GRNWY"} className={input} /></label>
               ))}
             </div>
             <h2 className="font-bold">Employees → Sage Employee ID</h2>

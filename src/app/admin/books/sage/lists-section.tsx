@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { previewSageList, vendorKindFor } from "@/lib/accounting/sage-lists";
-import { applySageListAction } from "./actions";
+import { applySageListAction, addGroup3PlusVendorsAction } from "./actions";
 
 const box = "rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4";
 const btn = "rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500";
@@ -29,10 +29,16 @@ export async function SageListsSection() {
           The rows below are matched by name. Ticked rows are saved when you press the button. Nothing changes in Sage, and nothing is
           saved here until you press it. <b>Name match</b> rows are ticked for you. <b>Has a different ID</b> means the person or
           vendor already has another Sage ID; tick it only if the Sage one is right. <b>Not found here</b> employees are skipped
-          (add people in Payroll setup). Vendors not found here are added as expense vendors. 03- IDs become Business, other IDs
-          become Non-cannabis. 01- (cannabis) vendors are never auto-added; create those under Vendors first, then re-check.
+          (add people in Payroll setup). Vendors not found here are added as expense vendors, with their address, phone, e-mail and
+          website from the list. IDs 03- and above become Business, 02- become Non-cannabis. 01- (cannabis) vendors are never auto-added; create those under Vendors first, then re-check.
         </p>
       </div>
+      {ven ? (
+        <form action={addGroup3PlusVendorsAction} className="rounded bg-sky-900/20 p-2">
+          <button className={btn}>Add all 03-and-above vendors in one click</button>{" "}
+          <span className="text-xs text-[var(--admin-text-muted)]">Adds every active 03-, 04-, 06-, 07-, 08-… vendor that isn&apos;t here yet (as Business) and links name matches. Re-running is safe.</span>
+        </form>
+      ) : null}
       <ListTable kind="employee" prev={emp} />
       <ListTable kind="vendor" prev={ven} />
     </section>

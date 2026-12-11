@@ -80,14 +80,15 @@ export async function getSageBridgeSettings(): Promise<SageBridgeSettings> {
   };
 }
 
-export type BankAccountRow = { account_id: string; label: string; sage_cash_account: string | null };
+export type BankAccountRow = { account_id: string; label: string; sage_cash_account: string | null; type?: string | null };
 export async function listBankAccounts(): Promise<BankAccountRow[]> {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, sage_cash_account").order("name");
-  return ((data ?? []) as { account_id: string; name: string | null; custom_name: string | null; mask: string | null; sage_cash_account: string | null }[]).map((a) => ({
+  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, sage_cash_account, type").order("name");
+  return ((data ?? []) as { account_id: string; name: string | null; custom_name: string | null; mask: string | null; sage_cash_account: string | null; type: string | null }[]).map((a) => ({
     account_id: a.account_id,
     label: `${a.custom_name || a.name || "Account"}${a.mask ? ` ••${a.mask}` : ""}`,
     sage_cash_account: a.sage_cash_account,
+    type: a.type,
   }));
 }
 

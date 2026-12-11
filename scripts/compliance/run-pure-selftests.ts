@@ -643,6 +643,7 @@ import { __runSagePayrollAccountsCoreTests } from "../../src/lib/accounting/sage
 import { __runSageMappingsCoreTests } from "../../src/lib/accounting/sage-mappings-core"; // MP1
 import { __runSageAlignmentCoreTests } from "../../src/lib/accounting/sage-alignment-core"; // AL1
 import { __runSageHistoryCoreTests } from "../../src/lib/accounting/sage-history-core"; // SH1
+import { __runSageProfileCoreTests } from "../../src/lib/accounting/sage-profile-core"; // SP1
 import { __runPayrollStatsCoreTests } from "../../src/lib/payroll/payroll-stats-core";
 import { __runIntentPrefetchTests } from "../../src/lib/site/intent-prefetch-core"; // USAGE-7a
 import { __runLayoutCacheTests } from "../../src/lib/site/layout-cache-core"; // USAGE-7b
@@ -2114,7 +2115,7 @@ __runLiquidVolumeTests();
   __runSage50CoreTests();
   {
     const n = __runSageBridgeCoreTests();
-    if (n < 32) throw new Error(`sage-bridge-core ran only ${n} assertions; expected at least 32.`);
+    if (n < 33) throw new Error(`sage-bridge-core ran only ${n} assertions; expected at least 33.`);
     console.log(`sage-bridge-core: all ${n} tests passed`);
   }
   {
@@ -3138,8 +3139,9 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("employee-profile-core", { passed: __runEmployeeProfileCoreTests(), failed: 0 }, 15); // PS2: employee contact/personal fields (Sage Maintain Employees parity)
   assertRan("sage-payroll-accounts-core", { passed: __runSagePayrollAccountsCoreTests(), failed: 0 }, 18); // PS3: per-employee Sage payroll accounts + chart suggestions + 280E risk
   assertRan("sage-mappings-core", { passed: __runSageMappingsCoreTests(), failed: 0 }, 30); // MP1: Mappings tab — every category auto-listed, chart checks, readiness
-  assertRan("sage-alignment-core", { passed: __runSageAlignmentCoreTests(), failed: 0 }, 24); // AL1: step-by-step Sage alignment plan from uploads vs back office
+  assertRan("sage-alignment-core", { passed: __runSageAlignmentCoreTests(), failed: 0 }, 30); // AL1: step-by-step Sage alignment plan from uploads vs back office
   assertRan("sage-history-core", { passed: __runSageHistoryCoreTests(), failed: 0 }, 18); // SH1: learn cash accounts, bank rules, payroll from Sage history
+  assertRan("sage-profile-core", { passed: __runSageProfileCoreTests(), failed: 0 }, 19); // SP1: employee details + vendor details from Sage lists, PDF forms
   assertRan("payroll-stats-core", __runPayrollStatsCoreTests(), 43); // D248 slice 5: payroll stats - week ranges, per-week OT split, estimated labor, weekday/hour coverage, break compliance, sick, exclusions
   assertRan("intent-prefetch-core", __runIntentPrefetchTests(), 24); // USAGE-7a: public links prefetch on intent (hover / focus / touch), not on sight; repo guard keeps next/link out of public files
   assertRan("layout-cache-core", __runLayoutCacheTests(), 14); // USAGE-7b: the shared site layout never reads a `live-menu`-tagged cache; menu-card fallbacks have their own tag

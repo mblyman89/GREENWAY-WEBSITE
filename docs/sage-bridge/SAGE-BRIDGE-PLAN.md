@@ -171,6 +171,14 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - NEW `sage-history-core.ts` (pure, 18 tests) + `sage-history.ts`: matches Sage Payments/Receipts history to Plaid lines → proposes bank→Sage cash account, bank rules, employee payroll accounts (from Employee List). Shown on tab 4 (`history-section.tsx`), applied only on approval (`applyHistoryAction`, audited).
 - Advisor (`sage-alignment-core.ts`, 24 tests): new steps for General Journal, Time Tickets (Premium, HOURS item, Pay Method), receipt payment methods, CPA balance clean-up; suggests reusing existing 05- customers for cash moves.
 
+### SP1 — Employee/vendor details from Sage, credit cards, mapping suggestions, go-live audit (done)
+- `sage-profile-core.ts` (pure, 19 tests) + `sage-profile.ts`: reads the full Sage Employee List and fills only BLANK back-office profile fields (address, phones, e-mail, DOB, gender…) plus a null sage_employee_id, for ticked rows. W-4 filing status/steps, hourly rate, hire date, SSN last 4 and active status are compared and shown as "Check" guidance and never written. Sage-missing fields and "active here but not in Sage" are listed. Tab 3 → "Employee details from Sage" (`employee-sync-section.tsx`, `applyEmployeeFillsAction`, audit `sage.employee_details_filled`). Employees write-site count 13 → 14.
+- Vendors: 01- cannabis, 02- non-cannabis, 03-and-above business. New and linked vendors get blank phone/e-mail/website/billing address from the Vendor List; inserts are batched. Tab 3 has an "Add all 03-and-above vendors" button (`addGroup3PlusVendorsAction`, audit `sage.vendor_group3_added`).
+- Credit cards: `splitBankLines` pairs card payments (DR card / CR bank) and never turns card lines into receipts. Tab 3 labels credit cards "liability account". Alignment step "cards" proposes a 37xxx Other Current Liabilities account per Plaid card, flags AP-typed card accounts and compares balances.
+- Mappings: empty category boxes and empty store-account (gl_*) boxes are pre-filled with Sage-chart suggestions (sky border; not saved until submitted).
+- PDF form uploads are read as text (label/amount rows); the "forms" step compares gross wages/federal withholding across uploaded 941/W-2/W-3 forms.
+- Alignment: new steps for people, 03+ vendors, forms and an 11-item go-live audit (chart, store accounts, cash, cards, cannabis vendor IDs, employee IDs, payroll accounts, activity item, categories, bucket customers, TB nets to zero).
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

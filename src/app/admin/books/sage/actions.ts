@@ -8,7 +8,8 @@ import { recordAudit } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadChartCsv, confirmBankLines, listVendorPicks, listSageAccounts, saveEmployeeSageAccounts } from "@/lib/accounting/sage-bridge";
 import { parseAccountsForm } from "@/lib/accounting/sage-payroll-accounts-core";
-import { applySageList } from "@/lib/accounting/sage-lists";
+import { applySageList, group3PlusPicks } from "@/lib/accounting/sage-lists";
+import { applyEmployeeFills } from "@/lib/accounting/sage-profile";
 import { parseCategoryMapForm } from "@/lib/accounting/sage-mappings-core";
 import { getSageCategoryAccounts } from "@/lib/accounting/sage-exports";
 
@@ -125,6 +126,30 @@ export async function applySageListAction(fd: FormData) {
   await recordAudit({ actorId: session.profile.id, action: `sage.${kind}_list_applied`, entityType: kind === "vendor" ? "vendors" : "employees", entityId: "sage_list", after: { ...r } });
   revalidatePath(BASE);
   back("setup", `${kind === "vendor" ? "Vendors" : "Employees"}: ${r.linked} linked to their Sage ID${kind === "vendor" ? `, ${r.created} added` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+}
+
+/** SP1: add (or link) every active 03-and-above vendor from the Sage Vendor List in one click. */
+export async function addGroup3PlusVendorsAction() {
+  const session = await requirePermission("financials.view");
+  const ids = await group3PlusPicks();
+  if (ids.length === 0) back("setup", "Every active 03-and-above vendor is already in the back office.");
+  const r = await applySageList("vendor", new Set(ids));
+  if (r.error) back("setup", r.error, true);
+  await recordAudit({ actorId: session.profile.id, action: "sage.vendor_group3_added", entityType: "vendors", entityId: "sage_list", after: { ...r, picked: ids.length } });
+  revalidatePath(BASE);
+  back("setup", `03-and-above vendors: ${r.created} added, ${r.linked} linked${r.skipped ? `, ${r.skipped} skipped` : ""}.`);
+}
+
+/** SP1: fill blank employee profile fields from the Sage Employee List (never W-4, pay or staff_id). */
+export async function applyEmployeeFillsAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const picked = new Set(fd.getAll("pick").map((v) => String(v)));
+  if (picked.size === 0) back("setup", "Tick at least one employee first.", true);
+  const r = await applyEmployeeFills(picked);
+  if (r.error) back("setup", r.error, true);
+  await recordAudit({ actorId: session.profile.id, action: "sage.employee_details_filled", entityType: "employees", entityId: "sage_list", after: { ...r } });
+  revalidatePath(BASE);
+  back("setup", `Employee details: ${r.fields} blank field(s) filled for ${r.updated} employee(s).`);
 }
 
 /** PS3: save one employee's Sage payroll account IDs (Employee Fields + Company Fields). */
