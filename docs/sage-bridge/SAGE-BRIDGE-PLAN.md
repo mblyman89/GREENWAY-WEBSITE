@@ -82,6 +82,8 @@ owner typed or imported — never guessed. Each export marks what it sent so not
   - **SB6 tax finding (verified against Sage's Cash Receipts field list):** the receipt has one `Sales Tax ID` field (a Sales Tax **code**, ≤8 chars). There is no per-line agency field. The agencies (WA_LCB01 / WA_DOR01 / WA_DOR02) are attached to that code inside Sage. So the agency IDs are stored for guidance/doctor use, and the Cash Receipts export now warns when a tax code is longer than 8 characters.
   - Owner guide: `docs/sage-bridge/SAGE-SETUP-GUIDE.md` (summary model, no inventory items, fixed assets, investors, payroll, rhythm).
 
+- **U5**: auto-import research → SAGE-AUTO-IMPORT-RESEARCH.md. No web API exists; the closest AccuPOS-style path is a Windows SDK agent that pulls approved batches. The agent is not built (owner approval plus a Sage app ID needed).
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
