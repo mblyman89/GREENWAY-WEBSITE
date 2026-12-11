@@ -244,6 +244,16 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
         title="Upload reports for Sage import"
         subtitle="Upload the reports you use to key data into Sage (Cultivera / POS exports, or a Sage report export). Choose “Sage Chart of Accounts (CHART.CSV)” to validate your mapped GL accounts. For the fresh-start restructure, upload the Trial Balance (debits/credits are tied out automatically) and Aged Payables (open vendor invoices) — the assistant reads their findings. CSV/Excel/PDF — a .ptb backup can't be read outside Sage, so export a report instead."
       >
+        <div className="mb-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.05] px-4 py-3 text-xs text-sky-100/85">
+          <p className="font-bold text-sky-200">Setup check: upload a sample export from YOUR Sage company</p>
+          <p className="mt-1">
+            In Sage: File → Select Import/Export → pick the journal (Receive Money / Cash Receipts, Purchases, Payments, General
+            Journal, Vendor List, Time Tickets) → Export, with a date range that has real entries. Upload it here as the matching
+            “Sage sample export — …” type. We compare its columns, column order, date format, reference lengths, signs and the IDs
+            you use against the exact file we generate (and that the Sage agent will post). Lines starting with CHECK need
+            attention; ask the Import Doctor about any of them.
+          </p>
+        </div>
         <form action={uploadSageReportAction} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-white/60">
             Report type
@@ -309,9 +319,9 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
                         <li
                           key={i}
                           className={`text-[11px] ${
-                            a.includes("FAILED") || a.includes("Resolve")
+                            a.includes("FAILED") || a.includes("Resolve") || a.startsWith("CHECK")
                               ? "text-amber-300/90"
-                              : a.includes("PASSED")
+                              : a.includes("PASSED") || a.startsWith("OK ")
                                 ? "text-emerald-300/80"
                                 : "text-white/45"
                           }`}

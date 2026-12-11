@@ -11,6 +11,7 @@
  * Grounded on docs/sage50-knowledge.md. .ptb backups are rejected in code.
  */
 import "server-only";
+import { analyzeSageSample, isSampleKind } from "@/lib/accounting/sage-sample-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { generate, isAiConfigured, aiModelId } from "@/lib/ai/provider";
@@ -104,7 +105,7 @@ export async function uploadSageReport(
       const text = input.buffer.toString("utf8");
       summary = summarizeCsv(text);
       // Kind-aware analysis (trial balance tie-out, aged payables totals, …).
-      const analysis = analyzeUploadByKind(reportKind, text);
+      const analysis = isSampleKind(reportKind) ? analyzeSageSample(reportKind, text) : analyzeUploadByKind(reportKind, text);
       if (analysis && analysis.length > 0) summary.analysis = analysis;
     } catch {
       summary = null;

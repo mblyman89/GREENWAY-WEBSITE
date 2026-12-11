@@ -90,6 +90,11 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 
 - **U4**: SAGE-IMPORT-WALKTHROUGHS.md (from-Sage downloads, one-time Sage setup, per-import field lists/needs/notes, failure recovery). In-app Walkthroughs on the Guide tab read the real *_HEADER constants, so field lists can't drift. Advisor knowledge gained "CASH MOVES AS CASH RECEIPTS".
 
+### A4 — Sage sample-export setup check (done)
+- New report kinds `sample_receipts|purchases|payments|gj|vendors|time` (no migration; report_kind is free text).
+- Pure `src/lib/accounting/sage-sample-core.ts` `analyzeSageSample()` compares an export from the owner's own Sage company with our builder headers: missing columns, relative order (Sage maps by position), date shape, reference length, signs, GJ balance per Date+Reference, IDs in use. 11 self-tests (floor 11).
+- Hub "From Sage" tab: instructions card; CHECK lines amber, OK green.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
