@@ -18,6 +18,12 @@ export const SAGE_REPORT_KINDS = [
   { value: "gl_export", label: "Sage GL export (CSV)" },
   { value: "trial_balance", label: "Trial balance export" },
   { value: "aged_payables", label: "Aged Payables (open vendor invoices)" },
+  { value: "sample_receipts", label: "Sage sample export — Receive Money (Receipts)" },
+  { value: "sample_purchases", label: "Sage sample export — Purchases / Bills" },
+  { value: "sample_payments", label: "Sage sample export — Payments" },
+  { value: "sample_gj", label: "Sage sample export — General Journal" },
+  { value: "sample_vendors", label: "Sage sample export — Vendor List" },
+  { value: "sample_time", label: "Sage sample export — Time Tickets" },
   { value: "other", label: "Other report" },
 ] as const;
 
