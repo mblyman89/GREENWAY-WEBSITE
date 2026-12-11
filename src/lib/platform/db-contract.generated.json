@@ -301,6 +301,8 @@
     "safe_counts",
     "safe_swaps",
     "sage_accounts",
+    "sage_agent_devices",
+    "sage_agent_jobs",
     "sage_bank_assignments",
     "sage_bank_rules",
     "sage_category_accounts",

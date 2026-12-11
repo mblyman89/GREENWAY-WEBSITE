@@ -1377,7 +1377,8 @@ describe("D-65 — the connections survive the reset", () => {
     // D289: +2 KEEP label_printer_settings, label_print_jobs (0373; Brother label printer pairing + raster-only queue, no FK).
     // COMP C1: +1 KEEP sales_competitions (0374; contest rules + frozen results, no FK).
     // SB1: +3 KEEP sage_accounts, sage_bank_rules, sage_bank_assignments (0377; FK only to vendors KEEP).
-    expect(plan.keep.length).toBe(233);
+    // A2: +2 KEEP sage_agent_devices, sage_agent_jobs (0378; FK only within the pair).
+    expect(plan.keep.length).toBe(235);
     expect(plan.wipe.length).toBe(139);
   });
 

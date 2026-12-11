@@ -125,6 +125,7 @@ export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] =
   { file: "scripts/recon/vendor-brand-dedupe-0375-pg-check.sql", mustPrint: "DEDUPE 0375 CHECK PASSED" }, // DEDUPE V1 merge_brands + vendorless deliveries + live duplicates combined
   { file: "scripts/recon/pastime-dedupe-0376-pg-check.sql", mustPrint: "DEDUPE 0376 CHECK PASSED" }, // DEDUPE V2 My Weed Bunny -> Pastime Brands, Pasttime -> Pastime
   { file: "scripts/recon/sage-bridge-0377-pg-check.sql", mustPrint: "SAGE BRIDGE 0377 CHECK PASSED" }, // SB1 Sage Bridge schema
+  { file: "scripts/recon/sage-agent-0378-pg-check.sql", mustPrint: "SAGE AGENT 0378 CHECK PASSED" }, // A2 Sage agent devices + jobs
   { file: "scripts/recon/sales-competitions-0374-pg-check.sql", mustPrint: "COMP 0374 CHECK PASSED" }, // COMP C1 sales competitions (service role only, archive never delete, frozen results)
   { file: "scripts/recon/ccrs-auto-upload-0369-pg-check.sql", mustPrint: "CCRS 0369 CHECK PASSED" }, // D253 assisted CCRS uploader (one active run, one file in flight, key hashes only)
   { file: "scripts/recon/print-designs-0370-pg-check.sql", mustPrint: "PRINT 0370 CHECK PASSED" }, // D263 S8 Print Studio saved designs (service role only, rev compare-and-set)
