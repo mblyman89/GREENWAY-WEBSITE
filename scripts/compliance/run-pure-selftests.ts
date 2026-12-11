@@ -2102,7 +2102,7 @@ __runLiquidVolumeTests();
   __runSage50CoreTests();
   {
     const n = __runSageBridgeCoreTests();
-    if (n < 22) throw new Error(`sage-bridge-core ran only ${n} assertions; expected at least 22.`);
+    if (n < 31) throw new Error(`sage-bridge-core ran only ${n} assertions; expected at least 31.`);
     console.log(`sage-bridge-core: all ${n} tests passed`);
   }
   __runAuditAnomalyTests();

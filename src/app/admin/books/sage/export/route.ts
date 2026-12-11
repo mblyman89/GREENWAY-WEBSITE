@@ -1,6 +1,8 @@
 /**
  * Sage Bridge downloads (SB4/SB5).
- *   ?kind=bank-payments|bank-journal [&stamp=1]  confirmed bank lines; stamp=1 marks them exported (batch id)
+ *   ?kind=bank-payments|bank-journal|bank-receipts [&stamp=1] [&customer=TRANSFER]
+ *        confirmed bank lines; stamp=1 marks them exported (batch id). bank-receipts = cash moves
+ *        (deposits, transfers between checking accounts, change-fund withdrawals) as Cash Receipts (U2).
  *   ?kind=time&from=YYYY-MM-DD&to=YYYY-MM-DD     TIME.CSV time tickets
  */
 import { requirePermission } from "@/lib/auth/session";
@@ -17,8 +19,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const kind = url.searchParams.get("kind") ?? "";
   let built;
-  if (kind === "bank-payments" || kind === "bank-journal") {
-    built = await buildBankExport(kind === "bank-payments" ? "payments" : "journal", url.searchParams.get("stamp") === "1");
+  if (kind === "bank-payments" || kind === "bank-journal" || kind === "bank-receipts") {
+    const k = kind === "bank-payments" ? "payments" : kind === "bank-receipts" ? "receipts" : "journal";
+    const customer = (url.searchParams.get("customer") ?? "TRANSFER").replace(/[^A-Za-z0-9 _.&-]/g, "").slice(0, 20);
+    built = await buildBankExport(k, url.searchParams.get("stamp") === "1", customer);
   } else if (kind === "time") {
     const from = url.searchParams.get("from") ?? "";
     const to = url.searchParams.get("to") ?? "";

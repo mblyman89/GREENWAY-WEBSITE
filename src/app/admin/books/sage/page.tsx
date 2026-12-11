@@ -21,6 +21,7 @@ import {
   loadBankTable,
 } from "@/lib/accounting/sage-bridge";
 import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
+import { BankStatusCard, BankPreview } from "./bank-sections";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -189,6 +190,8 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
         </section>
       )}
 
+      {(tab === "start" || tab === "setup") && <BankStatusCard />}
+
       {tab === "chart" && <FromSageUploads sp={sp} />}
 
       {tab === "mappings" && <MappingsSection />}
@@ -202,16 +205,24 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
           <div>
             <h2 className="font-bold">Bank lines you coded</h2>
             <p className="text-[var(--admin-text-muted)]">
-              Lines with a vendor that has a Sage Vendor ID go out as a <b>Payments Journal</b>. Everything else (deposits, transfers, owner draws, lines without a vendor) goes out as a <b>General Journal</b>.
-              Preview first. Then use &quot;Download + mark sent&quot;, which stamps a batch number so the same line can never be exported twice.
+              Three files, split automatically. <b>Cash Receipts</b>: cash deposits, transfers between your checking accounts and change-fund withdrawals (your Sage style).
+              <b> Payments</b>: lines with a vendor that has a Sage Vendor ID. <b>General Journal</b>: everything else. Check the preview below, then use “Download + mark sent”.
+              That stamps a batch number, so the same line can never be exported twice.
             </p>
+            <form action="/admin/books/sage/export" method="get" className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="kind" value="bank-receipts" />
+              <label>Sage Customer ID for cash moves <input name="customer" defaultValue="TRANSFER" className={input} /></label>
+              <button name="stamp" value="" className="underline">Download receipts (test, not marked)</button>
+              <button name="stamp" value="1" className={btn}>Download Cash Receipts + mark sent</button>
+            </form>
             <div className="mt-2 flex flex-wrap gap-2">
-              <a className="underline" href="/admin/books/sage/export?kind=bank-payments">Preview Payments</a>
-              <a className="underline" href="/admin/books/sage/export?kind=bank-journal">Preview General Journal</a>
+              <a className="underline" href="/admin/books/sage/export?kind=bank-payments">Payments (test, not marked)</a>
+              <a className="underline" href="/admin/books/sage/export?kind=bank-journal">General Journal (test, not marked)</a>
               <a className={btn} href="/admin/books/sage/export?kind=bank-payments&stamp=1">Download Payments + mark sent</a>
               <a className={btn} href="/admin/books/sage/export?kind=bank-journal&stamp=1">Download General Journal + mark sent</a>
             </div>
           </div>
+          <BankPreview />
           <form action="/admin/books/sage/export" method="get" className="space-x-2">
             <h2 className="font-bold">Time tickets (TIME.CSV)</h2>
             <input type="hidden" name="kind" value="time" />
@@ -288,6 +299,8 @@ async function BankTab({ rows, banks, accounts, from, to, filter, account }: {
       </form>
       <p className="text-[var(--admin-text-muted)]">
         Pick the <b>other</b> side of each line (an expense account for money out, the source for money in). The bank&apos;s own Sage cash account is filled in for you from Setup.
+        <b>Cash moves:</b> for a cash deposit from the registers, pick your cash on hand account (e.g. 10000-GRNWY) on the money-in line. For a change-fund withdrawal (small bills and coins), pick cash on hand on the money-out line.
+        For a transfer between your checking accounts, pick the <i>other</i> bank&apos;s Sage cash account on both halves. The export sends one Cash Receipt and skips the twin, so it is never counted twice.
         Rows marked <b>suggested</b> were pre-filled from what you taught it, so tick them and press Code. Every line you code teaches the rule for that merchant.
         {rows.length > shown.length ? ` Showing the first ${shown.length} of ${rows.length}. Narrow the dates.` : ""}
       </p>

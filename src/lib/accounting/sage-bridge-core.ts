@@ -9,7 +9,7 @@
  * Sign rule (Plaid): amount_cents > 0 = money OUT of the account, < 0 = money IN.
  */
 import { dollars, csvCell, clean } from "@/lib/accounting/sage50-core";
-import { mdyy, PAYMENTS_HEADER, GJ_IMPORT_HEADER, type SageCsvResult } from "@/lib/accounting/sage-exports-core";
+import { mdyy, PAYMENTS_HEADER, GJ_IMPORT_HEADER, RECEIPTS_HEADER, type SageCsvResult } from "@/lib/accounting/sage-exports-core";
 import { normalizeMerchant } from "@/lib/accounting/expense-classification-core";
 
 // ---------------------------------------------------------------------------
@@ -75,6 +75,95 @@ export function splitForExport(lines: CodedBankLine[]): { payments: CodedBankLin
     else journal.push(l);
   }
   return { payments, journal, skipped };
+}
+
+// ---------------------------------------------------------------------------
+// U2 — cash moves as Cash Receipts (the owner's Sage style)
+//   Michael records these with Sage's Receipts window, not the General Journal:
+//     deposit     cash from the registers (cash on hand) -> bank      DR bank        CR cash on hand
+//     transfer    one checking account -> another                   DR receiving   CR sending
+//     change      bank -> small bills / coins (cash on hand)        DR cash on hand CR bank
+//   A receipt row: Cash Account = the DEBIT side, one distribution crediting the other side.
+//   A transfer between two CONNECTED banks shows up twice (out of A, into B). Only the "in"
+//   line is exported; its matching "out" line is marked paired and stamped with it.
+// ---------------------------------------------------------------------------
+
+export type CashMoveKind = "deposit" | "transfer" | "change";
+
+/** Is this coded line a cash move? Both sides must be cash accounts (a bank's Sage cash account or cash on hand). */
+export function cashMoveKind(l: CodedBankLine, cashOnHand: string, bankCash: ReadonlySet<string>): CashMoveKind | null {
+  const isCash = (a: string) => !!a && (a === cashOnHand || bankCash.has(a));
+  if (!isCash(l.debit) || !isCash(l.credit) || l.debit === l.credit) return null;
+  if (l.credit === cashOnHand && bankCash.has(l.debit)) return "deposit";
+  if (l.debit === cashOnHand && bankCash.has(l.credit)) return "change";
+  return bankCash.has(l.debit) && bankCash.has(l.credit) ? "transfer" : null;
+}
+
+export type BankSplit = { payments: CodedBankLine[]; journal: CodedBankLine[]; receipts: CodedBankLine[]; paired: CodedBankLine[]; skipped: string[] };
+
+/**
+ * Three-way split. Cash moves -> receipts (when receiptsForCashMoves), vendor money-out -> payments,
+ * the rest -> General Journal. Transfer "out" lines with a matching "in" line (same amount, same two
+ * accounts, dates within 3 days) -> paired (not exported, so nothing is counted twice).
+ */
+export function splitBankLines(lines: CodedBankLine[], cashOnHand: string, bankCash: ReadonlySet<string>, receiptsForCashMoves = true): BankSplit {
+  const base = splitForExport(lines);
+  const out: BankSplit = { payments: base.payments, journal: [], receipts: [], paired: [], skipped: base.skipped };
+  const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000;
+  const ins = base.journal.filter((l) => l.amountCents < 0 && cashMoveKind(l, cashOnHand, bankCash) === "transfer");
+  const used = new Set<string>();
+  for (const l of base.journal) {
+    const kind = cashMoveKind(l, cashOnHand, bankCash);
+    if (kind === "transfer" && l.amountCents > 0) {
+      const twin = ins.find((i) => !used.has(i.id) && -i.amountCents === l.amountCents && i.debit === l.debit && i.credit === l.credit && Math.abs(day(i.date) - day(l.date)) <= 3);
+      if (twin) {
+        used.add(twin.id);
+        out.paired.push(l);
+        continue;
+      }
+    }
+    if (kind && receiptsForCashMoves) out.receipts.push(l);
+    else out.journal.push(l);
+  }
+  return out;
+}
+
+const MOVE_LABEL: Record<CashMoveKind, { method: string; desc: string }> = {
+  deposit: { method: "Cash", desc: "CASH DEPOSIT" },
+  transfer: { method: "Transfer", desc: "TRANSFER" },
+  change: { method: "Cash", desc: "CHANGE FUND WITHDRAWAL" },
+};
+
+/** CASH RECEIPTS.CSV for cash moves. customerId: the Sage customer used for these (e.g. TRANSFER); blank allowed but warned. */
+export function buildBankReceiptsCsv(lines: CodedBankLine[], batch: string, cashOnHand: string, bankCash: ReadonlySet<string>, customerId: string): SageCsvResult {
+  const out = [RECEIPTS_HEADER];
+  const warnings: string[] = [];
+  const cust = clean(customerId).slice(0, 20);
+  if (!cust) warnings.push("No Customer ID given for cash moves. Create a customer in Sage (e.g. TRANSFER) and type it before downloading.");
+  let n = 0;
+  for (const l of [...lines].sort((a, b) => a.date.localeCompare(b.date))) {
+    const kind = cashMoveKind(l, cashOnHand, bankCash) ?? "transfer";
+    n += 1;
+    const cents = Math.abs(l.amountCents);
+    out.push(
+      [
+        csvCell(cust),
+        csvCell(`${batch.slice(3, 11)}-R${n}`.slice(0, 20)),
+        mdyy(l.date),
+        MOVE_LABEL[kind].method,
+        csvCell(l.debit),
+        "",
+        1,
+        "0.00",
+        csvCell(clean(l.memo || MOVE_LABEL[kind].desc).slice(0, 160)),
+        csvCell(l.credit),
+        "0.00",
+        0,
+        dollars(-cents),
+      ].join(","),
+    );
+  }
+  return { csv: out.join("\n"), fileName: `Sage_BankReceipts_${batch}.csv`, transactionCount: n, rowCount: out.length - 1, warnings };
 }
 
 /**
@@ -341,5 +430,23 @@ export function __runSageBridgeCoreTests(): number {
   ok(diagnoseImportError("The entry is out of balance")[0]?.fix.length >= 1, "doctor: balance");
   ok(diagnoseImportError("Duplicate reference number").some((d) => d.why.includes("already")), "doctor: duplicate");
   ok(diagnoseImportError("hello").length === 0 && diagnoseImportError("").length === 0, "doctor: unknown -> ask assistant");
+  // U2 cash moves
+  const banks = new Set(["10005-GRNWY", "10006-GRNWY", "10007-GRNWY"]);
+  const L = (id: string, date: string, amt: number, debit: string, credit: string): CodedBankLine => ({ id, date, amountCents: amt, name: id, vendorSageId: null, debit, credit, memo: "" });
+  ok(cashMoveKind(L("d", "2026-12-01", -100, "10005-GRNWY", "10000-GRNWY"), "10000-GRNWY", banks) === "deposit", "cash move: deposit");
+  ok(cashMoveKind(L("c", "2026-12-01", 100, "10000-GRNWY", "10005-GRNWY"), "10000-GRNWY", banks) === "change", "cash move: change withdrawal");
+  ok(cashMoveKind(L("x", "2026-12-01", 100, "70000", "10005-GRNWY"), "10000-GRNWY", banks) === null, "expense is not a cash move");
+  const mv = splitBankLines(
+    [L("in", "2026-12-03", -5000, "10006-GRNWY", "10005-GRNWY"), L("out", "2026-12-02", 5000, "10006-GRNWY", "10005-GRNWY"), L("dep", "2026-12-02", -900, "10005-GRNWY", "10000-GRNWY"), L("lone", "2026-12-09", 700, "10007-GRNWY", "10005-GRNWY")],
+    "10000-GRNWY",
+    banks,
+  );
+  ok(mv.paired.length === 1 && mv.paired[0].id === "out", "transfer out with a matching in is paired (no double count)");
+  ok(mv.receipts.map((r) => r.id).sort().join() === "dep,in,lone", "cash moves -> receipts; unmatched transfer still exported");
+  ok(splitBankLines([L("dep", "2026-12-02", -900, "10005-GRNWY", "10000-GRNWY")], "10000-GRNWY", banks, false).journal.length === 1, "receipts off -> GJ");
+  const rc = buildBankReceiptsCsv(mv.receipts, "SB-20261210-1530", "10000-GRNWY", banks, "TRANSFER").csv.split("\n");
+  ok(rc[0] === RECEIPTS_HEADER && rc.length === 4, "receipts csv header + rows");
+  ok(rc.some((r) => r.startsWith("TRANSFER,20261210-R") && r.includes(",Cash,10005-GRNWY,,1,0.00,CASH DEPOSIT,10000-GRNWY,0.00,0,-9.00")), "deposit row: DR bank, CR cash on hand");
+  ok(buildBankReceiptsCsv(mv.receipts, "SB-1", "10000-GRNWY", banks, "").warnings.length === 1, "blank customer warned");
   return n;
 }
