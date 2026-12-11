@@ -157,6 +157,13 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Account check: every store/bucket/GL id checked against `sage_accounts` (exists, active, Sage account type), suggestion from the chart; chart datalist on every G/L box of the existing forms (`chartListId` prop).
 - Fix: `getSageCategoryAccounts` dropped owner-added 0092 buckets (`isSageBucket` knows only the seven); now `isValidBucketKey`.
 
+## AL1 — Sage alignment plan in the advisor (no migration)
+
+- Tab 8 (Import doctor + ask) now opens with "Get Sage in line with the back office, step by step": `src/app/admin/books/sage/alignment-plan.tsx`, loader `src/lib/accounting/sage-alignment.ts`, pure planner `src/lib/accounting/sage-alignment-core.ts` (20 self-tests).
+- Evidence = newest uploads (CHART via sage_accounts, Vendor/Employee lists, Receive Money sample customers, Payroll Register headers) vs back office (buckets, store accounts, bank cash accounts, 4b payroll account IDs, vendors, employees, tax IDs, categories). DO only when an upload proves it is missing; CHECK when no upload can prove it.
+- Steps grouped by Sage screen (Chart of Accounts, Customers, Sales Taxes, Vendors, Employees/Default Payroll Fields), then back-office gaps, then optional "more detail": live categories sharing a standard bucket get proposed account trios in the owner's numbering (next free IDs, skipping the chart) + 01-/07- customers.
+- The plan text is added to the advisor chat context so it can walk through any step.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
