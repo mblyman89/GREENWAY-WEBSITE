@@ -116,6 +116,10 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - `sage-lists.ts`: preview from the newest `employee_list` / `vendor_list` upload; `applySageList` recomputes the match server-side and saves ticked rows only. Employees: update `sage_employee_id` on a matched row (never insert; logins-are-not-employees writer count is now 11). Vendors: link matches; add missing non-01- vendors as draft business (03-) or non_cannabis. Cannabis 01- vendors are never auto-created.
 - Setup tab: `<SageListsSection>` with instructions, a status per row, and checkboxes.
 
+### UX3 — payroll hours the simple way (DONE)
+- Pure `totalHoursByEmployee` in sage-bridge-core (floor now 32). `loadHoursSummary(from,to)` uses the same closed work punches as TIME.CSV.
+- `hours-section.tsx` on tab 7 shows total decimal hours per employee to type into Sage Payroll Entry (Option A), and explains time tickets (Option B: Pay Method "Hourly – Time Ticket Hours"), what Sage withholds, and the WA 40-hour overtime check.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

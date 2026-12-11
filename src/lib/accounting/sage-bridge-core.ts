@@ -235,6 +235,18 @@ export const TIME_HEADER = [
 export type WorkPunch = { employeeId: string; day: string; minutes: number }; // day = Pacific YYYY-MM-DD
 export type TimeSettings = { activityItemId: string; payLevel: number };
 
+/** UX3: total hours per employee for a pay period (for typing straight into Sage Payroll Entry). */
+export function totalHoursByEmployee(punches: WorkPunch[]): { employeeId: string; minutes: number; hours: number; days: number }[] {
+  const m = new Map<string, { minutes: number; days: Set<string> }>();
+  for (const p of punches) {
+    const e = m.get(p.employeeId) ?? { minutes: 0, days: new Set<string>() };
+    e.minutes += Math.max(0, Math.round(p.minutes));
+    e.days.add(p.day);
+    m.set(p.employeeId, e);
+  }
+  return [...m.entries()].map(([employeeId, e]) => ({ employeeId, minutes: e.minutes, hours: Math.round(e.minutes / 0.6) / 100, days: e.days.size }));
+}
+
 export function hhmm(minutes: number): string {
   const m = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -448,5 +460,7 @@ export function __runSageBridgeCoreTests(): number {
   ok(rc[0] === RECEIPTS_HEADER && rc.length === 4, "receipts csv header + rows");
   ok(rc.some((r) => r.startsWith("TRANSFER,20261210-R") && r.includes(",Cash,10005-GRNWY,,1,0.00,CASH DEPOSIT,10000-GRNWY,0.00,0,-9.00")), "deposit row: DR bank, CR cash on hand");
   ok(buildBankReceiptsCsv(mv.receipts, "SB-1", "10000-GRNWY", banks, "").warnings.length === 1, "blank customer warned");
+  const th = totalHoursByEmployee([{ employeeId: "a", day: "d1", minutes: 450 }, { employeeId: "a", day: "d1", minutes: 30 }, { employeeId: "a", day: "d2", minutes: 20 }]);
+  ok(th.length === 1 && th[0].minutes === 500 && th[0].hours === 8.33 && th[0].days === 2, "total hours: decimal to 2 places, distinct days");
   return n;
 }
