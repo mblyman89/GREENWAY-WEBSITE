@@ -120,6 +120,14 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Pure `totalHoursByEmployee` in sage-bridge-core (floor now 32). `loadHoursSummary(from,to)` uses the same closed work punches as TIME.CSV.
 - `hours-section.tsx` on tab 7 shows total decimal hours per employee to type into Sage Payroll Entry (Option A), and explains time tickets (Option B: Pay Method "Hourly – Time Ticket Hours"), what Sage withholds, and the WA 40-hour overtime check.
 
+### UX4 — advisor knowledge: liabilities, garnishments, equity, chart (DONE)
+- SAGE50_KNOWLEDGE gained: credit cards and loans (account types, principal/interest split, beginning balances, 280E note); garnishments and child support (after-tax deduction field, negative amount, liability account, remittance, CCPA limits); owner equity by entity type (contributions, draws gets-closed, owner loans as liabilities, S-corp reasonable salary); chart-of-accounts improvement checklist; a statement/form review checklist.
+
+### UX5 — financial statement + Sage form uploads (DONE; comparison with ours = later)
+- Upload kinds fs_balance_sheet / fs_income_statement / fs_cash_flow and form_payroll_register / form_941 / form_w2 / form_other (added in UX1).
+- Pure `sage-statements-core.ts` (11 tests) reads rows by label and takes the rightmost money cell (ignores % columns). Balance sheet: balances, leftover Beginning Balance Equity, negative cash/inventory/payables, suspense/undeposited. Income statement: COGS %, GP tie, misc over 2%, draws in expenses. Forms: gross, FIT, Social Security ≈6.2/12.4%, Medicare ≈1.45/2.9%.
+- The findings feed the assistant context, and a violet "Get advice" card on tab 2 explains the flow. NEXT (not built): a side-by-side of Sage's 941/W-2/register against the back office payroll reports.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
