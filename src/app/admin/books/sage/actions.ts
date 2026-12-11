@@ -181,3 +181,52 @@ export async function saveCategoryMapBulkAction(fd: FormData) {
   revalidatePath(BASE);
   back("mappings", `Saved ${changed.length} category mapping(s)${clears.length ? `, removed ${clears.length}` : ""}.`);
 }
+
+/** SH1: re-read every stored Sage upload with the current readers (Excel, fixed header names). */
+export async function reanalyzeUploadsAction() {
+  const session = await requirePermission("financials.view");
+  const { reanalyzeSageUploads } = await import("@/lib/accounting/sage-helper");
+  const r = await reanalyzeSageUploads();
+  await recordAudit({ actorId: session.profile.id, action: "sage.uploads_reanalyzed", entityType: "sage_import_uploads", entityId: "all", after: r });
+  revalidatePath(BASE);
+  back("chart", `Re-read ${r.updated} upload(s)${r.failed ? `, ${r.failed} could not be read` : ""}.`, r.failed > 0 && r.updated === 0);
+}
+
+/** SH1: approve suggestions learned from Sage history (bank cash accounts, bank rules, payroll accounts). */
+export async function applyHistoryAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const { loadHistoryReport } = await import("@/lib/accounting/sage-history");
+  const rep = await loadHistoryReport();
+  const admin = createSupabaseAdminClient();
+  const picked = (k: string) => new Set(fd.getAll(k).map((v) => String(v)));
+  const cashPick = picked("cash"), rulePick = picked("rule"), empPick = picked("emp");
+  let cash = 0, rules = 0, emps = 0;
+  for (const c of rep.cash) {
+    if (!cashPick.has(c.accountId)) continue;
+    const { error } = await admin.from("plaid_accounts").update({ sage_cash_account: c.sageCash }).eq("account_id", c.accountId);
+    if (!error) cash += 1;
+  }
+  const ruleRows = rep.rules
+    .filter((r) => !r.existing && rulePick.has(`${r.merchantKey}|${r.direction}`))
+    .map((r) => ({ merchant_key: r.merchantKey, direction: r.direction, vendor_id: r.vendorId, gl_account: r.gl, memo: null, active: true }));
+  if (ruleRows.length) {
+    const { error } = await admin.from("sage_bank_rules").upsert(ruleRows, { onConflict: "merchant_key,direction", ignoreDuplicates: true });
+    if (error) back("mappings", error.message, true);
+    rules = ruleRows.length;
+  }
+  const emps0 = await listActiveEmployeesSafe();
+  for (const p of rep.payroll) {
+    if (!empPick.has(p.employeeId)) continue;
+    await saveEmployeeSageAccounts(p.employeeId, p.sage.accounts, session.profile.id);
+    if (!emps0.get(p.employeeId)) await admin.from("employees").update({ sage_employee_id: p.sage.id }).eq("id", p.employeeId).is("sage_employee_id", null);
+    emps += 1;
+  }
+  await recordAudit({ actorId: session.profile.id, action: "sage.history_applied", entityType: "sage_bank_rules", entityId: "history", after: { cash, rules, emps } });
+  revalidatePath(BASE);
+  back("mappings", `Saved from your Sage history: ${cash} bank cash account(s), ${rules} bank rule(s), ${emps} employee payroll setup(s).`);
+}
+
+async function listActiveEmployeesSafe(): Promise<Map<string, string | null>> {
+  const { listActiveEmployees } = await import("@/lib/accounting/sage-bridge");
+  return new Map((await listActiveEmployees()).map((e) => [e.id, e.sage_employee_id]));
+}

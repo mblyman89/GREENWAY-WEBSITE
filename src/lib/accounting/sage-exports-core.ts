@@ -340,14 +340,14 @@ export function buildCashReceiptsCsv(
 // 2) Purchases Journal (PURCHASE.CSV) — vendor invoices (accepted manifests).
 //
 // Import-enabled fields, canonical order:
-//   Vendor ID, Invoice #, Date, Date Due, Accounts Payable Account,
+//   Vendor ID, Invoice/CM #, Date, Date Due, Accounts Payable Account,
 //   Number of Distributions, Quantity, Description, G/L Account, Unit Price,
 //   Amount
 // ---------------------------------------------------------------------------
 
 export const PURCHASES_HEADER = [
   "Vendor ID",
-  "Invoice #",
+  "Invoice/CM #", // SH1: Sage's own field name (owner's PURCHASE.CSV export)
   "Date",
   "Date Due",
   "Accounts Payable Account",
@@ -429,7 +429,7 @@ export function buildPurchasesCsv(invoices: PurchaseInvoice[], settings: SageExp
 //
 // Import-enabled fields, canonical order (matching the owner's own export):
 //   Vendor ID, Check Number, Date, Memo, Cash Account,
-//   Total Paid on Invoice(s), Detailed Payment, Number of Distributions,
+//   Total Paid on Invoice(s), Detailed Payments, Number of Distributions,
 //   Invoice Paid, Discount Amount, Description, G/L Account, Amount,
 //   Payment Method
 // The distribution debits the AP account (positive amount).
@@ -442,7 +442,7 @@ export const PAYMENTS_HEADER = [
   "Memo",
   "Cash Account",
   "Total Paid on Invoice(s)",
-  "Detailed Payment",
+  "Detailed Payments", // SH1: Sage's own field name (owner's PAYMENTS.CSV export)
   "Number of Distributions",
   "Invoice Paid",
   "Discount Amount",

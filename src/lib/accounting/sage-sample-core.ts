@@ -44,7 +44,7 @@ export const SAMPLE_SPECS: Record<
   sample_purchases: {
     label: "Purchases / Bills",
     header: PURCHASES_HEADER,
-    ref: "Invoice #",
+    ref: "Invoice/CM #",
     amount: "Amount",
     ids: ["Vendor ID", "Accounts Payable Account", "G/L Account"],
     date: "Date",
@@ -99,8 +99,11 @@ export function analyzeSageSample(kind: SampleKind, text: string): string[] {
   const spec = SAMPLE_SPECS[kind];
   const out: string[] = [];
   const lines = text.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) return [`CHECK ${spec.label}: the file has no data rows — export a date range that has entries.`];
+  if (lines.length === 0) return [`CHECK ${spec.label}: the file is empty.`];
   const theirs = splitCsvLine(lines[0]).map(norm);
+  // SH1: Sage's Expense Tickets export (Charge Item ID) is often picked by mistake for Purchases.
+  if (kind === "sample_purchases" && theirs.includes("charge item id") && !theirs.includes("accounts payable account"))
+    return [`CHECK This is Sage's Expense Tickets export, not Purchases. Delete it and upload the Purchases Journal export (PURCHASE.CSV) as \u201cSage sample export \u2014 Purchases\u201d.`];
   const ours = spec.header.split(",");
   const rows = lines.slice(1).map((l) => splitCsvLine(l));
   const col = (name: string) => theirs.indexOf(norm(name));
@@ -124,6 +127,11 @@ export function analyzeSageSample(kind: SampleKind, text: string): string[] {
   if (theirs.length > ours.length)
     out.push(`INFO your export has ${theirs.length - ours.length} extra column(s); uncheck them in the IMPORT template so positions line up with our file.`);
 
+  if (lines.length < 2) {
+    // SH1: no entries (e.g. no journal entries or time tickets yet) still proves the template.
+    out.push(`INFO ${spec.label}: no entries in this export${kind === "sample_gj" || kind === "sample_time" ? " (fine if you have not used it yet)" : " \u2014 export a date range that has entries"}; the header row alone confirms your Sage fields.`);
+    return out;
+  }
   // 3) date format
   if (spec.date && col(spec.date) >= 0) {
     const shapes = new Map<string, number>();
@@ -214,6 +222,15 @@ export function __runSageSampleCoreTests(): number {
   const c = analyzeSageSample("sample_receipts", rc);
   ok(c.some((l) => l.includes("MM/DD/YYYY")), "receipt date shape info");
   ok(c.some((l) => l.startsWith("CHECK most receipt lines are positive")), "receipt sign check");
-  ok(analyzeSageSample("sample_vendors", VENDOR_LIST_HEADER)[0].startsWith("CHECK"), "no rows");
+  ok(analyzeSageSample("sample_vendors", VENDOR_LIST_HEADER).some((l) => l.includes("no entries")), "no rows");
+  // SH1: the owner's real Sage exports (header only) now match our headers.
+  const realPay = "Vendor ID,Vendor Name,Check Name,Check Number,Date,Memo,Cash Account,Total Paid on Invoice(s),Discount Account,Prepayment,Detailed Payments,Number of Distributions,Invoice Paid,Discount Amount,Description,G/L Account,Amount,Payment Method";
+  ok(analyzeSageSample("sample_payments", realPay)[0].startsWith("OK"), "real payments header matches");
+  const realPur = "Vendor ID,Vendor Name,Invoice/CM #,Date,Date Due,Accounts Payable Account,Number of Distributions,Quantity,Description,G/L Account,Unit Price,Amount";
+  ok(analyzeSageSample("sample_purchases", realPur)[0].startsWith("OK"), "real purchases header matches");
+  const realTime = "Employee/Vendor,Recorded by ID,Ticket Number,Ticket Date,Has been used in Sales/Invoicing,Invoice Number Used,Activity Item ID,Customer/Job/Adm,Completed for ID,Pay Level,Has been used in Payroll,Manual/Timed Option,Start Time,End Time,Break,Duration,Internal Memo,Billing Type,Billing Rate,Billing Status";
+  const t = analyzeSageSample("sample_time", realTime);
+  ok(t[0].startsWith("OK") && t[1].startsWith("OK") && t.some((l) => l.includes("fine if you have not used it")), "empty time export still checks header");
+  ok(analyzeSageSample("sample_purchases", "Employee/Vendor,Ticket Number,Charge Item ID,Billing Amount")[0].includes("Expense Tickets"), "expense tickets misfile");
   return n;
 }

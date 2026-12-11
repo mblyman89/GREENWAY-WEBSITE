@@ -677,7 +677,7 @@ IMPORT/EXPORT TIPS (verified):
 
 CASH RECEIPTS IMPORT (RECEIPTS.CSV): Reference, Date, Cash Account, Number of Distributions (1–147), Amount are required. For Apply-to-Revenues receipts, G/L Account and Amount are required per distribution; Quantity/Item ID/Unit Price/Tax Type optional. Cash Amount, Inventory Account, Cost of Sales Account/Amount are EXPORT-ONLY (computed on import). Positive amount = debit, negative = credit.
 
-PAYMENTS IMPORT (PAYMENTS.CSV): Date, Cash Account, Detailed Payment (Yes/No), Number of Distributions (1–147), Amount required. Payment Method must already exist in Vendor Defaults. For Apply-to-Invoices, Vendor ID + Invoice Paid + Total Paid on Invoice(s) are needed; for Apply-to-Expenses, G/L Account + Amount.
+PAYMENTS IMPORT (PAYMENTS.CSV): Date, Cash Account, Detailed Payments (Yes/No), Number of Distributions (1–147), Amount required. Payment Method must already exist in Vendor Defaults. For Apply-to-Invoices, Vendor ID + Invoice Paid + Total Paid on Invoice(s) are needed; for Apply-to-Expenses, G/L Account + Amount.
 
 PURCHASES IMPORT (PURCHASE.CSV): Vendor ID, Date, Date Due, Accounts Payable Account, Number of Distributions, G/L Account, Amount required. Accounts Payable Amount is EXPORT-ONLY (computed). Duplicate invoice # per vendor rejected.
 

@@ -33,6 +33,9 @@ import {
   type GlValidationResult,
 } from "@/lib/accounting/sage-helper-core";
 import type { AccountingSettings } from "@/lib/accounting/sage50-core";
+import * as XLSX from "xlsx";
+import { csvCell } from "@/lib/accounting/sage50-core";
+import { balancesFromReport, balanceFindings } from "@/lib/accounting/sage-history-core";
 
 const SAGE_BUCKET = "sage-imports";
 
@@ -99,28 +102,7 @@ export async function uploadSageReport(
   });
   if (upErr) return { ok: false, error: `Upload failed: ${upErr.message}` };
 
-  // Aggregate extraction for CSV/TXT only; other types stored as-is.
-  let summary: SageUploadSummary | null = null;
-  const ext = fileExtension(input.fileName);
-  if (ext === ".csv" || ext === ".txt") {
-    try {
-      const text = input.buffer.toString("utf8");
-      summary = summarizeCsv(text);
-      // Kind-aware analysis (trial balance tie-out, aged payables totals, …).
-      const analysis = isSampleKind(reportKind)
-        ? analyzeSageSample(reportKind, text)
-        : reportKind === "employee_list" || reportKind === "vendor_list"
-          ? analyzeSageList(reportKind === "employee_list" ? "employee" : "vendor", text)
-          : reportKind.startsWith("fs_") || reportKind.startsWith("form_")
-            ? analyzeStatement(reportKind, text)
-            : analyzeUploadByKind(reportKind, text);
-      if (analysis && analysis.length > 0) summary.analysis = analysis;
-    } catch {
-      summary = null;
-    }
-  } else {
-    summary = { format: "non-csv", rowCount: 0, columnCount: 0, columns: [], numericTotals: [], note: `${ext} stored as a file; totals not auto-extracted.` };
-  }
+  const summary = await summarizeUpload(input.fileName, reportKind, input.buffer);
 
   const { data, error } = await admin
     .from("sage_import_uploads")
@@ -138,6 +120,75 @@ export async function uploadSageReport(
     .single();
   if (error) return { ok: false, error: error.message };
   return { ok: true, id: (data as { id: string }).id };
+}
+
+/** SH1: first sheet of an Excel report → CSV text (cells trimmed, inner line breaks flattened). */
+export function xlsxToCsv(buffer: Buffer): string {
+  const wb = XLSX.read(buffer, { type: "buffer", cellDates: false });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  if (!sheet) return "";
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", raw: false, blankrows: false });
+  return rows.map((r) => (r as unknown[]).map((c) => csvCell(String(c ?? "").replace(/\s+/g, " ").trim())).join(",")).join("\n");
+}
+
+/** SH1: readable text of an upload (CSV/TXT as-is, Excel converted), or null (PDF etc.). */
+export function uploadText(fileName: string, buffer: Buffer): string | null {
+  const ext = fileExtension(fileName);
+  if (ext === ".csv" || ext === ".txt") return buffer.toString("utf8");
+  if (ext === ".xlsx" || ext === ".xls") {
+    try { return xlsxToCsv(buffer); } catch { return null; }
+  }
+  return null;
+}
+
+/** Summary + kind-aware analysis for one upload (used on upload and on "Re-read all"). */
+async function summarizeUpload(fileName: string, reportKind: string, buffer: Buffer): Promise<SageUploadSummary | null> {
+  const ext = fileExtension(fileName);
+  const text = uploadText(fileName, buffer);
+  if (text === null) return { format: "non-csv", rowCount: 0, columnCount: 0, columns: [], numericTotals: [], note: `${ext} stored as a file; totals not auto-extracted.` };
+  try {
+    const summary = summarizeCsv(text);
+    if (ext !== ".csv" && ext !== ".txt") summary.note = `${ext} read as a table (first sheet).`;
+    // Kind-aware analysis (trial balance tie-out, aged payables totals, …).
+    let analysis = isSampleKind(reportKind)
+      ? analyzeSageSample(reportKind, text)
+      : reportKind === "employee_list" || reportKind === "vendor_list"
+        ? analyzeSageList(reportKind === "employee_list" ? "employee" : "vendor", text)
+        : reportKind.startsWith("fs_") || reportKind.startsWith("form_")
+          ? analyzeStatement(reportKind, text)
+          : analyzeUploadByKind(reportKind, text);
+    // SH1: Sage's Working Trial Balance / GL Account Summary carry signed balances, not Debit/Credit columns.
+    if (reportKind === "trial_balance" || reportKind === "gl_export") {
+      const bal = balancesFromReport(text);
+      if (bal.length > 0) {
+        const { data } = await createSupabaseAdminClient().from("sage_accounts").select("account_id, account_type").range(0, 999);
+        const chart = (data ?? []) as { account_id: string; account_type: string | null }[];
+        analysis = [`INFO ${bal.length} account balances read.`, ...balanceFindings(bal, chart)];
+      }
+    }
+    if (analysis && analysis.length > 0) summary.analysis = analysis;
+    return summary;
+  } catch {
+    return null;
+  }
+}
+
+/** SH1: re-read every stored upload with the current readers (Excel support, fixed header names). */
+export async function reanalyzeSageUploads(): Promise<{ updated: number; failed: number }> {
+  if (!isSupabaseServiceConfigured) return { updated: 0, failed: 0 };
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("sage_import_uploads").select("id, file_name, storage_path, report_kind").order("created_at", { ascending: false }).range(0, 199);
+  let updated = 0;
+  let failed = 0;
+  for (const row of (data ?? []) as { id: string; file_name: string; storage_path: string; report_kind: string }[]) {
+    const { data: blob } = await admin.storage.from(SAGE_BUCKET).download(row.storage_path);
+    if (!blob) { failed += 1; continue; }
+    const summary = await summarizeUpload(row.file_name, row.report_kind, Buffer.from(await blob.arrayBuffer()));
+    const { error } = await admin.from("sage_import_uploads").update({ summary }).eq("id", row.id);
+    if (error) failed += 1;
+    else updated += 1;
+  }
+  return { updated, failed };
 }
 
 export async function listSageUploads(limit = 25): Promise<SageUpload[]> {
@@ -213,7 +264,7 @@ export async function validateChartOfAccounts(uploadId: string): Promise<ChartVa
   return { ok: true, accountsInCoa: coa.accounts.length, validation, warnings: coa.warnings };
 }
 
-/** UX2: text of the newest CSV/TXT upload of a kind (for the list matchers). */
+/** UX2: text of the newest CSV/TXT/Excel upload of a kind (for the list matchers). */
 export async function latestUploadText(kind: string): Promise<{ text: string; fileName: string; at: string } | null> {
   if (!isSupabaseServiceConfigured) return null;
   const admin = createSupabaseAdminClient();
@@ -225,10 +276,11 @@ export async function latestUploadText(kind: string): Promise<{ text: string; fi
     .limit(1)
     .maybeSingle();
   const row = data as { storage_path: string; file_name: string; created_at: string } | null;
-  if (!row || ![".csv", ".txt"].includes(fileExtension(row.file_name))) return null;
+  if (!row || ![".csv", ".txt", ".xlsx", ".xls"].includes(fileExtension(row.file_name))) return null;
   const { data: blob } = await admin.storage.from(SAGE_BUCKET).download(row.storage_path);
   if (!blob) return null;
-  return { text: Buffer.from(await blob.arrayBuffer()).toString("utf8"), fileName: row.file_name, at: row.created_at };
+  const text = uploadText(row.file_name, Buffer.from(await blob.arrayBuffer()));
+  return text === null ? null : { text, fileName: row.file_name, at: row.created_at };
 }
 
 export async function getSageChatHistory(limit = 40): Promise<SageChatMessage[]> {

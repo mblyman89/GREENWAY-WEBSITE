@@ -226,7 +226,7 @@ export const TIME_HEADER = [
   "Customer/Job/Adm",
   "Pay Level",
   "Has been used in Payroll",
-  "Manual/Timed",
+  "Manual/Timed Option", // SH1: Sage's own field name (owner's TIME.CSV export)
   "Duration",
   "Billing Type",
   "Billing Status",
