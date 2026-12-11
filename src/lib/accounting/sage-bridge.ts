@@ -423,9 +423,18 @@ export async function loadEmployeeSageAccounts(employeeId: string): Promise<{ ok
 
 /** MP1: how many employees have at least one saved Sage payroll account (0 before 0380). */
 export async function countEmployeesWithPayrollAccounts(): Promise<number> {
-  const { data, error } = await createSupabaseAdminClient().from("employee_sage_accounts").select("employee_id, liability_account, expense_account").limit(5000);
-  if (error || !data) return 0;
-  return new Set((data as { employee_id: string; liability_account: string | null; expense_account: string | null }[]).filter((r) => r.liability_account || r.expense_account).map((r) => r.employee_id)).size;
+  type R = { employee_id: string; liability_account: string | null; expense_account: string | null };
+  const admin = createSupabaseAdminClient();
+  try {
+    const rows = await pagedAll<R>(async (from, to) => {
+      const { data, error } = await admin.from("employee_sage_accounts").select("employee_id, liability_account, expense_account").order("employee_id").range(from, to);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as R[];
+    });
+    return new Set(rows.filter((r) => r.liability_account || r.expense_account).map((r) => r.employee_id)).size;
+  } catch {
+    return 0; // table missing before 0380
+  }
 }
 
 export async function saveEmployeeSageAccounts(employeeId: string, rows: AccountsForm, actorId: string): Promise<void> {
