@@ -288,11 +288,11 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
   const orderIds = valid.map((o) => o.id);
 
   // S-7: chunked + paginated — every line of every order in range, no caps.
-  type LineRow = { order_id: string; product_id: string | null; quantity: number; price_minor_units: number };
+  type LineRow = { order_id: string; product_id: string | null; quantity: number; price_minor_units: number; category: string | null };
   const lines = await chunkedIn<string, LineRow>(orderIds, async (chunk, from, to) => {
     const { data, error } = await admin
       .from("order_lines")
-      .select("order_id, product_id, quantity, price_minor_units")
+      .select("order_id, product_id, quantity, price_minor_units, category")
       .in("order_id", chunk)
       .order("id", { ascending: true })
       .range(from, to);
@@ -367,7 +367,10 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
     if ((l.price_minor_units ?? 0) * qty <= 0) continue;
 
     const meta = l.product_id ? categoryLookup.get(l.product_id) : undefined;
-    const category = meta?.category || "";
+    // Menu/catalog facts first, then the line's own placement-time snapshot
+    // (the ccrs-sales / excise-return fallback order) so a line with no
+    // product key is never silently treated as cannabis.
+    const category = meta?.category || l.category?.trim() || "";
     const type = meta?.type || "Untyped";
     const isCannabis = isCannabisCategory(category, cannabisSet);
 

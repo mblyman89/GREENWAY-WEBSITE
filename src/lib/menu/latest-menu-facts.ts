@@ -36,6 +36,7 @@ import "server-only";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll, ADMIN_PAGED_CONCURRENCY } from "@/lib/supabase/chunked-in";
 import { factsFallback, type DbError } from "@/lib/menu/menu-retention-core";
+import { allCustomKeys, customFactsRow, ncFactsRow, ncIdsFromKeys, type NcCatalogFacts } from "@/lib/noncannabis/report-facts-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -141,5 +142,45 @@ export async function loadLatestMenuFacts(
     if (!r.source_item_id || out.has(r.source_item_id)) continue;
     out.set(r.source_item_id, r);
   }
+  // Owner round "non cannabis + merch + ATM in the reports": Other Inventory
+  // (`nc-<uuid>`) and keypad (`pos-custom-*`) lines are never in menu_items,
+  // so without this every report classified them as CANNABIS (empty category
+  // -> isCannabisCategory true). Answered here once, for every consumer.
+  for (const r of await readNonCannabisFacts(admin, wanted)) {
+    if (!out.has(r.source_item_id)) out.set(r.source_item_id, r);
+  }
+  return out;
+}
+
+/**
+ * Facts rows for Other Inventory + keypad keys. `wanted` null = every
+ * catalog item (the table is small: one row per glass/accessory SKU), paged
+ * with a UNIQUE order. A failed read throws (rule 15): a filing must never be
+ * built on a guessed category.
+ */
+async function readNonCannabisFacts(admin: Admin, wanted: string[] | null): Promise<LatestMenuFactsRow[]> {
+  const out: LatestMenuFactsRow[] = [];
+  const customKeys = wanted === null ? allCustomKeys() : wanted;
+  for (const k of customKeys) {
+    const row = customFactsRow(k);
+    if (row) out.push(row);
+  }
+  const ids = wanted === null ? null : ncIdsFromKeys(wanted);
+  if (ids && ids.length === 0) return out;
+  const items: NcCatalogFacts[] = [];
+  const idChunks: (string[] | null)[] = [];
+  if (ids === null) idChunks.push(null);
+  else for (let i = 0; i < ids.length; i += KEYS_PER_CALL) idChunks.push(ids.slice(i, i + KEYS_PER_CALL));
+  for (const chunk of idChunks) {
+    const rows = await pagedAll<NcCatalogFacts>(async (from, to) => {
+      let q = admin.from("noncannabis_products").select("id, type, brand");
+      if (chunk) q = q.in("id", chunk);
+      const { data, error } = await q.order("id", { ascending: true }).range(from, to);
+      if (error) throw new Error(`Other Inventory facts could not be read (noncannabis_products): ${error.message}`);
+      return (data as NcCatalogFacts[] | null) ?? [];
+    });
+    items.push(...rows);
+  }
+  for (const it of items) out.push(ncFactsRow(it));
   return out;
 }
