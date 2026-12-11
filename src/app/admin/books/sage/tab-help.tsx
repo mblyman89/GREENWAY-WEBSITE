@@ -64,9 +64,9 @@ export const TAB_HELP: Record<string, Help> = {
     you: ["Pair the agent once, then queue a job here instead of importing a file by hand.", "If a job errors, read the hint next to it, fix, and press Retry."],
   },
   doctor: {
-    what: "Help when something goes wrong, plus the Sage assistant you can ask anything.",
-    does: ["Reads a Sage import error message and tells you the cause and the fix.", "The assistant knows your uploads, your setup and Sage 50 accounting (liabilities, payroll deductions, equity, chart design)."],
-    you: ["Paste the exact error text from Sage, or ask a question in plain English."],
+    what: "Help when something goes wrong, a step-by-step plan to get Sage in line with the back office, plus the Sage assistant you can ask anything.",
+    does: ["Reads a Sage import error message and tells you the cause and the fix.", "Compares your uploaded Sage files (chart, vendor and employee lists, a Receive Money sample, a payroll register) with the back office and lists what to add in Sage, screen by screen, including new accounts and customers for more category detail.", "The assistant knows your uploads, your setup and Sage 50 accounting (liabilities, payroll deductions, equity, chart design)."],
+    you: ["Paste the exact error text from Sage, or ask a question in plain English.", "Work the plan top to bottom; re-upload the Sage file afterwards and the step turns OK."],
   },
   guide: {
     what: "How to set up Sage itself so the imports fit, plus step-by-step import walkthroughs.",

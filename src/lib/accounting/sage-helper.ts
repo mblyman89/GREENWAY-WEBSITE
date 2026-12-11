@@ -274,6 +274,17 @@ async function buildStoreContext(): Promise<string> {
       for (const a of u.summary?.analysis ?? []) lines.push(`      ↳ ${a}`);
     }
   }
+  // AL1: the step-by-step Sage alignment plan (uploads vs back office), so "what do I do in Sage?"
+  // is answered from the real gaps. Dynamic import: sage-alignment imports this module.
+  try {
+    const { loadAlignmentPlan } = await import("@/lib/accounting/sage-alignment");
+    const { planAsText } = await import("@/lib/accounting/sage-alignment-core");
+    const plan = await loadAlignmentPlan();
+    lines.push("", `Sage alignment plan (DO = must do in Sage, VERIFY = no upload proves it yet, OK = done): ${plan.counts.do} do, ${plan.counts.verify} verify.`);
+    lines.push(planAsText(plan.steps).slice(0, 6000));
+  } catch {
+    // plan optional
+  }
   return lines.join("\n");
 }
 

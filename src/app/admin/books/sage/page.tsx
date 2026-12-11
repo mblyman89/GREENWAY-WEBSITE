@@ -23,6 +23,7 @@ import {
 } from "@/lib/accounting/sage-bridge";
 import { SalesSection, FromSageUploads } from "./hub-sections";
 import { MappingsSection } from "./mappings-section";
+import { AlignmentPlanPanel } from "./alignment-plan";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
@@ -377,7 +378,9 @@ async function DoctorTab({ text }: { text: string }) {
           <ol className="list-decimal pl-5">{d.fix.map((f, j) => <li key={j}>{f}</li>)}</ol>
         </div>
       ))}
+      <AlignmentPlanPanel />
       <h2 className="pt-2 font-bold">Ask the Sage advisor (&quot;how do I set this up so I can import it?&quot;)</h2>
+      <p className="text-xs text-[var(--admin-text-muted)]">The advisor reads the plan above. Try: &ldquo;Walk me through step 3 one screen at a time.&rdquo;</p>
       <SageAssistantChat aiEnabled={isAiConfigured} initialMessages={history} />
       {history.length > 0 ? (
         <form action={clearSageChatAction}>
