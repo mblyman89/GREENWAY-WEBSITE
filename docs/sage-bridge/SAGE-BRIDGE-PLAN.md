@@ -88,6 +88,8 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 
 - **U2+U3**: bank connection card (Plaid account, health, balance, last sync, mapped Sage cash account) on Start/Setup. Cash moves (register-cash deposit DR bank/CR cash on hand; transfer between checking accounts DR receiving/CR sending; change-fund withdrawal DR cash on hand/CR bank) export as **Cash Receipts** (`kind=bank-receipts`, Customer ID default TRANSFER). A transfer's out-half with a matching in-half (same amount and accounts, ≤3 days) is *paired*: not exported, but stamped with the receipts. The Downloads tab shows a DR/CR preview of all three bank files before download. Core: cashMoveKind, splitBankLines, buildBankReceiptsCsv (31 self-tests).
 
+- **U4**: SAGE-IMPORT-WALKTHROUGHS.md (from-Sage downloads, one-time Sage setup, per-import field lists/needs/notes, failure recovery). In-app Walkthroughs on the Guide tab read the real *_HEADER constants, so field lists can't drift. Advisor knowledge gained "CASH MOVES AS CASH RECEIPTS".
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

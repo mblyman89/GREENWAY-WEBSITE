@@ -423,3 +423,7 @@ Implementation notes (verified, not guessed):
 - **Template/field order:** the Fields tab must tick exactly the CSV header columns in order; Options → First row contains headings. Save the template (GW Receipts / GW Purchases / GW Payments / GW Bank GJ / GW Time).
 - **Time tickets:** need an Activity item (Item Class Activity, e.g. HOURS), existing Employee IDs and a Pay Level 1–20 that has an hourly rate. TIME.CSV: Employee/Vendor 0, Customer/Job/Adm 3, Manual/Timed 1, Duration HH:MM ≤23:59, Billing Type 1, Billing Status 2.
 - **Owner model (on record):** summary model. No Sage inventory items. COGS by category via 07- receipts at back-office lot cost. Fixed assets: land (no depreciation), building, ATM. Two investors (mom, grandpa) as equity or loan per their paperwork. Bank expenses are coded in Sage Bridge and exported as Payments (vendor) or General Journal.
+
+
+## Cash moves as Cash Receipts (Greenway)
+Deposits of register cash, transfers between the three checking accounts and change-fund withdrawals (small bills/coins) are booked in the Cash Receipts journal under customer TRANSFER: Cash Account = the account receiving the money, one distribution crediting the source account. The Sage Bridge exports them via `kind=bank-receipts`. Full field-by-field steps: docs/sage-bridge/SAGE-IMPORT-WALKTHROUGHS.md.
