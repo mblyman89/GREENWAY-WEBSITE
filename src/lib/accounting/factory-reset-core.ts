@@ -948,6 +948,10 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "sage_accounts", disposition: "KEEP", because: "Your Sage 50 chart of accounts, loaded from CHART.CSV." },
   { table: "sage_bank_rules", disposition: "KEEP", because: "How you taught the system to code bank lines for Sage." },
   { table: "sage_bank_assignments", disposition: "KEEP", because: "Which bank lines you already coded and exported to Sage, so nothing is sent twice." },
+  // Sage agent (0378, A2): the paired Windows agent and the batches it posted to Sage
+  // (a record of what is already in the Sage books). FK only within the pair.
+  { table: "sage_agent_devices", disposition: "KEEP", because: "The Sage agent paired on your Sage 50 server." },
+  { table: "sage_agent_jobs", disposition: "KEEP", because: "What the Sage agent already posted to Sage, so nothing is posted twice." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.

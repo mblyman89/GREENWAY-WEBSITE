@@ -5,6 +5,7 @@
  *  · Doctor (paste a Sage import error) · Guide (how to set Sage up for the summary model).
  * docs/sage-bridge/SAGE-BRIDGE-PLAN.md + docs/sage-bridge/SAGE-SETUP-GUIDE.md
  */
+import { AgentSection } from "./agent-section";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -36,6 +37,7 @@ const TABS = [
   ["bank", "5 · Bank lines"],
   ["sales", "6 · Sales & purchases"],
   ["exports", "7 · Bank & time downloads"],
+  ["agent", "7b · Sage agent (auto-post)"],
   ["doctor", "8 · Import doctor + ask"],
   ["guide", "9 · Sage setup guide"],
 ] as const;
@@ -237,6 +239,8 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
           </div>
         </section>
       )}
+
+      {tab === "agent" && <AgentSection code={one("code")} from={from} to={to} />}
 
       {tab === "doctor" && <DoctorTab text={one("err")} />}
 

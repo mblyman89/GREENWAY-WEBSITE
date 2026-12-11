@@ -18,7 +18,7 @@
  *
  * To regenerate: npx tsx scripts/generate-schema-tables.ts
  *
- * Measured 372 tables across 377 migrations at the time of writing.
+ * Measured 374 tables across 378 migrations at the time of writing.
  */
 
 export const SCHEMA_TABLES: readonly string[] = [
@@ -347,6 +347,8 @@ export const SCHEMA_TABLES: readonly string[] = [
   "safe_counts",
   "safe_swaps",
   "sage_accounts",
+  "sage_agent_devices",
+  "sage_agent_jobs",
   "sage_bank_assignments",
   "sage_bank_rules",
   "sage_category_accounts",

@@ -95,6 +95,13 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Pure `src/lib/accounting/sage-sample-core.ts` `analyzeSageSample()` compares an export from the owner's own Sage company with our builder headers: missing columns, relative order (Sage maps by position), date shape, reference length, signs, GJ balance per Date+Reference, IDs in use. 11 self-tests (floor 11).
 - Hub "From Sage" tab: instructions card; CHECK lines amber, OK green.
 
+### A2 — Sage agent back office (done)
+- Migration 0378: `sage_agent_devices` (sha256 token), `sage_agent_jobs` (kind journal|receipts, CSV, per-entry results). KEEP on factory reset. pg-check `scripts/recon/sage-agent-0378-pg-check.sql`.
+- Pure `sage-agent-core.ts`: parse OUR Sage CSVs into SDK entries (journal amounts pass through, +debit/−credit; receipt sales-line amounts are flipped to positive and `total` = sum, so the agent can compare against Sage's computed receipt.Amount before Save), `mergeResults` (a posted entry never flips back), `agentFixHint` (in-app fixes). 15 self-tests.
+- `POST /api/sage-agent/next` (heartbeat + compare-and-set claim; stale claims re-handed after 20 min) and `POST /api/sage-agent/report`. Bearer key, no CORS, no-store.
+- Hub tab "7b · Sage agent": pair (code shown once), approve batch (sales GJ / cash receipts / adjustments / bank GJ / cash moves), batch list with Retry (skips posted entries), Cancel, CSV download and per-error "How to fix".
+- Bank batches are stamped exported only after they are queued.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
