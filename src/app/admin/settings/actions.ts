@@ -19,8 +19,9 @@ import {
   saveTaxCategoryRule,
   savePricingSettings,
   saveTaxSettings,
+  saveBoRates,
 } from "@/lib/admin/settings-store";
-import { getTaxSettings, type TaxBaseMode, type TaxSettings } from "@/lib/reports/tax";
+import { getBoRates, getTaxSettings, type TaxBaseMode, type TaxSettings } from "@/lib/reports/tax";
 import { getPricingSettings, type PricingSettings } from "@/lib/inventory/pricing";
 import { redirect } from "next/navigation";
 import { auditFactoryReset, runFactoryReset } from "@/lib/admin/reset-service";
@@ -123,6 +124,38 @@ export async function saveTaxSettingsAction(fd: FormData): Promise<ActionResult>
   });
   revalidatePath("/admin/settings/tax");
   revalidatePath("/admin/settings");
+  return { ok: true };
+}
+
+/** B&O rate entered as a DOR decimal ("0.004710") -> millionths, or null. */
+function decimalToMillionths(fd: FormData, key: string): number | null {
+  const raw = String(fd.get(key) ?? "").trim();
+  if (!/^\d*\.?\d+$/.test(raw)) return null;
+  const m = Math.round(Number(raw) * 1_000_000);
+  return Number.isSafeInteger(m) && m >= 0 && m <= 100_000 ? m : null;
+}
+
+export async function saveBoRatesAction(fd: FormData): Promise<ActionResult> {
+  const session = await requirePermission("settings.manage");
+  const retailing = decimalToMillionths(fd, "boRetailing");
+  const service = decimalToMillionths(fd, "boService");
+  if (retailing === null || service === null) {
+    return { ok: false, error: "Enter each B&O rate as the decimal on your DOR return, between 0 and 0.1 (for example 0.004710)." };
+  }
+  const before = await getBoRates();
+  const res = await saveBoRates({ retailing, service_and_other: service });
+  if (!res.ok) return { ok: false, error: res.error };
+  await recordAudit({
+    actorId: session.profile.id,
+    actorEmail: session.email,
+    action: "tax_settings.bo_rates_update",
+    entityType: "tax_settings",
+    entityId: "singleton",
+    before: before.rates as unknown as Record<string, unknown>,
+    after: { retailing, service_and_other: service },
+  });
+  revalidatePath("/admin/settings/tax");
+  revalidatePath("/admin/reports/tax");
   return { ok: true };
 }
 

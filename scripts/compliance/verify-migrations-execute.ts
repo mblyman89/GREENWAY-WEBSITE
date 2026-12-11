@@ -127,6 +127,7 @@ export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] =
   { file: "scripts/recon/sage-bridge-0377-pg-check.sql", mustPrint: "SAGE BRIDGE 0377 CHECK PASSED" }, // SB1 Sage Bridge schema
   { file: "scripts/recon/sage-agent-0378-pg-check.sql", mustPrint: "SAGE AGENT 0378 CHECK PASSED" }, // A2 Sage agent devices + jobs
   { file: "scripts/recon/wa-compare-0379-pg-check.sql", mustPrint: "WA COMPARE 0379 CHECK PASSED" }, // WA1 WA quarterly comparisons
+  { file: "scripts/recon/bo-tax-rates-0381-pg-check.sql", mustPrint: "BO RATES 0381 CHECK PASSED" }, // B&O retailing + service (ATM) rates on tax_settings
   { file: "scripts/recon/payroll-sage-parity-0380-pg-check.sql", mustPrint: "PAYROLL SAGE PARITY 0380 CHECK PASSED" }, // PS1 payroll/Sage parity
   { file: "scripts/recon/sales-competitions-0374-pg-check.sql", mustPrint: "COMP 0374 CHECK PASSED" }, // COMP C1 sales competitions (service role only, archive never delete, frozen results)
   { file: "scripts/recon/ccrs-auto-upload-0369-pg-check.sql", mustPrint: "CCRS 0369 CHECK PASSED" }, // D253 assisted CCRS uploader (one active run, one file in flight, key hashes only)

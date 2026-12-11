@@ -26,6 +26,7 @@ import {
   STATE_SALES_TAX_BPS,
   LOCAL_CITY_SALES_TAX_BPS,
 } from "@/lib/orders/order-pricing-core";
+import { DEFAULT_BO_RATES, type BoRates } from "@/lib/accounting/bo-tax-core";
 
 /**
  * How the stored line price relates to tax.
@@ -285,6 +286,29 @@ export async function getTaxSettings(): Promise<TaxSettings> {
     };
   } catch {
     return DEFAULT_TAX_SETTINGS;
+  }
+}
+
+/**
+ * The two WA B&O rates (millionths of the base; bo-tax-core.ts), from the
+ * tax_settings singleton (migration 0381, edited on Settings -> Tax). Before
+ * 0381 is applied, or on a missing/invalid value, the filed defaults are used
+ * and `fromDefaults` says so, so the page can tell the owner.
+ */
+export async function getBoRates(): Promise<{ rates: BoRates; fromDefaults: boolean; error: string | null }> {
+  const fallback = { rates: DEFAULT_BO_RATES, fromDefaults: true };
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin.from("tax_settings").select("*").eq("id", true).maybeSingle();
+    if (error) return { ...fallback, error: error.message };
+    const row = (data ?? {}) as Record<string, unknown>;
+    const r = Number(row.bo_retailing_rate_millionths);
+    const sv = Number(row.bo_service_rate_millionths);
+    const valid = (v: number) => Number.isSafeInteger(v) && v >= 0 && v <= 100_000;
+    if (!valid(r) || !valid(sv)) return { ...fallback, error: null };
+    return { rates: { retailing: r, service_and_other: sv }, fromDefaults: false, error: null };
+  } catch (e) {
+    return { ...fallback, error: e instanceof Error ? e.message : String(e) };
   }
 }
 
