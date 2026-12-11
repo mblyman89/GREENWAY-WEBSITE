@@ -107,6 +107,10 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - SDK usage verified against a reflection dump of Sage.Peachtree.API 2026.0: Resolver.AssemblyInitializer.Initialize first; Begin → CompanyList → VerifyAccess/RequestAccess → Open; GeneralJournalEntryFactory.Create/AddLine/Save; ReceiptFactory.Create/AddSalesLine/Save; AccountFactory/CustomerFactory List()+Load(); Close+End after each batch. Compiled clean against matching stubs (mono, C# 5, x86); real-DLL build happens on the server.
 - Safety: posts only approved jobs; receipt total checked vs Sage's computed Amount before Save; per-entry local ledger (posted.txt) + server `done` flags prevent double posting; key DPAPI-protected; backoff on outages; runs as the signed-in user (HKCU Run).
 
+### UX1 — per-tab help + "where do I upload" map (DONE)
+- `src/app/admin/books/sage/tab-help.tsx`: `TAB_HELP` (what this is / what it does / what you do / tip) rendered by `<TabHelp>` on every tab; `<UploadMap>` on tab 2 lists every file that comes FROM Sage, its Sage menu path and the Report type to pick.
+- New upload kinds: employee_list, vendor_list (analyzed in UX2), fs_* statements and form_* Sage forms (UX5).
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

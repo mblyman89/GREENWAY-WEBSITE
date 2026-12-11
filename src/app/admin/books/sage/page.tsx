@@ -24,6 +24,7 @@ import {
 import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
+import { TabHelp, UploadMap } from "./tab-help";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -98,6 +99,10 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
 
       {one("msg") ? <p className="rounded bg-emerald-900/40 p-2 text-sm">{one("msg")}</p> : null}
       {one("error") ? <p className="rounded bg-red-900/40 p-2 text-sm">{one("error")}</p> : null}
+
+      <TabHelp tab={tab} />
+
+      {tab === "chart" && <UploadMap />}
 
       {tab === "start" && (
         <section className={box}>
