@@ -102,6 +102,11 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Hub tab "7b · Sage agent": pair (code shown once), approve batch (sales GJ / cash receipts / adjustments / bank GJ / cash moves), batch list with Retry (skips posted entries), Cancel, CSV download and per-error "How to fix".
 - Bank batches are stamped exported only after they are queued.
 
+### A3 — Greenway Sage Agent (Windows) (done, awaiting owner test)
+- `tools/sage-agent/GreenwaySageAgent.cs` (single file, C# 5, x86, .NET Framework 4.x WinForms tray app) + `build.bat` (Windows' own csc.exe, references Sage.Peachtree.API(.Resolver).dll from the Sage install) + `README.md` (Sage setup, approval, first test, failure table).
+- SDK usage verified against a reflection dump of Sage.Peachtree.API 2026.0: Resolver.AssemblyInitializer.Initialize first; Begin → CompanyList → VerifyAccess/RequestAccess → Open; GeneralJournalEntryFactory.Create/AddLine/Save; ReceiptFactory.Create/AddSalesLine/Save; AccountFactory/CustomerFactory List()+Load(); Close+End after each batch. Compiled clean against matching stubs (mono, C# 5, x86); real-DLL build happens on the server.
+- Safety: posts only approved jobs; receipt total checked vs Sage's computed Amount before Save; per-entry local ledger (posted.txt) + server `done` flags prevent double posting; key DPAPI-protected; backoff on outages; runs as the signed-in user (HKCU Run).
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
