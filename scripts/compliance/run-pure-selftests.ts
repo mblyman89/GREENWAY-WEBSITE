@@ -955,6 +955,7 @@ import { __runSageExportsCoreTests } from "../../src/lib/accounting/sage-exports
 import { __runSageHelperCoreTests } from "../../src/lib/accounting/sage-helper-core";
 import { __runSage50CoreTests } from "../../src/lib/accounting/sage50-core";
 import { __runSageAgentCoreTests } from "../../src/lib/accounting/sage-agent-core"; // A2
+import { __runSageListsCoreTests } from "../../src/lib/accounting/sage-lists-core"; // UX2
 import { __runSageSampleCoreTests } from "../../src/lib/accounting/sage-sample-core"; // A4
 import { __runSageBridgeCoreTests } from "../../src/lib/accounting/sage-bridge-core"; // SB3-SB6
 import { __runAuditAnomalyTests } from "../../src/lib/admin/audit-anomaly-core";
@@ -2111,6 +2112,11 @@ __runLiquidVolumeTests();
     const n = __runSageAgentCoreTests();
     if (n < 15) throw new Error(`sage-agent-core ran only ${n} assertions; expected at least 15.`);
     console.log(`sage-agent-core: all ${n} tests passed`);
+  }
+  {
+    const n = __runSageListsCoreTests();
+    if (n < 13) throw new Error(`sage-lists-core ran only ${n} assertions; expected at least 13.`);
+    console.log(`sage-lists-core: all ${n} tests passed`);
   }
   {
     const n = __runSageSampleCoreTests();

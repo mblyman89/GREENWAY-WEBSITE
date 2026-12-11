@@ -111,6 +111,11 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - `src/app/admin/books/sage/tab-help.tsx`: `TAB_HELP` (what this is / what it does / what you do / tip) rendered by `<TabHelp>` on every tab; `<UploadMap>` on tab 2 lists every file that comes FROM Sage, its Sage menu path and the Report type to pick.
 - New upload kinds: employee_list, vendor_list (analyzed in UX2), fs_* statements and form_* Sage forms (UX5).
 
+### UX2 — fill Sage IDs from Sage Employee / Vendor List exports (DONE)
+- Pure `sage-lists-core.ts` (13 tests): header-by-name parse, name keys ("Last, First", initials, LLC/Inc noise), one-to-one matching (existing Sage ID wins; ambiguous names are left for a human), upload findings.
+- `sage-lists.ts`: preview from the newest `employee_list` / `vendor_list` upload; `applySageList` recomputes the match server-side and saves ticked rows only. Employees: update `sage_employee_id` on a matched row (never insert; logins-are-not-employees writer count is now 11). Vendors: link matches; add missing non-01- vendors as draft business (03-) or non_cannabis. Cannabis 01- vendors are never auto-created.
+- Setup tab: `<SageListsSection>` with instructions, a status per row, and checkboxes.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).
