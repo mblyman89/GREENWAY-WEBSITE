@@ -116,6 +116,7 @@ import {
 import { build5208aWorksheet } from "@/lib/payroll/esd-5208-worksheet-core";
 import { EsdWorksheetTable } from "@/components/admin/books/EsdWorksheetTable";
 import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
+import { WaComparePanel } from "./WaComparePanel";
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
@@ -725,6 +726,9 @@ export default async function WaQuarterlyPage({
           <p className="text-sm text-[var(--admin-text-muted)]">{empty.body}</p>
         </Card>
       ) : null}
+
+      {/* WA1: ours beside Sage's / the filed figures. */}
+      <WaComparePanel year={quarter.year} quarter={quarter.quarter} result={result} msg={sp.wa_msg} err={sp.wa_err} />
 
       {/* ── the button that does not file ──────────────────────────────── */}
       <Card>

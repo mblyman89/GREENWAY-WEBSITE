@@ -952,6 +952,8 @@ export const TABLE_RULES: readonly TableRule[] = [
   // (a record of what is already in the Sage books). FK only within the pair.
   { table: "sage_agent_devices", disposition: "KEEP", because: "The Sage agent paired on your Sage 50 server." },
   { table: "sage_agent_jobs", disposition: "KEEP", because: "What the Sage agent already posted to Sage, so nothing is posted twice." },
+  // WA quarterly comparisons (0379, WA1): figures typed from Sage / the filed WA returns. No FK.
+  { table: "wa_quarter_comparisons", disposition: "KEEP", because: "Washington quarterly figures you typed from Sage or the filed returns to check the computed ESD, Paid Leave, WA Cares and L&I returns. Comparison notes only." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.
