@@ -26,6 +26,7 @@ import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
 import { SageListsSection } from "./lists-section";
+import { HoursSection } from "./hours-section";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -233,8 +234,9 @@ export default async function SageBridgePage({ searchParams }: { searchParams: P
             </div>
           </div>
           <BankPreview />
+          <HoursSection from={from} to={to} />
           <form action="/admin/books/sage/export" method="get" className="space-x-2">
-            <h2 className="font-bold">Time tickets (TIME.CSV)</h2>
+            <h2 className="font-bold">Time tickets (TIME.CSV), only for Option B above</h2>
             <input type="hidden" name="kind" value="time" />
             <input type="date" name="from" defaultValue={from} className={input} /> to <input type="date" name="to" defaultValue={to} className={input} />
             <button className={btn}>Download time tickets</button>

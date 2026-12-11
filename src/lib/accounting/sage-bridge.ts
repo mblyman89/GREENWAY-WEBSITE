@@ -17,6 +17,7 @@ import {
   buildBankPaymentsCsv,
   buildBankJournalCsv,
   buildTimeTicketsCsv,
+  totalHoursByEmployee,
   batchId,
   type BankRule,
   type CodedBankLine,
@@ -343,6 +344,30 @@ export async function buildBankExport(kind: "payments" | "journal" | "receipts",
 }
 
 /** TIME.CSV for a date range: closed work punches grouped per employee per Pacific day. */
+/** UX3: per-employee total hours for the period (same punches as the time-ticket file). */
+export async function loadHoursSummary(from: string, to: string) {
+  const admin = createSupabaseAdminClient();
+  type P = { employee_id: string; clock_in_at: string; minutes: number | null };
+  const rows = await pagedAll<P>(async (f, t) => {
+    const { data } = await admin
+      .from("time_punches")
+      .select("employee_id, clock_in_at, minutes")
+      .eq("punch_kind", "work")
+      .not("clock_out_at", "is", null)
+      .gte("clock_in_at", `${from}T00:00:00-08:00`)
+      .lte("clock_in_at", `${to}T23:59:59-08:00`)
+      .order("clock_in_at")
+      .range(f, t);
+    return (data ?? []) as P[];
+  });
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+  const totals = totalHoursByEmployee(rows.map((r) => ({ employeeId: r.employee_id, day: fmt.format(new Date(r.clock_in_at)), minutes: Number(r.minutes ?? 0) })));
+  const emps = new Map((await listActiveEmployees()).map((e) => [e.id, e]));
+  return totals
+    .map((t) => ({ ...t, name: emps.get(t.employeeId)?.full_name ?? "(inactive employee)", sageId: emps.get(t.employeeId)?.sage_employee_id ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function buildTimeExport(from: string, to: string) {
   const admin = createSupabaseAdminClient();
   const s = await getSageBridgeSettings();
