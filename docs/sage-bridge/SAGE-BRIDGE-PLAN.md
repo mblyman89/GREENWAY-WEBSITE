@@ -128,6 +128,13 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Pure `sage-statements-core.ts` (11 tests) reads rows by label and takes the rightmost money cell (ignores % columns). Balance sheet: balances, leftover Beginning Balance Equity, negative cash/inventory/payables, suspense/undeposited. Income statement: COGS %, GP tie, misc over 2%, draws in expenses. Forms: gross, FIT, Social Security ≈6.2/12.4%, Medicare ≈1.45/2.9%.
 - The findings feed the assistant context, and a violet "Get advice" card on tab 2 explains the flow. NEXT (not built): a side-by-side of Sage's 941/W-2/register against the back office payroll reports.
 
+### WA1 — Washington quarterly comparisons: ESD, Paid Leave, WA Cares, L&I (DONE)
+- Recon first: the four WA returns, the ESD/Paid Leave upload CSVs and the EAMS confirmation view were already built (`wa-quarterly-core`, `/admin/books/wa-quarterly`, `/sheet`, `/confirmation`). The per-paystub Sage compare was already built (`sage-compare-core`, `/admin/payroll-center/compare`), and the 941 already records filed totals (0204). The missing piece was a quarter-level WA comparison, so only that was added.
+- Home: `/admin/books/wa-quarterly` (the page that computes the returns), in a new "Compare with Sage, or with what you filed" panel, #wa-compare.
+- Pure `wa-compare-core.ts` (16 tests): 13 lines (gross, taxable, headcount, hours, UI, EAF, ESD total, PFML employee/employer, WA Cares, L&I employee/employer/premium). "Ours" is read off `buildWaQuarter` only. Tolerances: counts exact, ESD/L&I 2¢, PFML/WA Cares 5¢. A hint for each "off" line.
+- Migration 0379 `wa_quarter_comparisons` (year, quarter, source sage|filed, figures jsonb; service role only; factory-reset KEEP, keep count 236). pg-check `wa-compare-0379-pg-check.sql`.
+- Store + `saveWaComparisonAction` (requireBooksAccess, audited, refuses the whole save on any bad cell).
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

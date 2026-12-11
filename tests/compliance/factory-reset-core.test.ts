@@ -1378,7 +1378,8 @@ describe("D-65 — the connections survive the reset", () => {
     // COMP C1: +1 KEEP sales_competitions (0374; contest rules + frozen results, no FK).
     // SB1: +3 KEEP sage_accounts, sage_bank_rules, sage_bank_assignments (0377; FK only to vendors KEEP).
     // A2: +2 KEEP sage_agent_devices, sage_agent_jobs (0378; FK only within the pair).
-    expect(plan.keep.length).toBe(235);
+    // WA1: +1 KEEP wa_quarter_comparisons (0379; typed WA quarterly figures, no FK).
+    expect(plan.keep.length).toBe(236);
     expect(plan.wipe.length).toBe(139);
   });
 
