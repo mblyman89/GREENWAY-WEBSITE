@@ -6,12 +6,14 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll, chunkedIn } from "@/lib/supabase/chunked-in";
 import { parseChartOfAccounts } from "@/lib/accounting/sage-helper-core";
+import { getSageExportSettings } from "@/lib/accounting/sage-exports";
 import {
   directionOf,
   merchantKeyOf,
   suggestFor,
   sidesFor,
-  splitForExport,
+  splitBankLines,
+  buildBankReceiptsCsv,
   buildBankPaymentsCsv,
   buildBankJournalCsv,
   buildTimeTicketsCsv,
@@ -85,6 +87,37 @@ export async function listBankAccounts(): Promise<BankAccountRow[]> {
     label: `${a.custom_name || a.name || "Account"}${a.mask ? ` ••${a.mask}` : ""}`,
     sage_cash_account: a.sage_cash_account,
   }));
+}
+
+/** U2: connection status for the hub: each Plaid account, its login health and its Sage cash account. */
+export type BankStatusRow = {
+  account_id: string; label: string; institution: string; role: string | null; active: boolean;
+  balanceCents: number | null; balanceAt: string | null; itemStatus: string; lastSync: string | null; sage_cash_account: string | null;
+};
+export async function listBankStatus(): Promise<BankStatusRow[]> {
+  const admin = createSupabaseAdminClient();
+  const [{ data: accts }, { data: items }] = await Promise.all([
+    admin.from("plaid_accounts").select("account_id, item_id, name, custom_name, mask, role, active, current_balance_cents, balances_updated_at, sage_cash_account").order("name"),
+    admin.from("plaid_items").select("item_id, institution_name, status, last_successful_sync"),
+  ]);
+  type A = { account_id: string; item_id: string; name: string | null; custom_name: string | null; mask: string | null; role: string | null; active: boolean; current_balance_cents: number | null; balances_updated_at: string | null; sage_cash_account: string | null };
+  type I = { item_id: string; institution_name: string | null; status: string; last_successful_sync: string | null };
+  const byItem = new Map(((items ?? []) as I[]).map((i) => [i.item_id, i]));
+  return ((accts ?? []) as A[]).map((a) => {
+    const it = byItem.get(a.item_id);
+    return {
+      account_id: a.account_id,
+      label: `${a.custom_name || a.name || "Account"}${a.mask ? ` ••${a.mask}` : ""}`,
+      institution: it?.institution_name ?? "",
+      role: a.role,
+      active: a.active,
+      balanceCents: a.current_balance_cents,
+      balanceAt: a.balances_updated_at,
+      itemStatus: it?.status ?? "unknown",
+      lastSync: it?.last_successful_sync ?? null,
+      sage_cash_account: a.sage_cash_account,
+    };
+  });
 }
 
 export type EmployeeRow = { id: string; full_name: string; sage_employee_id: string | null };
@@ -236,7 +269,8 @@ export async function confirmBankLines(
 }
 
 /** Build the bank export for every confirmed (not yet exported) line; optionally stamp them exported. */
-export async function buildBankExport(kind: "payments" | "journal", stamp: boolean) {
+/** Confirmed (coded, not yet sent) bank lines, split the way the downloads will split them. */
+export async function loadConfirmedSplit() {
   const admin = createSupabaseAdminClient();
   type As = { id: string; plaid_transaction_id: string; vendor_id: string | null; debit_account: string; credit_account: string; memo: string | null };
   const as = await pagedAll<As>(async (f, t) => {
@@ -271,14 +305,33 @@ export async function buildBankExport(kind: "payments" | "journal", stamp: boole
       vendorSageId: a.vendor_id ? sageId.get(a.vendor_id) ?? null : null, debit: a.debit_account, credit: a.credit_account, memo: a.memo ?? "",
     });
   }
-  const split = splitForExport(lines);
-  const pick = (kind === "payments" ? split.payments : split.journal) as (CodedBankLine & { assignmentId: string })[];
+  // U2: cash moves (deposits, transfers between the checking accounts, change-fund withdrawals)
+  // go out as Cash Receipts, the way the owner books them in Sage. Paired transfer "out" halves are
+  // stamped together with the receipts so a transfer is never counted twice.
+  const [{ data: banksRaw }, cashSettings] = await Promise.all([
+    admin.from("plaid_accounts").select("sage_cash_account"),
+    getSageExportSettings(),
+  ]);
+  const bankCash = new Set(((banksRaw ?? []) as { sage_cash_account: string | null }[]).map((b) => b.sage_cash_account ?? "").filter(Boolean));
+  const split = splitBankLines(lines, cashSettings.glCashOnHand, bankCash);
+  return { lines, split, bankCash, cashOnHand: cashSettings.glCashOnHand, as, noSageId: lines.filter((l) => l.amountCents > 0 && !l.vendorSageId && as.find((x) => x.id === l.assignmentId)?.vendor_id).length };
+}
+
+export async function buildBankExport(kind: "payments" | "journal" | "receipts", stamp: boolean, customerId = "TRANSFER") {
+  const admin = createSupabaseAdminClient();
+  const { split, bankCash, cashOnHand, noSageId } = await loadConfirmedSplit();
+  const pick = (kind === "payments" ? split.payments : kind === "receipts" ? split.receipts : split.journal) as (CodedBankLine & { assignmentId: string })[];
   const batch = batchId(new Date());
-  const built = kind === "payments" ? buildBankPaymentsCsv(pick, batch) : buildBankJournalCsv(pick, batch);
-  const noSageId = lines.filter((l) => l.amountCents > 0 && !l.vendorSageId && as.find((a) => a.id === l.assignmentId)?.vendor_id).length;
+  const built =
+    kind === "payments"
+      ? buildBankPaymentsCsv(pick, batch)
+      : kind === "receipts"
+        ? buildBankReceiptsCsv(pick, batch, cashOnHand, bankCash, customerId)
+        : buildBankJournalCsv(pick, batch);
+  if (kind === "receipts" && split.paired.length) built.warnings.push(`${split.paired.length} transfer line(s) were the other half of a transfer already in this file, so they are not repeated.`);
   if (noSageId && kind === "journal") built.warnings.push(`${noSageId} line(s) have a vendor without a Sage Vendor ID, so they went to the General Journal.`);
   if (stamp && pick.length) {
-    const ids = pick.map((p) => p.assignmentId);
+    const ids = [...pick, ...(kind === "receipts" ? (split.paired as (CodedBankLine & { assignmentId: string })[]) : [])].map((p) => p.assignmentId);
     for (let i = 0; i < ids.length; i += 500) {
       await admin
         .from("sage_bank_assignments")
