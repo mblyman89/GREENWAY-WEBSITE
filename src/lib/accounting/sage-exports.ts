@@ -100,7 +100,9 @@ export async function getSageCategoryAccounts(): Promise<Partial<Record<SageBuck
       is_cannabis: boolean;
       active: boolean;
     }[]) {
-      if (!r.active || !isSageBucket(r.bucket)) continue;
+      // MP1: owner-added detailed buckets (0092) are valid too; isSageBucket
+      // only knows the seven standard keys and silently dropped them.
+      if (!r.active || !isValidBucketKey(r.bucket)) continue;
       out[r.bucket] = {
         bucket: r.bucket,
         label: r.label ?? "",
@@ -845,6 +847,26 @@ export async function listUnmappedCategories(): Promise<string[]> {
       if (!seen.has(norm)) seen.set(norm, cat);
     }
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
+
+/** MP1: live menu categories (newest facts row per product) with product counts. */
+export async function listLiveCategoryCounts(): Promise<{ category: string; products: number }[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  try {
+    const facts = await loadLatestMenuFacts(createSupabaseAdminClient());
+    const counts = new Map<string, { category: string; products: number }>();
+    for (const f of facts.values()) {
+      const cat = f.category?.trim();
+      if (!cat) continue;
+      const k = normalizeCategory(cat);
+      const c = counts.get(k);
+      if (c) c.products += 1;
+      else counts.set(k, { category: cat, products: 1 });
+    }
+    return [...counts.values()];
   } catch {
     return [];
   }

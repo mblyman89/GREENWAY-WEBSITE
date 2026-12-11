@@ -43,7 +43,7 @@ const SETTINGS_FIELDS: { name: string; key: keyof SageExportSettings; label: str
   { name: "sales_tax_id_other", key: "salesTaxIdOther", label: "Sales Tax ID — other", hint: "e.g. WA_DOR01" },
 ];
 
-export function SageExportSettingsForm({ settings, canEdit }: { settings: SageExportSettings; canEdit: boolean }) {
+export function SageExportSettingsForm({ settings, canEdit, chartListId }: { settings: SageExportSettings; canEdit: boolean; /** MP1: datalist id of the uploaded Sage chart */ chartListId?: string }) {
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -61,7 +61,7 @@ export function SageExportSettingsForm({ settings, canEdit }: { settings: SageEx
         {SETTINGS_FIELDS.map((f) => (
           <label key={f.name} className="block">
             <span className="mb-1 block text-xs font-bold uppercase tracking-[0.1em] text-white/50">{f.label}</span>
-            <input name={f.name} defaultValue={String(settings[f.key] ?? "")} disabled={!canEdit} className={inputCls} />
+            <input name={f.name} defaultValue={String(settings[f.key] ?? "")} disabled={!canEdit} className={inputCls} list={f.name.startsWith("gl_") ? chartListId : undefined} />
             <span className="mt-1 block text-[0.65rem] text-white/30">{f.hint}</span>
           </label>
         ))}
@@ -84,7 +84,7 @@ export function SageExportSettingsForm({ settings, canEdit }: { settings: SageEx
 // Per-bucket category accounts
 // ---------------------------------------------------------------------------
 
-function BucketRow({ acct, canEdit }: { acct: SageCategoryAccount; canEdit: boolean }) {
+function BucketRow({ acct, canEdit, chartListId }: { acct: SageCategoryAccount; canEdit: boolean; chartListId?: string }) {
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -118,7 +118,7 @@ function BucketRow({ acct, canEdit }: { acct: SageCategoryAccount; canEdit: bool
       ).map(([name, label, value]) => (
         <label key={name} className="block">
           <span className="mb-1 block text-[0.6rem] uppercase tracking-[0.08em] text-white/35">{label}</span>
-          <input name={name} defaultValue={value} disabled={!canEdit} className={`${inputCls} px-2 py-1.5 text-xs`} />
+          <input name={name} defaultValue={value} disabled={!canEdit} list={name.startsWith("gl_") ? chartListId : undefined} className={`${inputCls} px-2 py-1.5 text-xs`} />
         </label>
       ))}
       <div className="flex items-center gap-2">
@@ -136,9 +136,11 @@ function BucketRow({ acct, canEdit }: { acct: SageCategoryAccount; canEdit: bool
 export function SageCategoryAccountsForm({
   accounts,
   canEdit,
+  chartListId,
 }: {
   accounts: SageCategoryAccount[];
   canEdit: boolean;
+  chartListId?: string;
 }) {
   if (accounts.length === 0) {
     return (
@@ -151,9 +153,9 @@ export function SageCategoryAccountsForm({
   return (
     <div className="space-y-2">
       {accounts.map((a) => (
-        <BucketRow key={a.bucket} acct={a} canEdit={canEdit} />
+        <BucketRow key={a.bucket} acct={a} canEdit={canEdit} chartListId={chartListId} />
       ))}
-      {canEdit ? <AddBucketForm /> : null}
+      {canEdit ? <AddBucketForm chartListId={chartListId} /> : null}
     </div>
   );
 }
@@ -162,7 +164,7 @@ export function SageCategoryAccountsForm({
  * Add a new DETAILED category bucket (dynamic buckets — migration 0092).
  * e.g. ROSIN, VAPE CARTRIDGES, GUMMIES with their own customers + G/L trio.
  */
-function AddBucketForm() {
+function AddBucketForm({ chartListId }: { chartListId?: string }) {
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -200,7 +202,7 @@ function AddBucketForm() {
       ).map(([name, label, placeholder]) => (
         <label key={name} className="block">
           <span className="mb-1 block text-[0.6rem] uppercase tracking-[0.08em] text-white/35">{label}</span>
-          <input name={name} placeholder={placeholder} className={`${inputCls} px-2 py-1.5 text-xs`} />
+          <input name={name} placeholder={placeholder} list={name.startsWith("gl_") ? chartListId : undefined} className={`${inputCls} px-2 py-1.5 text-xs`} />
         </label>
       ))}
       <div className="flex items-center gap-2">

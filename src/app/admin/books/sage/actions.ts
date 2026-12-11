@@ -9,6 +9,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadChartCsv, confirmBankLines, listVendorPicks, listSageAccounts, saveEmployeeSageAccounts } from "@/lib/accounting/sage-bridge";
 import { parseAccountsForm } from "@/lib/accounting/sage-payroll-accounts-core";
 import { applySageList } from "@/lib/accounting/sage-lists";
+import { parseCategoryMapForm } from "@/lib/accounting/sage-mappings-core";
+import { getSageCategoryAccounts } from "@/lib/accounting/sage-exports";
 
 const BASE = "/admin/books/sage";
 const back = (tab: string, msg: string, err = false): never => redirect(`${BASE}?tab=${tab}&${err ? "error" : "msg"}=${encodeURIComponent(msg)}`);
@@ -147,4 +149,35 @@ export async function saveEmployeeSageAccountsAction(fd: FormData) {
   await recordAudit({ actorId: session.profile.id, action: "sage.payroll_accounts.save", entityType: "employee", entityId: employeeId, after: rows }).catch(() => {});
   revalidatePath(BASE);
   done("msg", "Saved. Type the same IDs in Sage: Maintain → Employees → this person → Employee Fields / Company Fields tabs.");
+}
+
+/** MP1: bulk-save the category → bucket table on the Mappings tab. Only changed rows are written. */
+export async function saveCategoryMapBulkAction(fd: FormData) {
+  const session = await requirePermission("financials.view");
+  const useSuggested = s(fd, "apply_suggested") === "1";
+  const valid = new Set(Object.keys(await getSageCategoryAccounts()));
+  const sources = [...fd.keys()].filter((k) => k.startsWith("cat.")).map((k) => k.slice(4));
+  const pick = (k: string) => {
+    const v = s(fd, k);
+    if (v || !useSuggested || !k.startsWith("cat.")) return v;
+    return s(fd, `sug.${k.slice(4)}`);
+  };
+  const parsed = parseCategoryMapForm(pick, sources, valid);
+  if (!parsed.ok) back("mappings", `Nothing was saved. ${parsed.errors.join(" ")}`, true);
+  const ok = parsed as { ok: true; rows: { source: string; bucket: string }[]; clears: string[] };
+  const changed = ok.rows.filter((r) => s(fd, `cur.${r.source}`) !== r.bucket);
+  const clears = ok.clears.filter((c) => s(fd, `saved.${c}`) === "1");
+  if (changed.length === 0 && clears.length === 0) back("mappings", "No changes to save.");
+  const admin = createSupabaseAdminClient();
+  if (changed.length) {
+    const { error } = await admin.from("sage_category_map").upsert(changed.map((r) => ({ source_category: r.source, bucket: r.bucket, active: true })), { onConflict: "source_category" });
+    if (error) back("mappings", error.message, true);
+  }
+  if (clears.length) {
+    const { error } = await admin.from("sage_category_map").delete().in("source_category", clears);
+    if (error) back("mappings", error.message, true);
+  }
+  await recordAudit({ actorId: session.profile.id, action: "sage_category_map.bulk", entityType: "sage_category_map", entityId: "bulk", after: { mapped: changed, cleared: clears, useSuggested } }).catch(() => {});
+  revalidatePath(BASE);
+  back("mappings", `Saved ${changed.length} category mapping(s)${clears.length ? `, removed ${clears.length}` : ""}.`);
 }

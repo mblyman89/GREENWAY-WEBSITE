@@ -19,9 +19,12 @@ const FIELDS: { name: string; key: keyof AccountingSettings; label: string; hint
 export function AccountingSettingsForm({
   settings,
   canEdit,
+  chartListId,
 }: {
   settings: AccountingSettings;
   canEdit: boolean;
+  /** MP1: datalist id of the uploaded Sage chart (account picker). */
+  chartListId?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -45,6 +48,7 @@ export function AccountingSettingsForm({
               name={f.name}
               defaultValue={String(settings[f.key] ?? "")}
               disabled={!canEdit}
+              list={chartListId}
               placeholder="GL acct id"
               className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none transition focus:border-white/30 disabled:opacity-50"
             />

@@ -421,6 +421,13 @@ export async function loadEmployeeSageAccounts(employeeId: string): Promise<{ ok
   return { ok: true, rows: (data ?? []) as SavedAccount[] };
 }
 
+/** MP1: how many employees have at least one saved Sage payroll account (0 before 0380). */
+export async function countEmployeesWithPayrollAccounts(): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().from("employee_sage_accounts").select("employee_id, liability_account, expense_account").limit(5000);
+  if (error || !data) return 0;
+  return new Set((data as { employee_id: string; liability_account: string | null; expense_account: string | null }[]).filter((r) => r.liability_account || r.expense_account).map((r) => r.employee_id)).size;
+}
+
 export async function saveEmployeeSageAccounts(employeeId: string, rows: AccountsForm, actorId: string): Promise<void> {
   const now = new Date().toISOString();
   const { error } = await createSupabaseAdminClient()

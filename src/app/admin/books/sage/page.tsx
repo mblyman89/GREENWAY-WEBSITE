@@ -21,7 +21,8 @@ import {
   listVendorPicks,
   loadBankTable,
 } from "@/lib/accounting/sage-bridge";
-import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
+import { SalesSection, FromSageUploads } from "./hub-sections";
+import { MappingsSection } from "./mappings-section";
 import { BankStatusCard, BankPreview } from "./bank-sections";
 import { Walkthroughs } from "./walkthroughs";
 import { TabHelp, UploadMap } from "./tab-help";
