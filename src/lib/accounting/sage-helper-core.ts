@@ -24,6 +24,15 @@ export const SAGE_REPORT_KINDS = [
   { value: "sample_gj", label: "Sage sample export — General Journal" },
   { value: "sample_vendors", label: "Sage sample export — Vendor List" },
   { value: "sample_time", label: "Sage sample export — Time Tickets" },
+  { value: "employee_list", label: "Sage Employee List (match staff + fill Sage Employee IDs)" },
+  { value: "vendor_list", label: "Sage Vendor List (match vendors + fill Sage Vendor IDs)" },
+  { value: "fs_balance_sheet", label: "Financial statement — Balance Sheet" },
+  { value: "fs_income_statement", label: "Financial statement — Income Statement (P&L)" },
+  { value: "fs_cash_flow", label: "Financial statement — Cash Flow / Retained Earnings" },
+  { value: "form_payroll_register", label: "Sage form / payroll report — Payroll Register" },
+  { value: "form_941", label: "Sage form / payroll report — Form 941 / quarterly" },
+  { value: "form_w2", label: "Sage form / payroll report — W-2 / W-3" },
+  { value: "form_other", label: "Sage form / payroll report — other form" },
   { value: "other", label: "Other report" },
 ] as const;
 
