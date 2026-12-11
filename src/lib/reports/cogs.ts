@@ -29,6 +29,8 @@ import "server-only";
  * All money in MINOR UNITS (cents).
  */
 
+import { ncIdFromKey } from "@/lib/noncannabis/pos-catalog-core";
+import { readNcUnitCosts } from "@/lib/noncannabis/register-stock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
@@ -361,14 +363,27 @@ export async function getCogsReport(fromISO: string, toISO: string): Promise<Cog
       return (data as CogsLineRow[] | null) ?? [];
     }, { concurrency: ADMIN_PAGED_CONCURRENCY });
 
+    // Other Inventory (`nc-<uuid>`) lines have no inventory_lots row; their
+    // cost is the catalog's moving-average unit cost (the same source the
+    // sale journal uses, sale-posting-service.ts). One read for the range.
+    const ncIds = [...new Set(lines.map((l) => ncIdFromKey(l.product_id)).filter((x): x is string => !!x))];
+    const ncCosts = new Map<string, number | null>();
+    if (ncIds.length > 0) {
+      const read = await readNcUnitCosts(admin, ncIds);
+      if (read.ok) for (const [k, v] of read.costs) ncCosts.set(k, v);
+    }
+
     for (const l of lines) {
       const qty = l.quantity ?? 0;
       const revenue = (l.price_minor_units ?? 0) * qty;
+      const ncId = ncIdFromKey(l.product_id);
       // Mastering Slice 1: the variant's own lot key wins over the card's
       // product_id (each size costs against ITS lot; single-lot cards
       // resolve the same key either way).
       const costKey = lotKeyForSaleLine({ productId: l.product_id, variantId: l.variant_id });
-      const resolvedCost = costKey ? costMap.cost.get(costKey) : undefined;
+      const resolvedCost = ncId
+        ? (ncCosts.get(ncId) ?? undefined)
+        : costKey ? costMap.cost.get(costKey) : undefined;
       const unitCost = resolvedCost ?? 0;
       const cogs = unitCost * qty;
 
@@ -376,7 +391,9 @@ export async function getCogsReport(fromISO: string, toISO: string): Promise<Cog
       if (resolvedCost == null && revenue > 0) {
         const pid = costKey ?? "(no product_id)";
         let reason: string;
-        if (!costKey) {
+        if (ncId) {
+          reason = "Other Inventory item has no unit cost on its catalog card (Inventory \u2192 Other Inventory).";
+        } else if (!costKey) {
           reason = "Order line has no product_id (sold off-catalog or legacy import).";
         } else if (!costMap.lotKeys.has(costKey)) {
           reason =
