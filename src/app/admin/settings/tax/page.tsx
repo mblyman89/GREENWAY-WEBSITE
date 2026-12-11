@@ -2,16 +2,18 @@ import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs, HelpPanel } from "@/components/admin/ux";
 import { TaxSettingsForm } from "@/components/admin/settings/TaxSettingsForm";
-import { getTaxSettings } from "@/lib/reports/tax";
+import { getBoRates, getTaxSettings } from "@/lib/reports/tax";
+import { BoRatesForm } from "@/components/admin/settings/BoRatesForm";
 import { getTaxCategoryRules } from "@/lib/admin/settings-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function TaxSettingsPage() {
   await requirePermission("settings.manage");
-  const [settings, rules] = await Promise.all([
+  const [settings, rules, bo] = await Promise.all([
     getTaxSettings().catch(() => null),
     getTaxCategoryRules(),
+    getBoRates(),
   ]);
 
   const resolved =
@@ -27,7 +29,7 @@ export default async function TaxSettingsPage() {
     <div>
       <AdminPageHeader
         title="Tax settings"
-        subtitle="Excise and sales tax rates, and which categories are cannabis."
+        subtitle="Excise, sales and B&O tax rates, and which categories are cannabis."
         breadcrumbs={
           <Breadcrumbs items={[{ label: "Settings", href: "/admin/settings" }, { label: "Tax" }]} />
         }
@@ -47,7 +49,10 @@ export default async function TaxSettingsPage() {
         }
       />
       <div className="px-5 py-6 sm:px-8">
-        <TaxSettingsForm settings={resolved} rules={rules} />
+        <div className="space-y-5">
+          <TaxSettingsForm settings={resolved} rules={rules} />
+          <BoRatesForm retailing={bo.rates.retailing} service={bo.rates.service_and_other} fromDefaults={bo.fromDefaults} />
+        </div>
       </div>
     </div>
   );

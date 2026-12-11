@@ -73,6 +73,28 @@ export async function saveTaxSettings(s: TaxSettings): Promise<SaveResult> {
   }
 }
 
+/**
+ * Save the two B&O rates (millionths; migration 0381). Reads its error and
+ * says what it means: a missing column means 0381 has not been applied.
+ */
+export async function saveBoRates(rates: { retailing: number; service_and_other: number }): Promise<SaveResult> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin
+    .from("tax_settings")
+    .update({
+      bo_retailing_rate_millionths: rates.retailing,
+      bo_service_rate_millionths: rates.service_and_other,
+    })
+    .eq("id", true);
+  if (!error) return { ok: true };
+  if (error.code === "42703" || error.code === "PGRST204" || /bo_(retailing|service)_rate/.test(error.message)) {
+    return { ok: false, error: "The B&O rate columns are not in the database yet. Apply migration 0381_bo_tax_rates.sql in the Supabase SQL editor, then save again." };
+  }
+  if (error.code === "42501") return { ok: false, error: "The server is not allowed to update tax_settings (permission 42501). A grant is missing." };
+  return { ok: false, error: error.message };
+}
+
 /** Set whether a single category is cannabis (excise-eligible). Upserts the rule. */
 export async function saveTaxCategoryRule(
   category: string,
