@@ -32,9 +32,10 @@ export const TAB_HELP: Record<string, Help> = {
     tip: "The employee and vendor IDs are filled in faster by uploading Sage's employee and vendor lists on tab 2.",
   },
   mappings: {
-    what: "The rules that decide which Sage account each kind of sale, cost, tax and payment goes to.",
-    does: ["Every export (sales, COGS, purchases, bank) uses these mappings to build the Sage file.", "The chart validator flags any mapped account that is not in your uploaded chart."],
-    you: ["Pick a Sage account for each row. Set your Sales Tax Code (8 characters or fewer) and cash-on-hand account.", "Fix anything shown in red before downloading exports."],
+    what: "The rules that decide which Sage account each kind of sale, cost, tax and payment goes to, plus a readiness score for your whole Sage setup.",
+    does: ["Lists every category in the system automatically (Settings → Types, the live menu and earlier mappings) with an empty bucket box and a suggestion.", "Checks every mapped account against your uploaded Sage chart (exists, active, right type) and suggests one when a box is empty or wrong.", "The readiness list links to the place that fixes each item (banks, employees, payroll accounts, vendors, tax IDs)."],
+    you: ["Fill the empty bucket boxes (or press “fill with suggestions”), then save once.", "Fix anything red or amber in the account check using the forms underneath; start typing to pick from your chart."],
+    tip: "Suggestions are never saved on their own. Add a detailed bucket (rosin, cartridges…) and it appears in the category table straight away.",
   },
   payroll: {
     what: "Each employee's Sage payroll account IDs, in the same two windows Sage uses: Employee Fields (wages and withholdings) and Company Fields (your employer share).",

@@ -149,6 +149,14 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Sage hub tab `4b · Payroll accounts` (`payroll-accounts-section.tsx`), store fns in `sage-bridge.ts`, `saveEmployeeSageAccountsAction` (financials.view, audited). Sage-side setup only; the ledger keeps using labor roles.
 - Advisor knowledge: per-employee payroll accounts, employee record, 940/W-3 comparison.
 
+## MP1 — Mappings tab upgrade (no migration)
+
+- New home `src/app/admin/books/sage/mappings-section.tsx` (moved out of hub-sections.tsx); brain `src/lib/accounting/sage-mappings-core.ts` (pure, 31 self-tests, floor 30).
+- Readiness scoreboard (chart, store accounts, buckets, categories, banks, employee IDs, 4b payroll accounts, expense vendors, tax agency IDs) with links to the fixing tab.
+- Every category auto-listed: Types registry + live menu facts (`listLiveCategoryCounts`) + saved map rows, empty box when unmapped, keyword/detailed-bucket suggestion; bulk save `saveCategoryMapBulkAction` (only changed rows, optional "fill with suggestions", remove saved row). Suggestions never saved silently.
+- Account check: every store/bucket/GL id checked against `sage_accounts` (exists, active, Sage account type), suggestion from the chart; chart datalist on every G/L box of the existing forms (`chartListId` prop).
+- Fix: `getSageCategoryAccounts` dropped owner-added 0092 buckets (`isSageBucket` knows only the seven); now `isValidBucketKey`.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

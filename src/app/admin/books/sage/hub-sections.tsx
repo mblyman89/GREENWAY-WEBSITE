@@ -13,21 +13,9 @@ import { StatCard } from "@/components/admin/StatCard";
 import { formatMinorCurrency } from "@/lib/leafly/format";
 import { ReportTable, type ReportColumn } from "@/components/admin/reports/ReportTable";
 import { DateRangePicker } from "@/components/admin/reports/DateRangePicker";
-import { AccountingSettingsForm } from "@/components/admin/reports/AccountingSettingsForm";
 import { resolveRange } from "@/lib/reports/range";
-import { buildSage50Journal, getAccountingSettings, type DayJournalSummary } from "@/lib/accounting/sage50";
-import {
-  SAGE_EXPORT_KINDS,
-  getSageCategoryAccounts,
-  getSageExportSettings,
-  listSageCategoryMapEntries,
-  listUnmappedCategories,
-} from "@/lib/accounting/sage-exports";
-import {
-  SageExportSettingsForm,
-  SageCategoryAccountsForm,
-  SageCategoryMapForm,
-} from "@/components/admin/reports/SageExportMappingForms";
+import { buildSage50Journal, type DayJournalSummary } from "@/lib/accounting/sage50";
+import { SAGE_EXPORT_KINDS } from "@/lib/accounting/sage-exports";
 import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { SAGE_REPORT_KINDS, sageReportKindLabel } from "@/lib/accounting/sage-helper-core";
 import { ChartOfAccountsValidator } from "@/components/admin/reports/ChartOfAccountsValidator";
@@ -175,58 +163,7 @@ export async function SalesSection({ sp }: { sp: SPv }) {
   );
 }
 
-/** Tab "Mappings": store-wide accounts, category buckets, menu map, GL map. */
-export async function MappingsSection() {
-  const canEdit = true;
-  const [settings, sageAccounts, sageExportSettings, categoryMapEntries, unmappedCategories] = await Promise.all([
-    getAccountingSettings(),
-    getSageCategoryAccounts(),
-    getSageExportSettings(),
-    listSageCategoryMapEntries(),
-    listUnmappedCategories(),
-  ]);
-  const sageAccountRows = Object.values(sageAccounts)
-    .filter((a): a is NonNullable<typeof a> => a !== undefined)
-    .sort((a, b) => a.bucket.localeCompare(b.bucket));
-  return (
-    <div className="space-y-5">
-      {/* Store-wide Sage export settings (0091) */}
-      <Section
-        title="Sage export settings"
-        subtitle="Store-wide accounts used by the export files. Pre-seeded from your real Sage company; edit if your chart changes."
-      >
-        <SageExportSettingsForm settings={sageExportSettings} canEdit={canEdit} />
-      </Section>
-
-      {/* Per-bucket category mapping (0091, dynamic since 0092) */}
-      <Section
-        title="Sage category buckets"
-        subtitle="Each category maps to its Sage customers (01-/07-) and G/L trio (sales · COGS · inventory). Add detailed categories (rosin, cartridges, …) below — requires migration 0092."
-      >
-        <SageCategoryAccountsForm accounts={sageAccountRows} canEdit={canEdit} />
-      </Section>
-
-      {/* Menu category → bucket map (0091) */}
-      <Section
-        title="Menu category → Sage bucket"
-        subtitle="Tell the exports which Sage category each back-office menu category belongs to. Unmapped categories are flagged — nothing is guessed."
-      >
-        <SageCategoryMapForm
-          entries={categoryMapEntries}
-          unmappedCategories={unmappedCategories}
-          canEdit={canEdit}
-          buckets={sageAccountRows.map((a) => a.bucket)}
-        />
-      </Section>
-
-      {/* GL mapping */}
-      <Section title="Sage 50 chart-of-accounts mapping" subtitle="Match each bucket to your Sage 50 GL account id.">
-        <AccountingSettingsForm settings={settings} canEdit={canEdit} />
-      </Section>
-
-    </div>
-  );
-}
+// MP1: the Mappings tab moved to ./mappings-section.tsx (upgraded).
 
 /** "From Sage" uploads: reports exported from Sage (trial balance, aged payables, CHART.CSV …). */
 export async function FromSageUploads({ sp }: { sp: SPv }) {

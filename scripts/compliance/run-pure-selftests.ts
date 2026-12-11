@@ -640,6 +640,7 @@ import { __runWaCompareCoreTests } from "../../src/lib/payroll/wa-compare-core";
 import { __runAnnualCompareCoreTests } from "../../src/lib/payroll/annual-compare-core"; // PS1
 import { __runEmployeeProfileCoreTests } from "../../src/lib/staffing/employee-profile-core"; // PS2
 import { __runSagePayrollAccountsCoreTests } from "../../src/lib/accounting/sage-payroll-accounts-core"; // PS3
+import { __runSageMappingsCoreTests } from "../../src/lib/accounting/sage-mappings-core"; // MP1
 import { __runPayrollStatsCoreTests } from "../../src/lib/payroll/payroll-stats-core";
 import { __runIntentPrefetchTests } from "../../src/lib/site/intent-prefetch-core"; // USAGE-7a
 import { __runLayoutCacheTests } from "../../src/lib/site/layout-cache-core"; // USAGE-7b
@@ -3132,6 +3133,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("annual-compare-core", { passed: __runAnnualCompareCoreTests(), failed: 0 }, 15); // PS1: Form 940 / W-3 ours-vs-Sage/filed
   assertRan("employee-profile-core", { passed: __runEmployeeProfileCoreTests(), failed: 0 }, 15); // PS2: employee contact/personal fields (Sage Maintain Employees parity)
   assertRan("sage-payroll-accounts-core", { passed: __runSagePayrollAccountsCoreTests(), failed: 0 }, 18); // PS3: per-employee Sage payroll accounts + chart suggestions + 280E risk
+  assertRan("sage-mappings-core", { passed: __runSageMappingsCoreTests(), failed: 0 }, 30); // MP1: Mappings tab — every category auto-listed, chart checks, readiness
   assertRan("payroll-stats-core", __runPayrollStatsCoreTests(), 43); // D248 slice 5: payroll stats - week ranges, per-week OT split, estimated labor, weekday/hour coverage, break compliance, sick, exclusions
   assertRan("intent-prefetch-core", __runIntentPrefetchTests(), 24); // USAGE-7a: public links prefetch on intent (hover / focus / touch), not on sight; repo guard keeps next/link out of public files
   assertRan("layout-cache-core", __runLayoutCacheTests(), 14); // USAGE-7b: the shared site layout never reads a `live-menu`-tagged cache; menu-card fallbacks have their own tag
