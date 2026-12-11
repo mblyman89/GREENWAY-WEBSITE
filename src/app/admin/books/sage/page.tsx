@@ -22,6 +22,7 @@ import {
 } from "@/lib/accounting/sage-bridge";
 import { SalesSection, MappingsSection, FromSageUploads } from "./hub-sections";
 import { BankStatusCard, BankPreview } from "./bank-sections";
+import { Walkthroughs } from "./walkthroughs";
 import { clearSageChatAction } from "@/app/admin/reports/accounting/sage-actions";
 import { uploadChartAction, saveSetupAction, addExpenseVendorAction, setVendorSageAction, codeBankLinesAction } from "./actions";
 
@@ -387,6 +388,7 @@ function Guide() {
         <li><b>Payroll:</b> employees in Sage with the same IDs you enter in Setup. Import time tickets each period, then run Payroll in Sage.</li>
         <li><b>Monthly:</b> reconcile banks. If Sage inventory (20000–20009) is off from the back office valuation, book one adjusting entry to COGS.</li>
       </ol>
+      <Walkthroughs />
     </section>
   );
 }
