@@ -254,6 +254,18 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
             attention; ask the Import Doctor about any of them.
           </p>
         </div>
+        <div className="mb-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.05] px-4 py-3 text-xs text-violet-100/85">
+          <p className="font-bold text-violet-200">Get advice on your statements and Sage forms</p>
+          <p className="mt-1">
+            Export a Balance Sheet, Income Statement or Cash Flow from Sage (Reports & Forms → Financial Statements), or a Payroll
+            Register, 941 or W-2 report (Reports & Forms → Payroll), as <b>Excel or CSV</b>, and upload it with the matching
+            “Financial statement — …” or “Sage form / payroll report — …” type. We run quick checks (does it balance, leftover
+            Beginning Balance Equity, negative cash or payables, COGS %, draws in expenses, Social Security/Medicare rates), then open
+            the <Link className="underline" href="?tab=doctor">Import doctor + ask</Link> tab and ask: “Review my latest statements and tell me what to fix.”
+            PDFs are stored but can&apos;t be read for numbers. Upload the payroll register, 941 and W-2 for the same period and the
+            assistant cross-checks their totals. A side-by-side with the back office&apos;s own reports comes later.
+          </p>
+        </div>
         <form action={uploadSageReportAction} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-white/60">
             Report type

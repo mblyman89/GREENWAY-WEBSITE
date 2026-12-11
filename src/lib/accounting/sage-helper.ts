@@ -13,6 +13,7 @@
 import "server-only";
 import { analyzeSageSample, isSampleKind } from "@/lib/accounting/sage-sample-core";
 import { analyzeSageList } from "@/lib/accounting/sage-lists-core";
+import { analyzeStatement } from "@/lib/accounting/sage-statements-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { generate, isAiConfigured, aiModelId } from "@/lib/ai/provider";
@@ -110,7 +111,9 @@ export async function uploadSageReport(
         ? analyzeSageSample(reportKind, text)
         : reportKind === "employee_list" || reportKind === "vendor_list"
           ? analyzeSageList(reportKind === "employee_list" ? "employee" : "vendor", text)
-          : analyzeUploadByKind(reportKind, text);
+          : reportKind.startsWith("fs_") || reportKind.startsWith("form_")
+            ? analyzeStatement(reportKind, text)
+            : analyzeUploadByKind(reportKind, text);
       if (analysis && analysis.length > 0) summary.analysis = analysis;
     } catch {
       summary = null;
