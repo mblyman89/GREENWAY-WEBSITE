@@ -14,14 +14,14 @@ import {
   type ChartValidationOutcome,
 } from "@/lib/accounting/sage-helper";
 
-const BASE = "/admin/reports/accounting";
+const BASE = "/admin/books/sage";
 
 /** Upload a report used for Sage import. Staff (reports.view) may upload. */
 export async function uploadSageReportAction(formData: FormData) {
   const session = await requirePermission("financials.view");
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
-    redirect(`${BASE}?tab=sage&error=${encodeURIComponent("Choose a file to upload.")}`);
+    redirect(`${BASE}?tab=chart&error=${encodeURIComponent("Choose a file to upload.")}`);
   }
   const f = file as File;
   const buffer = Buffer.from(await f.arrayBuffer());
@@ -37,7 +37,7 @@ export async function uploadSageReportAction(formData: FormData) {
     uploadedBy: session.profile.id,
   });
   if (!result.ok) {
-    redirect(`${BASE}?tab=sage&error=${encodeURIComponent(result.error)}`);
+    redirect(`${BASE}?tab=chart&error=${encodeURIComponent(result.error)}`);
   }
 
   await recordAudit({
@@ -49,14 +49,14 @@ export async function uploadSageReportAction(formData: FormData) {
     after: { file_name: f.name, report_kind: reportKind, bytes: buffer.byteLength },
   });
   revalidatePath(BASE);
-  redirect(`${BASE}?tab=sage&uploaded=1`);
+  redirect(`${BASE}?tab=chart&uploaded=1`);
 }
 
 /** Delete an uploaded report. */
 export async function deleteSageReportAction(formData: FormData) {
   const session = await requirePermission("financials.view");
   const id = ((formData.get("id") as string | null) ?? "").trim();
-  if (!id) redirect(`${BASE}?tab=sage`);
+  if (!id) redirect(`${BASE}?tab=chart`);
   const result = await deleteSageUpload(id);
   if (result.ok) {
     await recordAudit({
@@ -68,7 +68,7 @@ export async function deleteSageReportAction(formData: FormData) {
     });
   }
   revalidatePath(BASE);
-  redirect(`${BASE}?tab=sage`);
+  redirect(`${BASE}?tab=chart`);
 }
 
 /** Ask the grounded Sage 50 assistant a question (returns the answer). */
@@ -106,5 +106,5 @@ export async function clearSageChatAction() {
     entityId: "all",
   });
   revalidatePath(BASE);
-  redirect(`${BASE}?tab=sage`);
+  redirect(`${BASE}?tab=doctor`);
 }

@@ -165,7 +165,7 @@ export default async function IntegrationsPage() {
               </p>
             )}
             <div className="mt-3 flex gap-3 text-sm">
-              <Link href="/admin/reports/accounting" className="text-[var(--admin-accent)] hover:underline">
+              <Link href="/admin/books/sage" className="text-[var(--admin-accent)] hover:underline">
                 Open accounting export →
               </Link>
             </div>

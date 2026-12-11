@@ -46,7 +46,7 @@ export async function saveSageCategoryAccountAction(formData: FormData): Promise
       entityId: bucket,
       after: patch,
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to save." };
@@ -74,7 +74,7 @@ export async function saveSageCategoryMapAction(formData: FormData): Promise<Sag
       entityId: source,
       after: { bucket },
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to save." };
@@ -96,7 +96,7 @@ export async function deleteSageCategoryMapAction(formData: FormData): Promise<S
       entityType: "sage_category_map",
       entityId: source,
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to delete." };
@@ -126,7 +126,7 @@ export async function saveSageExportSettingsAction(formData: FormData): Promise<
       entityId: "sage-export",
       after: patch,
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to save." };
@@ -178,7 +178,7 @@ export async function createSageCategoryBucketAction(formData: FormData): Promis
       entityId: bucket,
       after: row,
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to create bucket." };
@@ -200,7 +200,7 @@ export async function deactivateSageCategoryBucketAction(formData: FormData): Pr
       entityType: "sage_category_accounts",
       entityId: bucket,
     });
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to deactivate." };

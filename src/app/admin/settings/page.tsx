@@ -143,7 +143,7 @@ export default async function SettingsHomePage() {
           icon: "🏦",
         },
         {
-          href: "/admin/reports/accounting",
+          href: "/admin/books/sage?tab=mappings",
           title: "Accounting settings",
           description: "General-ledger account mapping and Sage 50 export options.",
           icon: "📚",

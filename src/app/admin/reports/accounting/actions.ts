@@ -44,7 +44,7 @@ export async function saveAccountingSettingsAction(formData: FormData): Promise<
       after: patch,
     });
 
-    revalidatePath("/admin/reports/accounting");
+    revalidatePath("/admin/books/sage");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to save." };
