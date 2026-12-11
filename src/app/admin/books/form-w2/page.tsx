@@ -82,6 +82,8 @@
  * penalty notice.
  */
 
+import { AnnualComparePanel } from "@/components/admin/books/AnnualComparePanel";
+import { oursFromW3 } from "@/lib/payroll/annual-compare-core";
 import Link from "next/link";
 
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
@@ -934,6 +936,7 @@ export default async function FormW2Page({
           ))}
         </div>
       </Card>
+      <AnnualComparePanel form="w3" year={taxYear} ours={w3 ? oursFromW3(w3) : null} msg={sp.cmp_msg} err={sp.cmp_err} />
     </Shell>
   );
 }

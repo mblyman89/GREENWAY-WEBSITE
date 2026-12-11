@@ -954,6 +954,10 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "sage_agent_jobs", disposition: "KEEP", because: "What the Sage agent already posted to Sage, so nothing is posted twice." },
   // WA quarterly comparisons (0379, WA1): figures typed from Sage / the filed WA returns. No FK.
   { table: "wa_quarter_comparisons", disposition: "KEEP", because: "Washington quarterly figures you typed from Sage or the filed returns to check the computed ESD, Paid Leave, WA Cares and L&I returns. Comparison notes only." },
+  // Payroll/Sage parity (0380, PS1-PS3): typed 940/W-3 totals (no FK) and per-employee Sage
+  // payroll account IDs (FK to employees, which is KEEP).
+  { table: "annual_form_comparisons", disposition: "KEEP", because: "Form 940 and W-3 totals you typed from Sage or the filed returns. Comparison notes only." },
+  { table: "employee_sage_accounts", disposition: "KEEP", because: "Each employee's Sage payroll account IDs (employee and employer fields), so you do not re-enter them." },
   // merch_alerts (0361, D232 M-7): greenwaymerch.com owner alerts and who
   // acknowledged them. An operations record of the separate merch LLC's shop,
   // not test data; no FK.

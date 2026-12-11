@@ -1379,7 +1379,8 @@ describe("D-65 — the connections survive the reset", () => {
     // SB1: +3 KEEP sage_accounts, sage_bank_rules, sage_bank_assignments (0377; FK only to vendors KEEP).
     // A2: +2 KEEP sage_agent_devices, sage_agent_jobs (0378; FK only within the pair).
     // WA1: +1 KEEP wa_quarter_comparisons (0379; typed WA quarterly figures, no FK).
-    expect(plan.keep.length).toBe(236);
+    // PS1: +2 KEEP annual_form_comparisons, employee_sage_accounts (0380).
+    expect(plan.keep.length).toBe(238);
     expect(plan.wipe.length).toBe(139);
   });
 
