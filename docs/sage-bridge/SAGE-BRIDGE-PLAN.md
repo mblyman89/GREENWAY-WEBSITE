@@ -164,6 +164,13 @@ owner typed or imported — never guessed. Each export marks what it sent so not
 - Steps grouped by Sage screen (Chart of Accounts, Customers, Sales Taxes, Vendors, Employees/Default Payroll Fields), then back-office gaps, then optional "more detail": live categories sharing a standard bucket get proposed account trios in the owner's numbering (next free IDs, skipping the chart) + 01-/07- customers.
 - The plan text is added to the advisor chat context so it can walk through any step.
 
+### SH1 — Sage history learning + real export headers (shipped)
+- Fixed "missing columns": Sage's real field names are `Invoice/CM #` (Purchases), `Detailed Payments` (Payments) and `Manual/Timed Option` (Time Tickets); our headers/checks now use them.
+- Sample checker: empty files, header-only GJ/Time exports (INFO, not error) and Expense Tickets misfiled as Purchases are recognised.
+- Excel (.xlsx) uploads are now parsed (trial balance / GL summary give CPA balance findings); "Re-read all uploads" button on tab 2 (`reanalyzeSageUploads`).
+- NEW `sage-history-core.ts` (pure, 18 tests) + `sage-history.ts`: matches Sage Payments/Receipts history to Plaid lines → proposes bank→Sage cash account, bank rules, employee payroll accounts (from Employee List). Shown on tab 4 (`history-section.tsx`), applied only on approval (`applyHistoryAction`, audited).
+- Advisor (`sage-alignment-core.ts`, 24 tests): new steps for General Journal, Time Tickets (Premium, HOURS item, Pay Method), receipt payment methods, CPA balance clean-up; suggests reusing existing 05- customers for cash moves.
+
 ## Standing requirements (do not drift)
 - Massive hand-holding: every Sage step has its menu path on screen.
 - The Start-here checklist must stay **data-driven** (no typed status).

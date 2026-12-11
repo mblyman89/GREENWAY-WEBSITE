@@ -21,6 +21,7 @@ export const TAB_HELP: Record<string, Help> = {
     does: [
       "CHART.CSV makes every account picker in the back office use your real Sage account IDs.",
       "Other uploads are checked automatically. The findings show in the list below, and the Sage assistant can read them.",
+      "Excel reports (trial balance, GL summary, financial statements, payroll registers) are read too. Press \u201cRe-read all uploads\u201d to refresh every finding after an update.",
     ],
     you: ["Find your file in the map below, export it from Sage the way it says, then upload it with the matching Report type.", "Re-upload the chart whenever you add accounts in Sage."],
     tip: "A .ptb backup can't be read outside Sage. Export a report or list as CSV instead.",
@@ -34,7 +35,7 @@ export const TAB_HELP: Record<string, Help> = {
   mappings: {
     what: "The rules that decide which Sage account each kind of sale, cost, tax and payment goes to, plus a readiness score for your whole Sage setup.",
     does: ["Lists every category in the system automatically (Settings → Types, the live menu and earlier mappings) with an empty bucket box and a suggestion.", "Checks every mapped account against your uploaded Sage chart (exists, active, right type) and suggests one when a box is empty or wrong.", "The readiness list links to the place that fixes each item (banks, employees, payroll accounts, vendors, tax IDs)."],
-    you: ["Fill the empty bucket boxes (or press “fill with suggestions”), then save once.", "Fix anything red or amber in the account check using the forms underneath; start typing to pick from your chart."],
+    you: ["Tick and approve the “Learned from your Sage history” suggestions at the top (bank cash accounts, bank rules, employee payroll accounts).", "Fill the empty bucket boxes (or press “fill with suggestions”), then save once.", "Fix anything red or amber in the account check using the forms underneath; start typing to pick from your chart."],
     tip: "Suggestions are never saved on their own. Add a detailed bucket (rosin, cartridges…) and it appears in the category table straight away.",
   },
   payroll: {
