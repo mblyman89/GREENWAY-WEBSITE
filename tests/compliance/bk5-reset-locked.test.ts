@@ -24,10 +24,10 @@ describe("BK5 · the factory reset is locked", () => {
     expect(page).toContain("factoryResetUnlocked(process.env.FACTORY_RESET_UNLOCK)");
     expect(readFileSync("src/app/admin/settings/page.tsx", "utf8")).not.toContain('href: "/admin/settings/reset"');
   });
-  it("0385 revokes the deleting functions from every API role", () => {
+  it("0385 revokes the deleting functions from public, anon and authenticated (the app's role)", () => {
     const sql = readFileSync("supabase/migrations/0385_lock_factory_reset.sql", "utf8");
-    expect(sql).toContain("revoke execute on function public.gl_factory_reset(text, boolean) from public, anon, authenticated, service_role;");
-    expect(sql).toContain("revoke execute on function public.reset_operational_data(boolean) from public, anon, authenticated, service_role;");
+    expect(sql).toContain("revoke execute on function public.gl_factory_reset(text, boolean) from public, anon, authenticated;");
+    expect(sql).toContain("revoke execute on function public.reset_operational_data(boolean) from public, anon, authenticated;");
     expect(sql).not.toMatch(/\b(delete|truncate|drop)\b/i);
   });
 });

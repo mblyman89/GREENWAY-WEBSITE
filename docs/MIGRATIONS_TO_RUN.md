@@ -4433,6 +4433,6 @@ select status, count(*) from public.gl_journals where source_ref like 'till-clos
 select p.proname, has_function_privilege('authenticated', p.oid, 'execute') auth,
        has_function_privilege('service_role', p.oid, 'execute') svc, has_function_privilege('anon', p.oid, 'execute') anon
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public' and p.proname in ('gl_factory_reset','reset_operational_data');   -- all false
+where n.nspname = 'public' and p.proname in ('gl_factory_reset','reset_operational_data');   -- auth false, anon false (svc stays true: server-only key, required by the 0331 health sweep)
 ```
-**Rollback (owner's written instruction only):** `grant execute on function public.gl_factory_reset(text, boolean) to authenticated, service_role;`
+**Rollback (owner's written instruction only):** `grant execute on function public.gl_factory_reset(text, boolean) to authenticated;`
