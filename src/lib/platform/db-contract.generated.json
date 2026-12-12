@@ -412,6 +412,7 @@
     "gl_factory_reset",
     "gl_factory_reset_preview",
     "gl_general_ledger",
+    "gl_open_fiscal_year",
     "gl_opening_balance_summary",
     "gl_override_report",
     "gl_post_journal",
