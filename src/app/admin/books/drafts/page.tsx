@@ -21,7 +21,8 @@ import Link from "next/link";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { listDraftJournals } from "@/lib/accounting/approval-service";
-import { DraftList } from "./DraftList";
+import { DraftQueue, type QueueItem } from "./DraftQueue";
+import { buildQueueView, parseQueueFilter, kindLabel, BULK_CAP } from "@/lib/accounting/draft-queue-core";
 // books-91: the worked example. Rendered ABOVE the list and collapsed, so the
 // question "what am I actually looking at?" has an answer on this page even on
 // a day when the list is empty. Pure: it needs no database and no session.
@@ -36,10 +37,11 @@ export const dynamic = "force-dynamic";
 export default async function DraftsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
+  const filter = parseQueueFilter(sp);
   const entity = sp.entity && sp.entity.trim() !== "" ? sp.entity.trim() : null;
 
   if (!isSupabaseServiceConfigured) {
@@ -59,7 +61,7 @@ export default async function DraftsPage({
     );
   }
 
-  const result = await listDraftJournals(entity);
+  const result = await listDraftJournals(entity, 500);
 
   return (
     <div className="space-y-6">
@@ -94,20 +96,128 @@ export default async function DraftsPage({
         </nav>
       </header>
 
-      <JournalSpecimen />
-
-      <DraftRefundsPanel defaultDay={addPacificDays(pacificToday(), -1)} />
-
       {!result.ok ? (
         <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-4 text-sm text-white/80">
           {result.message}
         </div>
       ) : (
-        <>
-          <p className="text-xs text-white/45">{result.message}</p>
-          <DraftList drafts={result.drafts} />
-        </>
+        <QueueSection drafts={result.drafts} filter={filter} entity={entity} />
       )}
+
+      {/* Help and side doors sit BELOW the work (bible 16 §16.10). */}
+      <DraftRefundsPanel defaultDay={addPacificDays(pacificToday(), -1)} />
+      <JournalSpecimen />
     </div>
+  );
+}
+
+type Drafts = Awaited<ReturnType<typeof listDraftJournals>>["drafts"];
+
+function toItem(d: Drafts[number]): QueueItem {
+  return {
+    journalId: d.journalId,
+    journalDate: d.journalDate,
+    sourceKind: d.sourceKind,
+    sourceRef: d.sourceRef,
+    memo: d.memo,
+    entityLabel: d.entityName || d.entityCode,
+    totalCents: d.totalCents,
+    assumptionNote: d.assumptionNote,
+    lines: d.lines,
+    plan: { ok: d.plan.ok, action: d.plan.action },
+    planText: d.plan.ok ? d.plan.reason : d.plan.message,
+  };
+}
+
+function QueueSection({
+  drafts,
+  filter,
+  entity,
+}: {
+  drafts: Drafts;
+  filter: ReturnType<typeof parseQueueFilter>;
+  entity: string | null;
+}) {
+  const view = buildQueueView(drafts.map(toItem), filter);
+  const href = (patch: Record<string, string | null>) => {
+    const q = new URLSearchParams();
+    const base: Record<string, string | null> = {
+      entity,
+      kind: filter.kind,
+      from: filter.from,
+      to: filter.to,
+      min: filter.minCents !== null ? String(filter.minCents / 100) : null,
+      max: filter.maxCents !== null ? String(filter.maxCents / 100) : null,
+      show: filter.show === "all" ? null : filter.show,
+      ...patch,
+    };
+    for (const [k, v] of Object.entries(base)) if (v) q.set(k, v);
+    const s = q.toString();
+    return s ? `/admin/books/drafts?${s}` : "/admin/books/drafts";
+  };
+  const chip = (active: boolean) =>
+    "rounded-full border px-3 py-1 text-xs " +
+    (active ? "border-[var(--admin-gold)] bg-[var(--admin-gold)]/15 text-white" : "border-white/15 text-white/60 hover:text-white");
+  const total = drafts.length;
+
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={href({ kind: null })} className={chip(!filter.kind)}>
+          All types ({total})
+        </Link>
+        {view.kinds.map((k) => (
+          <Link key={k.kind} href={href({ kind: k.kind })} className={chip(filter.kind === k.kind)}>
+            {kindLabel(k.kind)} ({k.count})
+          </Link>
+        ))}
+        <span className="mx-1 h-4 w-px bg-white/15" />
+        {(["all", "routine", "flagged"] as const).map((s) => (
+          <Link key={s} href={href({ show: s === "all" ? null : s })} className={chip(filter.show === s)}>
+            {s === "all" ? "Everything" : s === "routine" ? "Routine only" : "Needs a look"}
+          </Link>
+        ))}
+      </div>
+
+      <form method="get" className="flex flex-wrap items-end gap-3 text-xs text-white/55">
+        {entity && <input type="hidden" name="entity" value={entity} />}
+        {filter.kind && <input type="hidden" name="kind" value={filter.kind} />}
+        {filter.show !== "all" && <input type="hidden" name="show" value={filter.show} />}
+        <label className="flex flex-col gap-1">
+          From
+          <input type="date" name="from" defaultValue={filter.from ?? ""} className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white" />
+        </label>
+        <label className="flex flex-col gap-1">
+          To
+          <input type="date" name="to" defaultValue={filter.to ?? ""} className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white" />
+        </label>
+        <label className="flex flex-col gap-1">
+          Min $
+          <input name="min" inputMode="decimal" defaultValue={filter.minCents !== null ? filter.minCents / 100 : ""} className="w-24 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white" />
+        </label>
+        <label className="flex flex-col gap-1">
+          Max $
+          <input name="max" inputMode="decimal" defaultValue={filter.maxCents !== null ? filter.maxCents / 100 : ""} className="w-24 rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white" />
+        </label>
+        <button type="submit" className="rounded-md border border-white/20 px-3 py-1.5 text-white/80 hover:bg-white/5">
+          Apply
+        </button>
+        <Link href="/admin/books/drafts" className="py-1.5 text-white/45 hover:text-white">
+          Reset
+        </Link>
+      </form>
+
+      {total >= 500 && (
+        <p className="text-xs text-[var(--admin-gold)]">
+          Showing the newest 500 drafts. Approve these and the older ones will appear.
+        </p>
+      )}
+      <p className="text-xs text-white/40">
+        &ldquo;Routine&rdquo; means balanced, under your approval limit, with nothing unusual. Each click
+        approves up to {BULK_CAP}; every entry still passes every check one at a time.
+      </p>
+
+      <DraftQueue rows={view.rows} routineIds={view.routineIds} shownTotalCents={view.shownTotalCents} />
+    </section>
   );
 }
