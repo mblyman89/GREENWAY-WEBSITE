@@ -4397,3 +4397,13 @@ select code, is_active from public.gl_posting_templates;                      --
 select status, count(*) from public.gl_journals where source_kind='pos_sale' group by 1;  -- posted 12540
 ```
 **Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK1 rollback: switched off by owner' where code='POS-SALE';` New sales then go back to drafts. Posted journals are reversed, never deleted.
+
+## BK2 — 0383 — Product purchases reach the ledger (PURCHASE template)
+
+**Why:** 120 purchase journals (60 goods receipts + 60 bills) were drafts because no purchase template existed. All 60 bills equal their receipts to the cent.
+
+1. Run `supabase/migrations/0383_gl_purchase_template.sql`.
+2. Run `docs/sql/bk2_post_existing_purchase_drafts.sql` once. It should say `purchase drafts left 0`.
+
+**Verify:** `select status, count(*) from public.gl_journals where source_kind='purchase' group by 1;` should return posted 120, and account 20800 (in transit) should net to 0.
+**Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK2 rollback: switched off by owner' where code='PURCHASE';`

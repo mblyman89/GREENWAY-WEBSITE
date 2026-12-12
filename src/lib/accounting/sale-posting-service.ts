@@ -46,18 +46,10 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { buildSaleJournal, type SaleLineInput } from "@/lib/accounting/sale-journal-core";
 import { mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
 import { costSaleFromDraws, type CostableLine, type LotDraw } from "@/lib/accounting/sale-cogs-core";
-import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitJournal, submitAutoOrDraft } from "@/lib/accounting/posting-service";
 
-/**
- * BK1: post sales against the owner-approved POS-SALE template (migration 0382). If the
- * ledger declines to auto-post (over the ceiling, template off, period missing/closed),
- * fall back to a plain draft so the sale is still recorded and waits on Books → Drafts.
- */
-const AUTO_FALLBACK = /^GL_(AUTOPOST_|NO_PERIOD|PERIOD_CLOSED)/;
-async function submitSale(input: Parameters<typeof submitJournal>[0]) {
-  const r = await submitJournal({ ...input, autoPost: true, templateCode: "POS-SALE" });
-  return !r.ok && AUTO_FALLBACK.test(r.code) ? submitJournal(input) : r;
-}
+/** BK1: post sales against the owner-approved POS-SALE template (0382); draft fallback. */
+const submitSale = (input: Parameters<typeof submitJournal>[0]) => submitAutoOrDraft(input, "POS-SALE");
 import { pacificParts } from "@/lib/reports/timezone";
 
 /** Event type on `order_events` — also the idempotency latch (see below). */

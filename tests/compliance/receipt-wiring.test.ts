@@ -199,7 +199,7 @@ describe("the wire itself — reachability, which nothing pure can see", () => {
 
   it("the service posts through the real ledger door", () => {
     const svc = read("src/lib/accounting/receipt-service.ts");
-    expect(svc).toContain("submitJournal");
+    expect(svc).toContain("submitAutoOrDraft");
     expect(svc).toContain("buildReceiptJournal");
     // It must write the cost the LEDGER used, which is what unblocks the sale.
     expect(svc).toContain("unit_cost_minor_units");
@@ -207,7 +207,7 @@ describe("the wire itself — reachability, which nothing pure can see", () => {
 
   it("posts BEFORE stamping costs, so an interruption refuses the sale rather than corrupting it", () => {
     const svc = read("src/lib/accounting/receipt-service.ts");
-    const post = svc.indexOf("await submitJournal");
+    const post = svc.indexOf("await submitAutoOrDraft(")  // BK2: template auto-post, draft fallback;
     // Whitespace-tolerant on purpose: a reformat must not turn a real
     // ordering guarantee into a red build, nor a red build into a silent pass.
     const stampMatch = /\.from\(\s*"inventory_lots"\s*\)\s*\.update/.exec(svc);
