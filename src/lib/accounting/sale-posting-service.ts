@@ -47,6 +47,17 @@ import { buildSaleJournal, type SaleLineInput } from "@/lib/accounting/sale-jour
 import { mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
 import { costSaleFromDraws, type CostableLine, type LotDraw } from "@/lib/accounting/sale-cogs-core";
 import { submitJournal } from "@/lib/accounting/posting-service";
+
+/**
+ * BK1: post sales against the owner-approved POS-SALE template (migration 0382). If the
+ * ledger declines to auto-post (over the ceiling, template off, period missing/closed),
+ * fall back to a plain draft so the sale is still recorded and waits on Books → Drafts.
+ */
+const AUTO_FALLBACK = /^GL_(AUTOPOST_|NO_PERIOD|PERIOD_CLOSED)/;
+async function submitSale(input: Parameters<typeof submitJournal>[0]) {
+  const r = await submitJournal({ ...input, autoPost: true, templateCode: "POS-SALE" });
+  return !r.ok && AUTO_FALLBACK.test(r.code) ? submitJournal(input) : r;
+}
 import { pacificParts } from "@/lib/reports/timezone";
 
 /** Event type on `order_events` — also the idempotency latch (see below). */
@@ -247,7 +258,7 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
     }
 
     // ── Post: revenue FIRST, then cost (see header) ─────────────────────
-    const revenue = await submitJournal({
+    const revenue = await submitSale({
       entityCode: "greenway",
       sourceKind: "pos_sale",
       sourceRef: `order:${order.id}#revenue`,
@@ -268,7 +279,7 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
       );
     }
 
-    const cogs = built.cogsJournal.lines.length < 2 ? { ok: true as const, journalId: null, message: "" } : await submitJournal({
+    const cogs = built.cogsJournal.lines.length < 2 ? { ok: true as const, journalId: null, message: "" } : await submitSale({
       entityCode: "greenway",
       sourceKind: "pos_sale",
       sourceRef: `order:${order.id}#cogs`,
