@@ -25,6 +25,53 @@ import {
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { draftRefundsForDay, type RefundDraftOutcome } from "@/lib/accounting/refund-posting-service";
 import { recordAudit } from "@/lib/auth/audit";
+import { sanitizeBulkIds, summarizeBulk, type BulkItem } from "@/lib/accounting/draft-queue-core";
+
+/**
+ * P2 (bible 16 §16.7): approve the ticked drafts in one click — Sage Intacct's
+ * bulk approve. It is NOT a shortcut around the guards: each id goes through
+ * approveAndPostJournal exactly as the single button does, one at a time, so
+ * period, balance, policy and self-approval checks all still fire per entry.
+ * Rule 3 is untouched: nothing here is auto-posted; a human ticked each row.
+ */
+export async function bulkPostDraftsAction(rawIds: unknown): Promise<{
+  posted: number;
+  refused: number;
+  message: string;
+  reasons: { code: string; count: number; example: string }[];
+}> {
+  const session = await requireBooksAccess();
+  const ids = sanitizeBulkIds(rawIds);
+  const items: BulkItem[] = [];
+  for (const id of ids) {
+    try {
+      const r = await approveAndPostJournal(id, "bulk approve (Waiting to Post)");
+      items.push({ journalId: id, ok: r.ok, code: r.code, message: r.message });
+    } catch (err) {
+      items.push({ journalId: id, ok: false, code: "POST_FAILED", message: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  const summary = summarizeBulk(items);
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: null,
+    action: "books.drafts.bulk_post",
+    entityType: "gl_journal",
+    entityId: null,
+    after: {
+      requested: ids.length,
+      posted: summary.posted,
+      refused: summary.refused,
+      postedIds: items.filter((i) => i.ok).map((i) => i.journalId),
+      reasons: summary.reasons.map((r) => `${r.code}×${r.count}`),
+    },
+  });
+  if (summary.posted > 0) {
+    revalidatePath("/admin/books/drafts");
+    revalidatePath("/admin/books/ledger");
+  }
+  return summary;
+}
 
 export async function postDraftAction(
   journalId: string,
