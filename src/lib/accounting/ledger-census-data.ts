@@ -1436,7 +1436,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     entityCode: "greenway",
     accountCodes: ["10110", "10100"],
     builder: "src/lib/accounting/register-cash-journal-core.ts#buildTillOpenJournal",
-    poster: null,
+    poster: "src/lib/accounting/cash-moves-service.ts#draftTillOpen",
     layers: {
       exists: {
         status: "PRESENT",
@@ -1445,9 +1445,11 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "two lines, sums to zero. A transfer, never income.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "STILL MISSING after books-94, deliberately. That slice wired the CLOSE " +
+          "BK12: /admin/books/cash-moves 'Float came from vault' (draftTillOpenAction), " +
+          "owner gated and audited. The OWNER states the float came from the vault, " +
+          "so nothing is guessed. Before BK12: STILL MISSING after books-94, deliberately. That slice wired the CLOSE " +
           "only: grep submitJournal under src/lib/registers/ now finds " +
           "drawer-posting-service.ts, but nothing calls buildTillOpenJournal. " +
           "openDrawer in store.ts records the float it counted and NOT where that " +
@@ -1471,8 +1473,8 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "approver to weigh.",
       },
       idempotent: {
-        status: "MISSING",
-        evidence: "sourceRef is accepted but no shift-scoped convention is fixed yet.",
+        status: "PRESENT",
+        evidence: "cash-moves-core.ts#tillOpenSourceRef fixes till-open:<drawer session id>.",
       },
       married: {
         status: "NOT_APPLICABLE",
@@ -1839,18 +1841,22 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "atm",
     entityCode: "atm",
     accountCodes: ["10300", "10100"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/cash-moves-core.ts#planAtmVaultLoad",
+    poster: "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
     layers: {
       exists: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
+          "BK12: cash-moves-core.ts#planAtmVaultLoad builds the pair (greenway Dr 36000 / " +
+          "Cr 10100; atm Dr 10300 / Cr 36000). Before BK12: " +
           "books-69 built src/lib/atm/atm-classification-core.ts, which CLASSIFIES " +
           "debits. It does not build journals.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
+          "BK12: /admin/books/cash-moves 'Draft the ATM load' (draftAtmLoadAction) submits " +
+          "the pair via submitIntercompanyPair, owner gated and audited. Before BK12: " +
           "store.ts#listAtmClassificationProposals returns proposals for review " +
           "and posts nothing. books-89 closed the SETTLEMENT half of D-40 and " +
           "deliberately did NOT close this one: settlements had a finished " +
@@ -1873,8 +1879,8 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "touching it, so this must post as sourceKind 'atm'.",
       },
       idempotent: {
-        status: "MISSING",
-        evidence: "The Plaid transaction id is available but unused as a ref.",
+        status: "PRESENT",
+        evidence: "Ref is a v5 uuid of atm-load:<date>:<cents>#<n>; a second press is a duplicate.",
       },
       married: {
         status: "PARTIAL",
