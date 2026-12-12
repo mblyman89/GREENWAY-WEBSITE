@@ -410,12 +410,15 @@ describe("the two working paths really are wired (positive control)", () => {
     // BK12 adds a FIFTH: till_open_from_vault gets its poster
     // (cash-moves-service.ts#draftTillOpen) and the till-open:<session> ref.
     // STATED per rule 89: fully proven 4 -> 5 of 40.
+    // BK17 adds a SIXTH: excise_liability_split re-measured onto the pos_sale
+    // journal (measured 32000/32100 lines). STATED per rule 89: 5 -> 6 of 40.
     expect(keys).toEqual([
       "cash_and_banking.employee_supply_advance",
       "cash_and_banking.till_open_from_vault",
       "cash_and_banking.till_over_short",
       "cost_of_goods_sold.inventory_audit_adjustment",
       "periodic_and_other.manual_journal",
+      "revenue_and_tax_collected.excise_liability_split",
     ]);
   });
 });
@@ -718,7 +721,7 @@ describe("tax-inclusive pricing is why excise must be extracted (F-11)", () => {
     expect(all).toContain("3700");
   });
 
-  it("the orders table has no excise column, so 32000 and 32100 cannot be split", () => {
+  it("the orders table has no excise column, so the split is DERIVED from the paid price (BK17)", () => {
     const sql = read("supabase/migrations/0007_slice7_orders.sql");
     expect(sql).toContain("estimated_tax_minor_units");
     expect(sql.toLowerCase().includes("excise")).toBe(false);
@@ -1107,7 +1110,10 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // BK16 lowers it again, 0.24 -> 0.19: /admin/books/purchases reaches
     // freight_in and cultivera_manifest_import (bill retry queue).
     // STATED per rule 89: MEASURED 8/40 = 0.20.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.19);
+    // BK17 re-measures two stale rows, 0.19 -> 0.14: excise_liability_split and
+    // discount_and_comp were already reached by the pos_sale journal (books-82).
+    // STATED per rule 89: MEASURED 6/40 = 0.15.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.14);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1668,6 +1674,7 @@ describe("the good news cannot be inflated", () => {
     // STATED per rule 89: fully proven 3 -> 4 of 40.
     // BK12: till_open_from_vault joins (same fact as the pin above).
     // STATED per rule 89: fully proven 4 -> 5 of 40.
+    // BK17: excise_liability_split joins (same fact as the pin above). 5 -> 6.
     const proven = census().fullyProven().map((r) => r.key).sort();
     expect(proven).toEqual([
       "cash_and_banking.employee_supply_advance",
@@ -1675,6 +1682,7 @@ describe("the good news cannot be inflated", () => {
       "cash_and_banking.till_over_short",
       "cost_of_goods_sold.inventory_audit_adjustment",
       "periodic_and_other.manual_journal",
+      "revenue_and_tax_collected.excise_liability_split",
     ]);
   });
 
