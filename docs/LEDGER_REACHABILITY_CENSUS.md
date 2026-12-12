@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 22 cannot reach them at all. 15 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 21 cannot reach them at all. 14 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 4 |
-| Cannot reach the books at all | 22 |
-| Have nothing that even builds the entry | 15 |
+| Cannot reach the books at all | 21 |
+| Have nothing that even builds the entry | 14 |
 | Layers that could not be measured | 5 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 14 of 40 |
-| `reachable` | 22 of 40 |
-| `correct` | 11 of 40 |
-| `accepted` | 20 of 40 |
-| `idempotent` | 19 of 40 |
+| `exists` | 13 of 40 |
+| `reachable` | 21 of 40 |
+| `correct` | 10 of 40 |
+| `accepted` | 19 of 40 |
+| `idempotent` | 18 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -621,7 +621,7 @@ Money moves between Michael's entities — for example the vendor payment made o
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `manual_journal` | yes | yes | yes | yes | n/a | n/a | -- |
 | `bo_tax_accrual` | yes | NO | yes | NO | NO | n/a | D-42 |
-| `excise_tax_remitted` | NO | NO | NO | NO | NO | NO | D-32 |
+| `excise_tax_remitted` | yes | yes | part | part | yes | NO | D-32 |
 | `fixed_asset_acquired` | part | NO | yes | NO | NO | NO | D-43 |
 | `depreciation_booked` | NO | NO | yes | NO | NO | n/a | D-43 |
 | `loan_activity` | part | NO | part | NO | NO | NO | D-44 |
@@ -669,15 +669,15 @@ Washington B&O tax is accrued on the period's gross receipts — .00471 retailin
 The 37% excise held in trust is paid to the LCB.
 
 - Accounts: `32000`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/excise-remit-core.ts#planExciseRemit`
+- Posts the entry: `src/lib/accounting/excise-remit-service.ts#fileExciseRemittance`
 
-- **exists: MISSING** -- No builder clears 32000 against cash.
-- **reachable: MISSING** -- No excise path posts.
-- **correct: MISSING** -- 12300 Excise Tax Receivable / Overpayment is seeded for the case where more was remitted than collected, and is unused.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No ref convention.
-- **married: MISSING** -- The remittance appears in Plaid too.
+- **exists: PRESENT** -- BK6 (F-03): planExciseRemit debits 32000 and credits 10200 for the amount paid, refusing without paid status, confirmation, amount and date (Q-13).
+- **reachable: PRESENT** -- saveExciseDraftAction on /admin/reports/excise calls fileExciseRemittance when the LIQ-1295 is saved as paid.
+- **correct: PARTIAL** -- Clears the trust liability with no expense line. 12300 overpayment handling is not yet modelled; an overpayment would leave 32000 debit-balanced.
+- **accepted: PARTIAL** -- Filed as a draft; the owner posts it from Books -> Drafts.
+- **idempotent: PRESENT** -- One source ref per period: excise-remit:YYYY-MM.
+- **married: MISSING** -- Not yet matched to the Plaid line (C-04).
 
 **If this stays broken:** If the liability is never relieved, 32000 grows without limit and the books show trust tax outstanding that was in fact paid.
 
@@ -814,7 +814,6 @@ all, so the work is to write it, then wire it.
 - `payroll_cycle.payroll_tax_remitted` (D-38)
 - `payroll_cycle.garnishment_remitted` (D-38)
 - `cash_and_banking.atm_vault_load` (D-40)
-- `periodic_and_other.excise_tax_remitted` (D-32)
 - `periodic_and_other.depreciation_booked` (D-43)
 - `periodic_and_other.crypto_activity` (D-45)
 - `periodic_and_other.period_close` (D-46)

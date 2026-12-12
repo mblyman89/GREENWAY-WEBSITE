@@ -10,6 +10,7 @@ import { isPaymentMethod } from "@/lib/compliance/excise-payment-core";
 import { buildLiq1295Xlsx, makeLiq1295FileName, logExciseReturnBatch } from "@/lib/compliance/excise-return";
 import { sendEligibility } from "@/lib/compliance/excise-send-core";
 import { sendExciseReturnEmail } from "@/lib/compliance/excise-send";
+import { fileExciseRemittance } from "@/lib/accounting/excise-remit-service";
 
 const BASE = "/admin/reports/excise";
 
@@ -93,8 +94,16 @@ export async function saveExciseDraftAction(formData: FormData) {
     },
   });
 
+  // BK6 (F-03): a paid return with a confirmation files the payment as a draft
+  // journal (Dr 32000 / Cr 10200). Never blocks the save; the outcome is shown.
+  let remit = "";
+  if (paymentStatus === "paid") {
+    const r = await fileExciseRemittance(year, month);
+    remit = `&remit=${encodeURIComponent(r.message)}`;
+  }
+
   revalidatePath(BASE);
-  redirect(`${BASE}?month=${month}&year=${year}&ok=1`);
+  redirect(`${BASE}?month=${month}&year=${year}&ok=1${remit}`);
 }
 
 /**

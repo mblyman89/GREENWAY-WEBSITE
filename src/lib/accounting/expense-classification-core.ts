@@ -366,6 +366,9 @@ export const SEED_EXPENSE_RULES: readonly ExpenseRule[] = [
 
   // ---- greenway: office & bank --------------------------------------
   { matchValue: "TIMBERLAND BANK CHECKING", matchKind: "merchant_exact", account: "76040", entity: "greenway", priority: 10 },
+  // BK6: Timberland's monthly service fee arrives in Plaid with no merchant,
+  // only this description (measured on ••6048, Nov 2026). Drafts only.
+  { matchValue: "ACCOUNT ANALYSIS CHARGE", matchKind: "merchant_exact", account: "76040", entity: "greenway", priority: 10 },
   { matchValue: "AMAZON", matchKind: "merchant_exact", account: "76010", entity: "greenway", priority: 10 },
   { matchValue: "JLCPCB", matchKind: "merchant_exact", account: "76010", entity: "greenway", priority: 10 },
 
