@@ -320,7 +320,7 @@ describe("D-82 owner hand-off", () => {
     expect(page).toContain("{needsUpgrade ? <ResetUpgradeBox sql={RESET_UPGRADE_SQL} /> : null}");
     const svc = read("src/lib/admin/reset-service.ts");
     expect(svc).toContain('resetEngine: typeof raw.reset_engine === "string" ? raw.reset_engine : null,');
-    expect(svc.match(/describeRpcError\(error\)/g)?.length).toBe(3);
+    expect(svc.match(/describeRpcError\(error\)/g)?.length).toBe(4); // BK4 adds reseedFiscalPeriods
     const box = read("src/components/admin/settings/ResetUpgradeBox.tsx");
     expect(box).toContain("https://supabase.com/dashboard/project/_/sql/new");
     expect(box).toContain("Run query");

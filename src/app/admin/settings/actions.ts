@@ -24,7 +24,7 @@ import {
 import { getBoRates, getTaxSettings, type TaxBaseMode, type TaxSettings } from "@/lib/reports/tax";
 import { getPricingSettings, type PricingSettings } from "@/lib/inventory/pricing";
 import { redirect } from "next/navigation";
-import { auditFactoryReset, runFactoryReset } from "@/lib/admin/reset-service";
+import { auditFactoryReset, reseedFiscalPeriods, runFactoryReset } from "@/lib/admin/reset-service";
 import {
   buildResetPlan,
   evaluateResetRequest,
@@ -282,6 +282,15 @@ export async function resetOperationalDataAction(fd: FormData): Promise<void> {
     // RPC above could not.
     const summaryProblems = verifyResetSummary(summary.tables, buildResetPlan(listSchemaTables()));
     problems = [...problems, ...summaryProblems];
+
+    // BK4 (A-02): the reset removed every accounting period; re-open this year
+    // and next so the very next sale can post. After the audit, which expects
+    // the periods gone. A failure is reported, never swallowed.
+    try {
+      await reseedFiscalPeriods();
+    } catch (e) {
+      problems = [...problems, { problem: "PERIODS_NOT_RESEEDED", detail: e instanceof Error ? e.message : String(e) }];
+    }
 
     await recordAudit({
       actorId: session.profile.id,
