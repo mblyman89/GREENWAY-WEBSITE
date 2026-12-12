@@ -1157,7 +1157,9 @@ describe("the census can order the work by economic weight", () => {
     // called itself "the most frustrating finding in the census" - the 280E
     // labour split was finished, correct, and reachable only from a dev script.
     expect(cheap).not.toContain("payroll_cycle.payroll_run_accrued");
-    expect(cheap).toContain("periodic_and_other.bo_tax_accrual");
+    // BK10 REMOVED periodic_and_other.bo_tax_accrual the same way: done, via
+    // /admin/books/wa-taxes. Its absence is now the anti-drift assertion.
+    expect(cheap).not.toContain("periodic_and_other.bo_tax_accrual");
     // books-83 REMOVED vendor_cycle.vendor_bill_recorded from this list,
     // because it stopped being a cheap win by being done: the bill is wired
     // through vendor-bill-service.ts#postManifestVendorBill. Asserting its
@@ -1481,7 +1483,10 @@ describe("evidence cannot be softened without a test failing", () => {
     // names supply-run-posting-service.ts#postAdvanceForRun and is called by
     // cashOutAction on /admin/registers/supply-runs.
     // STATED per rule 89: backlog drivers 8 -> 7.
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(7);
+    // BK10 removes bo_tax_accrual: wa-dor-service.ts#accrueBo is its poster,
+    // called from /admin/books/wa-taxes.
+    // STATED per rule 89: backlog drivers 7 -> 6.
+    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(6);
 
     for (const r of drivers) {
       expect(

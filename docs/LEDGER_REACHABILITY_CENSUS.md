@@ -13,13 +13,13 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 18 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 17 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 4 |
-| Cannot reach the books at all | 18 |
+| Cannot reach the books at all | 17 |
 | Have nothing that even builds the entry | 11 |
 | Layers that could not be measured | 5 |
 
@@ -44,10 +44,10 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | layer | rows missing |
 |---|---:|
 | `exists` | 11 of 40 |
-| `reachable` | 18 of 40 |
+| `reachable` | 17 of 40 |
 | `correct` | 8 of 40 |
-| `accepted` | 16 of 40 |
-| `idempotent` | 15 of 40 |
+| `accepted` | 15 of 40 |
+| `idempotent` | 14 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -620,7 +620,7 @@ Money moves between Michael's entities — for example the vendor payment made o
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `manual_journal` | yes | yes | yes | yes | n/a | n/a | -- |
-| `bo_tax_accrual` | yes | NO | yes | NO | NO | n/a | D-42 |
+| `bo_tax_accrual` | yes | yes | yes | part | yes | n/a | D-42 |
 | `excise_tax_remitted` | yes | yes | part | part | yes | NO | D-32 |
 | `fixed_asset_acquired` | part | NO | yes | NO | NO | NO | D-43 |
 | `depreciation_booked` | NO | NO | yes | NO | NO | n/a | D-43 |
@@ -653,13 +653,13 @@ Washington B&O tax is accrued on the period's gross receipts — .00471 retailin
 
 - Accounts: `75040`, `32200`
 - Builds the entry: `src/lib/accounting/bo-tax-core.ts#boAccrualEntry`
-- Posts the entry: **nothing**
+- Posts the entry: `src/lib/accounting/wa-dor-service.ts#accrueBo`
 
 - **exists: PRESENT** -- bo-tax-core.ts exports boAccrualEntry and boPaymentEntry.
-- **reachable: MISSING** -- grep -rn 'boAccrualEntry\|boPaymentEntry' src/ -> 0 callers.
+- **reachable: PRESENT** -- /admin/books/wa-taxes: 'Draft the B&O accrual' (accrueBoAction) and 'Draft the DOR payment' (fileDorPaymentAction), owner gated and audited.
 - **correct: PRESENT** -- Rates are held in MILLIONTHS to avoid the rounding drift a percentage would introduce; proven in its own self-tests.
-- **accepted: MISSING** -- 'accrual' is deliberately NOT in AUTOPOSTABLE_SOURCE_KINDS, so this must always be drafted for review. Never presented.
-- **idempotent: MISSING** -- The natural ref is the tax period, which would make a re-run safe. No code sets it.
+- **accepted: PARTIAL** -- 'accrual' is deliberately NOT in AUTOPOSTABLE_SOURCE_KINDS; BK10 files a draft the owner posts from Waiting to Post.
+- **idempotent: PRESENT** -- sourceRef bo-accrual:YYYY-MM:<entity>; gl_submit_journal returns the original on a re-run.
 - **married: NOT_APPLICABLE** -- An accrual moves no money. _The PAYMENT is the bank event, and boPaymentEntry is its builder._
 
 **If this stays broken:** B&O is owed on gross receipts whether or not there is profit. The calculation is already correct and simply unreachable — a cheap win.
@@ -826,7 +826,6 @@ the path from the screen to the ledger is absent.
 - `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
 - `cash_and_banking.till_open_from_vault` (D-39) -- `src/lib/accounting/register-cash-journal-core.ts#buildTillOpenJournal`
 - `cash_and_banking.intercompany_transfer` (D-41) -- `src/lib/accounting/posting-service.ts#submitIntercompanyPair`
-- `periodic_and_other.bo_tax_accrual` (D-42) -- `src/lib/accounting/bo-tax-core.ts#boAccrualEntry`
 - `periodic_and_other.fixed_asset_acquired` (D-43) -- `src/lib/accounting/fixed-assets-core.ts#accountCodeForClass`
 - `periodic_and_other.loan_activity` (D-44) -- `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
 
