@@ -498,7 +498,9 @@ describe("the unreachable subsystems really are unreachable (negative control)",
     expect(callers).toEqual(["src/lib/accounting/wa-dor-core.ts"]);
   });
 
-  it("fixed-assets-core has no real importer, only prose that mentions it", () => {
+  // BK13 (rule 89, STATED): inverted. fixed-assets-core now has exactly two
+  // importers: fixed-asset-journal-core.ts and the page reading PROPERTY_CLASSES.
+  it("fixed-assets-core is imported only by the BK13 journal core and its page", () => {
     // MEASURED, and this is why the assertion is import-shaped rather than a
     // bare substring search: five files under src/lib/accounting MENTION these
     // modules. Every mention is a comment explaining where a constant lives, or
@@ -510,7 +512,10 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       .filter((f) => !f.endsWith("/fixed-assets-core.ts"))
       .filter((f) => !f.endsWith("/ledger-census-data.ts"))
       .filter((f) => /^\s*import[^;]*fixed-assets-core/m.test(read(f)));
-    expect(importers).toEqual([]);
+    expect(importers.sort()).toEqual([
+      "src/app/admin/books/fixed-assets/page.tsx",
+      "src/lib/accounting/fixed-asset-journal-core.ts",
+    ]);
   });
 
   it("period-close-core is imported for a constant, and nothing posts a close", () => {
