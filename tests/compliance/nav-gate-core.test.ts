@@ -740,6 +740,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/cash-moves", // BK12 vault/till/ATM cash moves
         "/admin/books/fixed-assets", // BK13 fixed assets + depreciation
         "/admin/books/loans", // BK14 loans to the GL
+        "/admin/books/vendor-payments", // BK15 vendor payments to the GL
         "/admin/books/sage", // SB2-SB6 Sage Bridge hub (chart upload, bank coding, Sage exports, import doctor)
         "/admin/books/sick-leave-balances",
         "/admin/books/timesheets",
