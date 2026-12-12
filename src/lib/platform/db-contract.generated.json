@@ -409,6 +409,8 @@
     "dismiss_duplicate_manifest",
     "gl_approve_journal",
     "gl_audit_factory_reset",
+    "gl_bless_opening_balances",
+    "gl_close_opening_balance_equity",
     "gl_close_period",
     "gl_factory_reset",
     "gl_factory_reset_preview",

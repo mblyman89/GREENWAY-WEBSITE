@@ -18,7 +18,11 @@
  * to be "no" for months.
  *
  * ---------------------------------------------------------------------------
- * WHY THIS PAGE IS READ-ONLY
+ * BK8 UPDATE: the worksheet now has doors (actions.ts) -- stage, exclude,
+ * remove, and the two buttons that call the security-definer functions. The
+ * reasoning below still holds: the page never bypasses them.
+ *
+ * WHY THIS PAGE WAS READ-ONLY
  * ---------------------------------------------------------------------------
  * Nothing here posts anything. Blessing the opening balances is a `security
  * definer` database function (0176) that runs the real validations; a screen
@@ -45,6 +49,7 @@ import {
   CUTOVER_DATE,
   OPENING_BALANCE_DATE,
   PARALLEL_RUN_END,
+  EVIDENCE_KINDS,
   formatCents,
   reviewOpeningBalances,
   type OpeningRow,
@@ -53,6 +58,13 @@ import {
   type CutoverSeverity,
 } from "@/lib/accounting/cutover-core";
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
+import {
+  stageOpeningRowAction,
+  excludeOpeningRowAction,
+  deleteOpeningRowAction,
+  blessOpeningBalancesAction,
+  closeOpeningEquityAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +125,7 @@ function toOpeningRow(r: OpeningBalanceRow): OpeningRow {
 export default async function ConversionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string }>;
+  searchParams: Promise<{ entity?: string; ok?: string; error?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
@@ -185,6 +197,12 @@ export default async function ConversionPage({
       </nav>
 
       {!configResult.ok && <RefusalNotice refusal={configResult.refusal} />}
+      {sp.ok && (
+        <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{sp.ok}</p>
+      )}
+      {sp.error && (
+        <p className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">{sp.error}</p>
+      )}
 
       {/* ---------------------------------------------------------------- */}
       {/* THE THREE STEPS                                                   */}
@@ -320,6 +338,87 @@ export default async function ConversionPage({
           </p>
         )}
       </section>
+
+      {/* BK8: THE WORKSHEET DOORS ------------------------------------------ */}
+      {rowsResult.ok && (
+        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+          <h2 className="text-base font-semibold text-white">Enter the worksheet</h2>
+          <p className="text-sm text-white/55">
+            One row per balance-sheet account from the Sage trial balance at {openingDate}. Any
+            difference is plugged to 40400 Opening Balance Equity when you post.
+          </p>
+          <form action={stageOpeningRowAction} className="grid gap-2 sm:grid-cols-6">
+            <input type="hidden" name="entity" value={entity} />
+            <input name="account_code" required placeholder="Account (e.g. 10200)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+            <input name="amount" required placeholder="Amount" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+            <select name="side" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+              <option value="debit">Debit</option>
+              <option value="credit">Credit</option>
+            </select>
+            <select name="evidence_kind" defaultValue="sage_trial_balance" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+              {EVIDENCE_KINDS.map((k) => (
+                <option key={k} value={k}>{k}</option>
+              ))}
+            </select>
+            <input name="evidence_ref" required minLength={3} placeholder="Document ref" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+            <button className="rounded-lg bg-[var(--admin-accent)]/20 px-3 py-2 text-sm text-white">Stage row</button>
+            <input name="evidence_note" placeholder="Note (optional)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white sm:col-span-6" />
+          </form>
+
+          {rowsResult.data.length > 0 && (
+            <table className="w-full text-left text-sm text-white/75">
+              <thead className="text-[11px] uppercase text-white/40">
+                <tr><th>Account</th><th className="text-right">Amount</th><th>Evidence</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {rowsResult.data.map((r) => (
+                  <tr key={r.id ?? r.account_code + r.evidence_ref} className="border-t border-white/5">
+                    <td className="py-1.5 font-mono">{r.account_code}</td>
+                    <td className="text-right font-mono">{formatCents(r.amount_cents)}</td>
+                    <td>{r.evidence_kind}: {r.evidence_ref}</td>
+                    <td>{r.status}{r.exclusion_reason ? ` (${r.exclusion_reason})` : ""}</td>
+                    <td className="space-x-2 text-right">
+                      {r.id && r.status === "staged" && (
+                        <form action={excludeOpeningRowAction} className="inline-flex gap-1">
+                          <input type="hidden" name="entity" value={entity} />
+                          <input type="hidden" name="row_id" value={r.id} />
+                          <input name="reason" required minLength={3} placeholder="Reason" className="w-24 rounded border border-white/10 bg-black/30 px-2 py-1 text-xs" />
+                          <button className="text-xs text-white/60 hover:text-white">Exclude</button>
+                        </form>
+                      )}
+                      {r.id && r.status !== "posted" && (
+                        <form action={deleteOpeningRowAction} className="inline">
+                          <input type="hidden" name="entity" value={entity} />
+                          <input type="hidden" name="row_id" value={r.id} />
+                          <button className="text-xs text-white/60 hover:text-white">Remove</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <form action={blessOpeningBalancesAction} className="space-y-2 rounded-xl border border-[var(--admin-orange)]/30 p-4">
+              <input type="hidden" name="entity" value={entity} />
+              <p className="text-sm font-semibold text-white">Post the opening balances</p>
+              <p className="text-xs text-white/50">Freezes the worksheet and writes the opening journal dated {openingDate}. Pressing it twice changes nothing.</p>
+              <input name="memo" placeholder="Memo (optional)" className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
+              <input name="confirm" required placeholder="Type POST" className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
+              <button className="rounded-lg bg-[var(--admin-orange)]/25 px-3 py-1.5 text-sm text-white">Post opening balances</button>
+            </form>
+            <form action={closeOpeningEquityAction} className="space-y-2 rounded-xl border border-white/10 p-4">
+              <input type="hidden" name="entity" value={entity} />
+              <p className="text-sm font-semibold text-white">Close Opening Balance Equity</p>
+              <p className="text-xs text-white/50">Moves whatever is left in 40400 into retained earnings once the opening entry is posted and reviewed.</p>
+              <input name="memo" placeholder="Memo (optional)" className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
+              <button className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white">Close 40400</button>
+            </form>
+          </div>
+        </section>
+      )}
 
       {/* ---------------------------------------------------------------- */}
       <footer className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">

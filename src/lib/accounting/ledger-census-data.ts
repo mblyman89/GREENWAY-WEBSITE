@@ -2472,36 +2472,33 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "opening_balance",
     entityCode: "greenway",
     accountCodes: ["40400", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/opening-balance-service.ts#stageOpeningRow",
+    poster: "src/lib/accounting/opening-balance-service.ts#blessOpeningBalances",
     layers: {
       exists: {
-        status: "PARTIAL",
+        status: "PRESENT",
         evidence:
-          "Migration 0176_opening_balances.sql supplies a staging table with " +
-          "gl_ob_validate_row, gl_bless_opening_balances and " +
-          "gl_close_opening_balance_equity. gl_opening_balance_summary IS called " +
-          "from the app, so the staging side is reachable read-only; " +
-          "grep -rn 'sourceKind: \"opening_balance\"' -> 0 hits.",
+          "Migration 0176 supplies gl_opening_balances, gl_ob_validate_row, " +
+          "gl_bless_opening_balances and gl_close_opening_balance_equity. BK8 adds " +
+          "opening-balance-service.ts, which stages rows and calls both functions.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "gl_bless_opening_balances and gl_close_opening_balance_equity have no " +
-          "supabase.rpc() caller, so nothing turns staged balances into journals.",
+          "/admin/books/conversion now has Stage row / Exclude / Remove forms and the " +
+          "Post opening balances (typed POST confirm) and Close 40400 buttons (actions.ts, owner gated, audited).",
       },
       correct: {
         status: "UNKNOWN",
         evidence: "40400 Opening Balance Equity is seeded for exactly this purpose.",
         reason:
-          "Michael has not yet supplied the Sage COA-tagged spreadsheets, so the " +
-          "opening figures themselves are not yet known. Standing rule 1: the census " +
-          "will not invent them.",
+          "The opening figures come from the Sage trial balance at 2026-10-31, which " +
+          "Michael enters. Standing rule 1: the census will not invent them.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
+      accepted: { status: "PARTIAL", evidence: "The owner enters and posts the worksheet; not yet done." },
       idempotent: {
-        status: "MISSING",
-        evidence: "Loading opening balances twice would double the balance sheet.",
+        status: "PRESENT",
+        evidence: "gl_bless_opening_balances returns already_blessed with the original journal on a second press.",
       },
       married: {
         status: "NOT_APPLICABLE",

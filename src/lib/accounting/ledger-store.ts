@@ -428,6 +428,7 @@ export async function getConversionConfig(): Promise<
 
 /** One row of the opening balance worksheet, as stored by 0176. */
 export type OpeningBalanceRow = {
+  id?: string;
   account_code: string;
   amount_cents: number;
   evidence_kind: string;
@@ -457,7 +458,7 @@ export async function listOpeningBalanceRows(
   const { data, error } = await admin
     .from("gl_opening_balances")
     .select(
-      "account_code, amount_cents, evidence_kind, evidence_ref, evidence_note, " +
+      "id, account_code, amount_cents, evidence_kind, evidence_ref, evidence_note, " +
         "assumption_note, status, exclusion_reason",
     )
     .eq("entity_id", (entity as { id: string }).id)
