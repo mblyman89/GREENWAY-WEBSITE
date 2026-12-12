@@ -13,15 +13,15 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 17 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 16 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 4 |
-| Cannot reach the books at all | 17 |
+| Cannot reach the books at all | 16 |
 | Have nothing that even builds the entry | 11 |
-| Layers that could not be measured | 5 |
+| Layers that could not be measured | 4 |
 
 ## The six layers
 
@@ -44,9 +44,9 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | layer | rows missing |
 |---|---:|
 | `exists` | 11 of 40 |
-| `reachable` | 17 of 40 |
+| `reachable` | 16 of 40 |
 | `correct` | 8 of 40 |
-| `accepted` | 15 of 40 |
+| `accepted` | 14 of 40 |
 | `idempotent` | 14 of 40 |
 | `married` | 14 of 40 |
 
@@ -460,7 +460,7 @@ A child-support or garnishment withholding is forwarded to the agency.
 | `till_over_short` | yes | yes | yes | n/a | yes | n/a | D-39 |
 | `atm_vault_load` | NO | NO | part | NO | NO | part | D-40 |
 | `atm_surcharge_income` | yes | yes | yes | part | yes | part | D-40 |
-| `intercompany_transfer` | yes | NO | part | NO | ? | NO | D-41 |
+| `intercompany_transfer` | yes | yes | part | part | yes | NO | D-41 |
 
 ### `cash_and_banking.till_open_from_vault`
 
@@ -604,13 +604,13 @@ Money moves between Michael's entities — for example the vendor payment made o
 
 - Accounts: `36000`, `10200`
 - Builds the entry: `src/lib/accounting/posting-service.ts#submitIntercompanyPair`
-- Posts the entry: **nothing**
+- Posts the entry: `src/lib/accounting/intercompany-service.ts#draftTransfer`
 
 - **exists: PRESENT** -- submitIntercompanyPair exists and gl_submit_intercompany_pair exists in SQL.
-- **reachable: MISSING** -- grep -rn 'submitIntercompanyPair' src/app -> 0 callers.
+- **reachable: PRESENT** -- /admin/books/intercompany lists ATM-account (6228) transfers classified by atm-sweep-core and 'Draft' (draftTransferAction) submits the pair, owner gated and audited.
 - **correct: PARTIAL** -- 36000 Due To / From Related Entity is seeded and the paired door enforces both sides. books-76 CLOSES the question this row was waiting on. It asked whether the money is expected to be repaid, and Michael answered: 'I want to classify the cash in the atm as a loan.' So the account is decided -- 36000, not 41100 -- and the target is no longer UNKNOWN. It is PARTIAL rather than PRESENT because deciding the label is not the same as earning it: 26 C.F.R. 1.482-2(a)(1)(ii)(B) says the regime 'does not apply to so much of an alleged indebtedness which is not in fact a bona fide indebtedness, even if the stated rate of interest thereon would be within the safe haven rates', and names the two substitutes as a contribution to capital or a distribution -- exactly the 41100/41000 pair this row was choosing between. related-party-loan-core.ts#assessBonaFide sorts the facts and returns UNDETERMINED on Michael's stated terms, because two facts (is the balance tracked, was demand ever made) have never been put to him. Two facts DO favour him and were measured, not assumed: cash goes back, and the balance cycles both ways, which is the books-74 measuring-instrument test passing. Michael also offered to write a contract; CONTRACT_REQUIREMENTS states what it must contain, and the highest-value item is stating the rate as a FORMULA (the applicable Federal short-term rate) so it stays inside the 100-130% safe haven automatically. See D-59, D-60, D-55 and docs/ENTITY-STRUCTURE-AND-280E.md.
-- **accepted: MISSING** -- No app path presents a pair.
-- **idempotent: UNKNOWN** -- The paired door is designed to be atomic. _Never exercised from the app, so the ref behaviour is unobserved._
+- **accepted: PARTIAL** -- BK11 presents the pair as drafts; Michael posts both halves from Waiting to Post.
+- **idempotent: PRESENT** -- The ref uuid and both source refs derive from sweepNaturalKey (date, destination, amount, occurrence), so a second press is a duplicate, not a second pair.
 - **married: MISSING** -- Both sides appear in two Plaid feeds; nothing links them.
 
 **If this stays broken:** Intercompany errors move taxable income between entities with different rates and different 280E exposure. This is also the one row that needs a decision from Michael before it can be wired.
@@ -825,7 +825,6 @@ the path from the screen to the ledger is absent.
 - `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
 - `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
 - `cash_and_banking.till_open_from_vault` (D-39) -- `src/lib/accounting/register-cash-journal-core.ts#buildTillOpenJournal`
-- `cash_and_banking.intercompany_transfer` (D-41) -- `src/lib/accounting/posting-service.ts#submitIntercompanyPair`
 - `periodic_and_other.fixed_asset_acquired` (D-43) -- `src/lib/accounting/fixed-assets-core.ts#accountCodeForClass`
 - `periodic_and_other.loan_activity` (D-44) -- `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
 
