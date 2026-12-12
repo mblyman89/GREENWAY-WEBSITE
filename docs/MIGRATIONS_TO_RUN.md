@@ -4421,3 +4421,18 @@ select code, is_active, tol_abs_cents, max_autopost_cents from public.gl_posting
 select status, count(*) from public.gl_journals where source_ref like 'till-close:%' group by 1;                  -- posted ~94, draft ~45
 ```
 **Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK3 rollback: switched off by owner' where code in ('TILL-CLOSE','SEAL-BAG','DEPOSIT-CLEAR','SUPPLY-RUN');` New cash events then save as drafts.
+
+## BK5 — 0385 — Lock the factory reset (Greenway is live)
+
+**Why:** owner, 2026-12-12: the reset must not be available to wipe live data by accident. The reset functions could be run by anon, authenticated and service_role. The app's reset page and action are also locked unless `FACTORY_RESET_UNLOCK=on` is set (it is not set anywhere), and the Settings link is hidden. New standing rule 19 in AGENTS.md.
+
+1. Run `supabase/migrations/0385_lock_factory_reset.sql`. Nothing is deleted.
+
+**Verify:**
+```sql
+select p.proname, has_function_privilege('authenticated', p.oid, 'execute') auth,
+       has_function_privilege('service_role', p.oid, 'execute') svc, has_function_privilege('anon', p.oid, 'execute') anon
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('gl_factory_reset','reset_operational_data');   -- all false
+```
+**Rollback (owner's written instruction only):** `grant execute on function public.gl_factory_reset(text, boolean) to authenticated, service_role;`

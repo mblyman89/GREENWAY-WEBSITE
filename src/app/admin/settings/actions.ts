@@ -29,6 +29,8 @@ import {
   buildResetPlan,
   evaluateResetRequest,
   summariseResetOutcome,
+  factoryResetUnlocked,
+  FACTORY_RESET_LOCKED_MESSAGE,
 } from "@/lib/accounting/factory-reset-core";
 import { verifyResetSummary } from "@/lib/accounting/reset-proof-core";
 import { listSchemaTables } from "@/lib/admin/schema-tables";
@@ -250,6 +252,11 @@ export async function savePricingSettingsAction(fd: FormData): Promise<ActionRes
  */
 export async function resetOperationalDataAction(fd: FormData): Promise<void> {
   const session = await requirePermission("settings.manage");
+
+  // BK5: locked for live trading. Refuses before reading the form or the database.
+  if (!factoryResetUnlocked(process.env.FACTORY_RESET_UNLOCK)) {
+    redirect("/admin/settings/reset?error=" + encodeURIComponent(FACTORY_RESET_LOCKED_MESSAGE));
+  }
 
   // Every decision lives in the pure core so it can be TESTED BY EXECUTION.
   // A mutation campaign proved that grepping this file for `confirmPhrase`

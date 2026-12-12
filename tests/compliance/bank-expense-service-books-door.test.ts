@@ -70,11 +70,17 @@ vi.mock("@/lib/supabase/admin", () => ({
         return q;
       },
       eq: () => q,
+      gte: () => q,
       order: () => q,
       limit: () => Promise.resolve({ data: [project(TXN_ROW, cols)], error: null }),
       maybeSingle: () =>
         Promise.resolve({
-          data: table === "plaid_accounts" ? project(ACCOUNT_ROW, cols) : null,
+          data:
+            table === "plaid_accounts"
+              ? project(ACCOUNT_ROW, cols)
+              : table === "gl_conversion_config"
+                ? { cutover_date: "2026-11-01" }
+                : null,
           error: null,
         }),
     };
