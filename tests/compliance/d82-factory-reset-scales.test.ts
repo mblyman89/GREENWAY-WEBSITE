@@ -252,7 +252,8 @@ describe("D-82 time limits and the migration chain", () => {
     expect(files[i - 1]).toBe("0239_intake_merge_decisions.sql");
     for (const f of files.slice(i + 1)) {
       const s = noComments(read(`${MIG_DIR}/${f}`));
-      expect(s, f).not.toMatch(/function\s+public\.gl_factory_reset(_preview)?\s*\(/i);
+      // BK5: 0385 REVOKEs execute (a lock); only re-CREATING the function is a redefinition.
+      expect(s, f).not.toMatch(/create\s+(or\s+replace\s+)?function\s+public\.gl_factory_reset(_preview)?\s*\(/i);
     }
   });
   it("refuses to run without 0209, by name", () => {

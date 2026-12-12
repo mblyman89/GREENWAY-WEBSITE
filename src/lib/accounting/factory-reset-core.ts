@@ -1588,3 +1588,16 @@ export function __runFactoryResetCoreTests(): void {
     assert(entry.why.trim().length >= 40, `${entry.table} cursor rewind needs a real reason`);
   }
 }
+
+/**
+ * BK5 (owner, 2026-12-12): "now that we have a proven system, I no longer want that
+ * feature available to be accidentally used and wipe me out." The factory reset is
+ * LOCKED. It runs only when the deployment sets FACTORY_RESET_UNLOCK=on, and
+ * migration 0385 also revokes the database functions from every API role, so both
+ * locks must be undone on purpose. Pure: the env value is passed in.
+ */
+export function factoryResetUnlocked(envValue: string | undefined): boolean {
+  return (envValue ?? "").trim().toLowerCase() === "on";
+}
+export const FACTORY_RESET_LOCKED_MESSAGE =
+  "The factory reset is locked. Greenway is live, so wiping data is switched off. Nothing was deleted.";

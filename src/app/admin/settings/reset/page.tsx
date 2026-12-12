@@ -25,6 +25,8 @@ import {
   RETENTION_YEARS,
   buildResetPlan,
   describeResetPlan,
+  factoryResetUnlocked,
+  FACTORY_RESET_LOCKED_MESSAGE,
 } from "@/lib/accounting/factory-reset-core";
 import { listSchemaTables } from "@/lib/admin/schema-tables";
 import { previewFactoryReset } from "@/lib/admin/reset-service";
@@ -47,6 +49,21 @@ export default async function ResetDataSettingsPage({
 }) {
   await requirePermission("settings.manage");
   const params = await searchParams;
+
+  // BK5: locked for live trading. Show the lock, not the wipe form.
+  if (!factoryResetUnlocked(process.env.FACTORY_RESET_UNLOCK)) {
+    return (
+      <div>
+        <AdminPageHeader
+          title="Factory reset (locked)"
+          subtitle={FACTORY_RESET_LOCKED_MESSAGE}
+          breadcrumbs={
+            <Breadcrumbs items={[{ label: "Settings", href: "/admin/settings" }, { label: "Factory reset" }]} />
+          }
+        />
+      </div>
+    );
+  }
 
   const plan = buildResetPlan(listSchemaTables());
   const briefing = describeResetPlan(plan);

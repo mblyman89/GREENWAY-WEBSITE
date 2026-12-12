@@ -204,19 +204,8 @@ export default async function SettingsHomePage() {
         },
       ],
     },
-    {
-      name: "Data & lifecycle",
-      blurb: "Get to a clean slate before going live.",
-      links: [
-        {
-          href: "/admin/settings/reset",
-          title: "Reset operational data",
-          description:
-            "Clear test sales, inventory, imported products, customers & loyalty signups. Keeps your settings and knowledge base.",
-          icon: "🧹",
-        },
-      ],
-    },
+    // BK5: the "Data & lifecycle" group (factory reset) is hidden - the reset is locked
+    // for live trading. The page still exists at /admin/settings/reset and says so.
   ];
 
   return (

@@ -292,7 +292,7 @@ export async function recordBankExpenseLines(
  */
 export async function recordBankExpenses(
   plaidAccountId: string,
-  limit = 100,
+  limit = 2000,
 ): Promise<BankExpenseRunResult> {
   if (!isSupabaseServiceConfigured) {
     return emptyRun("Database not connected. Nothing was written.");
@@ -316,6 +316,16 @@ export async function recordBankExpenses(
     return emptyRun("That bank account is not connected. Nothing was written.");
   }
 
+  const { data: conv, error: convError } = await admin
+    .from("gl_conversion_config")
+    .select("cutover_date")
+    .eq("id", 1)
+    .maybeSingle();
+  const cutover = typeof conv?.cutover_date === "string" ? conv.cutover_date : null;
+  if (convError || !cutover) {
+    return emptyRun("Could not read the books cut-over date, so nothing was read and nothing was written.");
+  }
+
   const { data: rows, error: txnError } = await admin
     .from("plaid_transactions")
     .select(
@@ -332,6 +342,9 @@ export async function recordBankExpenses(
     )
     .eq("account_id", plaidAccountId)
     .eq("removed", false)
+    // BK5: everything since the books cut-over (gl_conversion_config), not just
+    // the newest 100 - and never a line from before it (Sage owns those).
+    .gte("date", cutover)
     .order("date", { ascending: false })
     .limit(limit);
 
