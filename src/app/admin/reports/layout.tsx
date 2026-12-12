@@ -10,6 +10,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs } from "@/components/admin/ux";
 import { ReportTabs } from "@/components/admin/reports/ReportTabs";
 import { can } from "@/lib/auth/roles";
+import { canReadBooks } from "@/lib/accounting/books-view-core";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function ReportsLayout({ children }: { children: React.Reac
   const showAchTab = can(session.profile.role, "ach.request");
   // CVB-6: the Cultivera Benchmark tab shows for the owner only.
   const showCultiveraTab = can(session.profile.role, "cultivera.benchmark");
+  const showBooksTab = canReadBooks(session.profile.role);
   return (
     <div>
       <AdminPageHeader
@@ -27,7 +29,7 @@ export default async function ReportsLayout({ children }: { children: React.Reac
         breadcrumbs={<Breadcrumbs items={[{ label: "Reports" }]} />}
       />
       <div className="space-y-5 px-5 py-6 sm:px-8">
-        <ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} />
+        <ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} showBooksTab={showBooksTab} />
         {children}
       </div>
     </div>
