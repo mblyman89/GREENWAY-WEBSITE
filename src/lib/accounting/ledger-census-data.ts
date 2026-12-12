@@ -2387,24 +2387,29 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "close",
     entityCode: "greenway",
     accountCodes: ["40300", "40400"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/period-service.ts#closePeriod",
+    poster: "src/lib/accounting/period-service.ts#closePeriod",
     layers: {
       exists: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "grep -rn 'period-close-core' src/ -> 0 importers; " +
-          "grep -rn 'sourceKind: \"close\"' -> 0 hits.",
+          "BK7: closePeriod calls gl_close_period, which refuses while drafts remain " +
+          "in the period; reopenPeriod calls gl_reopen_period with a reason.",
       },
-      reachable: { status: "MISSING", evidence: "period-close-core has no importers." },
+      reachable: {
+        status: "PRESENT",
+        evidence: "/admin/books/periods Close / Reopen buttons (closePeriodAction, owner gated, audited).",
+      },
       correct: {
-        status: "MISSING",
-        evidence: "40300 Retained Earnings and 40400 Opening Balance Equity are unused.",
+        status: "PARTIAL",
+        evidence:
+          "Locks the month. The year-end reclass of income to 40300 Retained Earnings " +
+          "is not yet an automated entry.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
+      accepted: { status: "PARTIAL", evidence: "The owner closes each month by hand." },
       idempotent: {
-        status: "MISSING",
-        evidence: "Closing the same period twice must be a no-op; untested.",
+        status: "PARTIAL",
+        evidence: "Closing a closed period is refused by gl_close_period; not mutation-probed.",
       },
       married: {
         status: "NOT_APPLICABLE",
@@ -2425,26 +2430,27 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "reversal",
     entityCode: "greenway",
     accountCodes: ["10200", "76040"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/period-service.ts#reverseJournal",
+    poster: "src/lib/accounting/period-service.ts#reverseJournal",
     layers: {
       exists: {
-        status: "MISSING",
-        evidence: "grep -rn 'sourceKind: \"reversal\"' src/ -> 0 hits.",
+        status: "PRESENT",
+        evidence:
+          "BK7: reverseJournal calls gl_reverse_journal, which writes a draft mirror " +
+          "with opposite signs and links it to the original.",
       },
-      reachable: { status: "MISSING", evidence: "No reversal path exists in the app." },
+      reachable: {
+        status: "PRESENT",
+        evidence: "/admin/books/periods Reverse form (reverseJournalAction, owner gated, audited).",
+      },
       correct: {
-        status: "MISSING",
-        evidence:
-          "A reversal must mirror the original exactly with opposite signs and " +
-          "preserve the original's cost class.",
+        status: "PARTIAL",
+        evidence: "Mirror built in SQL; cost-class preservation not independently tested in TS.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
+      accepted: { status: "PARTIAL", evidence: "The reversal is a draft the owner posts from Books -> Drafts." },
       idempotent: {
-        status: "MISSING",
-        evidence:
-          "Highest-consequence idempotency case in the census: reversing twice " +
-          "re-creates the error it was cancelling, and the books still balance.",
+        status: "PRESENT",
+        evidence: "gl_reverse_journal refuses a journal that is already reversed.",
       },
       married: {
         status: "NOT_APPLICABLE",

@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 21 cannot reach them at all. 14 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 19 cannot reach them at all. 12 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 4 |
-| Cannot reach the books at all | 21 |
-| Have nothing that even builds the entry | 14 |
+| Cannot reach the books at all | 19 |
+| Have nothing that even builds the entry | 12 |
 | Layers that could not be measured | 5 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 13 of 40 |
-| `reachable` | 21 of 40 |
-| `correct` | 10 of 40 |
-| `accepted` | 19 of 40 |
-| `idempotent` | 18 of 40 |
+| `exists` | 11 of 40 |
+| `reachable` | 19 of 40 |
+| `correct` | 8 of 40 |
+| `accepted` | 17 of 40 |
+| `idempotent` | 16 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -626,8 +626,8 @@ Money moves between Michael's entities — for example the vendor payment made o
 | `depreciation_booked` | NO | NO | yes | NO | NO | n/a | D-43 |
 | `loan_activity` | part | NO | part | NO | NO | NO | D-44 |
 | `crypto_activity` | NO | NO | NO | NO | NO | ? | D-45 |
-| `period_close` | NO | NO | NO | NO | NO | n/a | D-46 |
-| `reversal` | NO | NO | NO | NO | NO | n/a | D-46 |
+| `period_close` | yes | yes | part | part | part | n/a | D-46 |
+| `reversal` | yes | yes | part | part | yes | n/a | D-46 |
 | `opening_balance` | part | NO | ? | NO | NO | n/a | D-47 |
 
 ### `periodic_and_other.manual_journal`
@@ -754,14 +754,14 @@ A crypto position changes value or is disposed of.
 A month or year is closed and locked so figures can no longer move.
 
 - Accounts: `40300`, `40400`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/period-service.ts#closePeriod`
+- Posts the entry: `src/lib/accounting/period-service.ts#closePeriod`
 
-- **exists: MISSING** -- grep -rn 'period-close-core' src/ -> 0 importers; grep -rn 'sourceKind: "close"' -> 0 hits.
-- **reachable: MISSING** -- period-close-core has no importers.
-- **correct: MISSING** -- 40300 Retained Earnings and 40400 Opening Balance Equity are unused.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- Closing the same period twice must be a no-op; untested.
+- **exists: PRESENT** -- BK7: closePeriod calls gl_close_period, which refuses while drafts remain in the period; reopenPeriod calls gl_reopen_period with a reason.
+- **reachable: PRESENT** -- /admin/books/periods Close / Reopen buttons (closePeriodAction, owner gated, audited).
+- **correct: PARTIAL** -- Locks the month. The year-end reclass of income to 40300 Retained Earnings is not yet an automated entry.
+- **accepted: PARTIAL** -- The owner closes each month by hand.
+- **idempotent: PARTIAL** -- Closing a closed period is refused by gl_close_period; not mutation-probed.
 - **married: NOT_APPLICABLE** -- A close moves no money. _It is a reclass within equity._
 
 **If this stays broken:** Without a close, a prior period can silently change after the CPA has filed from it. That is the difference between books and a spreadsheet.
@@ -771,14 +771,14 @@ A month or year is closed and locked so figures can no longer move.
 A posted entry is found to be wrong and must be reversed, not deleted.
 
 - Accounts: `10200`, `76040`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/period-service.ts#reverseJournal`
+- Posts the entry: `src/lib/accounting/period-service.ts#reverseJournal`
 
-- **exists: MISSING** -- grep -rn 'sourceKind: "reversal"' src/ -> 0 hits.
-- **reachable: MISSING** -- No reversal path exists in the app.
-- **correct: MISSING** -- A reversal must mirror the original exactly with opposite signs and preserve the original's cost class.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- Highest-consequence idempotency case in the census: reversing twice re-creates the error it was cancelling, and the books still balance.
+- **exists: PRESENT** -- BK7: reverseJournal calls gl_reverse_journal, which writes a draft mirror with opposite signs and links it to the original.
+- **reachable: PRESENT** -- /admin/books/periods Reverse form (reverseJournalAction, owner gated, audited).
+- **correct: PARTIAL** -- Mirror built in SQL; cost-class preservation not independently tested in TS.
+- **accepted: PARTIAL** -- The reversal is a draft the owner posts from Books -> Drafts.
+- **idempotent: PRESENT** -- gl_reverse_journal refuses a journal that is already reversed.
 - **married: NOT_APPLICABLE** -- A reversal is an internal correction. _No bank line corresponds to a correction of a prior entry._
 
 **If this stays broken:** Once real posting begins, the first mistake will need reversing. There is currently no way to correct a posted entry except by hand-keying the opposite, with no link between the two.
@@ -816,8 +816,6 @@ all, so the work is to write it, then wire it.
 - `cash_and_banking.atm_vault_load` (D-40)
 - `periodic_and_other.depreciation_booked` (D-43)
 - `periodic_and_other.crypto_activity` (D-45)
-- `periodic_and_other.period_close` (D-46)
-- `periodic_and_other.reversal` (D-46)
 - `periodic_and_other.opening_balance` (D-47)
 
 ## Where a builder already exists and nothing calls it
