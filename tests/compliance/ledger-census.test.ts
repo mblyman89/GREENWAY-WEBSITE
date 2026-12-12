@@ -356,7 +356,9 @@ describe("the two working paths really are wired (positive control)", () => {
 
   it("the drawer close really does call submitJournal (books-94)", () => {
     const txt = read("src/lib/registers/drawer-posting-service.ts");
-    expect(txt).toContain("submitJournal(");
+    // BK3: through submitTemplated(submitJournal, ..., "TILL-CLOSE") (draft fallback).
+    expect(txt).toContain("submitTemplated(");
+    expect(txt).toContain('"TILL-CLOSE"');
     expect(txt).toContain("autoPost: true");
   });
 
@@ -377,7 +379,7 @@ describe("the two working paths really are wired (positive control)", () => {
       const stripped = read(f)
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/^\s*\/\/.*$/gm, "");
-      return /\bsubmitJournal\s*\(|\bgl_post_|\bgl_submit_/.test(stripped);
+      return /\bsubmit(Journal|Templated)\s*\(|\bgl_post_|\bgl_submit_/.test(stripped);
     });
     expect(offenders).toEqual(["src/lib/registers/drawer-posting-service.ts"]);
   });

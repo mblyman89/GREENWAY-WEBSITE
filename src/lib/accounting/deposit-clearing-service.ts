@@ -84,6 +84,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitTemplated } from "@/lib/accounting/posting-core";
 import {
   buildDepositClearingJournal,
   depositSourceRef,
@@ -302,7 +303,8 @@ export async function clearDepositForBankRow(
 
   const sourceRef = depositSourceRef(row.transactionId);
 
-  const result = await submitJournal(
+  const result = await submitTemplated(
+    submitJournal,
     {
       entityCode: ENTITY_CODE,
       journalDate: built.journal.journalDate,
@@ -316,6 +318,7 @@ export async function clearDepositForBankRow(
       })),
       autoPost: true,
     },
+    "DEPOSIT-CLEAR",
     opts?.client,
   );
 

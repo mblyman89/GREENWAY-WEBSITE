@@ -56,9 +56,11 @@ import { countedCashMinor } from "@/lib/registers/count-integrity-core";
  * half of D-39 stays open and is stated as such in the census.
  */
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitTemplated } from "@/lib/accounting/posting-core";
 import {
   buildTillCloseJournal,
   type RegisterCashResult,
+  tillCloseExpectedCents,
 } from "@/lib/accounting/register-cash-journal-core";
 import { getSession, getRegister, totalDropsMinor } from "@/lib/registers/store";
 
@@ -244,7 +246,8 @@ export async function postDrawerCloseForSession(
   }
 
   const sourceRef = tillCloseSourceRef(sessionId);
-  const result = await submitJournal(
+  const result = await submitTemplated(
+    submitJournal,
     {
       entityCode: built.journal.entityCode,
       journalDate: built.journal.journalDate,
@@ -263,7 +266,9 @@ export async function postDrawerCloseForSession(
       // of eyes to the cash.
       autoPost: true,
     },
+    "TILL-CLOSE",
     client,
+    tillCloseExpectedCents(built.journal.lines),
   );
 
   if (!result.ok && BOOKS_NOT_READY_CODES.includes(result.code)) {

@@ -46,6 +46,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitTemplated } from "@/lib/accounting/posting-core";
 import { buildSupplyAdvanceJournal, buildSupplySettleJournal } from "@/lib/accounting/register-cash-journal-core";
 import { advanceSourceRef, settleSourceRef, settleLinesWithCostClass } from "@/lib/registers/supply-run-core";
 import { SUPPLY_RUN_COLUMNS, toSupplyRunRow, type DbSupplyRun } from "@/lib/registers/supply-run-store";
@@ -85,7 +86,8 @@ export async function postAdvanceForRun(runId: string, client?: Admin): Promise<
   const built = buildSupplyAdvanceJournal({ journalDate: run.businessDay, employeeName: who, amountMinor: run.amountMinor, sourceRef });
   if (built.kind !== "journal") return { kind: "refused", runId, code: built.code, message: built.explanation };
 
-  const result = await submitJournal(
+  const result = await submitTemplated(
+    submitJournal,
     {
       entityCode: built.journal.entityCode,
       journalDate: built.journal.journalDate,
@@ -100,6 +102,7 @@ export async function postAdvanceForRun(runId: string, client?: Admin): Promise<
       })),
       autoPost: true,
     },
+    "SUPPLY-RUN",
     admin,
   );
   if (!result.ok) return { kind: "failed", runId, sourceRef, code: result.code, message: result.message };
@@ -163,7 +166,8 @@ export async function postSettleForRun(runId: string, client?: Admin): Promise<S
     return { kind: "refused", runId, code: "EXPENSE_ACCOUNT_NOT_ALLOWED", message: `Account ${run.expenseAccount} is not on the supply expense list. Nothing was posted.` };
   }
 
-  const result = await submitJournal(
+  const result = await submitTemplated(
+    submitJournal,
     {
       entityCode: built.journal.entityCode,
       journalDate: built.journal.journalDate,
@@ -178,6 +182,7 @@ export async function postSettleForRun(runId: string, client?: Admin): Promise<S
       })),
       autoPost: true,
     },
+    "SUPPLY-RUN",
     admin,
   );
   if (!result.ok) return { kind: "failed", runId, sourceRef, code: result.code, message: result.message };

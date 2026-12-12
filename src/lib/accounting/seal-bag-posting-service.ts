@@ -39,6 +39,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitTemplated } from "@/lib/accounting/posting-core";
 import { buildSealBagJournal } from "@/lib/accounting/register-cash-journal-core";
 import { sealSourceRef } from "@/lib/registers/deposit-bag-flow-core";
 
@@ -94,7 +95,8 @@ export async function postSealForBag(bagId: string, client?: Admin): Promise<Sea
   }
 
   const sourceRef = sealSourceRef(bag.id);
-  const result = await submitJournal(
+  const result = await submitTemplated(
+    submitJournal,
     {
       entityCode: built.journal.entityCode,
       journalDate: built.journal.journalDate,
@@ -111,6 +113,7 @@ export async function postSealForBag(bagId: string, client?: Admin): Promise<Sea
       // in front of the camera IS the human act.
       autoPost: true,
     },
+    "SEAL-BAG",
     admin,
   );
   if (!result.ok) {

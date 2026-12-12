@@ -923,3 +923,33 @@ export function __runPostingCoreTests(): void {
     "no history scores zero, and does not divide by zero",
   );
 }
+
+/**
+ * BK3: the ledger declined to auto-post (no/over template, out of tolerance, no
+ * three-way match, period missing/closed). The caller saves the same entry as a
+ * plain draft so nothing is lost and it waits on Books -> Drafts.
+ */
+export function shouldFallBackToDraft(code: string | null | undefined): boolean {
+  return typeof code === "string" && /^GL_(AUTOPOST_|NO_PERIOD|PERIOD_CLOSED)/.test(code);
+}
+
+/**
+ * BK3: submit once against an owner-approved template; when the ledger declines
+ * to auto-post, submit the same entry again as a plain draft. `submit` is passed
+ * in (it is posting-service#submitJournal) so this file stays free of I/O.
+ */
+export async function submitTemplated<
+  I extends { autoPost?: boolean; templateCode?: string | null; expectedCents?: number | null },
+  C,
+  R extends { ok: boolean; code: string | null },
+>(
+  submit: (input: I, client?: C) => Promise<R>,
+  input: I,
+  templateCode: string,
+  client?: C,
+  expectedCents: number | null = null,
+): Promise<R> {
+  const r = await submit({ ...input, templateCode, expectedCents }, client);
+  if (r.ok || !shouldFallBackToDraft(r.code)) return r;
+  return submit({ ...input, autoPost: false, templateCode: null, expectedCents: null }, client);
+}
