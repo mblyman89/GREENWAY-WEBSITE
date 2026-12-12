@@ -2195,19 +2195,22 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "purchase",
     entityCode: "greenway",
     accountCodes: ["21600", "30000", "10200"],
-    builder: "src/lib/accounting/fixed-assets-core.ts#accountCodeForClass",
-    poster: null,
+    builder: "src/lib/accounting/fixed-asset-journal-core.ts#planAssetAcquisition",
+    poster: "src/lib/accounting/fixed-asset-service.ts#draftAssetAcquisition",
     layers: {
       exists: {
-        status: "PARTIAL",
+        status: "PRESENT",
         evidence:
-          "fixed-assets-core.ts maps asset classes to codes 21000-21900 and computes " +
+          "BK13: fixed-asset-journal-core.ts#planAssetAcquisition assembles Dr 21xxx " +
+          "(accountCodeForClass) / Cr 10200 or 30000. Before BK13: fixed-assets-core.ts maps asset classes to codes 21000-21900 and computes " +
           "MACRS schedules. It resolves the ACCOUNT for an asset class; no function " +
           "in it assembles a journal.",
       },
       reachable: {
-        status: "MISSING",
-        evidence: "grep -rn 'fixed-assets-core' src/ -> 0 importers.",
+        status: "PRESENT",
+        evidence:
+          "/admin/books/fixed-assets 'Draft the acquisition' (draftAcquisitionAction), " +
+          "owner gated and audited.",
       },
       correct: {
         status: "PRESENT",
@@ -2218,12 +2221,11 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "the codes and the guards agree with the module.",
       },
       accepted: {
-        status: "MISSING",
+        status: "PARTIAL",
         evidence:
-          "The accounts exist, so a line naming 21600 would not be refused. No app " +
-          "path has ever presented one.",
+          "BK13 presents the acquisition as a draft; Michael posts it from Waiting to Post.",
       },
-      idempotent: { status: "MISSING", evidence: "No ref convention." },
+      idempotent: { status: "PRESENT", evidence: "sourceRef fa-acq:<entity>:<TAG>; a second press is a duplicate." },
       married: {
         status: "MISSING",
         evidence: "Asset purchases are paid by ACH or card and arrive again in Plaid.",
@@ -2244,16 +2246,18 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "depreciation",
     entityCode: "greenway",
     accountCodes: ["78010", "21900"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/fixed-asset-journal-core.ts#planDepreciation",
+    poster: "src/lib/accounting/fixed-asset-service.ts#draftDepreciation",
     layers: {
       exists: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
+          "BK13: fixed-asset-journal-core.ts#planDepreciation builds Dr 78010 / Cr 21900 " +
+          "from depreciationForYearCents (39-year table) or the owner's schedule figure. Before BK13: " +
           "grep -rn 'sourceKind: \"depreciation\"' src/ -> 0 hits. fixed-assets-core " +
           "computes MACRS schedules but no function assembles a journal from them.",
       },
-      reachable: { status: "MISSING", evidence: "0 importers of fixed-assets-core." },
+      reachable: { status: "PRESENT", evidence: "/admin/books/fixed-assets 'Draft the depreciation' (draftDepreciationAction), owner gated and audited." },
       correct: {
         status: "PRESENT",
         evidence:
@@ -2262,14 +2266,14 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "the database itself refuses to depreciate land.",
       },
       accepted: {
-        status: "MISSING",
+        status: "PARTIAL",
         evidence:
-          "'depreciation' is never autopostable: posting-core.ts:128 states " +
+          "BK13 drafts it for human review. 'depreciation' is never autopostable: posting-core.ts:128 states " +
           "'Depreciation is a schedule and a judgment, not an observed event.'",
       },
       idempotent: {
-        status: "MISSING",
-        evidence: "Period-keyed ref would make re-runs safe; no code sets one.",
+        status: "PRESENT",
+        evidence: "sourceRef depr:<entity>:<TAG>:<year>; re-running a year is a duplicate.",
       },
       married: {
         status: "NOT_APPLICABLE",
