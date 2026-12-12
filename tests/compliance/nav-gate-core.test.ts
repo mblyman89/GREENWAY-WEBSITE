@@ -734,6 +734,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/pay-run",
         "/admin/books/payroll",
         "/admin/books/payroll-setup",
+        "/admin/books/periods", // BK7 period close/reopen + journal reversal
         "/admin/books/sage", // SB2-SB6 Sage Bridge hub (chart upload, bank coding, Sage exports, import doctor)
         "/admin/books/sick-leave-balances",
         "/admin/books/timesheets",

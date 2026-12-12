@@ -626,13 +626,15 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       // since before the pay-run screen existed; nothing in TypeScript had ever
       // called it. payroll-posting-service.ts does now, so it too moved to the
       // positive control below.
+      //
+      // gl_reverse_journal LEFT THIS LIST IN BK7. period-service.ts calls it
+      // (with gl_close_period / gl_reopen_period) from Books > Periods.
       for (const door of [
         "gl_post_vendor_bill",
         "gl_post_bank_match",
         "gl_unmatch_bank_row",
         "gl_bless_opening_balances",
         "gl_close_opening_balance_equity",
-        "gl_reverse_journal",
       ]) {
         expect(called.has(door), `${door} now has a caller — update the census`).toBe(
           false,
@@ -649,6 +651,8 @@ describe("the unreachable subsystems really are unreachable (negative control)",
         called.has("gl_post_payroll_run"),
         "gl_post_payroll_run lost its caller: D-38 is back and payroll is unbooked again",
       ).toBe(true);
+      expect(called.has("gl_reverse_journal"), "BK7 reversal door lost its caller").toBe(true);
+      expect(called.has("gl_close_period"), "BK7 period close lost its caller").toBe(true);
     },
   );
 });
@@ -1053,8 +1057,12 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // (periodic_and_other.excise_tax_remitted) is filed from the excise page,
     // so the ratio MEASURED 21/40 = 0.525.
     // STATED per rule 89: unreachable 22 -> 21 of 40.
+    // BK7 lowers it a tenth time, 0.52 -> 0.47. Books > Periods made
+    // periodic_and_other.period_close and periodic_and_other.reversal
+    // reachable, so the ratio MEASURED 19/40 = 0.475.
+    // STATED per rule 89: unreachable 21 -> 19 of 40.
     const s = summariseCensus(census());
-    expect(s.unreachable / s.total).toBeGreaterThan(0.52);
+    expect(s.unreachable / s.total).toBeGreaterThan(0.47);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
