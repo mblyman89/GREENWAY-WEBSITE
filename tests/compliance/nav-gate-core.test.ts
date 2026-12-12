@@ -738,6 +738,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/wa-taxes", // BK10 B&O accrual + DOR payment
         "/admin/books/intercompany", // BK11 intercompany transfers
         "/admin/books/cash-moves", // BK12 vault/till/ATM cash moves
+        "/admin/books/fixed-assets", // BK13 fixed assets + depreciation
         "/admin/books/sage", // SB2-SB6 Sage Bridge hub (chart upload, bank coding, Sage exports, import doctor)
         "/admin/books/sick-leave-balances",
         "/admin/books/timesheets",
