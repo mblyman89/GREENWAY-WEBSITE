@@ -1076,7 +1076,9 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // ratio MEASURED 17/40 = 0.425.
     // STATED per rule 89: unreachable 18 -> 17 of 40.
     const s = summariseCensus(census());
-    expect(s.unreachable / s.total).toBeGreaterThan(0.42);
+    // BK11 lowers it again, 0.42 -> 0.39. /admin/books/intercompany drafts the
+    // ATM-account transfer pairs. STATED per rule 89: ratio MEASURED 16/40 = 0.40.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.39);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1486,7 +1488,9 @@ describe("evidence cannot be softened without a test failing", () => {
     // BK10 removes bo_tax_accrual: wa-dor-service.ts#accrueBo is its poster,
     // called from /admin/books/wa-taxes.
     // STATED per rule 89: backlog drivers 7 -> 6.
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(6);
+    // STATED per rule 89: backlog drivers 6 -> 5. BK11 wires
+    // cash_and_banking.intercompany_transfer (/admin/books/intercompany).
+    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(5);
 
     for (const r of drivers) {
       expect(
