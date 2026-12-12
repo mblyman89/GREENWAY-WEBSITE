@@ -1983,7 +1983,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     entityCode: "greenway",
     accountCodes: ["36000", "10200"],
     builder: "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
-    poster: null,
+    poster: "src/lib/accounting/intercompany-service.ts#draftTransfer",
     layers: {
       exists: {
         status: "PRESENT",
@@ -1991,8 +1991,10 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "submitIntercompanyPair exists and gl_submit_intercompany_pair exists in SQL.",
       },
       reachable: {
-        status: "MISSING",
-        evidence: "grep -rn 'submitIntercompanyPair' src/app -> 0 callers.",
+        status: "PRESENT",
+        evidence:
+          "/admin/books/intercompany lists ATM-account (6228) transfers classified by " +
+          "atm-sweep-core and 'Draft' (draftTransferAction) submits the pair, owner gated and audited.",
       },
       correct: {
         status: "PARTIAL",
@@ -2020,11 +2022,12 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "Federal short-term rate) so it stays inside the 100-130% safe haven " +
           "automatically. See D-59, D-60, D-55 and docs/ENTITY-STRUCTURE-AND-280E.md.",
       },
-      accepted: { status: "MISSING", evidence: "No app path presents a pair." },
+      accepted: { status: "PARTIAL", evidence: "BK11 presents the pair as drafts; Michael posts both halves from Waiting to Post." },
       idempotent: {
-        status: "UNKNOWN",
-        evidence: "The paired door is designed to be atomic.",
-        reason: "Never exercised from the app, so the ref behaviour is unobserved.",
+        status: "PRESENT",
+        evidence:
+          "The ref uuid and both source refs derive from sweepNaturalKey (date, destination, " +
+          "amount, occurrence), so a second press is a duplicate, not a second pair.",
       },
       married: {
         status: "MISSING",
