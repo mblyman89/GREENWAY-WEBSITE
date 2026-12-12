@@ -491,3 +491,18 @@ export async function submitIntercompanyPair(
     data,
   };
 }
+
+/**
+ * BK1/BK2: try to post against an owner-approved template; if the ledger declines to
+ * auto-post (no/over template, no three-way match, period missing/closed), save the same
+ * entry as a plain draft so nothing is lost and it waits on Books → Drafts.
+ */
+const AUTO_FALLBACK = /^GL_(AUTOPOST_|NO_PERIOD|PERIOD_CLOSED)/;
+export async function submitAutoOrDraft(
+  input: Parameters<typeof submitJournal>[0],
+  templateCode: string,
+  threeWayMatched = false,
+): Promise<Awaited<ReturnType<typeof submitJournal>>> {
+  const r = await submitJournal({ ...input, autoPost: true, templateCode, threeWayMatched });
+  return !r.ok && AUTO_FALLBACK.test(r.code) ? submitJournal(input) : r;
+}

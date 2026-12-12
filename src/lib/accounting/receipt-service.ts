@@ -68,7 +68,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { buildReceiptJournal, type ReceiptLineInput } from "./receipt-journal-core";
 import { mapLotCategory } from "./receipt-category-core";
-import { submitJournal } from "./posting-service";
+import { submitAutoOrDraft } from "./posting-service";
 import { PAYLOAD_KIND_SELECT, isMigrationKind, migrationStockRefusal } from "./migration-stock-core";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -317,7 +317,9 @@ export async function postManifestReceipt(
   }
 
   // ── STEP 2: post first (see the ordering note at the top of this file) ──
-  const posted = await submitJournal({
+  // BK2: a goods receipt is built only from ACCEPTED manifest lots at their manifest cost, so
+  // ordered = received by construction; it posts via PURCHASE (0383), else stays a draft.
+  const posted = await submitAutoOrDraft({
     entityCode: built.journal.entityCode,
     journalDate: built.journal.journalDate,
     sourceKind: built.journal.sourceKind,
@@ -329,7 +331,7 @@ export async function postManifestReceipt(
       costClass: l.costClass,
       description: l.description ?? undefined,
     })),
-  });
+  }, "PURCHASE", true);
 
   if (!posted.ok) {
     return fail(

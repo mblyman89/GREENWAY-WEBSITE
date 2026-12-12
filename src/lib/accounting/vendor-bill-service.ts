@@ -47,7 +47,7 @@
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitAutoOrDraft } from "@/lib/accounting/posting-service";
 import { findReceiptJournal } from "@/lib/accounting/receipt-evidence";
 import { mapLotCategory } from "@/lib/accounting/receipt-category-core";
 import { classifyLotCost } from "@/lib/accounting/lot-cost-classification-core";
@@ -58,6 +58,7 @@ import {
   buildBillJournal,
   type VendorBillInput,
   type VendorBillLineInput,
+  threeWayMatch,
 } from "@/lib/accounting/vendor-bill-core";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -461,7 +462,16 @@ export async function postManifestVendorBill(
     );
   }
 
-  const posted = await submitJournal({
+  // BK2: three-way match on evidence already in hand. ordered = the manifest lots' cost,
+  // received = the same total only when the ledger holds this delivery's goods receipt,
+  // invoiced = the bill after vendor credits. Zero tolerance; any gap leaves a draft.
+  const match = threeWayMatch({
+    orderedCents: translated.totalCents,
+    receivedCents: evidence.kind === "raised" ? translated.totalCents : null,
+    invoicedCents: billTotal,
+    toleranceCents: 0,
+  });
+  const posted = await submitAutoOrDraft({
     entityCode: journal.entityCode,
     journalDate: journal.journalDate,
     sourceKind: journal.sourceKind,
@@ -473,7 +483,7 @@ export async function postManifestVendorBill(
       costClass: l.costClass,
       description: l.description ?? undefined,
     })),
-  });
+  }, "PURCHASE", match.matched);
 
   if (!posted.ok) {
     return fail(
