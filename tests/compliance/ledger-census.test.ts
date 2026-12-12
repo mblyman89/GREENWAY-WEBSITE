@@ -629,12 +629,12 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       //
       // gl_reverse_journal LEFT THIS LIST IN BK7. period-service.ts calls it
       // (with gl_close_period / gl_reopen_period) from Books > Periods.
+      // gl_bless_opening_balances and gl_close_opening_balance_equity LEFT IN
+      // BK8: opening-balance-service.ts calls both from the conversion page.
       for (const door of [
         "gl_post_vendor_bill",
         "gl_post_bank_match",
         "gl_unmatch_bank_row",
-        "gl_bless_opening_balances",
-        "gl_close_opening_balance_equity",
       ]) {
         expect(called.has(door), `${door} now has a caller — update the census`).toBe(
           false,
@@ -653,6 +653,7 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       ).toBe(true);
       expect(called.has("gl_reverse_journal"), "BK7 reversal door lost its caller").toBe(true);
       expect(called.has("gl_close_period"), "BK7 period close lost its caller").toBe(true);
+      expect(called.has("gl_bless_opening_balances"), "BK8 opening balance door lost its caller").toBe(true);
     },
   );
 });
@@ -1061,8 +1062,12 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // periodic_and_other.period_close and periodic_and_other.reversal
     // reachable, so the ratio MEASURED 19/40 = 0.475.
     // STATED per rule 89: unreachable 21 -> 19 of 40.
+    // BK8 lowers it again, 0.47 -> 0.44. The conversion page can now stage
+    // and post the opening balance worksheet, so periodic_and_other.opening_balance
+    // is reachable and the ratio MEASURED 18/40 = 0.45.
+    // STATED per rule 89: unreachable 19 -> 18 of 40.
     const s = summariseCensus(census());
-    expect(s.unreachable / s.total).toBeGreaterThan(0.47);
+    expect(s.unreachable / s.total).toBeGreaterThan(0.44);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {

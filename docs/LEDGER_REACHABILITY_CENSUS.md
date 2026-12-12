@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 19 cannot reach them at all. 12 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 18 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 5 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 4 |
-| Cannot reach the books at all | 19 |
-| Have nothing that even builds the entry | 12 |
+| Cannot reach the books at all | 18 |
+| Have nothing that even builds the entry | 11 |
 | Layers that could not be measured | 5 |
 
 ## The six layers
@@ -44,10 +44,10 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | layer | rows missing |
 |---|---:|
 | `exists` | 11 of 40 |
-| `reachable` | 19 of 40 |
+| `reachable` | 18 of 40 |
 | `correct` | 8 of 40 |
-| `accepted` | 17 of 40 |
-| `idempotent` | 16 of 40 |
+| `accepted` | 16 of 40 |
+| `idempotent` | 15 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -628,7 +628,7 @@ Money moves between Michael's entities — for example the vendor payment made o
 | `crypto_activity` | NO | NO | NO | NO | NO | ? | D-45 |
 | `period_close` | yes | yes | part | part | part | n/a | D-46 |
 | `reversal` | yes | yes | part | part | yes | n/a | D-46 |
-| `opening_balance` | part | NO | ? | NO | NO | n/a | D-47 |
+| `opening_balance` | yes | yes | ? | part | yes | n/a | D-47 |
 
 ### `periodic_and_other.manual_journal`
 
@@ -788,14 +788,14 @@ A posted entry is found to be wrong and must be reversed, not deleted.
 Historical balances are loaded when the books are first stood up.
 
 - Accounts: `40400`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/opening-balance-service.ts#stageOpeningRow`
+- Posts the entry: `src/lib/accounting/opening-balance-service.ts#blessOpeningBalances`
 
-- **exists: PARTIAL** -- Migration 0176_opening_balances.sql supplies a staging table with gl_ob_validate_row, gl_bless_opening_balances and gl_close_opening_balance_equity. gl_opening_balance_summary IS called from the app, so the staging side is reachable read-only; grep -rn 'sourceKind: "opening_balance"' -> 0 hits.
-- **reachable: MISSING** -- gl_bless_opening_balances and gl_close_opening_balance_equity have no supabase.rpc() caller, so nothing turns staged balances into journals.
-- **correct: UNKNOWN** -- 40400 Opening Balance Equity is seeded for exactly this purpose. _Michael has not yet supplied the Sage COA-tagged spreadsheets, so the opening figures themselves are not yet known. Standing rule 1: the census will not invent them._
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- Loading opening balances twice would double the balance sheet.
+- **exists: PRESENT** -- Migration 0176 supplies gl_opening_balances, gl_ob_validate_row, gl_bless_opening_balances and gl_close_opening_balance_equity. BK8 adds opening-balance-service.ts, which stages rows and calls both functions.
+- **reachable: PRESENT** -- /admin/books/conversion now has Stage row / Exclude / Remove forms and the Post opening balances (typed POST confirm) and Close 40400 buttons (actions.ts, owner gated, audited).
+- **correct: UNKNOWN** -- 40400 Opening Balance Equity is seeded for exactly this purpose. _The opening figures come from the Sage trial balance at 2026-10-31, which Michael enters. Standing rule 1: the census will not invent them._
+- **accepted: PARTIAL** -- The owner enters and posts the worksheet; not yet done.
+- **idempotent: PRESENT** -- gl_bless_opening_balances returns already_blessed with the original journal on a second press.
 - **married: NOT_APPLICABLE** -- Opening balances predate the bank feed. _There is no Plaid history for a balance carried in from Sage._
 
 **If this stays broken:** Everything else in the census assumes a starting point. Until opening balances are loaded, even perfectly wired activity produces a balance sheet that starts from zero.
@@ -816,7 +816,6 @@ all, so the work is to write it, then wire it.
 - `cash_and_banking.atm_vault_load` (D-40)
 - `periodic_and_other.depreciation_booked` (D-43)
 - `periodic_and_other.crypto_activity` (D-45)
-- `periodic_and_other.opening_balance` (D-47)
 
 ## Where a builder already exists and nothing calls it
 
