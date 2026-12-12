@@ -130,7 +130,7 @@ export default async function BooksReportsPage({
                     <div className="rounded-lg px-2 py-1.5" aria-disabled="true">
                       <span className="text-sm text-white/40">{r.title}</span>
                       <span className="ml-2 rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/40">
-                        {r.status === "later" ? "Later" : "Coming"} · {r.when}
+                        {r.status === "later" ? `Starts ${r.when?.replace("after ", "")}` : "Coming soon"}
                       </span>
                       <span className="block text-xs text-white/30">{r.question}</span>
                     </div>

@@ -239,6 +239,7 @@ Today: one button per draft; ~400 sale drafts/day possible (bible 00 N-03).
 | PR-7 | Sales/receivables/tax: sales summary, gross vs discounts, receivables aging, tax liability | no |
 | PR-8 | Books Home cards + customize (16.5) | **yes** — `books_home_layout` |
 | PR-9 | Payroll reports | after 2027-01-01 |
+| H-1…H-3 | Help consolidation (16.10) | no |
 
 ## 16.9 Anti-drift checklist (read before every presentation PR)
 
@@ -250,3 +251,25 @@ Today: one button per draft; ~400 sale drafts/day possible (bible 00 N-03).
 - [ ] Old hrefs keep working; nav icons unique; nav-gate entry for every new page.
 - [ ] Payroll and crypto untouched; S6b on hold; rule 3 (drafts only) intact.
 - [ ] Migrations listed in docs/MIGRATIONS_TO_RUN.md; Michael applies them.
+
+---
+
+## 16.10 Help lives on its own tab (owner request, 2026-12 — do AFTER presentation slices)
+
+> Michael, verbatim: "add to the plan to move all educational and helper features to their own tabbed pages so the
+> main info need is not lost in a sea of helper features. All help should be consolidated and easy to navigate and read.
+> We can work on the organization of all that after we finish presentation and such."
+
+**Rule from now on (every new books screen):** the work comes first: numbers, queue, form. Explanations, worked examples
+("specimens"), mentors and lessons go **below the work, collapsed**, or on a **Help** tab. P2 already moved
+`JournalSpecimen` below the queue on Waiting to Post.
+
+**The later consolidation slice (H-1…H-3), after PR-8:**
+1. **Inventory:** list every helper component on books pages (`*Specimen*`, `*mentor*`, `*-reading-*`, long intro
+   paragraphs, "why" panels) with file:line, and decide for each: keep inline as a one-line hint, or move.
+2. **One help hub:** `/admin/books/learn` becomes the single Help center, tabbed by module (same nine modules as the
+   menu). Each tab collects that module's lessons, specimens and mentors, with a table of contents and search.
+3. **Each screen gets a "Help ⓘ" tab/link** to its section of the hub (`/admin/books/learn?topic=<page>`), plus at most
+   one plain sentence under the title. Nothing educational renders above the data.
+
+This mirrors Sage 50 (task windows stay clean; help is F1 / the Help menu) and QuickBooks (in-product Help panel).
