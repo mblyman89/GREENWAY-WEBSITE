@@ -32,6 +32,22 @@ export function subgroupHeaderAt(items: NavItemLike[], i: number): string | null
 }
 
 /**
+ * P3 (bible 16 §16.4): split a dropdown into its subgroup runs. A dropdown with
+ * MEGA_MIN_SECTIONS or more runs (Accounting's nine modules) renders as a
+ * multi-column panel, Sage-navigation-centre style; fewer renders as before.
+ */
+export const MEGA_MIN_SECTIONS = 4;
+export function subgroupSections<T extends NavItemLike>(items: T[]): { title: string | null; items: T[] }[] {
+  const out: { title: string | null; items: T[] }[] = [];
+  items.forEach((it, i) => {
+    const head = subgroupHeaderAt(items, i);
+    if (head !== null || out.length === 0) out.push({ title: head, items: [] });
+    out[out.length - 1].items.push(it);
+  });
+  return out;
+}
+
+/**
  * Does `pathname` fall under `href`?
  * "/admin" only matches exactly (it's the dashboard root); every other href
  * matches itself or any deeper path. We also guard against false prefix hits
