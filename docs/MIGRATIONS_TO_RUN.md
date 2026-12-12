@@ -4388,7 +4388,7 @@ in Vercel.
 **Why:** 12,540 sales/COGS journals (every completed order since 2026-11-01) were drafts. There were no accounting periods (GL_NO_PERIOD) and no approved pos_sale template.
 
 1. Run `supabase/migrations/0382_gl_open_periods_and_pos_sale_template.sql`.
-2. Run `supabase/migrations/editor-safe/0382b_post_existing_pos_sale_drafts.EDITOR_SAFE.sql` repeatedly until the notice says `drafts left 0`. It posts 4,000 per run.
+2. Run `docs/sql/bk1_post_existing_pos_sale_drafts.sql` repeatedly until the notice says `drafts left 0`. It posts 4,000 per run.
 
 **Verify:**
 ```sql
