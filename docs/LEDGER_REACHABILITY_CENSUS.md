@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 16 cannot reach them at all. 11 have nothing that builds the entry, so wiring alone will not fix them. 4 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 14 cannot reach them at all. 10 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
-| Proven on all six layers | 4 |
-| Cannot reach the books at all | 16 |
-| Have nothing that even builds the entry | 11 |
+| Proven on all six layers | 5 |
+| Cannot reach the books at all | 14 |
+| Have nothing that even builds the entry | 10 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 11 of 40 |
-| `reachable` | 16 of 40 |
+| `exists` | 10 of 40 |
+| `reachable` | 14 of 40 |
 | `correct` | 8 of 40 |
 | `accepted` | 14 of 40 |
-| `idempotent` | 14 of 40 |
+| `idempotent` | 12 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -452,13 +452,13 @@ A child-support or garnishment withholding is forwarded to the agency.
 
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `till_open_from_vault` | yes | NO | yes | n/a | NO | n/a | D-39 |
+| `till_open_from_vault` | yes | yes | yes | n/a | yes | n/a | D-39 |
 | `till_close_to_safe` | yes | yes | yes | n/a | yes | NO | D-39 |
 | `cash_deposit_to_bank` | yes | yes | part | NO | yes | part | D-39 |
 | `seal_deposit_bag` | yes | yes | yes | n/a | yes | NO | D-77 |
 | `employee_supply_advance` | yes | yes | yes | n/a | yes | n/a | D-77 |
 | `till_over_short` | yes | yes | yes | n/a | yes | n/a | D-39 |
-| `atm_vault_load` | NO | NO | part | NO | NO | part | D-40 |
+| `atm_vault_load` | yes | yes | part | NO | yes | part | D-40 |
 | `atm_surcharge_income` | yes | yes | yes | part | yes | part | D-40 |
 | `intercompany_transfer` | yes | yes | part | part | yes | NO | D-41 |
 
@@ -468,13 +468,13 @@ A shift starts: the float moves from the vault into a drawer.
 
 - Accounts: `10110`, `10100`
 - Builds the entry: `src/lib/accounting/register-cash-journal-core.ts#buildTillOpenJournal`
-- Posts the entry: **nothing**
+- Posts the entry: `src/lib/accounting/cash-moves-service.ts#draftTillOpen`
 
 - **exists: PRESENT** -- books-93 built buildTillOpenJournal: 10110 debited, 10100 credited, two lines, sums to zero. A transfer, never income.
-- **reachable: MISSING** -- STILL MISSING after books-94, deliberately. That slice wired the CLOSE only: grep submitJournal under src/lib/registers/ now finds drawer-posting-service.ts, but nothing calls buildTillOpenJournal. openDrawer in store.ts records the float it counted and NOT where that cash came from, so whether the vault was drawn down is unknown - and guessing it would credit 10100 for money that may never have moved.
+- **reachable: PRESENT** -- BK12: /admin/books/cash-moves 'Float came from vault' (draftTillOpenAction), owner gated and audited. The OWNER states the float came from the vault, so nothing is guessed. Before BK12: STILL MISSING after books-94, deliberately. That slice wired the CLOSE only: grep submitJournal under src/lib/registers/ now finds drawer-posting-service.ts, but nothing calls buildTillOpenJournal. openDrawer in store.ts records the float it counted and NOT where that cash came from, so whether the vault was drawn down is unknown - and guessing it would credit 10100 for money that may never have moved.
 - **correct: PRESENT** -- Michael's stated float of 5 tens, 10 fives, 50 ones and one roll each of quarters/dimes/nickels/pennies reconciles to $167.50 exactly, and a denomination count that disagrees with the stated float is REFUSED rather than averaged.
 - **accepted: NOT_APPLICABLE** -- Cash moving between two accounts Michael already owns. _APPROVAL_EXEMPT_SOURCE_KINDS includes bank. A vault-to-till transfer changes no total and creates no obligation, so there is nothing for an approver to weigh._
-- **idempotent: MISSING** -- sourceRef is accepted but no shift-scoped convention is fixed yet.
+- **idempotent: PRESENT** -- cash-moves-core.ts#tillOpenSourceRef fixes till-open:<drawer session id>.
 - **married: NOT_APPLICABLE** -- The money never leaves the building. _There is no bank record of cash moving from a safe to a drawer._
 
 **If this stays broken:** Without it the $1,502.50 of float on hand is invisible to the balance sheet, so cash on hand reads low by that amount every single day.
@@ -569,14 +569,14 @@ A till count does not match what the system says it should be.
 Cash is loaded into the ATM from the vault account.
 
 - Accounts: `10300`, `10100`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/cash-moves-core.ts#planAtmVaultLoad`
+- Posts the entry: `src/lib/accounting/cash-moves-service.ts#draftAtmLoad`
 
-- **exists: MISSING** -- books-69 built src/lib/atm/atm-classification-core.ts, which CLASSIFIES debits. It does not build journals.
-- **reachable: MISSING** -- store.ts#listAtmClassificationProposals returns proposals for review and posts nothing. books-89 closed the SETTLEMENT half of D-40 and deliberately did NOT close this one: settlements had a finished builder waiting for a door, whereas a vault load has no builder at all — atm-classification-core.ts decides what a debit IS and does not construct a journal. Wiring a door to nothing would be theatre. Stated out loud per standing rule 133(f) rather than left to look like an oversight.
+- **exists: PRESENT** -- BK12: cash-moves-core.ts#planAtmVaultLoad builds the pair (greenway Dr 36000 / Cr 10100; atm Dr 10300 / Cr 36000). Before BK12: books-69 built src/lib/atm/atm-classification-core.ts, which CLASSIFIES debits. It does not build journals.
+- **reachable: PRESENT** -- BK12: /admin/books/cash-moves 'Draft the ATM load' (draftAtmLoadAction) submits the pair via submitIntercompanyPair, owner gated and audited. Before BK12: store.ts#listAtmClassificationProposals returns proposals for review and posts nothing. books-89 closed the SETTLEMENT half of D-40 and deliberately did NOT close this one: settlements had a finished builder waiting for a door, whereas a vault load has no builder at all — atm-classification-core.ts decides what a debit IS and does not construct a journal. Wiring a door to nothing would be theatre. Stated out loud per standing rule 133(f) rather than left to look like an oversight.
 - **correct: PARTIAL** -- The classifier is effective-dated, proven by 80 tests, and 18/18 mutants were killed. Classification is proven; the journal is not built.
 - **accepted: MISSING** -- 10300 is a control account; migration 0172 REFUSES a 'manual' journal touching it, so this must post as sourceKind 'atm'.
-- **idempotent: MISSING** -- The Plaid transaction id is available but unused as a ref.
+- **idempotent: PRESENT** -- Ref is a v5 uuid of atm-load:<date>:<cents>#<n>; a second press is a duplicate.
 - **married: PARTIAL** -- The classifier reads the Plaid feed directly, so there is one arrival rather than two. Vault-load pairing across two accounts is not modelled.
 
 **If this stays broken:** The ATM is a separate entity with its own tax position. Michael's own $5,242.50 personal transfer is the case that proves classification matters: misclassified, it becomes a deduction that is not real.
@@ -813,7 +813,6 @@ all, so the work is to write it, then wire it.
 - `payroll_cycle.net_pay_disbursed` (D-38)
 - `payroll_cycle.payroll_tax_remitted` (D-38)
 - `payroll_cycle.garnishment_remitted` (D-38)
-- `cash_and_banking.atm_vault_load` (D-40)
 - `periodic_and_other.depreciation_booked` (D-43)
 - `periodic_and_other.crypto_activity` (D-45)
 
@@ -824,7 +823,6 @@ the path from the screen to the ledger is absent.
 
 - `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
 - `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
-- `cash_and_banking.till_open_from_vault` (D-39) -- `src/lib/accounting/register-cash-journal-core.ts#buildTillOpenJournal`
 - `periodic_and_other.fixed_asset_acquired` (D-43) -- `src/lib/accounting/fixed-assets-core.ts#accountCodeForClass`
 - `periodic_and_other.loan_activity` (D-44) -- `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
 

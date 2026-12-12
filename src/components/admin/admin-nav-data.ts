@@ -203,6 +203,7 @@ export const adminNav: AdminNavItem[] = [
   { label: "Periods & Reversals", href: "/admin/books/periods", permission: "books.view", icon: "\ud83d\udd12", group: "Accounting" }, // BK7 (G-01/G-02): month close/reopen and the reversal door.
   { label: "WA Taxes (DOR)", href: "/admin/books/wa-taxes", permission: "books.view", icon: "\ud83c\udfdb\ufe0f", group: "Accounting" }, // BK10 (F-02/F-05): B&O accrual + DOR payment.
   { label: "Intercompany", href: "/admin/books/intercompany", permission: "books.view", icon: "\ud83e\udd1d", group: "Accounting" }, // BK11 (H-03): ATM account transfers -> intercompany pairs.
+  { label: "Vault & ATM Cash", href: "/admin/books/cash-moves", permission: "books.view", icon: "\ud83d\udcb5", group: "Accounting" }, // BK12 (D-39/D-40): till float from vault, ATM load.
   { label: "Conversion", href: "/admin/books/conversion", permission: "books.view", icon: "\ud83d\udd01", group: "Accounting" }, // leaving Cultivera and Sage, 2026-11-01
   { label: "Bills & 280E", href: "/admin/books/bills", permission: "books.view", icon: "\ud83e\uddfe", group: "Accounting" }, // receipt: what survives 280E and what it takes
   { label: "Payroll & COGS", href: "/admin/books/payroll", permission: "books.view", icon: "\ud83d\udc77", group: "Accounting" }, // construction worker: which labor may be inventoried (books-04)

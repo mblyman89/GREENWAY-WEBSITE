@@ -407,8 +407,12 @@ describe("the two working paths really are wired (positive control)", () => {
     // refs, approval exempt by sourceKind with the two PINs as the human act,
     // and no bank line to marry (married stays a reasoned NOT_APPLICABLE).
     // STATED per rule 89: fully proven 3 -> 4 of 40.
+    // BK12 adds a FIFTH: till_open_from_vault gets its poster
+    // (cash-moves-service.ts#draftTillOpen) and the till-open:<session> ref.
+    // STATED per rule 89: fully proven 4 -> 5 of 40.
     expect(keys).toEqual([
       "cash_and_banking.employee_supply_advance",
+      "cash_and_banking.till_open_from_vault",
       "cash_and_banking.till_over_short",
       "cost_of_goods_sold.inventory_audit_adjustment",
       "periodic_and_other.manual_journal",
@@ -1078,7 +1082,9 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     const s = summariseCensus(census());
     // BK11 lowers it again, 0.42 -> 0.39. /admin/books/intercompany drafts the
     // ATM-account transfer pairs. STATED per rule 89: ratio MEASURED 16/40 = 0.40.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.39);
+    // BK12 lowers it again, 0.39 -> 0.34: /admin/books/cash-moves reaches
+    // till_open_from_vault and atm_vault_load. STATED per rule 89: MEASURED 14/40 = 0.35.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.34);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1490,7 +1496,8 @@ describe("evidence cannot be softened without a test failing", () => {
     // STATED per rule 89: backlog drivers 7 -> 6.
     // STATED per rule 89: backlog drivers 6 -> 5. BK11 wires
     // cash_and_banking.intercompany_transfer (/admin/books/intercompany).
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(5);
+    // STATED per rule 89: backlog drivers 5 -> 4. BK12 wires till_open_from_vault.
+    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(4);
 
     for (const r of drivers) {
       expect(
@@ -1632,9 +1639,12 @@ describe("the good news cannot be inflated", () => {
     // Fix Phase 2.7c (G-11): employee_supply_advance joins, the same fact as the
     // positive-control pin above, updated deliberately in both places.
     // STATED per rule 89: fully proven 3 -> 4 of 40.
+    // BK12: till_open_from_vault joins (same fact as the pin above).
+    // STATED per rule 89: fully proven 4 -> 5 of 40.
     const proven = census().fullyProven().map((r) => r.key).sort();
     expect(proven).toEqual([
       "cash_and_banking.employee_supply_advance",
+      "cash_and_banking.till_open_from_vault",
       "cash_and_banking.till_over_short",
       "cost_of_goods_sold.inventory_audit_adjustment",
       "periodic_and_other.manual_journal",
