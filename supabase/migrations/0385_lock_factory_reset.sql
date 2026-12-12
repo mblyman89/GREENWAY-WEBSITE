@@ -12,6 +12,8 @@
 revoke execute on function public.gl_factory_reset(text, boolean) from public, anon, authenticated;
 revoke execute on function public.reset_operational_data(boolean) from public, anon, authenticated;
 -- Read-only helpers: keep for the owner/app, but never for anonymous callers.
+grant execute on function public.gl_factory_reset(text, boolean) to service_role;
+grant execute on function public.reset_operational_data(boolean) to service_role;
 revoke execute on function public.gl_factory_reset_preview() from public, anon;
 revoke execute on function public.gl_audit_factory_reset() from public, anon;
 notify pgrst, 'reload schema';
