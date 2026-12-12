@@ -205,6 +205,7 @@ export const adminNav: AdminNavItem[] = [
   { label: "Intercompany", href: "/admin/books/intercompany", permission: "books.view", icon: "\ud83e\udd1d", group: "Accounting" }, // BK11 (H-03): ATM account transfers -> intercompany pairs.
   { label: "Vault & ATM Cash", href: "/admin/books/cash-moves", permission: "books.view", icon: "\ud83c\udfe7", group: "Accounting" }, // BK12 (D-39/D-40): till float from vault, ATM load.
   { label: "Fixed Assets", href: "/admin/books/fixed-assets", permission: "books.view", icon: "\ud83c\udfd7\ufe0f", group: "Accounting" }, // BK13 (D-43): capitalise + depreciation.
+  { label: "Loans → Books", href: "/admin/books/loans", permission: "books.view", icon: "\ud83e\ude99", group: "Accounting" }, // BK14 (D-44): loan payments + draws to the GL.
   { label: "Conversion", href: "/admin/books/conversion", permission: "books.view", icon: "\ud83d\udd01", group: "Accounting" }, // leaving Cultivera and Sage, 2026-11-01
   { label: "Bills & 280E", href: "/admin/books/bills", permission: "books.view", icon: "\ud83e\uddfe", group: "Accounting" }, // receipt: what survives 280E and what it takes
   { label: "Payroll & COGS", href: "/admin/books/payroll", permission: "books.view", icon: "\ud83d\udc77", group: "Accounting" }, // construction worker: which labor may be inventoried (books-04)

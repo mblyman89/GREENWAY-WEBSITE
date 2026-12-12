@@ -547,12 +547,21 @@ describe("the unreachable subsystems really are unreachable (negative control)",
     const all = srcExcept([]);
     // BK6 (F-03) removes "excise": excise-remit-service.ts files the LCB
     // payment. Pinned below to that ONE producer (rule 89).
-    for (const kind of ["loan", "close", "reversal"]) {
+    // BK14 removes "loan": loan-journal-core.ts plans the subledger payments
+    // and draws. Pinned below to that ONE producer (rule 89, STATED).
+    for (const kind of ["close", "reversal"]) {
       expect(
         all.includes(`sourceKind: "${kind}"`),
         `something now produces ${kind} — update the census`,
       ).toBe(false);
     }
+  });
+
+  it("exactly one module produces a loan journal, and it is loan-journal-core (BK14)", () => {
+    const producers = walk("src")
+      .filter((f) => !f.endsWith("/ledger-census-data.ts") && !f.endsWith("/ledger-census-core.ts"))
+      .filter((f) => read(f).includes('sourceKind: "loan"'));
+    expect(producers).toEqual(["src/lib/accounting/loan-journal-core.ts"]);
   });
 
   it("exactly one module produces an excise journal, and it is the remittance poster (BK6)", () => {

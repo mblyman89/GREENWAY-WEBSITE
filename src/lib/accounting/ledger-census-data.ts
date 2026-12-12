@@ -2295,13 +2295,16 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "loan",
     entityCode: "greenway",
     accountCodes: ["34000", "36000", "85010", "10200"],
-    builder:
-      "src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor",
-    poster: null,
+    builder: "src/lib/accounting/loan-journal-core.ts#planLoanPayment",
+    poster: "src/lib/accounting/loan-posting-service.ts#draftLoanPayment",
     layers: {
       exists: {
-        status: "PARTIAL",
+        status: "PRESENT",
         evidence:
+          "BK14: loan-journal-core.ts#planLoanPayment (Dr 34000 principal / Dr 85010 " +
+          "interest / Dr 12200 escrow / Cr 10200, split as the lender stated it, never " +
+          "estimated) and #planLoanDraw (Dr 10200 / Cr 34000), sourceKind 'loan'. The " +
+          "no-term related-party ATM loan stays on 36000 via the intercompany doors. Before BK14: " +
           "grep -rn 'sourceKind: \"loan\"' src/ -> still 0 hits, so no loan POSTS. " +
           "books-76 adds the half that had to come first: loanControlAccountFor " +
           "decides WHICH control account holds a related-party balance, and " +
@@ -2310,8 +2313,11 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "guessing at both.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
+          "/admin/books/loans 'Draft' per recorded manual_loan_payments row " +
+          "(draftLoanPaymentAction) and 'Draft loan received' (draftLoanDrawAction), " +
+          "owner gated and audited. Before BK14: " +
           "grep -rn 'loanControlAccountFor' src/app -> 0 callers. " +
           "grep -rn 'sourceKind: \"loan\"' src/ -> 1 hit, and it is this census " +
           "row describing itself, not a poster.",
@@ -2332,8 +2338,8 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "85010 cannot yet be given a number. imputedInterestRequirement refuses " +
           "with a named code instead of inventing one.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No ref convention." },
+      accepted: { status: "PARTIAL", evidence: "BK14 presents each payment as a draft; Michael posts it from Waiting to Post." },
+      idempotent: { status: "PRESENT", evidence: "sourceRef loan-pay:<payment id> and loan-draw:<loan id>." },
       married: {
         status: "MISSING",
         evidence: "Loan payments arrive in Plaid as a single debit covering both parts.",
