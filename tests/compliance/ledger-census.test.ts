@@ -1104,7 +1104,10 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // loan_activity. STATED per rule 89: MEASURED 11/40 = 0.275.
     // BK15 lowers it again, 0.27 -> 0.24: /admin/books/vendor-payments reaches
     // vendor_paid_by_ach. STATED per rule 89: MEASURED 10/40 = 0.25.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.24);
+    // BK16 lowers it again, 0.24 -> 0.19: /admin/books/purchases reaches
+    // freight_in and cultivera_manifest_import (bill retry queue).
+    // STATED per rule 89: MEASURED 8/40 = 0.20.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.19);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1519,7 +1522,9 @@ describe("evidence cannot be softened without a test failing", () => {
     // STATED per rule 89: backlog drivers 5 -> 4. BK12 wires till_open_from_vault.
     // STATED per rule 89: backlog drivers 4 -> 3. BK13 wires the fixed-asset rows.
     // STATED per rule 89: backlog drivers 3 -> 2. BK14 wires loan_activity.
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(2);
+    // STATED per rule 89: backlog drivers 2 -> 1. BK16 names retryManifestBill
+    // as the cultivera_manifest_import poster (/admin/books/purchases).
+    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(1);
 
     for (const r of drivers) {
       expect(

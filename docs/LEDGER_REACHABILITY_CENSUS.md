@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 10 cannot reach them at all. 8 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 8 cannot reach them at all. 7 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 5 |
-| Cannot reach the books at all | 10 |
-| Have nothing that even builds the entry | 8 |
+| Cannot reach the books at all | 8 |
+| Have nothing that even builds the entry | 7 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,12 +43,12 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 8 of 40 |
-| `reachable` | 10 of 40 |
-| `correct` | 7 of 40 |
-| `accepted` | 10 of 40 |
-| `idempotent` | 8 of 40 |
-| `married` | 14 of 40 |
+| `exists` | 7 of 40 |
+| `reachable` | 8 of 40 |
+| `correct` | 6 of 40 |
+| `accepted` | 8 of 40 |
+| `idempotent` | 7 of 40 |
+| `married` | 13 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
 
@@ -133,10 +133,10 @@ A customer returns product, or a sale is voided after tender.
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `cogs_on_sale` | yes | yes | part | part | part | n/a | D-33 |
 | `cutover_inventory_load` | part | NO | ? | part | NO | n/a | D-48 |
-| `cultivera_manifest_import` | part | NO | part | NO | part | NO | D-49 |
+| `cultivera_manifest_import` | part | yes | part | part | part | NO | D-49 |
 | `inventory_receipt` | yes | yes | yes | yes | yes | NO | D-34 |
 | `inventory_audit_adjustment` | yes | yes | yes | yes | yes | n/a | -- |
-| `freight_in` | NO | NO | NO | NO | NO | NO | D-34 |
+| `freight_in` | yes | yes | yes | part | yes | part | D-34 |
 
 ### `cost_of_goods_sold.cogs_on_sale`
 
@@ -178,12 +178,12 @@ AFTER cut-over: a Cultivera / WCIA transfer data link (or a batch of hundreds) i
 
 - Accounts: `20000`, `20890`, `30000`
 - Builds the entry: `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
-- Posts the entry: **nothing**
+- Posts the entry: `src/lib/accounting/purchase-books-service.ts#retryManifestBill`
 
 - **exists: PARTIAL** -- The import parses cost: intake-parser.ts:375-380 computes unit_cost_minor_units as round(linePrice / qty * 100), and 0023/0028 store it on inventory_lots. But ccrs-manifest-csv-core.ts:495 hard-codes 'unit_cost_minor_units: null' for the CCRS CSV shape, because a CCRS transfer file carries no price. So cost survives the URL/PDF path and is absent on the CSV path. books-71 recon adds a second measured source of this hole: PRODUCTS.xlsx, the Cultivera catalog export, has Vendor Price BLANK on 3,311 of 3,311 rows, so the catalog side carries no cost either. Cost can only come from the INVENTORIES export or from purchase history.
-- **reachable: MISSING** -- books-91 RE-MEASURED this row, which was STALE: it still claimed '0 posting calls' after books-83 had wired one. The call exists -- finalizeManifestAction (src/app/admin/inventory/intake/actions.ts) invokes vendor-bill-service.ts#postManifestVendorBill. This row stays MISSING for a DIFFERENT and still-true reason: the CCRS CSV import path hard-codes unit_cost_minor_units: null (ccrs-manifest-csv-core.ts:495, a CCRS transfer file carries no price), translateLotsToBillLines skips any line whose extended amount is zero, and a delivery of only zero-cost lots therefore refuses with BILL_NO_BILLABLE_LOTS. Value still reaches nothing on that path -- but it now refuses in writing on the manifest timeline (D-71) instead of silently.
+- **reachable: PRESENT** -- Two callers of the ONE bill door (vendor-bill-service.ts#postManifestVendorBill): finalizeManifestAction at intake (books-83), and BK16's /admin/books/purchases -> retryBillAction -> purchase-books-service.ts#retryManifestBill, which lists every accepted post-cutover delivery with no manifest:<n> journal and its last refusal. A CCRS CSV delivery (no price, ccrs-manifest-csv-core.ts:495) still refuses BILL_NO_BILLABLE_LOTS until unit costs are entered; it now has a visible queue and a retry instead of a one-shot refusal on the timeline.
 - **correct: PARTIAL** -- buildBillJournal resolves cannabis lines to the CATEGORY subaccount via inventoryAccountForCategory and falls back to 20890 quarantine on an unknown category rather than guessing (vendor-bill-core.ts:1140-1146). That is the right shape. Untested against a manifest, because no manifest has ever been handed to it.
-- **accepted: MISSING** -- 'purchase' is a permitted source_kind in the 0172:277 CHECK and gl_guard_inventory_manual explicitly names it as a legitimate way for inventory to move. Never presented.
+- **accepted: PARTIAL** -- MEASURED 2026-12 (BK16): manifest_events shows 61 BILL_OK (manifest:<n> journals accepted by gl_submit_journal) and 5 refusals (4 BILL_CATEGORY_REFUSED, 1 BILL_NO_BILLABLE_LOTS). PARTIAL because the priceless CSV path is still refused.
 - **idempotent: PARTIAL** -- billSourceRef yields 'manifest:<n>', which is the correct key for a manifest-derived entry. The import itself de-duplicates URLs client-side and reports 'already imported', so the STAGING side is idempotent; the posting side has never run.
 - **married: MISSING** -- The vendor is paid later by ACH and that payment arrives again through Plaid; 0067_vendor_manifest_payments.sql computes the owed total as SUM(received_qty * unit_cost_minor_units) but nothing books either side.
 
@@ -228,15 +228,15 @@ A physical count finds more or less product than the system expected.
 An inbound delivery charge that belongs in the cost of the product.
 
 - Accounts: `60800`, `30000`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/freight-bill-core.ts#planFreightBill`
+- Posts the entry: `src/lib/accounting/purchase-books-service.ts#draftFreightBill`
 
-- **exists: MISSING** -- No builder targets 60800.
-- **reachable: MISSING** -- No purchase path posts.
-- **correct: MISSING** -- 60800 Freight-In is seeded (0173) and never referenced in src/.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No sourceRef convention.
-- **married: MISSING** -- Freight is usually paid by ACH and would arrive twice.
+- **exists: PRESENT** -- BK16: freight-bill-core.ts#planFreightBill builds Dr 60800 (cogs_direct) / Cr 30000 or 10200; vendor-bill-core's freight_in kind also targets 60800.
+- **reachable: PRESENT** -- BK16: /admin/books/purchases -> draftFreightAction -> draftFreightBill -> submitJournal (draft).
+- **correct: PRESENT** -- 60800 is seeded cogs_direct (0173:643, Reg. 1.471-3(b)); the line carries cogs_direct, the AP/bank line 'none'.
+- **accepted: PARTIAL** -- Submitted as a draft; Michael approves it on Waiting to Post.
+- **idempotent: PRESENT** -- sourceRef freight:<reference>:<carrier>; a second submit returns 'duplicate'.
+- **married: PARTIAL** -- When paid from the bank, the Plaid debit is matched to this journal on /admin/books/bank; the page warns not to also record it as a bank expense.
 
 **If this stays broken:** Freight-in is 280E-deductible as part of inventory cost. Booked as an operating expense instead, it becomes non-deductible and raises tax owed.
 
@@ -807,7 +807,6 @@ all, so the work is to write it, then wire it.
 
 - `revenue_and_tax_collected.excise_liability_split` (D-32)
 - `revenue_and_tax_collected.discount_and_comp` (D-31)
-- `cost_of_goods_sold.freight_in` (D-34)
 - `vendor_cycle.purchase_order_commitment` (D-35)
 - `payroll_cycle.net_pay_disbursed` (D-38)
 - `payroll_cycle.payroll_tax_remitted` (D-38)
@@ -820,7 +819,6 @@ The cheapest real progress available. The accounting logic is written and tested
 the path from the screen to the ledger is absent.
 
 - `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
-- `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
 
 ## What is deliberately not posted
 
