@@ -1048,33 +1048,45 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "purchase",
     entityCode: "greenway",
     accountCodes: ["30000", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/vendor-payment-journal-core.ts#planVendorPayment",
+    poster: "src/lib/accounting/vendor-payment-service.ts#draftVendorPayment",
     layers: {
       exists: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "nacha-core, vendor-ach-core, payee-banking-store and vendor-payables-store " +
-          "exist; grep for submitJournal across them -> 0 hits.",
+          "BK15: vendor-payment-journal-core.ts#planVendorPayment builds Dr 30000 / " +
+          "Cr 10200 (10100 for cash) from one vendor_manifest_payments row; tests in " +
+          "tests/compliance/bk15-vendor-payments.test.ts.",
       },
-      reachable: { status: "MISSING", evidence: "Zero ledger references in the ACH stack." },
+      reachable: {
+        status: "PRESENT",
+        evidence:
+          "BK15: /admin/books/vendor-payments -> draftVendorPaymentAction -> " +
+          "vendor-payment-service.ts#draftVendorPayment -> submitJournal (draft).",
+      },
       correct: {
-        status: "MISSING",
-        evidence: "No entry is built, so correctness cannot be measured.",
+        status: "PARTIAL",
+        evidence:
+          "Balanced and pays down AP only when the manifest bill (manifest:<number>) " +
+          "is already drafted or posted. The payment date is the day the payment was " +
+          "RECORDED (created_at, Pacific); the table has no separate settlement date.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No sourceRef convention for an ACH batch." },
+      accepted: {
+        status: "PARTIAL",
+        evidence: "Submitted as a draft through submitJournal; Michael approves it on Waiting to Post.",
+      },
+      idempotent: {
+        status: "PRESENT",
+        evidence: "sourceRef vendor-pay:<payment id>; a second click returns 'duplicate'.",
+      },
       married: {
         status: "PARTIAL",
         evidence:
           "src/lib/payments/vendor-reconcile-core.ts#reconcileVendorPayments already " +
           "matches system payments to bank withdrawals with a tolerance. It returns " +
-          "matches and posts nothing.",
+          "matches and posts nothing. BK15: the payment journal is the book side; " +
+          "the Plaid debit is matched to it on /admin/books/bank (no second entry).",
       },
-      // NOTE: `married: PARTIAL` with `reachable: MISSING` is deliberate and
-      // permitted. The matching LOGIC genuinely exists and is tested; what is
-      // missing is the posting. Recording this as MISSING would erase real work
-      // and would send a future wiring slice off to rebuild it.
     },
     defectId: "D-36",
     consequence:

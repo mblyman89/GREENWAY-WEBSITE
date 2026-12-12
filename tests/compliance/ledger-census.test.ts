@@ -1102,7 +1102,9 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // fixed_asset_acquired and depreciation_booked. STATED per rule 89: MEASURED 12/40 = 0.30.
     // BK14 lowers it again, 0.29 -> 0.27: /admin/books/loans reaches
     // loan_activity. STATED per rule 89: MEASURED 11/40 = 0.275.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.27);
+    // BK15 lowers it again, 0.27 -> 0.24: /admin/books/vendor-payments reaches
+    // vendor_paid_by_ach. STATED per rule 89: MEASURED 10/40 = 0.25.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.24);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {

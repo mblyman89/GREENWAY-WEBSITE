@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 11 cannot reach them at all. 9 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 10 cannot reach them at all. 8 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 5 |
-| Cannot reach the books at all | 11 |
-| Have nothing that even builds the entry | 9 |
+| Cannot reach the books at all | 10 |
+| Have nothing that even builds the entry | 8 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 9 of 40 |
-| `reachable` | 11 of 40 |
-| `correct` | 8 of 40 |
-| `accepted` | 11 of 40 |
-| `idempotent` | 9 of 40 |
+| `exists` | 8 of 40 |
+| `reachable` | 10 of 40 |
+| `correct` | 7 of 40 |
+| `accepted` | 10 of 40 |
+| `idempotent` | 8 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -248,7 +248,7 @@ An inbound delivery charge that belongs in the cost of the product.
 | `goods_received` | yes | yes | part | yes | part | NO | D-61 |
 | `vendor_bill_recorded` | yes | yes | yes | yes | yes | NO | D-34 |
 | `expense_classified_to_account_and_entity` | yes | yes | part | part | ? | n/a | D-56 |
-| `vendor_paid_by_ach` | NO | NO | NO | NO | NO | part | D-36 |
+| `vendor_paid_by_ach` | yes | yes | part | part | yes | part | D-36 |
 | `operating_expense_from_bank` | yes | yes | yes | part | yes | n/a | D-37 |
 | `card_bill_paid` | yes | yes | yes | part | yes | n/a | D-78 |
 
@@ -325,15 +325,15 @@ A card swipe or bank debit at a named vendor has to become a specific account, o
 Greenway pays a vendor by ACH through the system, and days later the bank debit shows up in Plaid.
 
 - Accounts: `30000`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/vendor-payment-journal-core.ts#planVendorPayment`
+- Posts the entry: `src/lib/accounting/vendor-payment-service.ts#draftVendorPayment`
 
-- **exists: MISSING** -- nacha-core, vendor-ach-core, payee-banking-store and vendor-payables-store exist; grep for submitJournal across them -> 0 hits.
-- **reachable: MISSING** -- Zero ledger references in the ACH stack.
-- **correct: MISSING** -- No entry is built, so correctness cannot be measured.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No sourceRef convention for an ACH batch.
-- **married: PARTIAL** -- src/lib/payments/vendor-reconcile-core.ts#reconcileVendorPayments already matches system payments to bank withdrawals with a tolerance. It returns matches and posts nothing.
+- **exists: PRESENT** -- BK15: vendor-payment-journal-core.ts#planVendorPayment builds Dr 30000 / Cr 10200 (10100 for cash) from one vendor_manifest_payments row; tests in tests/compliance/bk15-vendor-payments.test.ts.
+- **reachable: PRESENT** -- BK15: /admin/books/vendor-payments -> draftVendorPaymentAction -> vendor-payment-service.ts#draftVendorPayment -> submitJournal (draft).
+- **correct: PARTIAL** -- Balanced and pays down AP only when the manifest bill (manifest:<number>) is already drafted or posted. The payment date is the day the payment was RECORDED (created_at, Pacific); the table has no separate settlement date.
+- **accepted: PARTIAL** -- Submitted as a draft through submitJournal; Michael approves it on Waiting to Post.
+- **idempotent: PRESENT** -- sourceRef vendor-pay:<payment id>; a second click returns 'duplicate'.
+- **married: PARTIAL** -- src/lib/payments/vendor-reconcile-core.ts#reconcileVendorPayments already matches system payments to bank withdrawals with a tolerance. It returns matches and posts nothing. BK15: the payment journal is the book side; the Plaid debit is matched to it on /admin/books/bank (no second entry).
 
 **If this stays broken:** This is the exact double-booking risk Michael described. Both the system payment and the Plaid debit are individually correct, so booking both balances the books and doubles the expense.
 
@@ -809,7 +809,6 @@ all, so the work is to write it, then wire it.
 - `revenue_and_tax_collected.discount_and_comp` (D-31)
 - `cost_of_goods_sold.freight_in` (D-34)
 - `vendor_cycle.purchase_order_commitment` (D-35)
-- `vendor_cycle.vendor_paid_by_ach` (D-36)
 - `payroll_cycle.net_pay_disbursed` (D-38)
 - `payroll_cycle.payroll_tax_remitted` (D-38)
 - `payroll_cycle.garnishment_remitted` (D-38)
