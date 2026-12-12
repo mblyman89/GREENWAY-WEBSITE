@@ -4382,3 +4382,18 @@ in Vercel.
   ```
 
   **Rollback (only if needed):** `supabase/rollbacks/0373_label_direct_print.rollback.sql`.
+
+## BK1 — 0382 — Sales and COGS reach the ledger (open periods + POS-SALE template)
+
+**Why:** 12,540 sales/COGS journals (every completed order since 2026-11-01) were drafts. There were no accounting periods (GL_NO_PERIOD) and no approved pos_sale template.
+
+1. Run `supabase/migrations/0382_gl_open_periods_and_pos_sale_template.sql`.
+2. Run `supabase/migrations/editor-safe/0382b_post_existing_pos_sale_drafts.EDITOR_SAFE.sql` repeatedly until the notice says `drafts left 0`. It posts 4,000 per run.
+
+**Verify:**
+```sql
+select count(*) from public.gl_periods;                                       -- 96
+select code, is_active from public.gl_posting_templates;                      -- POS-SALE true
+select status, count(*) from public.gl_journals where source_kind='pos_sale' group by 1;  -- posted 12540
+```
+**Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK1 rollback: switched off by owner' where code='POS-SALE';` New sales then go back to drafts. Posted journals are reversed, never deleted.

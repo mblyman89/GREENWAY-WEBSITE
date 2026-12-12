@@ -177,7 +177,7 @@ describe("the wire itself — reachability, which nothing pure can see", () => {
     // a concurrent completion returns an error instead of standing down.
     expect(svc).toMatch(/code\s*===\s*"23505"/);
     const claim = svc.indexOf(".insert({");
-    const submit = svc.indexOf("await submitJournal");
+    const submit = svc.indexOf("await submitSale(");  // BK1: wrapper that auto-posts via POS-SALE, draft fallback
     expect(claim).toBeGreaterThan(-1);
     expect(submit).toBeGreaterThan(-1);
     expect(claim).toBeLessThan(submit);
