@@ -46,14 +46,21 @@ export async function listPeriods(fiscalYear: number): Promise<{ ok: true; rows:
     .eq("fiscal_year", fiscalYear)
     .order("period_no");
   if (error) return { ok: false, message: msg(error) };
-  const { data: drafts, error: dErr } = await db
-    .from("gl_journals")
-    .select("entity_id, journal_date")
-    .eq("status", "draft")
-    .gte("journal_date", `${fiscalYear}-01-01`)
-    .lte("journal_date", `${fiscalYear}-12-31`)
-    .limit(20000);
-  if (dErr) return { ok: false, message: msg(dErr) };
+  // Paged (1000/page) so the PostgREST row cap can never undercount drafts.
+  const drafts: Array<{ entity_id: string; journal_date: string }> = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error: dErr } = await db
+      .from("gl_journals")
+      .select("entity_id, journal_date")
+      .eq("status", "draft")
+      .gte("journal_date", `${fiscalYear}-01-01`)
+      .lte("journal_date", `${fiscalYear}-12-31`)
+      .order("id")
+      .range(from, from + 999);
+    if (dErr) return { ok: false, message: msg(dErr) };
+    drafts.push(...((page ?? []) as Array<{ entity_id: string; journal_date: string }>));
+    if (!page || page.length < 1000) break;
+  }
   const { data: ents, error: eErr } = await db.from("gl_entities").select("id, code");
   if (eErr) return { ok: false, message: msg(eErr) };
   const codeOf = new Map(((ents ?? []) as Array<{ id: string; code: string }>).map((x) => [x.id, x.code]));
@@ -69,7 +76,7 @@ export async function listPeriods(fiscalYear: number): Promise<{ ok: true; rows:
     endDate: p.end_date,
     status: p.status,
     closeNote: p.close_note,
-    drafts: ((drafts ?? []) as Array<{ entity_id: string; journal_date: string }>).filter(
+    drafts: drafts.filter(
       (d) => d.entity_id === p.entity_id && d.journal_date >= p.start_date && d.journal_date <= p.end_date,
     ).length,
   }));
