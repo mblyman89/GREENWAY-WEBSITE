@@ -1102,7 +1102,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "owner-set account role into a balanced two-line entry; " +
           "bank-expense-service.ts reads the feed and submits it. 24 tests, " +
           "12/12 mutants killed. Migration 0189's reconciliation suite " +
-          "(gl_post_bank_match et al) remains uncalled and is REDUNDANT here " +
+          "(gl_post_bank_match et al, wired in BK9 via bank-match-service.ts) is REDUNDANT here " +
           "rather than missing: matching means 'this bank row and this EXISTING " +
           "journal are the same money', and this family has no in-system " +
           "counterpart to match to, so the entry must be created first.",

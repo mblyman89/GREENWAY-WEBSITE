@@ -46,6 +46,8 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { autoMatchPosted, matchBankLine, unmatchBankLine } from "@/lib/accounting/bank-match-service";
 
 import { recordBankExpenses } from "@/lib/accounting/bank-expense-service";
 import type { BankExpenseRunResult } from "@/lib/accounting/bank-expense-service";
@@ -162,4 +164,39 @@ export async function clearBankDepositAction(input: {
   }
 
   return { outcome, sentence };
+}
+
+// ---------------------------------------------------------------------------
+// BK9 (C-04): bank match doors. Owner-only, audited; gl_post_bank_match and
+// gl_unmatch_bank_row do every check. Form actions that redirect back.
+// ---------------------------------------------------------------------------
+function backToBank(ok: boolean, message: string): never {
+  redirect(`/admin/books/bank?${ok ? "ok" : "error"}=${encodeURIComponent(message)}`);
+}
+
+export async function autoMatchBankAction() {
+  const session = await requireBooksAccess();
+  const r = await autoMatchPosted();
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_match.auto", entityType: "gl_bank_matches", entityId: null, after: { ok: r.ok, message: r.message } });
+  revalidatePath("/admin/books/bank");
+  backToBank(r.ok, r.message);
+}
+
+export async function matchBankLineAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const txn = String(fd.get("transaction_id") ?? "");
+  const r = await matchBankLine(txn, String(fd.get("entity") ?? "greenway"), Number(fd.get("journal_no")), String(fd.get("event_kind") ?? ""));
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_match.manual", entityType: "plaid_transaction", entityId: txn || null, after: { ok: r.ok, message: r.message } });
+  revalidatePath("/admin/books/bank");
+  backToBank(r.ok, r.message);
+}
+
+export async function unmatchBankLineAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const txn = String(fd.get("transaction_id") ?? "");
+  const reason = String(fd.get("reason") ?? "");
+  const r = await unmatchBankLine(txn, reason);
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_match.undo", entityType: "plaid_transaction", entityId: txn || null, after: { ok: r.ok, reason } });
+  revalidatePath("/admin/books/bank");
+  backToBank(r.ok, r.message);
 }
