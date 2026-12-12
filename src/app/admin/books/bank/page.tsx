@@ -71,6 +71,8 @@ import {
 } from "@/lib/accounting/bank-match-core";
 import { ROLE_TO_CASH_ACCOUNT } from "@/lib/accounting/bank-expense-core";
 import { listPlaidAccounts } from "@/lib/plaid/store";
+import { BANK_EVENT_KINDS } from "@/lib/accounting/bank-match-service";
+import { autoMatchBankAction, matchBankLineAction, unmatchBankLineAction } from "./actions";
 import RecordBankExpensesPanel from "@/components/admin/books/RecordBankExpensesPanel";
 import ClearBankDepositsPanel from "@/components/admin/books/ClearBankDepositsPanel";
 import {
@@ -177,8 +179,13 @@ const COST_CLASS_PLAIN: Record<string, string> = {
   none: "not an expense at all",
 };
 
-export default async function BankBooksPage() {
+export default async function BankBooksPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ ok?: string; error?: string }>;
+}) {
   await requireBooksAccess();
+  const sp = (await searchParams) ?? {};
 
   // books-88 (D-70). The accounts the owner can file charges from. The `role`
   // is read here rather than accepted from the browser: it decides which chart
@@ -236,6 +243,37 @@ export default async function BankBooksPage() {
           before you touch it.
         </p>
       </header>
+
+      {/* BK9 (C-04): MATCH BANK LINES TO POSTED ENTRIES -------------------- */}
+      {sp.ok && <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{sp.ok}</p>}
+      {sp.error && <p className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">{sp.error}</p>}
+      <section className="rounded-2xl border border-sky-400/25 bg-sky-400/[0.05] p-5">
+        <h2 className="text-sm font-semibold text-sky-300">Match bank lines to posted entries</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/65">
+          Ties each bank line to the entry that explains it, so the reconciliation can prove every
+          dollar. Auto-match only pairs entries these screens created from a specific bank line; the
+          database refuses any pair whose amount or direction disagrees.
+        </p>
+        <form action={autoMatchBankAction} className="mt-3">
+          <button className="rounded-lg bg-sky-400/20 px-3 py-1.5 text-sm text-white">Auto-match posted bank entries</button>
+        </form>
+        <form action={matchBankLineAction} className="mt-3 grid gap-2 sm:grid-cols-5">
+          <input name="transaction_id" required placeholder="Plaid transaction id" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white sm:col-span-2" />
+          <select name="entity" defaultValue="greenway" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+            {["greenway", "atm", "landholding", "personal"].map((e) => <option key={e} value={e}>{e}</option>)}
+          </select>
+          <input name="journal_no" required inputMode="numeric" placeholder="Journal #" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+          <select name="event_kind" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white">
+            {BANK_EVENT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+          <button className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white sm:col-span-5">Match this line</button>
+        </form>
+        <form action={unmatchBankLineAction} className="mt-3 flex flex-wrap gap-2">
+          <input name="transaction_id" required placeholder="Plaid transaction id" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+          <input name="reason" required minLength={3} placeholder="Why undo?" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+          <button className="rounded-lg bg-white/5 px-3 py-1.5 text-sm text-white/70">Undo match</button>
+        </form>
+      </section>
 
       {/* ── THE DOOR (books-88, D-70) ─────────────────────────────────────
           This control did not exist until books-88. `bank-expense-service.ts`

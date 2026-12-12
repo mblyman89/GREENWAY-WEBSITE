@@ -631,10 +631,10 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       // (with gl_close_period / gl_reopen_period) from Books > Periods.
       // gl_bless_opening_balances and gl_close_opening_balance_equity LEFT IN
       // BK8: opening-balance-service.ts calls both from the conversion page.
+      // gl_post_bank_match and gl_unmatch_bank_row LEFT IN BK9:
+      // bank-match-service.ts calls both from Books > Bank (C-04).
       for (const door of [
         "gl_post_vendor_bill",
-        "gl_post_bank_match",
-        "gl_unmatch_bank_row",
       ]) {
         expect(called.has(door), `${door} now has a caller — update the census`).toBe(
           false,
@@ -654,6 +654,7 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       expect(called.has("gl_reverse_journal"), "BK7 reversal door lost its caller").toBe(true);
       expect(called.has("gl_close_period"), "BK7 period close lost its caller").toBe(true);
       expect(called.has("gl_bless_opening_balances"), "BK8 opening balance door lost its caller").toBe(true);
+      expect(called.has("gl_post_bank_match"), "BK9 bank match door lost its caller").toBe(true);
     },
   );
 });
