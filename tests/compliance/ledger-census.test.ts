@@ -484,10 +484,14 @@ describe("the unreachable subsystems really are unreachable (negative control)",
     ).toEqual(["src/lib/accounting/payroll-posting-core.ts"]);
   });
 
-  it("the B&O journal builders have no caller anywhere in src", () => {
-    const others = srcExcept(["bo-tax-core.ts"]);
-    expect(others.includes("boAccrualEntry")).toBe(false);
-    expect(others.includes("boPaymentEntry")).toBe(false);
+  // BK10 (F-02/F-05) inverts this control: the B&O builders now have exactly
+  // one caller, wa-dor-core.ts, reached from /admin/books/wa-taxes (rule 89).
+  it("the B&O journal builders are called from exactly one place (BK10)", () => {
+    const callers = walk("src")
+      .filter((f) => !f.endsWith("/bo-tax-core.ts"))
+      .filter((f) => !f.endsWith("/ledger-census-data.ts"))
+      .filter((f) => /^\s*import[^;]*\b(boAccrualEntry|boPaymentEntry)\b/m.test(read(f)));
+    expect(callers).toEqual(["src/lib/accounting/wa-dor-core.ts"]);
   });
 
   it("fixed-assets-core has no real importer, only prose that mentions it", () => {
@@ -1067,8 +1071,12 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // and post the opening balance worksheet, so periodic_and_other.opening_balance
     // is reachable and the ratio MEASURED 18/40 = 0.45.
     // STATED per rule 89: unreachable 19 -> 18 of 40.
+    // BK10 lowers it again, 0.44 -> 0.42. /admin/books/wa-taxes drafts the
+    // B&O accrual, so periodic_and_other.bo_tax_accrual is reachable and the
+    // ratio MEASURED 17/40 = 0.425.
+    // STATED per rule 89: unreachable 18 -> 17 of 40.
     const s = summariseCensus(census());
-    expect(s.unreachable / s.total).toBeGreaterThan(0.44);
+    expect(s.unreachable / s.total).toBeGreaterThan(0.42);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
