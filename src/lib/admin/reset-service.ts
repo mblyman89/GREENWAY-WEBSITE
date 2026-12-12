@@ -66,6 +66,7 @@ import {
   RESET_PREVIEW_RPC,
 } from "@/lib/accounting/factory-reset-core";
 import { describeRpcError } from "@/lib/admin/reset-errors";
+import { pacificDayKey, storeNow } from "@/lib/reports/timezone";
 
 /** The four kinds of evidence that the rehearsal is over, read before wiping. */
 export type ResetPreview = {
@@ -190,4 +191,23 @@ export async function auditFactoryReset(): Promise<ResetAuditProblem[]> {
       detail: typeof row.detail === "string" ? row.detail : "",
     };
   });
+}
+
+/**
+ * BK4 / bible A-02: the reset empties gl_periods, and with no period every post
+ * fails GL_NO_PERIOD. Re-open the current and next fiscal years (all entities,
+ * 12 open months each) through gl_open_fiscal_year (0175, idempotent). Called
+ * AFTER the post-reset audit, which expects the periods to be gone.
+ */
+export async function reseedFiscalPeriods(): Promise<{ years: number[]; created: number }> {
+  const supabase = await createBooksClient();
+  const year = Math.max(2026, Number(pacificDayKey(storeNow()).slice(0, 4)));
+  const years = [year, year + 1];
+  let created = 0;
+  for (const y of years) {
+    const { data, error } = await supabase.rpc("gl_open_fiscal_year", { p_fiscal_year: y });
+    if (error) throw new Error(describeRpcError(error));
+    created += typeof data === "number" ? data : 0;
+  }
+  return { years, created };
 }
