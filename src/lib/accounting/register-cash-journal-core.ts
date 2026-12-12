@@ -968,3 +968,17 @@ export function __runRegisterCashJournalTests(): void {
     "a drawer counted below its own float needs a manager, not an entry",
   );
 }
+
+/**
+ * BK3 / C-02: the figure handed to gl_submit_journal as p_expected_cents for a till
+ * close. The ledger compares it with the entry's size (half the sum of |lines|), so
+ * this is that size minus the over/short line: the gap the ledger sees is exactly the
+ * drawer's over/short, and TILL-CLOSE's $5.00 tolerance decides post vs draft.
+ */
+export function tillCloseExpectedCents(
+  lines: ReadonlyArray<{ accountCode: string; amountCents: number }>,
+): number {
+  const size = lines.reduce((t, l) => t + Math.abs(l.amountCents), 0) / 2;
+  const overShort = lines.find((l) => l.accountCode === OVER_SHORT_ACCOUNT)?.amountCents ?? 0;
+  return size - Math.abs(overShort);
+}

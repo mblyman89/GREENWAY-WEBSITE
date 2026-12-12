@@ -4407,3 +4407,17 @@ select status, count(*) from public.gl_journals where source_kind='pos_sale' gro
 
 **Verify:** `select status, count(*) from public.gl_journals where source_kind='purchase' group by 1;` should return posted 120, and account 20800 (in transit) should net to 0.
 **Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK2 rollback: switched off by owner' where code='PURCHASE';`
+
+## BK3 — 0384 — Cash events reach the ledger (TILL-CLOSE, SEAL-BAG, DEPOSIT-CLEAR, SUPPLY-RUN)
+
+**Why:** 140 reconciled drawers had 0 journals. The four cash services asked to auto-post with no template and were refused (bible A-03/C-01). From now on a refusal is saved as a draft instead of being dropped. Drawers more than $5.00 over or short wait as drafts (C-02, U-19).
+
+1. Run `supabase/migrations/0384_gl_cash_templates.sql`.
+2. Run `docs/sql/bk3_post_existing_drawer_closes.sql` once. A dry run on 2026-12-12 printed: posted 94, drafts 45, skipped 1 (a drawer counted below its float).
+
+**Verify:**
+```sql
+select code, is_active, tol_abs_cents, max_autopost_cents from public.gl_posting_templates where source_kind='bank';  -- 4 rows, true
+select status, count(*) from public.gl_journals where source_ref like 'till-close:%' group by 1;                  -- posted ~94, draft ~45
+```
+**Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='BK3 rollback: switched off by owner' where code in ('TILL-CLOSE','SEAL-BAG','DEPOSIT-CLEAR','SUPPLY-RUN');` New cash events then save as drafts.

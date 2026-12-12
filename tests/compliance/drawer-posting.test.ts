@@ -367,7 +367,7 @@ describe("books-94 · what it refuses", () => {
     expect(o.message).toContain("debits and the credits");
   });
 
-  it("D204d: no approved template is DEFERRED (books not live), never failed", async () => {
+  it("BK3: a template refusal is saved as a draft, never lost", async () => {
     submit.mockResolvedValueOnce({
       ok: false,
       journalId: null,
@@ -378,9 +378,16 @@ describe("books-94 · what it refuses", () => {
       message: "Nothing posts automatically without a template you approved in advance.",
     } as unknown as Awaited<ReturnType<typeof submit>>);
     session.mockResolvedValue(reconciled());
-    const o = mustNot(await postDrawerCloseForSession("s-1"), "deferred");
-    expect(o.code).toBe("GL_AUTOPOST_NO_TEMPLATE");
-    expect(o.message).toContain("reconciled");
+    // BK3: a template refusal no longer loses the entry - the same lines are
+    // resubmitted as a plain draft (autoPost false, no template) for the owner.
+    const o = mustPost(await postDrawerCloseForSession("s-1"));
+    expect(o.journalNo).toBe(77);
+    expect(submit).toHaveBeenCalledTimes(2);
+    const first = submit.mock.calls[0][0] as unknown as { templateCode: string; autoPost: boolean };
+    const retry = submit.mock.calls[1][0] as unknown as { templateCode: string | null; autoPost: boolean };
+    expect(first.templateCode).toBe("TILL-CLOSE");
+    expect(retry.autoPost).toBe(false);
+    expect(retry.templateCode).toBeNull();
   });
 });
 
@@ -511,5 +518,18 @@ describe("books-94 · what is still not wired", () => {
 
   it("nothing here posts an opening entry", () => {
     expect(stripComments(read(SERVICE))).not.toContain("buildTillOpenJournal(");
+  });
+});
+
+describe("BK3 / C-02 · till-close tolerance figure", () => {
+  it("the gap the ledger sees equals the over/short, so $5.00 decides post vs draft", async () => {
+    const { tillCloseExpectedCents } = await import("@/lib/accounting/register-cash-journal-core");
+    const lines = [
+      { accountCode: "10100", amountCents: 1000 },
+      { accountCode: "10110", amountCents: -1500 },
+      { accountCode: OVER_SHORT_ACCOUNT, amountCents: 500 },
+    ];
+    expect(1500 - tillCloseExpectedCents(lines)).toBe(500);
+    expect(tillCloseExpectedCents(lines.slice(0, 1).concat({ accountCode: "10110", amountCents: -1000 }))).toBe(1000);
   });
 });
