@@ -224,7 +224,7 @@ export function DraftQueue({
                           onClick={() => approve([d.journalId])}
                           className="rounded-md border border-white/15 px-2 py-1 text-[11px] text-white/75 hover:bg-white/5 disabled:opacity-40"
                         >
-                          Post
+                          {d.plan.action === "approve_then_post" ? "Approve" : "Post"}
                         </button>
                       )}
                     </td>
