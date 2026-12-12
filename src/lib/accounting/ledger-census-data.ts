@@ -2101,15 +2101,17 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     entityCode: "greenway",
     accountCodes: ["75040", "32200"],
     builder: "src/lib/accounting/bo-tax-core.ts#boAccrualEntry",
-    poster: null,
+    poster: "src/lib/accounting/wa-dor-service.ts#accrueBo",
     layers: {
       exists: {
         status: "PRESENT",
         evidence: "bo-tax-core.ts exports boAccrualEntry and boPaymentEntry.",
       },
       reachable: {
-        status: "MISSING",
-        evidence: "grep -rn 'boAccrualEntry\\|boPaymentEntry' src/ -> 0 callers.",
+        status: "PRESENT",
+        evidence:
+          "/admin/books/wa-taxes: 'Draft the B&O accrual' (accrueBoAction) and " +
+          "'Draft the DOR payment' (fileDorPaymentAction), owner gated and audited.",
       },
       correct: {
         status: "PRESENT",
@@ -2118,16 +2120,14 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "would introduce; proven in its own self-tests.",
       },
       accepted: {
-        status: "MISSING",
+        status: "PARTIAL",
         evidence:
-          "'accrual' is deliberately NOT in AUTOPOSTABLE_SOURCE_KINDS, so this must " +
-          "always be drafted for review. Never presented.",
+          "'accrual' is deliberately NOT in AUTOPOSTABLE_SOURCE_KINDS; BK10 files a " +
+          "draft the owner posts from Waiting to Post.",
       },
       idempotent: {
-        status: "MISSING",
-        evidence:
-          "The natural ref is the tax period, which would make a re-run safe. No " +
-          "code sets it.",
+        status: "PRESENT",
+        evidence: "sourceRef bo-accrual:YYYY-MM:<entity>; gl_submit_journal returns the original on a re-run.",
       },
       married: {
         status: "NOT_APPLICABLE",
