@@ -35,7 +35,8 @@ M = [
     ("export-reports-view", EXPORT, 'await requirePermission("ach.request");', 'await requirePermission("reports.view");'),
     # CVB-6 reshaped reportTabsFor (an owner-only Cultivera Benchmark tab sits before ACH); same two mutants.
     ("tab-always", TABS, "...(showAchTab ? [ACH_REPORT_TAB] : [])", "...[ACH_REPORT_TAB]"),
-    ("layout-passes-true", LAYOUT, "<ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} />", "<ReportTabs showAchTab={true} showCultiveraTab={showCultiveraTab} />"),
+    # P4 (stated): the layout also passes showBooksTab; the ACH mutant is unchanged in intent.
+    ("layout-passes-true", LAYOUT, "<ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} showBooksTab={showBooksTab} />", "<ReportTabs showAchTab={true} showCultiveraTab={showCultiveraTab} showBooksTab={showBooksTab} />"),
     # --- bank matching ---
     ("window-wider", CORE, "export const FILE_WINDOW_MAX_DAYS = 2;", "export const FILE_WINDOW_MAX_DAYS = 3;"),
     ("voided-matched", CORE, '    if (f.status === "voided") {\n      row.stage = "voided";\n    } else if', "    if (false) {\n      row.stage = \"voided\";\n    } else if"),
