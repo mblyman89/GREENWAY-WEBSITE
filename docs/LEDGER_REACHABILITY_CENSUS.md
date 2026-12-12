@@ -13,13 +13,13 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 12 cannot reach them at all. 9 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 11 cannot reach them at all. 9 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 5 |
-| Cannot reach the books at all | 12 |
+| Cannot reach the books at all | 11 |
 | Have nothing that even builds the entry | 9 |
 | Layers that could not be measured | 4 |
 
@@ -44,10 +44,10 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | layer | rows missing |
 |---|---:|
 | `exists` | 9 of 40 |
-| `reachable` | 12 of 40 |
+| `reachable` | 11 of 40 |
 | `correct` | 8 of 40 |
-| `accepted` | 12 of 40 |
-| `idempotent` | 10 of 40 |
+| `accepted` | 11 of 40 |
+| `idempotent` | 9 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -624,7 +624,7 @@ Money moves between Michael's entities — for example the vendor payment made o
 | `excise_tax_remitted` | yes | yes | part | part | yes | NO | D-32 |
 | `fixed_asset_acquired` | yes | yes | yes | part | yes | NO | D-43 |
 | `depreciation_booked` | yes | yes | yes | part | yes | n/a | D-43 |
-| `loan_activity` | part | NO | part | NO | NO | NO | D-44 |
+| `loan_activity` | yes | yes | part | part | yes | NO | D-44 |
 | `crypto_activity` | NO | NO | NO | NO | NO | ? | D-45 |
 | `period_close` | yes | yes | part | part | part | n/a | D-46 |
 | `reversal` | yes | yes | part | part | yes | n/a | D-46 |
@@ -720,14 +720,14 @@ Monthly or annual depreciation is recorded against the asset.
 A loan is drawn or repaid, splitting principal from interest.
 
 - Accounts: `34000`, `36000`, `85010`, `10200`
-- Builds the entry: `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/loan-journal-core.ts#planLoanPayment`
+- Posts the entry: `src/lib/accounting/loan-posting-service.ts#draftLoanPayment`
 
-- **exists: PARTIAL** -- grep -rn 'sourceKind: "loan"' src/ -> still 0 hits, so no loan POSTS. books-76 adds the half that had to come first: loanControlAccountFor decides WHICH control account holds a related-party balance, and imputedInterestRequirement decides what interest the law requires. A poster that did not know the answer to either would have been guessing at both.
-- **reachable: MISSING** -- grep -rn 'loanControlAccountFor' src/app -> 0 callers. grep -rn 'sourceKind: "loan"' src/ -> 1 hit, and it is this census row describing itself, not a poster.
+- **exists: PRESENT** -- BK14: loan-journal-core.ts#planLoanPayment (Dr 34000 principal / Dr 85010 interest / Dr 12200 escrow / Cr 10200, split as the lender stated it, never estimated) and #planLoanDraw (Dr 10200 / Cr 34000), sourceKind 'loan'. The no-term related-party ATM loan stays on 36000 via the intercompany doors. Before BK14: grep -rn 'sourceKind: "loan"' src/ -> still 0 hits, so no loan POSTS. books-76 adds the half that had to come first: loanControlAccountFor decides WHICH control account holds a related-party balance, and imputedInterestRequirement decides what interest the law requires. A poster that did not know the answer to either would have been guessing at both.
+- **reachable: PRESENT** -- /admin/books/loans 'Draft' per recorded manual_loan_payments row (draftLoanPaymentAction) and 'Draft loan received' (draftLoanDrawAction), owner gated and audited. Before BK14: grep -rn 'loanControlAccountFor' src/app -> 0 callers. grep -rn 'sourceKind: "loan"' src/ -> 1 hit, and it is this census row describing itself, not a poster.
 - **correct: PARTIAL** -- 34000, 36000 and 85010 are all seeded. src/lib/plaid/liabilities-core.ts reads liability data and posts nothing. books-76 settles the routing on measured grounds: 34000's chart comment in migration 0173 is 'CONTROL, driven by the loan subledger and its amortization schedule', and Michael's ATM loan has no term, hence no schedule, hence no subledger to drive it -- so it routes to 36000 and 34000 is reserved for loans that have both a maturity date and a repayment schedule. The interest leg is why this is PARTIAL and not PRESENT: D-59 measured that loan-core.ts returns ZERO schedule rows and ZERO interest for a zero-term loan, and FEDERAL_SHORT_TERM_RATES is empty on purpose, so 85010 cannot yet be given a number. imputedInterestRequirement refuses with a named code instead of inventing one.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No ref convention.
+- **accepted: PARTIAL** -- BK14 presents each payment as a draft; Michael posts it from Waiting to Post.
+- **idempotent: PRESENT** -- sourceRef loan-pay:<payment id> and loan-draw:<loan id>.
 - **married: MISSING** -- Loan payments arrive in Plaid as a single debit covering both parts.
 
 **If this stays broken:** Only the interest portion is deductible, and under 280E even that depends on the entity. Booking the whole payment to either account misstates both the liability and the deduction. For a RELATED-PARTY loan the exposure is worse and runs the other way: 26 C.F.R. 1.482-2(a)(2)(iii)(B)(2) imputes interest at 100% of the AFR even when none is charged, so interest income appears in the ATM entity (taxable, B&O at the .015000 service rate) while the matching expense lands in Greenway where 280E disallows it. The imputation is not a wash. See D-59 and D-60.
@@ -822,7 +822,6 @@ the path from the screen to the ledger is absent.
 
 - `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
 - `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
-- `periodic_and_other.loan_activity` (D-44) -- `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
 
 ## What is deliberately not posted
 

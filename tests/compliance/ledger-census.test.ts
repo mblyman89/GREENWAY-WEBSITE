@@ -1100,7 +1100,9 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // till_open_from_vault and atm_vault_load. STATED per rule 89: MEASURED 14/40 = 0.35.
     // BK13 lowers it again, 0.34 -> 0.29: /admin/books/fixed-assets reaches
     // fixed_asset_acquired and depreciation_booked. STATED per rule 89: MEASURED 12/40 = 0.30.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.29);
+    // BK14 lowers it again, 0.29 -> 0.27: /admin/books/loans reaches
+    // loan_activity. STATED per rule 89: MEASURED 11/40 = 0.275.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.27);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1514,7 +1516,8 @@ describe("evidence cannot be softened without a test failing", () => {
     // cash_and_banking.intercompany_transfer (/admin/books/intercompany).
     // STATED per rule 89: backlog drivers 5 -> 4. BK12 wires till_open_from_vault.
     // STATED per rule 89: backlog drivers 4 -> 3. BK13 wires the fixed-asset rows.
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(3);
+    // STATED per rule 89: backlog drivers 3 -> 2. BK14 wires loan_activity.
+    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(2);
 
     for (const r of drivers) {
       expect(
