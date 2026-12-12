@@ -28,6 +28,8 @@ import {
   isHrefActive,
   initialsFrom,
   subgroupHeaderAt,
+  subgroupSections,
+  MEGA_MIN_SECTIONS,
 } from "./admin-nav-core";
 
 type Props = {
@@ -239,8 +241,47 @@ export function AdminTopNav({ role, fullName, email, badges }: Props) {
                     onMouseLeave={() => scheduleClose(g.group)}
                     /* pt-2 acts as an invisible bridge from the tab to the
                        menu so the pointer never crosses a dead gap. */
-                    className="absolute left-0 top-full z-50 min-w-[15rem] pt-2"
+                    className={`absolute top-full z-50 min-w-[15rem] pt-2 ${subgroupSections(g.items).length >= MEGA_MIN_SECTIONS ? "right-0" : "left-0"}`}
                   >
+                  {(() => {
+                    const sections = subgroupSections(g.items);
+                    if (sections.length < MEGA_MIN_SECTIONS) return null;
+                    // P3: mega panel — modules side by side so a 30-item menu fits one screen.
+                    return (
+                      <div className="w-[min(54rem,calc(100vw-2rem))] columns-3 gap-1 rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-2 shadow-xl">
+                        {sections.map((sec) => (
+                          <div key={sec.title ?? "_"} className="mb-2 break-inside-avoid">
+                            {sec.title && (
+                              <p role="presentation" className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--admin-text-faint)]">
+                                {sec.title}
+                              </p>
+                            )}
+                            {sec.items.map((item) => {
+                              const active = isHrefActive(item.href, pathname);
+                              return (
+                                <Link
+                                  key={item.href}
+                                  href={item.href}
+                                  role="menuitem"
+                                  onClick={closeMenus}
+                                  className={`flex items-center gap-2.5 rounded-[var(--admin-radius-sm)] px-2.5 py-1.5 text-sm transition ${
+                                    active
+                                      ? "bg-[var(--admin-accent-soft)] font-medium text-[var(--admin-accent)]"
+                                      : "text-[var(--admin-text-muted)] hover:bg-white/5 hover:text-[var(--admin-text)]"
+                                  }`}
+                                >
+                                  <span className="w-4 text-center text-xs opacity-80"><NavGlyph item={item} /></span>
+                                  <span className="flex-1">{item.label}</span>
+                                  {badges?.[item.href] && <BadgeChip label={badges[item.href]} />}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                  {subgroupSections(g.items).length < MEGA_MIN_SECTIONS && (
                   <div className="rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-1.5 shadow-xl">
                     {g.items.map((item, idx) => {
                       const active = isHrefActive(item.href, pathname);
@@ -278,6 +319,7 @@ export function AdminTopNav({ role, fullName, email, badges }: Props) {
                       );
                     })}
                   </div>
+                  )}
                   </div>
                 )}
               </div>
