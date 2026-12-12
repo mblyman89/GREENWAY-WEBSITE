@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 14 cannot reach them at all. 10 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 12 cannot reach them at all. 9 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 5 |
-| Cannot reach the books at all | 14 |
-| Have nothing that even builds the entry | 10 |
+| Cannot reach the books at all | 12 |
+| Have nothing that even builds the entry | 9 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 10 of 40 |
-| `reachable` | 14 of 40 |
+| `exists` | 9 of 40 |
+| `reachable` | 12 of 40 |
 | `correct` | 8 of 40 |
-| `accepted` | 14 of 40 |
-| `idempotent` | 12 of 40 |
+| `accepted` | 12 of 40 |
+| `idempotent` | 10 of 40 |
 | `married` | 14 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -622,8 +622,8 @@ Money moves between Michael's entities — for example the vendor payment made o
 | `manual_journal` | yes | yes | yes | yes | n/a | n/a | -- |
 | `bo_tax_accrual` | yes | yes | yes | part | yes | n/a | D-42 |
 | `excise_tax_remitted` | yes | yes | part | part | yes | NO | D-32 |
-| `fixed_asset_acquired` | part | NO | yes | NO | NO | NO | D-43 |
-| `depreciation_booked` | NO | NO | yes | NO | NO | n/a | D-43 |
+| `fixed_asset_acquired` | yes | yes | yes | part | yes | NO | D-43 |
+| `depreciation_booked` | yes | yes | yes | part | yes | n/a | D-43 |
 | `loan_activity` | part | NO | part | NO | NO | NO | D-44 |
 | `crypto_activity` | NO | NO | NO | NO | NO | ? | D-45 |
 | `period_close` | yes | yes | part | part | part | n/a | D-46 |
@@ -686,14 +686,14 @@ The 37% excise held in trust is paid to the LCB.
 Equipment, a vehicle or a leasehold improvement is bought and capitalised.
 
 - Accounts: `21600`, `30000`, `10200`
-- Builds the entry: `src/lib/accounting/fixed-assets-core.ts#accountCodeForClass`
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/fixed-asset-journal-core.ts#planAssetAcquisition`
+- Posts the entry: `src/lib/accounting/fixed-asset-service.ts#draftAssetAcquisition`
 
-- **exists: PARTIAL** -- fixed-assets-core.ts maps asset classes to codes 21000-21900 and computes MACRS schedules. It resolves the ACCOUNT for an asset class; no function in it assembles a journal.
-- **reachable: MISSING** -- grep -rn 'fixed-assets-core' src/ -> 0 importers.
+- **exists: PRESENT** -- BK13: fixed-asset-journal-core.ts#planAssetAcquisition assembles Dr 21xxx (accountCodeForClass) / Cr 10200 or 30000. Before BK13: fixed-assets-core.ts maps asset classes to codes 21000-21900 and computes MACRS schedules. It resolves the ACCOUNT for an asset class; no function in it assembles a journal.
+- **reachable: PRESENT** -- /admin/books/fixed-assets 'Draft the acquisition' (draftAcquisitionAction), owner gated and audited.
 - **correct: PRESENT** -- MEASURED: all ten target accounts 21000-21900 ARE seeded, by migration 0178_fixed_assets.sql via gl_upsert_account. 0178 also installs gl_guard_no_land_depreciation and gl_check_accumulated_depreciation, so the codes and the guards agree with the module.
-- **accepted: MISSING** -- The accounts exist, so a line naming 21600 would not be refused. No app path has ever presented one.
-- **idempotent: MISSING** -- No ref convention.
+- **accepted: PARTIAL** -- BK13 presents the acquisition as a draft; Michael posts it from Waiting to Post.
+- **idempotent: PRESENT** -- sourceRef fa-acq:<entity>:<TAG>; a second press is a duplicate.
 - **married: MISSING** -- Asset purchases are paid by ACH or card and arrive again in Plaid.
 
 **If this stays broken:** Capitalising an asset instead of expensing it is a GAAP requirement and, under 280E, usually the difference between a cost that is eventually recovered and one that is lost. The chart and the MACRS maths are both ready; only the wire is missing.
@@ -703,14 +703,14 @@ Equipment, a vehicle or a leasehold improvement is bought and capitalised.
 Monthly or annual depreciation is recorded against the asset.
 
 - Accounts: `78010`, `21900`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/fixed-asset-journal-core.ts#planDepreciation`
+- Posts the entry: `src/lib/accounting/fixed-asset-service.ts#draftDepreciation`
 
-- **exists: MISSING** -- grep -rn 'sourceKind: "depreciation"' src/ -> 0 hits. fixed-assets-core computes MACRS schedules but no function assembles a journal from them.
-- **reachable: MISSING** -- 0 importers of fixed-assets-core.
+- **exists: PRESENT** -- BK13: fixed-asset-journal-core.ts#planDepreciation builds Dr 78010 / Cr 21900 from depreciationForYearCents (39-year table) or the owner's schedule figure. Before BK13: grep -rn 'sourceKind: "depreciation"' src/ -> 0 hits. fixed-assets-core computes MACRS schedules but no function assembles a journal from them.
+- **reachable: PRESENT** -- /admin/books/fixed-assets 'Draft the depreciation' (draftDepreciationAction), owner gated and audited.
 - **correct: PRESENT** -- Both sides exist: 78010 Depreciation Expense (0173) and 21900 Accumulated Depreciation (0178). 0178 also installs gl_guard_no_land_depreciation, so the database itself refuses to depreciate land.
-- **accepted: MISSING** -- 'depreciation' is never autopostable: posting-core.ts:128 states 'Depreciation is a schedule and a judgment, not an observed event.'
-- **idempotent: MISSING** -- Period-keyed ref would make re-runs safe; no code sets one.
+- **accepted: PARTIAL** -- BK13 drafts it for human review. 'depreciation' is never autopostable: posting-core.ts:128 states 'Depreciation is a schedule and a judgment, not an observed event.'
+- **idempotent: PRESENT** -- sourceRef depr:<entity>:<TAG>:<year>; re-running a year is a duplicate.
 - **married: NOT_APPLICABLE** -- Depreciation moves no money. _There is no bank line for a non-cash allocation._
 
 **If this stays broken:** The accounts, the guards and the MACRS schedule maths are all in place. What is missing is the monthly entry that uses them, so no asset has ever been depreciated in the books.
@@ -813,7 +813,6 @@ all, so the work is to write it, then wire it.
 - `payroll_cycle.net_pay_disbursed` (D-38)
 - `payroll_cycle.payroll_tax_remitted` (D-38)
 - `payroll_cycle.garnishment_remitted` (D-38)
-- `periodic_and_other.depreciation_booked` (D-43)
 - `periodic_and_other.crypto_activity` (D-45)
 
 ## Where a builder already exists and nothing calls it
@@ -823,7 +822,6 @@ the path from the screen to the ledger is absent.
 
 - `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
 - `cost_of_goods_sold.cultivera_manifest_import` (D-49) -- `src/lib/accounting/vendor-bill-core.ts#buildBillJournal`
-- `periodic_and_other.fixed_asset_acquired` (D-43) -- `src/lib/accounting/fixed-assets-core.ts#accountCodeForClass`
 - `periodic_and_other.loan_activity` (D-44) -- `src/lib/accounting/related-party-loan-core.ts#loanControlAccountFor`
 
 ## What is deliberately not posted
