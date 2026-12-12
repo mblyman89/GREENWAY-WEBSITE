@@ -243,7 +243,8 @@ describe("owner and admin only", () => {
     const layout = read("src/app/admin/reports/layout.tsx");
     expect(layout).toContain('const showAchTab = can(session.profile.role, "ach.request");');
     // CVB-6: the layout also passes the owner-only Cultivera Benchmark flag; ACH stays last.
-    expect(layout).toContain("<ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} />");
+    // P4 (stated): the layout also passes showBooksTab (owner-only Financial Reports tab); the ACH gate is unchanged.
+    expect(layout).toContain("<ReportTabs showAchTab={showAchTab} showCultiveraTab={showCultiveraTab} showBooksTab={showBooksTab} />");
     expect(tabs.reportTabsFor(true, true).at(-1)).toEqual(tabs.ACH_REPORT_TAB);
   });
 });

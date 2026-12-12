@@ -56,15 +56,31 @@ export const ACH_REPORT_TAB: ReportTab = { href: "/admin/reports/ach-payments", 
  */
 export const CULTIVERA_BENCHMARK_TAB: ReportTab = { href: "/admin/reports/cultivera-benchmark", label: "Cultivera Benchmark", icon: "\ud83c\udfc1" };
 
-export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false): ReportTab[] {
-  return [...REPORT_TABS, ...(showCultiveraTab ? [CULTIVERA_BENCHMARK_TAB] : []), ...(showAchTab ? [ACH_REPORT_TAB] : [])];
+/** P4 (bible 16 §16.6): the standard books reports (P&L, balance sheet, TB, GL…). Owner-only, like the books. */
+export const BOOKS_REPORTS_TAB: ReportTab = { href: "/admin/books/reports", label: "Financial Reports (Books)", icon: "\ud83d\udcd1" };
+
+export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false, showBooksTab = false): ReportTab[] {
+  return [
+    ...(showBooksTab ? [BOOKS_REPORTS_TAB] : []),
+    ...REPORT_TABS,
+    ...(showCultiveraTab ? [CULTIVERA_BENCHMARK_TAB] : []),
+    ...(showAchTab ? [ACH_REPORT_TAB] : []),
+  ];
 }
 
-export function ReportTabs({ showAchTab = false, showCultiveraTab = false }: { showAchTab?: boolean; showCultiveraTab?: boolean }) {
+export function ReportTabs({
+  showAchTab = false,
+  showCultiveraTab = false,
+  showBooksTab = false,
+}: {
+  showAchTab?: boolean;
+  showCultiveraTab?: boolean;
+  showBooksTab?: boolean;
+}) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
-      {reportTabsFor(showAchTab, showCultiveraTab).map((tab) => {
+      {reportTabsFor(showAchTab, showCultiveraTab, showBooksTab).map((tab) => {
         const active =
           tab.href === "/admin/reports"
             ? pathname === "/admin/reports"
