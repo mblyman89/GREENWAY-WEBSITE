@@ -521,7 +521,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     entityCode: "greenway",
     accountCodes: ["20000", "20890", "30000"],
     builder: "src/lib/accounting/vendor-bill-core.ts#buildBillJournal",
-    poster: null,
+    poster: "src/lib/accounting/purchase-books-service.ts#retryManifestBill",
     layers: {
       exists: {
         status: "PARTIAL",
@@ -538,20 +538,15 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "INVENTORIES export or from purchase history.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "books-91 RE-MEASURED this row, which was STALE: it still claimed " +
-          "'0 posting calls' after books-83 had wired one. The call exists -- " +
-          "finalizeManifestAction (src/app/admin/inventory/intake/actions.ts) " +
-          "invokes vendor-bill-service.ts#postManifestVendorBill. This row stays " +
-          "MISSING for a DIFFERENT and still-true reason: the CCRS CSV import " +
-          "path hard-codes unit_cost_minor_units: null " +
-          "(ccrs-manifest-csv-core.ts:495, a CCRS transfer file carries no " +
-          "price), translateLotsToBillLines skips any line whose extended amount " +
-          "is zero, and a delivery of only zero-cost lots therefore refuses with " +
-          "BILL_NO_BILLABLE_LOTS. Value still reaches nothing on that path -- but " +
-          "it now refuses in writing on the manifest timeline (D-71) instead of " +
-          "silently.",
+          "Two callers of the ONE bill door (vendor-bill-service.ts#postManifestVendorBill): " +
+          "finalizeManifestAction at intake (books-83), and BK16's /admin/books/purchases " +
+          "-> retryBillAction -> purchase-books-service.ts#retryManifestBill, which lists every " +
+          "accepted post-cutover delivery with no manifest:<n> journal and its last refusal. " +
+          "A CCRS CSV delivery (no price, ccrs-manifest-csv-core.ts:495) still refuses " +
+          "BILL_NO_BILLABLE_LOTS until unit costs are entered; it now has a visible queue " +
+          "and a retry instead of a one-shot refusal on the timeline.",
       },
       correct: {
         status: "PARTIAL",
@@ -563,11 +558,11 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "manifest has ever been handed to it.",
       },
       accepted: {
-        status: "MISSING",
+        status: "PARTIAL",
         evidence:
-          "'purchase' is a permitted source_kind in the 0172:277 CHECK and " +
-          "gl_guard_inventory_manual explicitly names it as a legitimate way for " +
-          "inventory to move. Never presented.",
+          "MEASURED 2026-12 (BK16): manifest_events shows 61 BILL_OK (manifest:<n> journals " +
+          "accepted by gl_submit_journal) and 5 refusals (4 BILL_CATEGORY_REFUSED, 1 " +
+          "BILL_NO_BILLABLE_LOTS). PARTIAL because the priceless CSV path is still refused.",
       },
       idempotent: {
         status: "PARTIAL",
@@ -716,20 +711,30 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "purchase",
     entityCode: "greenway",
     accountCodes: ["60800", "30000"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/freight-bill-core.ts#planFreightBill",
+    poster: "src/lib/accounting/purchase-books-service.ts#draftFreightBill",
     layers: {
-      exists: { status: "MISSING", evidence: "No builder targets 60800." },
-      reachable: { status: "MISSING", evidence: "No purchase path posts." },
-      correct: {
-        status: "MISSING",
-        evidence: "60800 Freight-In is seeded (0173) and never referenced in src/.",
+      exists: {
+        status: "PRESENT",
+        evidence:
+          "BK16: freight-bill-core.ts#planFreightBill builds Dr 60800 (cogs_direct) / " +
+          "Cr 30000 or 10200; vendor-bill-core's freight_in kind also targets 60800.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No sourceRef convention." },
+      reachable: {
+        status: "PRESENT",
+        evidence: "BK16: /admin/books/purchases -> draftFreightAction -> draftFreightBill -> submitJournal (draft).",
+      },
+      correct: {
+        status: "PRESENT",
+        evidence: "60800 is seeded cogs_direct (0173:643, Reg. 1.471-3(b)); the line carries cogs_direct, the AP/bank line 'none'.",
+      },
+      accepted: { status: "PARTIAL", evidence: "Submitted as a draft; Michael approves it on Waiting to Post." },
+      idempotent: { status: "PRESENT", evidence: "sourceRef freight:<reference>:<carrier>; a second submit returns 'duplicate'." },
       married: {
-        status: "MISSING",
-        evidence: "Freight is usually paid by ACH and would arrive twice.",
+        status: "PARTIAL",
+        evidence:
+          "When paid from the bank, the Plaid debit is matched to this journal on " +
+          "/admin/books/bank; the page warns not to also record it as a bank expense.",
       },
     },
     defectId: "D-34",

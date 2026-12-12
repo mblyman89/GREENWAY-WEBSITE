@@ -207,6 +207,7 @@ export const adminNav: AdminNavItem[] = [
   { label: "Fixed Assets", href: "/admin/books/fixed-assets", permission: "books.view", icon: "\ud83c\udfd7\ufe0f", group: "Accounting" }, // BK13 (D-43): capitalise + depreciation.
   { label: "Loans → Books", href: "/admin/books/loans", permission: "books.view", icon: "\ud83e\ude99", group: "Accounting" }, // BK14 (D-44): loan payments + draws to the GL.
   { label: "Vendor Payments → Books", href: "/admin/books/vendor-payments", permission: "books.view", icon: "\ud83d\udcb8", group: "Accounting" }, // BK15 (D-36): recorded manifest payments pay down AP.
+  { label: "Purchases → Books", href: "/admin/books/purchases", permission: "books.view", icon: "\ud83d\ude9b", group: "Accounting" }, // BK16 (D-34/D-49): freight-in + retry refused manifest bills.
   { label: "Conversion", href: "/admin/books/conversion", permission: "books.view", icon: "\ud83d\udd01", group: "Accounting" }, // leaving Cultivera and Sage, 2026-11-01
   { label: "Bills & 280E", href: "/admin/books/bills", permission: "books.view", icon: "\ud83e\uddfe", group: "Accounting" }, // receipt: what survives 280E and what it takes
   { label: "Payroll & COGS", href: "/admin/books/payroll", permission: "books.view", icon: "\ud83d\udc77", group: "Accounting" }, // construction worker: which labor may be inventoried (books-04)
