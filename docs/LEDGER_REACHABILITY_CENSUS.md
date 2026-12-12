@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 8 cannot reach them at all. 7 have nothing that builds the entry, so wiring alone will not fix them. 5 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 6 cannot reach them at all. 5 have nothing that builds the entry, so wiring alone will not fix them. 6 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
-| Proven on all six layers | 5 |
-| Cannot reach the books at all | 8 |
-| Have nothing that even builds the entry | 7 |
+| Proven on all six layers | 6 |
+| Cannot reach the books at all | 6 |
+| Have nothing that even builds the entry | 5 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,11 +43,11 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 7 of 40 |
-| `reachable` | 8 of 40 |
-| `correct` | 6 of 40 |
-| `accepted` | 8 of 40 |
-| `idempotent` | 7 of 40 |
+| `exists` | 5 of 40 |
+| `reachable` | 6 of 40 |
+| `correct` | 4 of 40 |
+| `accepted` | 6 of 40 |
+| `idempotent` | 5 of 40 |
 | `married` | 13 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -55,8 +55,8 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `retail_sale` | yes | yes | part | part | part | n/a | D-31 |
-| `excise_liability_split` | NO | NO | NO | NO | NO | n/a | D-32 |
-| `discount_and_comp` | NO | NO | NO | NO | NO | n/a | D-31 |
+| `excise_liability_split` | yes | yes | yes | yes | yes | n/a | D-32 |
+| `discount_and_comp` | yes | yes | part | yes | yes | n/a | D-31 |
 | `refund_or_return` | yes | yes | yes | part | yes | n/a | D-31 |
 
 ### `revenue_and_tax_collected.retail_sale`
@@ -81,14 +81,14 @@ A customer buys product at the counter and pays. The price on the shelf already 
 The 37% cannabis excise inside a tax-inclusive price is separated from the retail sales tax, because they are owed to different places.
 
 - Accounts: `32000`, `32100`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/sale-journal-core.ts#buildSaleJournal`
+- Posts the entry: `src/lib/accounting/sale-posting-service.ts#postSaleForOrder`
 
-- **exists: MISSING** -- grep -rn 'sourceKind: "excise"' src/ -> 0 hits.
-- **reachable: MISSING** -- No caller anywhere; excise has zero producers.
-- **correct: MISSING** -- Blocked upstream: the `orders` table (migration 0007) has no excise column. It carries estimated_tax_minor_units, subtotal_minor_units and total_minor_units only, so 32000 and 32100 cannot be told apart from stored data.
-- **accepted: MISSING** -- excise is autopostable per posting-core.ts:114; never presented.
-- **idempotent: MISSING** -- No sourceRef convention defined.
+- **exists: PRESENT** -- sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / 14630), sales tax on the excise-exclusive base; credits 32000 and 32100 separately.
+- **reachable: PRESENT** -- books-82: orders-store.ts#setOrderStatus -> postSaleForOrder on completion. MEASURED 2026-12 (BK17): 6,388 pos_sale lines on 32000 and 6,400 on 32100.
+- **correct: PRESENT** -- The split is DERIVED from the paid price (both rates are statutory), so the orders table needs no excise column. Accessories carry sales tax and no excise (asserted in the builder self-test). Sub-cent rounding goes to revenue, never a trust account.
+- **accepted: PRESENT** -- Thousands of pos_sale journals accepted by gl_submit_journal and posted under the POS-SALE template (0382).
+- **idempotent: PRESENT** -- sourceRef = the order id; a re-post returns 'duplicate'.
 - **married: NOT_APPLICABLE** -- An accrual of tax collected is not a bank movement. _The excise PAYMENT to DOR is a bank movement and is censused separately._
 
 **If this stays broken:** 32000 is TRUST money — collected on the state's behalf, never Michael's. Booking it as revenue overstates income and understates a liability the state can audit.
@@ -98,14 +98,14 @@ The 37% cannabis excise inside a tax-inclusive price is separated from the retai
 A discount, loyalty redemption or comped item reduces what is collected.
 
 - Accounts: `50900`, `50000`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/accounting/sale-journal-core.ts#buildSaleJournal`
+- Posts the entry: `src/lib/accounting/sale-posting-service.ts#postSaleForOrder`
 
-- **exists: MISSING** -- No pos_sale builder exists at all.
-- **reachable: MISSING** -- Same as retail_sale: 0 hits.
-- **correct: MISSING** -- Account 50900 Discounts & Comps is seeded (0173) and unused.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No sourceRef convention.
+- **exists: PRESENT** -- BK17 re-measure: the sale journal books revenue on the price actually paid (order_lines.price_minor_units, AFTER discount and loyalty), so every discount already reduces 50xxx revenue and both trust taxes.
+- **reachable: PRESENT** -- Same path as retail_sale (postSaleForOrder on completion). MEASURED 2026-12: 10,148 of 13,456 order lines carry regular_price > price (≈$81.8k off list) and $11.4k of loyalty; all of it is inside the posted net revenue.
+- **correct: PARTIAL** -- Net presentation (ASC 606-10-32: price concessions reduce the transaction price) is correct for the return and the books. 50900 Discounts & Comps stays unused by design: the gross-vs-discount view is a REPORT built from order_lines (regular_price - price, loyalty_discount), not a second ledger line. A $0 cannabis comp is refused by the builder (RCW 69.50.357, NON_POSITIVE_PRICE).
+- **accepted: PRESENT** -- Inside the accepted pos_sale journals (POS-SALE template, 0382).
+- **idempotent: PRESENT** -- sourceRef = order id, as retail_sale.
 - **married: NOT_APPLICABLE** -- A discount never moves cash. _There is no bank line for money that was never collected._
 
 **If this stays broken:** Without this, gross revenue and net revenue are the same number, which hides margin erosion and misstates the excise base.
@@ -805,8 +805,6 @@ Historical balances are loaded when the books are first stood up.
 These rows are not a wiring job. There is no code that produces the journal entry at
 all, so the work is to write it, then wire it.
 
-- `revenue_and_tax_collected.excise_liability_split` (D-32)
-- `revenue_and_tax_collected.discount_and_comp` (D-31)
 - `vendor_cycle.purchase_order_commitment` (D-35)
 - `payroll_cycle.net_pay_disbursed` (D-38)
 - `payroll_cycle.payroll_tax_remitted` (D-38)

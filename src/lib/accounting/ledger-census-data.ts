@@ -174,35 +174,40 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     event:
       "The 37% cannabis excise inside a tax-inclusive price is separated from the " +
       "retail sales tax, because they are owed to different places.",
-    sourceKind: "excise",
+    // BK17 re-measure: the split is made INSIDE each retail-sale journal, so the
+    // source kind is pos_sale. "excise" is the LCB remittance (BK6), a different row.
+    sourceKind: "pos_sale",
     entityCode: "greenway",
     accountCodes: ["32000", "32100"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/sale-journal-core.ts#buildSaleJournal",
+    poster: "src/lib/accounting/sale-posting-service.ts#postSaleForOrder",
     layers: {
       exists: {
-        status: "MISSING",
-        evidence: "grep -rn 'sourceKind: \"excise\"' src/ -> 0 hits.",
+        status: "PRESENT",
+        evidence:
+          "sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / 14630), " +
+          "sales tax on the excise-exclusive base; credits 32000 and 32100 separately.",
       },
       reachable: {
-        status: "MISSING",
-        evidence: "No caller anywhere; excise has zero producers.",
+        status: "PRESENT",
+        evidence:
+          "books-82: orders-store.ts#setOrderStatus -> postSaleForOrder on completion. " +
+          "MEASURED 2026-12 (BK17): 6,388 pos_sale lines on 32000 and 6,400 on 32100.",
       },
       correct: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "Blocked upstream: the `orders` table (migration 0007) has no excise " +
-          "column. It carries estimated_tax_minor_units, subtotal_minor_units and " +
-          "total_minor_units only, so 32000 and 32100 cannot be told apart from " +
-          "stored data.",
+          "The split is DERIVED from the paid price (both rates are statutory), so the " +
+          "orders table needs no excise column. Accessories carry sales tax and no excise " +
+          "(asserted in the builder self-test). Sub-cent rounding goes to revenue, never a trust account.",
       },
       accepted: {
-        status: "MISSING",
-        evidence: "excise is autopostable per posting-core.ts:114; never presented.",
+        status: "PRESENT",
+        evidence: "Thousands of pos_sale journals accepted by gl_submit_journal and posted under the POS-SALE template (0382).",
       },
       idempotent: {
-        status: "MISSING",
-        evidence: "No sourceRef convention defined.",
+        status: "PRESENT",
+        evidence: "sourceRef = the order id; a re-post returns 'duplicate'.",
       },
       married: {
         status: "NOT_APPLICABLE",
@@ -225,17 +230,34 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "pos_sale",
     entityCode: "greenway",
     accountCodes: ["50900", "50000"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/sale-journal-core.ts#buildSaleJournal",
+    poster: "src/lib/accounting/sale-posting-service.ts#postSaleForOrder",
     layers: {
-      exists: { status: "MISSING", evidence: "No pos_sale builder exists at all." },
-      reachable: { status: "MISSING", evidence: "Same as retail_sale: 0 hits." },
-      correct: {
-        status: "MISSING",
-        evidence: "Account 50900 Discounts & Comps is seeded (0173) and unused.",
+      exists: {
+        status: "PRESENT",
+        evidence:
+          "BK17 re-measure: the sale journal books revenue on the price actually paid " +
+          "(order_lines.price_minor_units, AFTER discount and loyalty), so every discount " +
+          "already reduces 50xxx revenue and both trust taxes.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No sourceRef convention." },
+      reachable: {
+        status: "PRESENT",
+        evidence:
+          "Same path as retail_sale (postSaleForOrder on completion). MEASURED 2026-12: " +
+          "10,148 of 13,456 order lines carry regular_price > price (≈$81.8k off list) and " +
+          "$11.4k of loyalty; all of it is inside the posted net revenue.",
+      },
+      correct: {
+        status: "PARTIAL",
+        evidence:
+          "Net presentation (ASC 606-10-32: price concessions reduce the transaction " +
+          "price) is correct for the return and the books. 50900 Discounts & Comps stays " +
+          "unused by design: the gross-vs-discount view is a REPORT built from order_lines " +
+          "(regular_price - price, loyalty_discount), not a second ledger line. A $0 " +
+          "cannabis comp is refused by the builder (RCW 69.50.357, NON_POSITIVE_PRICE).",
+      },
+      accepted: { status: "PRESENT", evidence: "Inside the accepted pos_sale journals (POS-SALE template, 0382)." },
+      idempotent: { status: "PRESENT", evidence: "sourceRef = order id, as retail_sale." },
       married: {
         status: "NOT_APPLICABLE",
         evidence: "A discount never moves cash.",
