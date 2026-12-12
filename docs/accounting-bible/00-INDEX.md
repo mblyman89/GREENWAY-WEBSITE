@@ -147,3 +147,8 @@ grep -n "^## D-" docs/DEFECTS.md | tail -20           # newest defects since thi
 Then: re-run `python3 scripts/accounting-bible/build_atlas.py` and diff part 03 — **line numbers in
 this bible are as of aa1f7a8a and drift with every merge.** Re-anchor by grepping the quoted
 identifier, never by trusting a stale number (rule 66: a document makes checkable claims, so check them).
+
+---
+
+## 0.x Part 16 (presentation & reporting plan)
+After BK15–BK17, read **part 16** before touching any books screen: Home dashboard, Reports Center, nav modules, fast draft approval.
