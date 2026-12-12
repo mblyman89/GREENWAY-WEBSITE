@@ -97,7 +97,7 @@ const inputCls =
 export default async function ExcisePage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; year?: string; ok?: string; error?: string; sent?: string }>;
+  searchParams: Promise<{ month?: string; year?: string; ok?: string; error?: string; sent?: string; remit?: string }>;
 }) {
   const session = await requirePermission("reports.view");
   const canEdit = can(session.profile.role, "settings.manage");
@@ -162,6 +162,7 @@ export default async function ExcisePage({
       {sp.ok ? (
         <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] px-5 py-3 text-xs font-bold text-emerald-200">
           Draft saved. The figures below and the downloaded LIQ-1295 now reflect your edits.
+          {sp.remit ? <span className="mt-1 block">Books: {sp.remit}</span> : null}
         </div>
       ) : null}
       {sp.sent ? (

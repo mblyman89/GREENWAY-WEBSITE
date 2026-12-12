@@ -2148,20 +2148,30 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     sourceKind: "excise",
     entityCode: "greenway",
     accountCodes: ["32000", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/accounting/excise-remit-core.ts#planExciseRemit",
+    poster: "src/lib/accounting/excise-remit-service.ts#fileExciseRemittance",
     layers: {
-      exists: { status: "MISSING", evidence: "No builder clears 32000 against cash." },
-      reachable: { status: "MISSING", evidence: "No excise path posts." },
-      correct: {
-        status: "MISSING",
+      exists: {
+        status: "PRESENT",
         evidence:
-          "12300 Excise Tax Receivable / Overpayment is seeded for the case where " +
-          "more was remitted than collected, and is unused.",
+          "BK6 (F-03): planExciseRemit debits 32000 and credits 10200 for the amount " +
+          "paid, refusing without paid status, confirmation, amount and date (Q-13).",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No ref convention." },
-      married: { status: "MISSING", evidence: "The remittance appears in Plaid too." },
+      reachable: {
+        status: "PRESENT",
+        evidence:
+          "saveExciseDraftAction on /admin/reports/excise calls fileExciseRemittance " +
+          "when the LIQ-1295 is saved as paid.",
+      },
+      correct: {
+        status: "PARTIAL",
+        evidence:
+          "Clears the trust liability with no expense line. 12300 overpayment handling " +
+          "is not yet modelled; an overpayment would leave 32000 debit-balanced.",
+      },
+      accepted: { status: "PARTIAL", evidence: "Filed as a draft; the owner posts it from Books -> Drafts." },
+      idempotent: { status: "PRESENT", evidence: "One source ref per period: excise-remit:YYYY-MM." },
+      married: { status: "MISSING", evidence: "Not yet matched to the Plaid line (C-04)." },
     },
     defectId: "D-32",
     consequence:

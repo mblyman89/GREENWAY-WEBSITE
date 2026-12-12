@@ -532,12 +532,21 @@ describe("the unreachable subsystems really are unreachable (negative control)",
      * cannot appear quietly somewhere in src/.
      */
     const all = srcExcept([]);
-    for (const kind of ["excise", "loan", "close", "reversal"]) {
+    // BK6 (F-03) removes "excise": excise-remit-service.ts files the LCB
+    // payment. Pinned below to that ONE producer (rule 89).
+    for (const kind of ["loan", "close", "reversal"]) {
       expect(
         all.includes(`sourceKind: "${kind}"`),
         `something now produces ${kind} — update the census`,
       ).toBe(false);
     }
+  });
+
+  it("exactly one module produces an excise journal, and it is the remittance poster (BK6)", () => {
+    const producers = walk("src")
+      .filter((f) => !f.endsWith("/ledger-census-data.ts") && !f.endsWith("/ledger-census-core.ts"))
+      .filter((f) => read(f).includes('sourceKind: "excise"'));
+    expect(producers).toEqual(["src/lib/accounting/excise-remit-service.ts"]);
   });
 
   it("exactly one module builds a pos_sale journal, and it is the sale builder", () => {
@@ -1040,8 +1049,12 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // posts), so the ratio MEASURED 22/40 = 0.55
     // (scripts/compliance/mutate-fix-p2-8.py probes the door).
     // STATED per rule 89: unreachable 23 -> 22 of 40.
+    // BK6 lowers it a ninth time, 0.54 -> 0.52. The LCB excise payment
+    // (periodic_and_other.excise_tax_remitted) is filed from the excise page,
+    // so the ratio MEASURED 21/40 = 0.525.
+    // STATED per rule 89: unreachable 22 -> 21 of 40.
     const s = summariseCensus(census());
-    expect(s.unreachable / s.total).toBeGreaterThan(0.54);
+    expect(s.unreachable / s.total).toBeGreaterThan(0.52);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {

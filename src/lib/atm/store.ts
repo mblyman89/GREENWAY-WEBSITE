@@ -503,13 +503,14 @@ export async function sumAtmSurchargeForRange(
 }
 
 /** List settlements, newest settlement_date first. Empty when DB unconfigured. */
-export async function listAtmSettlements(limit = 400): Promise<AtmSettlementRow[]> {
+export async function listAtmSettlements(limit = 400, fromDate: string | null = null): Promise<AtmSettlementRow[]> {
   if (!isSupabaseServiceConfigured) return [];
   try {
     const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("atm_settlements")
-      .select(SETTLEMENT_COLS)
+    let q = admin.from("atm_settlements").select(SETTLEMENT_COLS);
+    // BK6: the books door passes the cut-over so Sage-era days are never filed twice.
+    if (fromDate) q = q.gte("settlement_date", fromDate);
+    const { data, error } = await q
       .order("settlement_date", { ascending: false })
       .limit(limit);
     if (error || !data) return [];

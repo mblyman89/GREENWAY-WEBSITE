@@ -72,6 +72,7 @@ import {
   type AtmSettlementFacts,
 } from "@/lib/atm/atm-posting-core";
 import { listAtmSettlements } from "@/lib/atm/store";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /** What happened to one settled day. */
 export type AtmPostOutcome =
@@ -107,6 +108,18 @@ export type AtmPostRunResult = {
   readonly outcomes: readonly AtmPostOutcome[];
   readonly error: string | null;
 };
+
+/** BK6: the books cut-over (0186). A failed read throws: never "no limit". */
+async function cutoverDate(): Promise<string | null> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("gl_conversion_config")
+    .select("cutover_date")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const d = (data as { cutover_date?: string } | null)?.cutover_date;
+  return d ? String(d).slice(0, 10) : null;
+}
 
 function emptyRun(error: string | null): AtmPostRunResult {
   return {
@@ -262,7 +275,11 @@ export async function postAtmSettlementProposals(
 export async function postAtmSettlements(limit = 400): Promise<AtmPostRunResult> {
   let settlements: Awaited<ReturnType<typeof listAtmSettlements>>;
   try {
-    settlements = await listAtmSettlements(limit);
+    // BK6: only days on or after the books cut-over (gl_conversion_config).
+    // Days before it belong to Sage; filing them here would book them twice.
+    const cutover = await cutoverDate();
+    if (!cutover) throw new Error("the books cut-over date is not set");
+    settlements = await listAtmSettlements(limit, cutover);
   } catch (e) {
     // Standing rule 46: a failed read is NOT an empty result. Reporting zero
     // days here would read as "the ATM had no activity", which is a different
