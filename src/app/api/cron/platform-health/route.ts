@@ -39,6 +39,7 @@ import { runPlatformHealthCheck } from "@/lib/platform/platform-health-store";
 import { runPlatformReview } from "@/lib/platform/platform-review-store";
 import { runNightWatch } from "@/lib/registers/night-watch-store";
 import { runMerchHealth } from "@/lib/merch/merch-health-server";
+import { pruneScanEvents } from "@/lib/pos/scan-log-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -83,10 +84,13 @@ export async function GET(req: NextRequest) {
     .then((w) => ({ status: w.report.status, items: w.report.items.length, sent: w.sent, why: w.why, notes: w.notes }))
     .catch((e: unknown) => ({ status: "failed" as const, notes: [e instanceof Error ? e.message : String(e)] }));
   const merchHealth = await merchRun;
+  // register-scan-fixes A: 180-day retention for pos_scan_events (rule 18). Error read, never thrown.
+  const scanLogPrune = await pruneScanEvents().catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }));
   return NextResponse.json({
     ok: true,
     nightWatch,
     merchHealth,
+    scanLogPrune,
     status: out.report.status,
     summary: out.report.summary,
     problems: out.report.problems.length,
