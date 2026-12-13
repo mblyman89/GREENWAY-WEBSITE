@@ -80,6 +80,11 @@ import {
   DEPOSIT_DOOR_FACTS,
 } from "@/lib/accounting/bank-deposit-door-service";
 import { pacificToday } from "@/lib/reports/timezone";
+// books-overhaul (owner 2026-12-13): tabs. Each of the three jobs gets its own
+// tab; the teaching (sign wall, worked examples, thresholds, statute text,
+// the monthly habit) is the Help tab. Nothing removed, only regrouped.
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 import {
   SignWall,
   TiesIsNotDone,
@@ -182,7 +187,7 @@ const COST_CLASS_PLAIN: Record<string, string> = {
 export default async function BankBooksPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ ok?: string; error?: string }>;
+  searchParams?: Promise<{ ok?: string; error?: string; tab?: string }>;
 }) {
   await requireBooksAccess();
   const sp = (await searchParams) ?? {};
@@ -227,8 +232,17 @@ export default async function BankBooksPage({
     (a): a is NonNullable<typeof a> => a !== undefined,
   );
 
+  const pendingDeposits = depositRows.filter((r) => !r.alreadyCleared).length;
+  const tabs: TabSpec[] = [
+    { key: "match", label: "Match lines" },
+    { key: "charges", label: "Bank charges" },
+    { key: "deposits", label: "Cash deposits", count: pendingDeposits },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "match");
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold text-white">Bank matching &amp; reconciliation</h1>
@@ -236,17 +250,14 @@ export default async function BankBooksPage({
             owner only
           </span>
         </div>
-        <p className="max-w-3xl text-sm text-white/55">
-          This is the screen where money leaving your bank becomes an entry in your
-          books. It is also the only place in the system where a mistake can balance
-          perfectly and still be wrong, so it is the one worth understanding properly
-          before you touch it.
-        </p>
       </header>
+
+      <PageTabs base="/admin/books/bank" tabs={tabs} active={tab} keep={sp} allow={[]} ariaLabel="Bank views" />
 
       {/* BK9 (C-04): MATCH BANK LINES TO POSTED ENTRIES -------------------- */}
       {sp.ok && <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{sp.ok}</p>}
       {sp.error && <p className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">{sp.error}</p>}
+      {tab === "match" ? (
       <section className="rounded-2xl border border-sky-400/25 bg-sky-400/[0.05] p-5">
         <h2 className="text-sm font-semibold text-sky-300">Match bank lines to posted entries</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/65">
@@ -274,7 +285,10 @@ export default async function BankBooksPage({
           <button className="rounded-lg bg-white/5 px-3 py-1.5 text-sm text-white/70">Undo match</button>
         </form>
       </section>
+      ) : null}
 
+      {tab === "charges" ? (
+      <>
       {/* ── THE DOOR (books-88, D-70) ─────────────────────────────────────
           This control did not exist until books-88. `bank-expense-service.ts`
           was finished in books-84 and called by nothing, so no bank charge and
@@ -296,7 +310,11 @@ export default async function BankBooksPage({
           <RecordBankExpensesPanel accounts={bankChoices} />
         </div>
       </section>
+      </>
+      ) : null}
 
+      {tab === "deposits" ? (
+      <>
       {/* ── THE CASH DEPOSIT DOOR (Fix Phase 2.5, G-14) ─────────────────────
           clearDepositForBankRow was finished in books-95 and nothing called
           it. This is its caller. Owner (D25): "I am the only one to take cash
@@ -323,7 +341,17 @@ export default async function BankBooksPage({
           />
         </div>
       </section>
+      </>
+      ) : null}
 
+      {tab === "help" ? (
+      <div className="space-y-8">
+      <p className="max-w-3xl text-sm text-white/55">
+        This is the screen where money leaving your bank becomes an entry in your
+        books. It is also the only place in the system where a mistake can balance
+        perfectly and still be wrong, so it is the one worth understanding properly
+        before you touch it.
+      </p>
       {/* ── THE STRAIGHT ANSWER, FIRST ─────────────────────────────────────── */}
       <section className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.05] p-5">
         <h2 className="text-sm font-semibold text-amber-300">
@@ -694,6 +722,9 @@ export default async function BankBooksPage({
           </p>
         </div>
       </section>
+
+      </div>
+      ) : null}
 
       {/*
         Route verification (standing rule: never guess a link).
