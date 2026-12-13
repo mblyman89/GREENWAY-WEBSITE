@@ -3078,8 +3078,12 @@ function CartScreen({
   // shipped by /api/pos/menu. Absent on older cached bundles: resolveScan
   // then behaves exactly as before (the size pick).
   const sizeIndex = useMemo(
-    () => ({ sizes: bundle.barcodeSizes ?? null, refusals: bundle.barcodeRefusals ?? null }),
-    [bundle.barcodeSizes, bundle.barcodeRefusals],
+    () => ({
+      sizes: bundle.barcodeSizes ?? null,
+      refusals: bundle.barcodeRefusals ?? null,
+      ambiguous: bundle.ambiguousBarcodes ?? null,
+    }),
+    [bundle.barcodeSizes, bundle.barcodeRefusals, bundle.ambiguousBarcodes],
   );
 
   const tryScan = () => {

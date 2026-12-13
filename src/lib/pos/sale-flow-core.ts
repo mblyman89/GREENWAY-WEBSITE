@@ -296,6 +296,13 @@ export type PosMenuBundle = {
    */
   barcodeRefusals?: Record<string, string>;
   /**
+   * register-scan-fixes (B): normalized barcode -> every product key it is on.
+   * These codes are left OUT of `barcodes` (an ambiguous code must never add a
+   * product by itself); the register offers only these products to pick from.
+   * Optional so older cached bundles still parse (they fall back to search).
+   */
+  ambiguousBarcodes?: Record<string, string[]>;
+  /**
    * Cash-rounding policy (POS B33): the owner's penny-elimination choice
    * (off / nearest / up / down), shipped with the bundle so OFFLINE sales
    * round the amount due exactly like online ones. Optional so pre-B33
