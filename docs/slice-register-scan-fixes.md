@@ -25,3 +25,16 @@
 ## Lot counts
 - 6 lots status sold_out but on_hand>0; 1 active with 0 (Cormorant GF35538705590419).
 - Per product key: received + adjustments - completed sales vs on hand: 3210 balanced, 287 missing units, 292 extra units (of 3789).
+
+## What was built (branch register-scan-fixes-wip, no PR until the owner says go)
+
+| Part | What | Where |
+|---|---|---|
+| A | Every register scan logged (sale + Price lookup, offline queue, 180-day prune in the platform-health cron) | migration 0387 `pos_scan_events`; `src/lib/pos/scan-log-core.ts`, `scan-log-store.ts`; Back office → Inventory → Register scans (Failed / All) |
+| B | A barcode on 2+ product cards asks the cashier to tap the right one; list of duplicates | `scan-to-cart-core` duplicate pick; Register scans → Duplicates |
+| C | A WCIA COA date on/before arrival or not after COA release is not an expiry: intake leaves it blank (warned), nightly quarantine skips it | `expiry-rules-core` (`coaExpiryForIntake`, `isSuspiciousDocumentExpiry`), `intake-parser`, `expired-stock-core/store`; owner fix `docs/sql/expiry-false-coa-dates.sql`; U-90 |
+| D | Status follows quantity after an inventory count post and a customer-return restock; Lot check tab + Fix statuses | `lot-count-check-core/store`, `audits/actions.ts`, `full-count-store.ts`, `disposition.ts`; owner fix `docs/sql/lot-status-fix.sql` |
+| E | Card names whose lots describe another product, reviewed list with proposed names (read-only) | `src/lib/menu/menu-name-mismatch-core.ts` + `-store.ts`; Register scans → Card names |
+| F | Barcode aliases | NOT built: waiting for the owner's answer |
+
+Tests: `tests/compliance/register-scan-log.test.ts`, `register-scan-expiry.test.ts`, `register-scan-lot-status.test.ts`, `register-scan-card-names.test.ts`, `scan-to-cart-core.test.ts`; self-tests registered in `run-pure-selftests.ts`.
