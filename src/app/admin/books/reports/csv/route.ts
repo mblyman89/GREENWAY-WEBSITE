@@ -1,0 +1,85 @@
+/**
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e&from&to[&compare=prior_year]
+ *
+ * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
+ * CSV + print). Builds exactly the same figures as the screens. No writes.
+ */
+import { requireBooksAccess } from "@/lib/accounting/books-access";
+import { pacificToday } from "@/lib/reports/timezone";
+import { resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
+import {
+  build280eSummary,
+  buildPlColumns,
+  changeTenthsPct,
+  comparisonColumns,
+  centsToCsv,
+  monthColumns,
+  plColumnsToCsv,
+  s280eToCsv,
+} from "@/lib/accounting/reports/pl-columns-core";
+import { loadPlSource } from "@/lib/accounting/reports/pl-columns-store";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+function csvResponse(body: string, name: string): Response {
+  return new Response(body, {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="${name}"`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
+export async function GET(request: Request) {
+  await requireBooksAccess();
+  const url = new URL(request.url);
+  const sp = Object.fromEntries(url.searchParams.entries());
+  const report = sp.report ?? "";
+  const entity = "greenway";
+  const period = resolvePeriod(pacificToday(), sp);
+  const label = formatPeriodLabel(period.from, period.to);
+  const stamp = `${period.from}_to_${period.to}`;
+
+  if (report === "pl_by_month") {
+    const src = await loadPlSource(entity, period.from, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const r = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: monthColumns(period.from, period.to), totalSpan: { from: period.from, to: period.to } });
+    return csvResponse(plColumnsToCsv(r, { title: "Profit & Loss by Month", periodLabel: label, showTotal: true }), `pl-by-month_${stamp}.csv`);
+  }
+
+  if (report === "pl_compare") {
+    const mode = sp.compare === "prior_year" ? "prior_year" : "prior_period";
+    const cols = comparisonColumns(period.from, period.to, mode, "This period");
+    const [cur, cmp] = cols;
+    const src = await loadPlSource(entity, cmp.from < cur.from ? cmp.from : cur.from, cur.to > cmp.to ? cur.to : cmp.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const r = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: cols, totalSpan: { from: cur.from, to: cur.to } });
+    const body = plColumnsToCsv(r, {
+      title: "Profit & Loss Comparison",
+      periodLabel: label,
+      showTotal: false,
+      extra: [
+        { label: "$ Change", value: (row) => centsToCsv(row.cents[0] - row.cents[1]) },
+        {
+          label: "% Change",
+          value: (row) => {
+            const t = changeTenthsPct(row.cents[0], row.cents[1]);
+            return t === null ? "" : (t / 10).toFixed(1);
+          },
+        },
+      ],
+    });
+    return csvResponse(body, `pl-compare_${stamp}.csv`);
+  }
+
+  if (report === "s280e") {
+    const src = await loadPlSource(entity, period.from, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const pl = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: [{ key: "p", label: "Period", from: period.from, to: period.to }], totalSpan: { from: period.from, to: period.to } });
+    return csvResponse(s280eToCsv(build280eSummary(pl, src.accounts), label), `280e-summary_${stamp}.csv`);
+  }
+
+  return new Response("Unknown report.", { status: 400 });
+}
