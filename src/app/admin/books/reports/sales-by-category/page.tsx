@@ -29,8 +29,8 @@ export default async function SalesByCategoryPage({ searchParams }: { searchPara
   const source = await loadSalesSource("greenway", period.from, period.to);
   const c = source.ok ? buildSalesByCategory(source.lines, period.from, period.to) : null;
   const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "sales_by_category", from: period.from, to: period.to }).toString()}`;
-  const top = c?.rows[0];
-  const best = c ? [...c.rows].filter((r) => r.salesCents >= (c.totals.salesCents * 2) / 100 && r.marginTenths !== null).sort((a, b) => (b.marginTenths ?? 0) - (a.marginTenths ?? 0))[0] : undefined;
+  const top = c?.rows.find((r) => !r.isAdjustment);
+  const best = c ? [...c.rows].filter((r) => !r.isAdjustment && r.salesCents >= (c.totals.salesCents * 2) / 100 && r.marginTenths !== null).sort((a, b) => (b.marginTenths ?? 0) - (a.marginTenths ?? 0))[0] : undefined;
 
   return (
     <ReportFrame
@@ -70,7 +70,10 @@ export default async function SalesByCategoryPage({ searchParams }: { searchPara
                 <tbody>
                   {c.rows.map((r) => (
                     <tr key={r.suffix} className="border-b border-white/[0.05] hover:bg-white/[0.03]">
-                      <td className="px-3 py-1.5 text-white/90">{r.name}</td>
+                      <td className="px-3 py-1.5 text-white/90">
+                        {r.name}
+                        {r.isAdjustment ? <span className="ml-2 text-[11px] text-white/40">adjustment, not a product</span> : null}
+                      </td>
                       <td className="whitespace-nowrap px-3 py-1.5 text-right">
                         {r.salesCode ? (
                           <Link href={ledgerHref(r.salesCode, period.from, period.to)} className="hover:underline" title={`Account ${r.salesCode}`}>
@@ -85,7 +88,7 @@ export default async function SalesByCategoryPage({ searchParams }: { searchPara
                           <div className="h-2 flex-1 rounded-full bg-white/[0.05]">
                             <div className="h-2 rounded-full bg-[var(--admin-gold)]/80" style={{ width: `${r.shareTenths / 10}%` }} />
                           </div>
-                          <span className="w-11 text-right text-[11px] tabular-nums text-white/55">{pctText(r.shareTenths)}</span>
+                          <span className="w-11 text-right text-[11px] tabular-nums text-white/55">{r.isAdjustment ? "—" : pctText(r.shareTenths)}</span>
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-1.5 text-right text-white/70">

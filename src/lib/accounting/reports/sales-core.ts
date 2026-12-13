@@ -88,6 +88,9 @@ export type SalesSummary = {
   rows: SalesRow[];
   totals: Omit<SalesRow, "key" | "from" | "to">;
   missingOrders: number;
+  /** Sales-account (500xx) entries that did not come from the register — e.g. Cash Over / (Short) from till counts. */
+  otherSales: { code: string; name: string; cents: number }[];
+  otherSalesCents: number;
   avgOrderCents: number;
   discountShareTenths: number; // (discount + loyalty) / shelf, in tenths of a percent
   problems: string[];
@@ -143,9 +146,18 @@ export function buildSalesSummary(input: {
     return r;
   };
 
+  const other = new Map<string, { code: string; name: string; cents: number }>();
   for (const l of input.lines) {
     const d = String(l.journal_date).slice(0, 10);
-    if (d < input.from || d > input.to || l.source_kind !== "pos_sale") continue;
+    if (d < input.from || d > input.to) continue;
+    if (l.source_kind !== "pos_sale") {
+      if (isSales(l.account_code)) {
+        const o = other.get(l.account_code) ?? { code: l.account_code, name: l.account_name, cents: 0 };
+        o.cents -= signed(l);
+        other.set(l.account_code, o);
+      }
+      continue;
+    }
     const r = rowFor(d);
     const s = signed(l);
     const orderId = orderIdFromRef(l.source_ref);
@@ -202,6 +214,8 @@ export function buildSalesSummary(input: {
     rows: out,
     totals,
     missingOrders,
+    otherSales: [...other.values()].filter((o) => o.cents !== 0).sort((a, b) => a.code.localeCompare(b.code)),
+    otherSalesCents: [...other.values()].reduce((x, o) => x + o.cents, 0),
     avgOrderCents: totals.orders ? Math.round(totals.paidCents / totals.orders) : 0,
     discountShareTenths: totals.shelfCents ? Math.round(((totals.discountCents + totals.loyaltyCents) * 1000) / totals.shelfCents) : 0,
     problems,
@@ -256,6 +270,8 @@ export type CategoryRow = {
   grossProfitCents: number;
   marginTenths: number | null;
   shareTenths: number;
+  /** 509xx — Discounts & Comps, Returns & Refunds, Cash Over / (Short): not a product, so no margin. */
+  isAdjustment: boolean;
 };
 
 export type SalesByCategory = {
@@ -277,7 +293,7 @@ export function buildSalesByCategory(lines: readonly SalesLedgerLine[], from: st
     const suffix = l.account_code.slice(2);
     let r = m.get(suffix);
     if (!r) {
-      r = { suffix, name: cleanName(l.account_name), salesCode: null, cogsCode: null, salesCents: 0, cogsCents: 0, grossProfitCents: 0, marginTenths: null, shareTenths: 0 };
+      r = { suffix, name: cleanName(l.account_name), salesCode: null, cogsCode: null, salesCents: 0, cogsCents: 0, grossProfitCents: 0, marginTenths: null, shareTenths: 0, isAdjustment: suffix.startsWith("9") };
       m.set(suffix, r);
     }
     if (sale) {
@@ -294,10 +310,10 @@ export function buildSalesByCategory(lines: readonly SalesLedgerLine[], from: st
   const totalCogs = rows.reduce((s, r) => s + r.cogsCents, 0);
   for (const r of rows) {
     r.grossProfitCents = r.salesCents - r.cogsCents;
-    r.marginTenths = r.salesCents > 0 ? Math.round((r.grossProfitCents * 1000) / r.salesCents) : null;
-    r.shareTenths = totalSales > 0 ? Math.round((r.salesCents * 1000) / totalSales) : 0;
+    r.marginTenths = r.salesCents > 0 && !r.isAdjustment ? Math.round((r.grossProfitCents * 1000) / r.salesCents) : null;
+    r.shareTenths = totalSales > 0 && !r.isAdjustment ? Math.round((r.salesCents * 1000) / totalSales) : 0;
   }
-  rows.sort((a, b) => b.salesCents - a.salesCents || a.suffix.localeCompare(b.suffix));
+  rows.sort((a, b) => Number(a.isAdjustment) - Number(b.isAdjustment) || b.salesCents - a.salesCents || a.suffix.localeCompare(b.suffix));
   return {
     rows,
     totals: {

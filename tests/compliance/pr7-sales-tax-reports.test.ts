@@ -125,6 +125,15 @@ describe("PR-7 Sales Summary", () => {
     expect(s.rows[1].ties).toBe(true);
   });
 
+  it("lists non-register sales-account entries (cash over/short) so the P&L total is explained", () => {
+    const extra = [ln("2026-11-30", "bank:count", "50920", 0, 6007, "Cash Over / (Short)", "bank")];
+    const s = buildSalesSummary({ lines: [...lines, ...extra], orders, from: "2026-11-01", to: "2026-11-30" });
+    expect(s.totals.netSalesCents).toBe(683 + 2871);
+    expect(s.otherSalesCents).toBe(6007);
+    expect(s.otherSales).toEqual([{ code: "50920", name: "Cash Over / (Short)", cents: 6007 }]);
+    expect(s.totals.ties).toBe(true);
+  });
+
   it("uses days for short periods and months for long ones", () => {
     expect(defaultGroupBy("2026-11-01", "2026-11-30")).toBe("day");
     expect(defaultGroupBy("2026-01-01", "2026-12-31")).toBe("month");
@@ -151,6 +160,16 @@ describe("PR-7 Sales by Category", () => {
     const csv = salesByCategoryToCsv(c, "Nov 2026");
     expect(csv).toMatch(/\nFlower,6\.00,2\.40,3\.60,60\.0,60\.0/);
     expect(csv).toMatch(/\nTotal,10\.00,5\.40,4\.60,46\.0,100\.0/);
+  });
+  it("keeps 509xx adjustments (cash over/short) last, with no margin or share, but in the totals", () => {
+    const lines = [...sale("2026-11-01", A, 1000, 600, 300, 100, "010", 240), ln("2026-11-30", "bank:count", "50920", 0, 50, "Cash Over / (Short)", "bank")];
+    const c = buildSalesByCategory(lines, "2026-11-01", "2026-11-30");
+    const adj = c.rows[c.rows.length - 1];
+    expect(adj.suffix).toBe("920");
+    expect(adj.isAdjustment).toBe(true);
+    expect(adj.marginTenths).toBeNull();
+    expect(adj.shareTenths).toBe(0);
+    expect(c.totals.salesCents).toBe(650);
   });
 });
 

@@ -199,11 +199,25 @@ export default async function SalesSummaryPage({ searchParams }: { searchParams:
               Customers paid <strong className="text-white print:text-black">{formatCents(s.totals.paidCents + s.totals.refundCents)}</strong> = your sales{" "}
               <strong className="text-white print:text-black">{formatCents(s.totals.netSalesCents)}</strong> + taxes{" "}
               <strong className="text-white print:text-black">{formatCents(taxes)}</strong>
-              {s.totals.ties ? ", on every row." : "."} Your sales match the Sales lines on the{" "}
-              <Link href={`/admin/books/reports/pl-by-month?${new URLSearchParams({ period: "custom", from: period.from, to: period.to }).toString()}`} className="underline hover:text-white print:hidden">
-                Profit &amp; Loss
-              </Link>
-              .
+              {s.totals.ties ? ", on every row." : "."}{" "}
+              {s.otherSalesCents !== 0 ? (
+                <>
+                  The{" "}
+                  <Link href={`/admin/books/reports/pl-by-month?${new URLSearchParams({ period: "custom", from: period.from, to: period.to }).toString()}`} className="underline hover:text-white print:hidden">
+                    Profit & Loss
+                  </Link>{" "}
+                  also counts {s.otherSales.map((o) => `${o.name.replace(/^Sales\s*[—–-]\s*/, "")} ${formatCents(o.cents)}`).join(", ")} (not from the register), so its Sales total is{" "}
+                  <strong className="text-white print:text-black">{formatCents(s.totals.netSalesCents + s.otherSalesCents)}</strong>.
+                </>
+              ) : (
+                <>
+                  Your sales match the Sales lines on the{" "}
+                  <Link href={`/admin/books/reports/pl-by-month?${new URLSearchParams({ period: "custom", from: period.from, to: period.to }).toString()}`} className="underline hover:text-white print:hidden">
+                    Profit & Loss
+                  </Link>
+                  .
+                </>
+              )}
             </TieBox>
           ) : null}
           <p className="mt-3 text-xs text-white/45 print:hidden">
