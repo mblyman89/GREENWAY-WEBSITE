@@ -134,57 +134,70 @@ export async function getGeneralLedger(
   fromDate?: string | null,
   toDate?: string | null,
 ): Promise<LedgerResult<LedgerRow[]>> {
-  const admin = await createBooksClient();
-  const { data, error } = await admin.rpc("gl_general_ledger", {
+  return readLedgerAllPages({
     p_entity_code: entityCode,
     p_account_code: accountCode ?? null,
     p_from: fromDate ?? null,
     p_to: toDate ?? null,
   });
-  if (error) return refused<LedgerRow[]>(error);
-  return { ok: true, data: (data ?? []) as LedgerRow[] };
 }
 
-/**
- * THE SAME LEDGER, BUT FROM THE BEGINNING OF TIME UP TO `toDate`.
- *
- * WHY THIS EXISTS. `gl_general_ledger` computes its running balance as a window
- * function over ONLY the rows inside the requested range. The ledger page used
- * to pass `from = 2026-01-01` (the line in the sand), while migration 0172
- * REQUIRES the opening-balance journal to be dated 2025-12-31 — so the page was
- * excluding the one entry that says what Michael owned on day one, and then
- * printing the result in a column headed "Balance".
- *
- * Proven against a real PostgreSQL 15 with $4,000 of opening cash and a $3,000
- * payment in March: the screen showed NEGATIVE $3,000.00 where the truth was
- * POSITIVE $1,000.00. That is not a cosmetic error — "negative cash" and
- * "negative inventory" are two of the owner's real historical disasters, and a
- * report that manufactures them on correct books teaches him to ignore the exact
- * signal that matters.
- *
- * THE FIX is what every general ledger package has printed for fifty years: a
- * BALANCE FORWARD line. Read inception-to-date once, then fold everything before
- * the window into a single opening figure (`foldBalanceForward` in
- * books-ledger-guidance-core, which is pure and fully tested off-line). The
- * period view is preserved exactly; the balance becomes true.
- *
- * Note the deliberate `p_from: null`. The SQL function's own default is
- * 2025-12-31 — it was always right, and the page was overriding it.
- */
 export async function getGeneralLedgerToDate(
   entityCode: string,
   accountCode?: string | null,
   toDate?: string | null,
 ): Promise<LedgerResult<LedgerRow[]>> {
-  const admin = await createBooksClient();
-  const { data, error } = await admin.rpc("gl_general_ledger", {
+  return readLedgerAllPages({
     p_entity_code: entityCode,
     p_account_code: accountCode ?? null,
     p_from: null,
     p_to: toDate ?? null,
   });
-  if (error) return refused<LedgerRow[]>(error);
-  return { ok: true, data: (data ?? []) as LedgerRow[] };
+}
+
+/**
+ * GL-PAGING FIX (2026-12-13). The Data API returns at most 1,000 rows per call
+ * (project setting "Max rows" = 1000). `gl_general_ledger` is a set-returning
+ * RPC, so a single call silently stopped at row 1,000 — measured in production
+ * edge logs as `content-range: 0-999/*` on every whole-ledger read, while the
+ * greenway ledger holds ~49k reportable lines across 63 accounts. Every screen
+ * that folds the ledger (trial balance, financial statements, ledger) therefore
+ * saw only the first two accounts.
+ *
+ * The RPC orders by account, date, journal no, line no — a total order — so
+ * fixed-size `.range()` pages are stable and complete. Pages are read in small
+ * parallel batches. ANY failed page refuses the whole read: a partial ledger
+ * must never reach a statement (no silent truncation).
+ */
+export const LEDGER_PAGE_SIZE = 1000;
+export const LEDGER_MAX_ROWS = 400_000;
+const LEDGER_PARALLEL_PAGES = 6;
+
+async function readLedgerAllPages(args: {
+  p_entity_code: string;
+  p_account_code: string | null;
+  p_from: string | null;
+  p_to: string | null;
+}): Promise<LedgerResult<LedgerRow[]>> {
+  const admin = await createBooksClient();
+  const out: LedgerRow[] = [];
+  for (let base = 0; base < LEDGER_MAX_ROWS; base += LEDGER_PAGE_SIZE * LEDGER_PARALLEL_PAGES) {
+    const batch = await Promise.all(
+      Array.from({ length: LEDGER_PARALLEL_PAGES }, (_, i) => {
+        const from = base + i * LEDGER_PAGE_SIZE;
+        return admin.rpc("gl_general_ledger", args).range(from, from + LEDGER_PAGE_SIZE - 1);
+      }),
+    );
+    for (const { data, error } of batch) {
+      if (error) return refused<LedgerRow[]>(error);
+      const rows = (data ?? []) as LedgerRow[];
+      out.push(...rows);
+      if (rows.length < LEDGER_PAGE_SIZE) return { ok: true, data: out };
+    }
+  }
+  return refused<LedgerRow[]>(
+    `The ledger has more than ${LEDGER_MAX_ROWS.toLocaleString("en-US")} lines for this request, so it was not read at all rather than read in part. Narrow the date range.`,
+  );
 }
 
 // ---------------------------------------------------------------------------
