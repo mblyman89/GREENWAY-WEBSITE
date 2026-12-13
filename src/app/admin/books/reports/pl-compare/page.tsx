@@ -35,7 +35,7 @@ function goodWhenUp(row: PlRow): boolean {
 export default async function PlComparePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireBooksAccess();
   const sp = await searchParams;
-  const period = resolvePeriod(pacificToday(), sp);
+  const period = resolvePeriod(pacificToday(), { period: sp.period, from: sp.from, to: sp.to });
   const mode: CompareMode = sp.compare === "prior_year" ? "prior_year" : "prior_period";
   const entity = "greenway";
 

@@ -373,3 +373,63 @@ export function build280eSummary(report: PlColumnsReport, accounts: readonly PlA
     problems,
   };
 }
+
+// ---------------------------------------------------------------------------
+// CSV (the same figures as the screen, dollars with 2 decimals, no symbols)
+// ---------------------------------------------------------------------------
+
+function csvCell(v: string | number): string {
+  const s = String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function centsToCsv(c: number): string {
+  const neg = c < 0;
+  const a = Math.abs(c);
+  return `${neg ? "-" : ""}${Math.floor(a / 100)}.${String(a % 100).padStart(2, "0")}`;
+}
+
+function csvLines(rows: (string | number)[][]): string {
+  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+/**
+ * P&L with columns → CSV. Row order matches the screen: each section's
+ * accounts then its total, Gross profit after cost of goods sold, Net income last.
+ * `extra` adds computed columns (e.g. $ change / % change on the comparison).
+ */
+export function plColumnsToCsv(
+  report: PlColumnsReport,
+  opts: { title: string; periodLabel: string; showTotal: boolean; totalLabel?: string; extra?: { label: string; value: (r: PlRow) => string }[] },
+): string {
+  const extra = opts.extra ?? [];
+  const head = ["Account", ...report.columns.map((c) => c.label), ...(opts.showTotal ? [opts.totalLabel ?? "Total"] : []), ...extra.map((e) => e.label)];
+  const line = (r: PlRow, label: string) => [
+    label,
+    ...r.cents.map(centsToCsv),
+    ...(opts.showTotal ? [centsToCsv(r.totalCents)] : []),
+    ...extra.map((e) => e.value(r)),
+  ];
+  const out: (string | number)[][] = [["Greenway Marijuana"], [opts.title], [opts.periodLabel], [], head];
+  for (const s of report.sections) {
+    if (s.rows.length === 0 && (s.key === "other_income" || s.key === "other_expense")) continue;
+    out.push([s.title]);
+    for (const r of s.rows) out.push(line(r, r.accountCode ? `${r.accountCode} ${r.label}` : r.label));
+    out.push(line(s.total, s.total.label));
+    if (s.key === "cogs") out.push(line(report.grossProfit, report.grossProfit.label));
+  }
+  out.push(line(report.netIncome, report.netIncome.label));
+  return csvLines(out);
+}
+
+export function s280eToCsv(s: S280eSummary, periodLabel: string): string {
+  const out: (string | number)[][] = [["Greenway Marijuana"], ["280E Summary"], [periodLabel], [], ["Group", "Account", "Amount"]];
+  out.push(["Sales", "", centsToCsv(s.salesCents)]);
+  for (const b of s.buckets) {
+    for (const a of b.accounts) out.push([b.title, `${a.code} ${a.name}`, centsToCsv(a.cents)]);
+    out.push([b.title, "Total", centsToCsv(b.cents)]);
+  }
+  out.push(["Federal tax starts from about", "", centsToCsv(s.taxStartingPointCents)]);
+  out.push(["Profit on your books", "", centsToCsv(s.bookNetIncomeCents)]);
+  return csvLines(out);
+}

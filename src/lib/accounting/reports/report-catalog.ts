@@ -37,10 +37,10 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     reports: [
       { id: "income", title: "Income Statement (Profit & Loss)", question: "Did we make money this period?", href: "/admin/books/financial-statements", status: "ready", usesPeriod: true },
       { id: "balance", title: "Balance Sheet", question: "What do we own and owe on the last day?", href: "/admin/books/financial-statements", status: "ready", usesPeriod: true },
-      { id: "pl_by_month", title: "Profit & Loss by Month", question: "How did each month compare?", href: null, status: "planned", when: "next reports slice", usesPeriod: true },
-      { id: "pl_compare", title: "Profit & Loss Comparison", question: "Better or worse than last year?", href: null, status: "planned", when: "next reports slice", usesPeriod: true },
+      { id: "pl_by_month", title: "Profit & Loss by Month", question: "How did each month compare?", href: "/admin/books/reports/pl-by-month", status: "ready", usesPeriod: true },
+      { id: "pl_compare", title: "Profit & Loss Comparison", question: "Better or worse than last year?", href: "/admin/books/reports/pl-compare", status: "ready", usesPeriod: true },
       { id: "cash_flow", title: "Statement of Cash Flows", question: "Where did the cash come from and go?", href: null, status: "planned", when: "cash-flow slice", usesPeriod: true },
-      { id: "s280e", title: "280E Summary", question: "Which costs are deductible?", href: null, status: "planned", when: "next reports slice", usesPeriod: true },
+      { id: "s280e", title: "280E Summary", question: "Which costs are deductible?", href: "/admin/books/reports/280e-summary", status: "ready", usesPeriod: true },
     ],
   },
   {
