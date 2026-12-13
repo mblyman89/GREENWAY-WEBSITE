@@ -292,6 +292,19 @@ export function validateScanEventBatch(
   return { ok: true, rows, rejected };
 }
 
+/**
+ * Rule 15: say what a database refusal means, in plain words, with the fix.
+ * Codes from kindForDbCode (platform-errors-core): 42501 = a grant is missing;
+ * 42P01 / PGRST205 = the table is missing (0387 not applied).
+ */
+export function explainScanLogDbError(error: { code?: string | null; message?: string | null } | null | undefined): string {
+  const code = String(error?.code ?? "");
+  if (code === "42501") return "The server is not allowed to write the scan log (permission denied). Run supabase/migrations/0387_pos_scan_events.sql in the Supabase SQL editor.";
+  if (code === "42P01" || code === "PGRST205") return "The scan log table is missing. Run supabase/migrations/0387_pos_scan_events.sql in the Supabase SQL editor.";
+  if (code === "42883" || code === "PGRST202") return "The scan log prune function is missing. Run supabase/migrations/0387_pos_scan_events.sql in the Supabase SQL editor.";
+  return `The scan log could not be saved: ${String(error?.message ?? "unknown error").slice(0, 160)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Back office summary
 // ---------------------------------------------------------------------------
@@ -446,6 +459,7 @@ export function __runScanLogCoreTests(): void {
   ok(v.ok && v.rows[0].device_id === id(500) && v.rows[1].scanned_at === "2026-12-13T20:00:00.000Z", "device id from auth; future clock clamped");
   ok(v.ok && v.rejected[0].id === id(3) && v.rejected[1].id === null, "rejected ids reported so the iPad drops them");
   ok(!validateScanEvent({ ...(a as ScanEvent), staffId: "nope" }).ok, "staff id must be a uuid");
+  ok(explainScanLogDbError({ code: "42501" }).includes("permission denied") && explainScanLogDbError({ code: "PGRST205" }).includes("missing"), "db refusals explained with the fix");
 
   // summary
   const row = (code: string, result: ScanResult, at: string, extra: Partial<ScanLogRow> = {}): ScanLogRow => ({ code, raw_code: code.toUpperCase(), result, reason: null, product_name: null, scanned_at: at, staff_id: null, device_id: null, ...extra });
