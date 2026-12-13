@@ -66,6 +66,8 @@ function isMeasure(w: string): boolean {
 
 function rawWords(s: string | null | undefined): string[] {
   return String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/(\d)\s*:\s*(\d)/g, "$1:$2")
@@ -89,6 +91,51 @@ export function distinctiveWords(name: string | null | undefined, noise: readonl
   return out;
 }
 
+/** Letters and digits only: "Do-si-dos" and "Dosidos" compare equal. */
+function compact(s: string | null | undefined): string {
+  return rawWords(s).join("").replace(/[^a-z0-9]/g, "");
+}
+
+/** Edit distance <= 1 (one letter added, dropped or changed). */
+function nearWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) (i++, j++);
+    else {
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else (i++, j++);
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/** Card names that stand for several products on purpose ("Mixed"). */
+const MULTI_PRODUCT_NAMES = new Set(["mixed", "assorted", "variety", "various", "mix", "sampler"]);
+
+/**
+ * Is the card name written in another way inside the lot name? Spelling
+ * ("Zawts" / "Zawtz"), spacing ("Trainwreck" / "Train Wreck"), or initials
+ * ("Baby Shark" / "BS", "Gorilla Glue #4" / "GG4", "Ice Cream Cake" / "ICC").
+ */
+export function sameNameWrittenDifferently(cardName: string, lotName: string, noise: readonly (string | null | undefined)[] = []): boolean {
+  const cardWords = distinctiveWords(cardName, noise);
+  const lotCompact = compact(lotName);
+  const joined = cardWords.join("");
+  if (joined.length >= 5 && lotCompact.includes(joined)) return true;
+  const lotWords = distinctiveWords(lotName, noise);
+  if (cardWords.length > 0 && cardWords.every((w) => lotWords.some((lw) => nearWord(w, lw)) || (w.length >= 5 && lotCompact.includes(w)))) return true;
+  const all = rawWords(cardName).filter((w) => !["a", "an", "and", "the", "of", "x", "w"].includes(w));
+  const initials = all.map((w) => (/^\d+$/.test(w) ? w : w[0])).join("");
+  if (initials.length >= 2 && rawWords(lotName).includes(initials)) return true;
+  return false;
+}
+
 function normalizedName(s: string): string {
   return rawWords(s).join(" ");
 }
@@ -101,6 +148,8 @@ export function checkCardName(card: MismatchCard, lots: readonly MismatchLot[]):
   const noise = [card.brandName, card.vendorName];
   const cardWords = distinctiveWords(cardName, noise);
   if (cardWords.length === 0) return null; // nothing distinctive to judge (e.g. "Pre-Roll 1g")
+  if (cardWords.length === 1 && MULTI_PRODUCT_NAMES.has(cardWords[0])) return null; // a "Mixed" card is many products by design
+  if (named.some((l) => sameNameWrittenDifferently(cardName, l.productName ?? "", noise))) return null;
 
   // A lot judged fine by ANY of its own words is enough: compare with the
   // union of the lots' words, and also with the closest single lot.
@@ -174,6 +223,14 @@ export function __runMenuNameMismatchCoreTests(): { passed: number; failed: numb
   ok(checkCardName({ id: "c7", name: "Blue Dream" }, []) === null, "a card with no lots is not judged");
   ok(checkCardName({ id: "c8", name: "Blue Dream" }, [lot("l9", null)]) === null, "lots with no name are not judged");
   ok(checkCardName({ id: "c9", name: "Gelato", brandName: "X" }, [lot("a", "X - Runtz 1g"), lot("b", "X - Gelato 1g")]) === null, "the closest lot decides (one lot matches)");
+  ok(checkCardName({ id: "s1", name: "Dosidos" }, [lot("a", "Mindmelt Live Resin Vape Cart - Do-si-dos - 1g")]) === null, "spacing / hyphens are the same name");
+  ok(checkCardName({ id: "s2", name: "Zawts" }, [lot("a", "HF Bloom Cartridge - Zawtz Fired")]) === null, "one letter different is the same name");
+  ok(checkCardName({ id: "s3", name: "Baby Shark" }, [lot("a", "BFF - AIO BAE - BS - 1g")]) === null, "initials are the same name");
+  ok(checkCardName({ id: "s4", name: "Gorilla Glue #4" }, [lot("a", "Pre-Roll 5-Pack - GG4 (I) - 2.5g")]) === null, "initials with a number");
+  ok(checkCardName({ id: "s5", name: "Pave" }, [lot("a", "Fire Bros. - Pav\u00e9 - 14g")]) === null, "accents are ignored");
+  ok(checkCardName({ id: "s8", name: "Ice Cream Cake" }, [lot("a", "Gushy-Cartridge-ICC-1g")]) === null, "initials count every word (ICC)");
+  ok(checkCardName({ id: "s6", name: "Mixed" }, [lot("a", "Premium - Mango 1g")]) === null, "a Mixed card is not judged");
+  ok(checkCardName({ id: "s7", name: "Grape" }, [lot("a", "SMC - Infused Joint 1g - Blueberry - 1g")])?.kind === "mismatch", "a different flavor is still a mismatch");
 
   const rows = findNameMismatches(
     [
