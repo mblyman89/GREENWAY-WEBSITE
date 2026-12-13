@@ -75,12 +75,13 @@ export type LookupScanOutcome =
   | { kind: "none"; message: string };
 
 /** A scan or typed code -> what the lookup screen shows. */
-export function resolveLookupScan(bundle: Pick<PosMenuBundle, "products" | "rules" | "barcodes" | "barcodeSizes" | "barcodeRefusals">, raw: string): LookupScanOutcome {
+export function resolveLookupScan(bundle: Pick<PosMenuBundle, "products" | "rules" | "barcodes" | "barcodeSizes" | "barcodeRefusals" | "ambiguousBarcodes">, raw: string): LookupScanOutcome {
   const code = String(raw ?? "").trim();
   if (!code) return { kind: "none", message: "Nothing was scanned." };
   const r = resolveScan(bundle.products, bundle.barcodes ?? null, code, {
     sizes: bundle.barcodeSizes ?? null,
     refusals: bundle.barcodeRefusals ?? null,
+    ambiguous: bundle.ambiguousBarcodes ?? null,
   });
   switch (r.status) {
     case "add":

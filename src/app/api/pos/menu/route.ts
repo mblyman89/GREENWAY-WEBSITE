@@ -53,7 +53,7 @@ import { listMedicalRegistry } from "@/lib/medical/sale-store";
 import type { DohCategory } from "@/lib/medical/medical-sale-core";
 import type { PosMedicalConfig } from "@/lib/pos/medical-pos-core";
 import type { PosMenuBundle, PosMenuProduct } from "@/lib/pos/sale-flow-core";
-import { buildBarcodeIndex, normalizeBarcode, type LotBarcodeSource } from "@/lib/pos/scan-to-cart-core";
+import { buildAmbiguousBarcodeIndex, buildBarcodeIndex, normalizeBarcode, type LotBarcodeSource } from "@/lib/pos/scan-to-cart-core";
 import { buildBarcodeSizeIndex, sizeIndexSummary, type SizeLotSource } from "@/lib/pos/scan-exact-size-core";
 import { mergeNcBarcodes, toPosMenuProduct } from "@/lib/noncannabis/pos-catalog-core";
 import { readNcCatalogForRegister } from "@/lib/noncannabis/register-stock";
@@ -693,6 +693,8 @@ async function handleGet(req: NextRequest): Promise<NextResponse> {
   // carries the package's OWN size, proven from its lot (scan-exact-size-core).
   let barcodeSizes: Record<string, string[]> = {};
   let barcodeRefusals: Record<string, string> = {};
+  // register-scan-fixes (B): codes on more than one product (left out of `barcodes`).
+  let ambiguousBarcodes: Record<string, string[]> = {};
   if (liveLots.length > 0) {
     // Sellable = every card key PLUS every variant's own encoded lot key
     // (mastered cards' lots carry the LOT's pos_product_key, not the card
@@ -721,6 +723,7 @@ async function handleGet(req: NextRequest): Promise<NextResponse> {
         ccrsExternalId: (l as LiveLotFact & { ccrsExternalId: string | null }).ccrsExternalId,
       }));
     barcodes = buildBarcodeIndex(sources, sellableKeys);
+    ambiguousBarcodes = buildAmbiguousBarcodeIndex(sources, sellableKeys);
 
     const sizeSources: SizeLotSource[] = (liveLots as (LiveLotFact & ExtraLotFacts)[])
       // Same lots the card index serves (sellable keys only): a recalled or
@@ -805,6 +808,7 @@ async function handleGet(req: NextRequest): Promise<NextResponse> {
     // register-scan-exact-size — barcode → the package's own size / refusal.
     barcodeSizes,
     barcodeRefusals,
+    ambiguousBarcodes,
     // D198 — the owner's ATM-drop settings (ATM terminal, witness policy, max $20s per drop)
     // ride the bundle so the drop screen works the same OFFLINE.
     atmDrop,

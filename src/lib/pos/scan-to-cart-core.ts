@@ -77,6 +77,38 @@ export function buildBarcodeIndex(
   return index;
 }
 
+/**
+ * register-scan-fixes (B) - the codes buildBarcodeIndex DROPS because they sit
+ * on more than one sellable product key: normalized code -> every key, sorted.
+ * Same filters as buildBarcodeIndex (sellable keys, >= 4 chars), so the two
+ * agree exactly: a code is in one or the other, never both. The register uses
+ * this to say "this barcode is on more than one product" and offer ONLY those
+ * products, instead of falling silently into a name search.
+ */
+export function buildAmbiguousBarcodeIndex(
+  lots: LotBarcodeSource[],
+  sellableKeys: Set<string>,
+): Record<string, string[]> {
+  const seen = new Map<string, Set<string>>();
+  for (const lot of lots) {
+    const key = (lot.posProductKey ?? "").trim();
+    if (!key || !sellableKeys.has(key)) continue;
+    for (const raw of [lot.lotCode, lot.ccrsExternalId]) {
+      const code = normalizeBarcode(raw ?? "");
+      if (code.length < 4) continue;
+      let keys = seen.get(code);
+      if (!keys) {
+        keys = new Set<string>();
+        seen.set(code, keys);
+      }
+      keys.add(key);
+    }
+  }
+  const out: Record<string, string[]> = {};
+  for (const [code, keys] of seen) if (keys.size > 1) out[code] = [...keys].sort();
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Scan resolution (on-device)
 // ---------------------------------------------------------------------------
@@ -91,8 +123,10 @@ export function buildBarcodeIndex(
  *   narrowed      the package weight fits more than one size (e.g. adult and
  *                 medical 3.5g); only those sizes are offered.
  *   data          one lot key maps to several variants (data fault).
+ *   duplicate     register-scan-fixes (B): the barcode is on more than one
+ *                 PRODUCT (two cards); only those products are offered.
  */
-export type ScanPickReason = "card" | "unknown_size" | "narrowed" | "data";
+export type ScanPickReason = "card" | "unknown_size" | "narrowed" | "data" | "duplicate";
 
 export type ScanResolution =
   | { status: "add"; product: PosMenuProduct }
@@ -105,6 +139,8 @@ export type ScanResolution =
 export type ScanSizeIndex = {
   sizes?: Record<string, string[]> | null;
   refusals?: Record<string, string> | null;
+  /** register-scan-fixes (B): code -> every product key it is on (PosMenuBundle.ambiguousBarcodes). */
+  ambiguous?: Record<string, string[]> | null;
 };
 
 /**
@@ -163,6 +199,19 @@ export function resolveScan(
       const hit = barcodes[code];
       if (hit) key = hit;
     }
+    // register-scan-fixes (B): a barcode on more than one product. It used to
+    // vanish from the index and fall silently into a name search. Offer ONLY
+    // the sellable sizes of those products; never auto-add one of them.
+    if (!key) {
+      const keys = sizeIndex?.ambiguous?.[code];
+      if (Array.isArray(keys) && keys.length > 0) {
+        const wanted = new Set(keys);
+        const dup = products.filter(
+          (p) => wanted.has(p.productId) || wanted.has(lotKeyFromVariantId(p.variantId) ?? ""),
+        );
+        if (dup.length > 0) return { status: "pick", productId: dup[0].productId, candidates: dup, reason: "duplicate" };
+      }
+    }
   }
   if (!key) return { status: "none" };
 
@@ -197,6 +246,8 @@ export function scanPickPrompt(name: string, reason: ScanPickReason | undefined)
       return `${name}: the package weight fits more than one size (for example adult and medical). Tap the one on the package.`;
     case "card":
       return `${name}: pick the size.`;
+    case "duplicate":
+      return `This barcode is on more than one product. Tap the one in your hand. A manager can fix the duplicate in Back office \u2192 Inventory \u2192 Register scans \u2192 Duplicates.`;
     default:
       return `Barcode matched ${name} \u2014 pick the size that left the shelf:`;
   }
@@ -364,6 +415,38 @@ export function __runScanToCartCoreTests(): void {
   ok(resolveScan(cv, cvIdx, "WA1.BAG35", { sizes: null, refusals: null }).status === "pick", "exact-size: empty index = old behaviour");
   ok(scanPickPrompt("SD", "unknown_size").includes("Which size is this lot?"), "prompt: unknown size tells the one-time fix");
   ok(scanPickPrompt("SD", undefined).startsWith("Barcode matched SD"), "prompt: default wording unchanged");
+
+  // -- register-scan-fixes (B): duplicate barcodes -------------------------
+  const dupLots: LotBarcodeSource[] = [
+    { lotCode: "GF4342", posProductKey: "pos-mwah-a", ccrsExternalId: null },
+    { lotCode: "gf4342", posProductKey: "pos-mwah-b", ccrsExternalId: null },
+    { lotCode: "solo1234", posProductKey: "pos-mwah-a", ccrsExternalId: null },
+    { lotCode: "gone9999", posProductKey: "pos-mwah-a", ccrsExternalId: null },
+    { lotCode: "gone9999", posProductKey: "pos-delisted", ccrsExternalId: null },
+    { lotCode: "abc", posProductKey: "pos-mwah-b", ccrsExternalId: "abc" },
+    { lotCode: "abc", posProductKey: "pos-mwah-a", ccrsExternalId: null },
+  ];
+  const dupSell = new Set(["pos-mwah-a", "pos-mwah-b"]);
+  const amb = buildAmbiguousBarcodeIndex(dupLots, dupSell);
+  const plain = buildBarcodeIndex(dupLots, dupSell);
+  ok(JSON.stringify(amb) === JSON.stringify({ gf4342: ["pos-mwah-a", "pos-mwah-b"] }), "dup: ambiguous index lists both keys, sorted, short codes ignored");
+  ok(!("gone9999" in amb) && plain["gone9999"] === "pos-mwah-a", "dup: a delisted key never makes a code ambiguous");
+  ok(Object.keys(amb).every((c) => !(c in plain)), "dup: a code is in the plain index OR the ambiguous index, never both");
+  const dupProducts = [
+    product("pos-mwah-a", "va", null),
+    product("pos-mwah-b", "vb1", "1g"),
+    product("pos-mwah-b", "vb2", "2g"),
+    product("pos-other", "vo", null),
+  ];
+  const d1 = resolveScan(dupProducts, plain, "GF4342\r\n", { ambiguous: amb });
+  ok(d1.status === "pick" && d1.reason === "duplicate" && d1.candidates.map((c) => c.variantId).join() === "va,vb1,vb2", "dup: scan offers ONLY the products sharing the code, never auto-adds");
+  ok(resolveScan(dupProducts, plain, "GF4342").status === "none", "dup: old bundle (no ambiguous map) behaves as before");
+  ok(resolveScan(dupProducts, plain, "solo1234", { ambiguous: amb }).status === "add", "dup: an unambiguous code still adds straight away");
+  ok(resolveScan(dupProducts, plain, "gf4342", { ambiguous: { gf4342: ["pos-gone-1", "pos-gone-2"] } }).status === "none", "dup: stale ambiguous keys with no product -> none");
+  const mastered2 = [product("card-9", "lot-x-onboarded", "1g"), product("card-8", "v8", null)];
+  const d2 = resolveScan(mastered2, {}, "dupcode", { ambiguous: { dupcode: ["card-8", "lot-x"] } });
+  ok(d2.status === "pick" && d2.candidates.length === 2, "dup: a mastered variant's lot key counts as that product");
+  ok(scanPickPrompt("X", "duplicate").includes("more than one product"), "prompt: duplicate wording");
 
   console.log("scan-to-cart-core self-tests passed");
 }
