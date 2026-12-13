@@ -19,6 +19,7 @@ import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 // GW-012: atomic lot quantity writes (strict for reductions).
 import { applyLotDelta } from "@/lib/inventory/atomic-quantity";
 import { syncLotMenuStock } from "@/lib/inventory/lot-menu-stock";
+import { syncLotStatusesQuietly } from "@/lib/inventory/lot-count-check-store";
 import {
   HOLD_HOURS_DEFAULT,
   clampHoldHours,
@@ -752,6 +753,9 @@ export async function createCustomerReturn(
     if (!r.return_id) return { ok: false, error: "The return didn't save (the database didn't confirm it). Nothing was changed, so it's safe to try again." };
     // A Restock unit goes back on the menu; a held Destroy unit never does.
     if (!isDestroy) await syncLotMenuStock(admin, lotId, Math.abs(input.quantity));
+    // register-scan-fixes D: a restocked unit on a Sold out lot makes it Active
+    // again. Never for a Destroy return: those units are held, not for sale.
+    if (!isDestroy) await syncLotStatusesQuietly(admin, [lotId], actorId, "customer return restock");
     return { ok: true, id: r.return_id, held: isDestroy };
   }
   if (!isMissingDbFunctionError(rpcErr)) {
@@ -805,6 +809,7 @@ export async function createCustomerReturn(
     }
     return { ok: false, error: `The return was not saved and the add-back was undone: ${insErr?.message ?? "unknown error"}` };
   }
+  if (!isDestroy) await syncLotStatusesQuietly(admin, [lotId], actorId, "customer return restock"); // register-scan-fixes D
   return {
     ok: true,
     id: (created as { id: string }).id,
