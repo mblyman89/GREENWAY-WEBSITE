@@ -446,7 +446,9 @@ export function buildJournalReport(lines: readonly HistLine[], opts: { from: str
   const filtered = all.filter((j) => {
     if (opts.kind && j.kind !== opts.kind) return false;
     if (!q) return true;
-    if (/^#?\d+$/.test(q)) return String(j.no) === q.replace("#", "");
+    // "#123" is exactly entry 123; a plain number is that entry OR that account code (e.g. 30000).
+    if (/^#\d+$/.test(q)) return String(j.no) === q.slice(1);
+    if (/^\d+$/.test(q)) return String(j.no) === q || j.lines.some((l) => l.account_code === q);
     return j.memo.toLowerCase().includes(q) || j.ref.toLowerCase().includes(q) || j.lines.some((l) => l.account_code === q || l.account_name.toLowerCase().includes(q));
   });
   const size = opts.pageSize ?? JOURNAL_PAGE_SIZE;

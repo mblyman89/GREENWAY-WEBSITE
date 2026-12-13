@@ -3,7 +3,7 @@
  *
  * JOURNAL — QuickBooks' "Journal" / Sage's "General Journal": every posted
  * entry in the period in number order, each with its debit and credit lines
- * and a balanced check. Filter by type (?kind=), search (?q= — a number opens
+ * and a balanced check. Filter by type (?kind=), search (?q= — "#123" opens
  * that exact entry; words search memo, reference and account), 100 per page
  * (?page=). The entry FORM lives at /admin/books/journal; this is the report.
  * Read-only.
@@ -65,7 +65,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
           type="search"
           name="q"
           defaultValue={q ?? ""}
-          placeholder="Entry number, vendor, memo or account (e.g. 1042, Goodgood, 30000)"
+          placeholder="Entry #, vendor, memo or account — e.g. #1042, Goodgood, 30000"
           className="w-full max-w-md rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white placeholder:text-white/30"
         />
         <button type="submit" className="rounded-md border border-white/20 px-2.5 py-1 text-white/80 hover:bg-white/5">
@@ -126,7 +126,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
               {r.unbalanced.slice(0, 10).map((no, i) => (
                 <span key={no}>
                   {i ? ", " : ""}
-                  <Link href={href({ q: String(no), kind: null, page: null })} className="underline">
+                  <Link href={href({ q: `#${no}`, kind: null, page: null })} className="underline">
                     #{no}
                   </Link>
                 </span>

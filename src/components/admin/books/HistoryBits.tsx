@@ -39,7 +39,7 @@ export function fmtDate(d: string): string {
 
 /** The Journal report, opened on exactly one entry (its own date, its number). */
 export function journalHref(no: number, date: string): string {
-  return `/admin/books/reports/journal?${new URLSearchParams({ period: "custom", from: date, to: date, q: String(no) }).toString()}`;
+  return `/admin/books/reports/journal?${new URLSearchParams({ period: "custom", from: date, to: date, q: `#${no}` }).toString()}`;
 }
 
 export function Pill({ children, tone }: { children: React.ReactNode; tone: "green" | "gold" | "grey" | "orange" }) {
