@@ -377,6 +377,14 @@ function StatementCard({ card }: { card: FsStatementCard }) {
         {card.readiness}
       </p>
       <p className="mt-1 text-sm leading-relaxed text-white/70">{card.status}</p>
+      {card.href ? (
+        <Link
+          href={card.href}
+          className="mt-3 inline-block rounded-lg border border-[var(--admin-gold)]/50 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--admin-gold)]/15"
+        >
+          Open the statement →
+        </Link>
+      ) : null}
 
       {card.blockers.map((b) => (
         <div key={b.what} className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">

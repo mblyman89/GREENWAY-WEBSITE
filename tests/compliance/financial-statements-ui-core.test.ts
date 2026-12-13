@@ -626,6 +626,13 @@ describe("the statement cards", () => {
     expect(byId.get("equity")?.readiness).toBe("blocked");
   });
 
+  it("PR-5: once the activity split is computed, the cash-flow card is ready and opens its report", () => {
+    const c = screen({ factsOnFile: { ...NOTHING_ON_FILE, cashFlowActivitySplitSupplied: true } }).cards.find((x) => x.id === "cash_flow");
+    expect(c?.readiness).toBe("ready");
+    expect(c?.href).toBe("/admin/books/reports/cash-flow");
+    expect(screen().cards.find((x) => x.id === "cash_flow")?.href).toBeUndefined();
+  });
+
   it("with everything on file, the balance sheet becomes ready", () => {
     const cards = screen({ factsOnFile: EVERYTHING_ON_FILE }).cards;
     expect(cards.find((c) => c.id === "balance")?.readiness).toBe("ready");

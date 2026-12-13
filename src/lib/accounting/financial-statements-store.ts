@@ -151,8 +151,11 @@ export async function loadFinancialStatementSource(
  * specific document that has been requested from Michael and not yet supplied:
  *
  *   nonCurrentClassificationSupplied  ← the Wells Fargo amortisation schedule
- *   cashFlowActivitySplitSupplied     ← nothing in this system computes the
- *                                       operating/investing/financing split yet
+ *   cashFlowActivitySplitSupplied     ← COMPUTED, not a document: PR-5's
+ *                                       reports/cash-flow-core.ts derives the
+ *                                       operating/investing/financing split
+ *                                       from account ranges (bible 16 §16.6)
+ *                                       and proves it against the cash accounts
  *   hasAccumulatedEandP               ← Form 2553 and the CP261 acceptance
  *                                       letter; a C-corp history means E&P can
  *                                       exist, and it changes how distributions
@@ -172,7 +175,7 @@ export async function loadFinancialStatementSource(
 export async function loadFactsOnFile(): Promise<FsFactsOnFile> {
   return {
     nonCurrentClassificationSupplied: false,
-    cashFlowActivitySplitSupplied: false,
+    cashFlowActivitySplitSupplied: true,
     hasAccumulatedEandP: null,
     beginningAaaSupplied: false,
     beginningBasisSupplied: false,

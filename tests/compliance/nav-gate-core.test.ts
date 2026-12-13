@@ -332,6 +332,8 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/pl-by-month",
       "/admin/books/reports/pl-compare",
       "/admin/books/reports/280e-summary",
+      // PR-5: Statement of Cash Flows, same reason (opens from the Reports Center).
+      "/admin/books/reports/cash-flow",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just
