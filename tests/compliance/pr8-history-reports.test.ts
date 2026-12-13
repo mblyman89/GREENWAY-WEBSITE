@@ -179,6 +179,7 @@ describe("Journal", () => {
   });
   it("filters by type and searches (a number is an exact entry)", () => {
     expect(buildJournalReport(LINES, { from: FROM, to: TO, kind: "pos_sale" }).journals.map((j) => j.no)).toEqual([106]);
+    expect(buildJournalReport(LINES, { from: FROM, to: TO, kind: "!pos_sale" }).journals.map((j) => j.no)).toEqual([101, 102, 103, 104, 105]);
     expect(buildJournalReport(LINES, { from: FROM, to: TO, q: "103" }).journals.map((j) => j.no)).toEqual([103]);
     expect(buildJournalReport(LINES, { from: FROM, to: TO, q: "#103" }).journals.map((j) => j.no)).toEqual([103]);
     expect(buildJournalReport(LINES, { from: FROM, to: TO, q: "comcast" }).journals.map((j) => j.no)).toEqual([105]);

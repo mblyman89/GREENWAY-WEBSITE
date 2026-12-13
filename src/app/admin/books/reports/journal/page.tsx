@@ -86,6 +86,14 @@ export default async function JournalReportPage({ searchParams }: { searchParams
           >
             All <span className="text-white/45">{allCount.toLocaleString()}</span>
           </Link>
+          {r.kinds.some((k) => k.kind === "pos_sale") && r.kinds.length > 1 ? (
+            <Link
+              href={href({ kind: "!pos_sale", page: null })}
+              className={"rounded-full border px-3 py-1 " + (kind === "!pos_sale" ? "border-[var(--admin-gold)] bg-[var(--admin-gold)]/15 text-white" : "border-white/15 text-white/60 hover:text-white")}
+            >
+              Everything but register sales <span className="text-white/45">{(allCount - (r.kinds.find((k) => k.kind === "pos_sale")?.count ?? 0)).toLocaleString()}</span>
+            </Link>
+          ) : null}
           {r.kinds.map((k) => (
             <Link
               key={k.kind}
@@ -156,7 +164,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
             Every entry in this period has equal debits and credits. Showing {r.matched.toLocaleString()} of {allCount.toLocaleString()} entries.
           </TieBox>
           <p className="mt-3 text-xs text-white/45 print:hidden">
-            Register sales post one entry per sale, so they make up most of the list. Use the type buttons to hide them. Drafts are not shown until they are approved. To write a new
+            Register sales post one entry per sale, so they make up most of the list. Click “Everything but register sales” to hide them. Drafts are not shown until they are approved. To write a new
             entry, use{" "}
             <Link href="/admin/books/journal" className="underline hover:text-white">
               New journal entry
@@ -215,6 +223,14 @@ function Entry({ j }: { j: Journal }) {
         {balanced ? <span className="text-xs text-emerald-300">Balanced ✓</span> : <Pill tone="orange">Out of balance</Pill>}
       </header>
       <table className="w-full min-w-[700px] text-sm text-white print:text-black">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-wide text-white/35 print:text-black/50">
+            <th className="w-20 px-3 pt-1.5 text-left font-medium">Account</th>
+            <th className="px-3 pt-1.5 text-left font-medium" />
+            <th className="w-36 px-3 pt-1.5 text-right font-medium">Debit</th>
+            <th className="w-36 px-3 pt-1.5 text-right font-medium">Credit</th>
+          </tr>
+        </thead>
         <tbody>
           {j.lines.map((l, i) => (
             <tr key={i} className="border-b border-white/5 last:border-0">

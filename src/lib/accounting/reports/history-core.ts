@@ -419,7 +419,7 @@ export const KIND_LABELS: Record<string, string> = {
   reversal: "Reversal",
   crypto: "Crypto",
 };
-export const kindLabel = (k: string) => KIND_LABELS[k] ?? k.replace(/_/g, " ");
+export const kindLabel = (k: string): string => (k.startsWith("!") ? `Everything but ${kindLabel(k.slice(1)).toLowerCase()}s` : KIND_LABELS[k] ?? k.replace(/_/g, " "));
 
 export const JOURNAL_PAGE_SIZE = 100;
 
@@ -444,7 +444,8 @@ export function buildJournalReport(lines: readonly HistLine[], opts: { from: str
   }
   const q = (opts.q ?? "").trim().toLowerCase();
   const filtered = all.filter((j) => {
-    if (opts.kind && j.kind !== opts.kind) return false;
+    // "!pos_sale" = every type except register sales.
+    if (opts.kind && (opts.kind.startsWith("!") ? j.kind === opts.kind.slice(1) : j.kind !== opts.kind)) return false;
     if (!q) return true;
     // "#123" is exactly entry 123; a plain number is that entry OR that account code (e.g. 30000).
     if (/^#\d+$/.test(q)) return String(j.no) === q.slice(1);
