@@ -130,7 +130,7 @@ export function buildPurchaseHistory(lines: readonly HistLine[], from: string, t
       const kind: PurchaseKind = c.kind === "bill" ? "bill" : c.kind === "freight" ? "freight" : "other";
       const gross = j.lines.filter((l) => l.account_code !== AP_ACCOUNT).reduce((s, l) => s + Math.trunc(l.debit_cents), 0);
       const disc = j.lines.filter((l) => l.account_code === DISCOUNT_ACCOUNT).reduce((s, l) => s + Math.trunc(l.credit_cents) - Math.trunc(l.debit_cents), 0);
-      const fromReceipt = receiptWhat.get(c.ref);
+      const fromReceipt = kind === "bill" ? receiptWhat.get(c.ref) : undefined; // freight is freight, not the goods
       const what = fromReceipt && fromReceipt.length ? fromReceipt : [...new Set(j.lines.filter((l) => l.debit_cents > 0 && l.account_code !== AP_ACCOUNT).map((l) => shortName(l.account_name)))];
       rows.push({
         journalNo: j.no,

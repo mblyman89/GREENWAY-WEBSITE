@@ -95,7 +95,7 @@ export default async function PurchaseJournalPage({ searchParams }: { searchPara
                     <span className="text-right tabular-nums text-white/80">
                       {formatCents(v.amountCents)}{" "}
                       <span className="text-white/40">
-                        · {v.count} {v.count === 1 ? "bill" : "bills"}
+                        · {v.count} {v.count === 1 ? "purchase" : "purchases"}
                       </span>
                     </span>
                   </li>
