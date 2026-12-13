@@ -601,6 +601,7 @@ import { __runExceptionReminderCoreTests } from "../../src/lib/pos/exception-rem
 import { __runRecallHoldCoreTests } from "../../src/lib/pos/recall-hold-core";
 import { __runPinThrottleCoreTests } from "../../src/lib/security/pin-throttle-core";
 import { __runScanToCartCoreTests } from "../../src/lib/pos/scan-to-cart-core";
+import { __runScanLogCoreTests } from "../../src/lib/pos/scan-log-core";
 import { __runVariantLotCoreTests } from "../../src/lib/pos/variant-lot-core";
 import { __runPriceVariantMatchCoreTests } from "../../src/lib/inventory/price-variant-match-core";
 import { __runPriceCorrectionCoreTests } from "../../src/lib/inventory/price-correction-core";
@@ -1910,6 +1911,7 @@ __runLiquidVolumeTests();
   __runRecallHoldCoreTests();
   __runPinThrottleCoreTests();
   __runScanToCartCoreTests();
+  __runScanLogCoreTests();
   __runVariantLotCoreTests();
   __runPriceVariantMatchCoreTests();
   __runPriceCorrectionCoreTests();
