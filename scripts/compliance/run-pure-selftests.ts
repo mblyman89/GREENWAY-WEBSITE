@@ -2235,7 +2235,7 @@ __runLiquidVolumeTests();
   assertRan("vendor-return-core", __runVendorReturnCoreTests(), 59); // Fix Phase 1.5: G-42 vendor return reserves at logging, Manifest.CSV, on-hand off at departure
   assertRan("expired-stock-core", __runExpiredStockCoreTests(), 40); // Fix Phase 1.6b: G-24 expired stock (D36, D44)
   assertRan("lot-count-check-core", __runLotCountCheckCoreTests(), 18); // register-scan-fixes D: lot count check
-  assertRan("menu-name-mismatch-core", __runMenuNameMismatchCoreTests(), 14); // register-scan-fixes E: menu card names
+  assertRan("menu-name-mismatch-core", __runMenuNameMismatchCoreTests(), 22); // register-scan-fixes E: menu card names
   assertRan("destruction-record-core", __runDestructionRecordCoreTests(), 28); // Fix Phase 1.6a: G-43 witness from roster, camera, Other approval, schedule qty, Pacific
   assertRan("recall-event-core", __runRecallEventCoreTests(), 68); // Fix Phase 1.6c: G-25 recall log, LCB deadlines, plan, website/online propagation
   assertRan("destruction-evidence-core", __runDestructionEvidenceCoreTests(), 36); // Fix Phase 1.7a: G-43 req 7 photo + video evidence (private bucket, bytes checked)
