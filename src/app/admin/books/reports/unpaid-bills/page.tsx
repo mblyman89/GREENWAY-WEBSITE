@@ -81,7 +81,11 @@ export default async function UnpaidBillsPage({ searchParams }: { searchParams: 
           <div className="mb-5 grid gap-3 sm:grid-cols-3">
             <Stat label="Still owed" value={<Money cents={shownTotal} strong />} gold />
             <Stat label="Open bills" value={<span>{docs.length}</span>} />
-            <Stat label="Vendors" value={<span>{ordered.length}</span>} />
+            {vendorFilter ? (
+              <Stat label="Oldest bill" value={<span>{docs.length ? `${Math.max(...docs.map((d) => d.ageDays))} days` : "—"}</span>} />
+            ) : (
+              <Stat label="Vendors" value={<span>{ordered.length}</span>} />
+            )}
           </div>
 
           {ordered.length === 0 ? (
@@ -101,7 +105,7 @@ export default async function UnpaidBillsPage({ searchParams }: { searchParams: 
                 </thead>
                 <tbody>
                   {ordered.map((g) => (
-                    <VendorGroup key={g.vendor} vendor={g.vendor} list={g.list} total={g.total} ledgerFor={ledgerFor} />
+                    <VendorGroup key={g.vendor} vendor={g.vendor} list={g.list} total={g.total} ledgerFor={ledgerFor} showSubtotal={ordered.length > 1} />
                   ))}
                   <tr className="border-y-2 border-[var(--admin-gold)]/60 bg-[var(--admin-gold)]/[0.08] text-base font-bold">
                     <td className="px-3 py-2.5" colSpan={5}>
@@ -136,7 +140,19 @@ function Stat({ label, value, gold }: { label: string; value: React.ReactNode; g
   );
 }
 
-function VendorGroup({ vendor, list, total, ledgerFor }: { vendor: string; list: ApDoc[]; total: number; ledgerFor: (d: ApDoc) => string }) {
+function VendorGroup({
+  vendor,
+  list,
+  total,
+  ledgerFor,
+  showSubtotal,
+}: {
+  vendor: string;
+  list: ApDoc[];
+  total: number;
+  ledgerFor: (d: ApDoc) => string;
+  showSubtotal: boolean;
+}) {
   return (
     <>
       <tr>
@@ -165,14 +181,16 @@ function VendorGroup({ vendor, list, total, ledgerFor }: { vendor: string; list:
           </td>
         </tr>
       ))}
-      <tr className="border-t border-white/15 font-semibold">
-        <td className="px-3 py-1.5 pl-6 text-white/80" colSpan={5}>
-          Total {vendor}
-        </td>
-        <td className="whitespace-nowrap border-l border-white/10 px-3 py-1.5 text-right">
-          <Money cents={total} strong />
-        </td>
-      </tr>
+      {showSubtotal ? (
+        <tr className="border-t border-white/15 font-semibold">
+          <td className="px-3 py-1.5 pl-6 text-white/80" colSpan={5}>
+            Total {vendor}
+          </td>
+          <td className="whitespace-nowrap border-l border-white/10 px-3 py-1.5 text-right">
+            <Money cents={total} strong />
+          </td>
+        </tr>
+      ) : null}
     </>
   );
 }

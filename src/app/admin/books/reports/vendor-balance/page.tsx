@@ -60,7 +60,7 @@ export default async function VendorBalancePage({ searchParams }: { searchParams
                     <th className="px-3 py-2 text-left font-medium">Vendor</th>
                     <th className="px-3 py-2 text-right font-medium">Billed</th>
                     <th className="px-3 py-2 text-right font-medium">Paid</th>
-                    <th className="border-l border-white/10 px-3 py-2 text-right font-semibold">Owed now</th>
+                    <th className="border-l border-white/10 px-3 py-2 text-right font-semibold">Owed at end</th>
                     <th className="w-40 px-3 py-2 print:hidden" aria-label="Share" />
                   </tr>
                 </thead>
@@ -119,7 +119,7 @@ export default async function VendorBalancePage({ searchParams }: { searchParams
 
           <ApTieOut ties={v.ties} openCents={v.totals.owedCents} ledgerCents={v.ledgerBalanceCents} asOf={period.to} />
           <p className="mt-3 text-xs text-white/45 print:hidden">
-            “Billed” and “Paid” are what happened between the two dates. “Owed now” is the balance on the last day. Click a vendor to see their open bills.
+            “Billed” and “Paid” are what happened between the two dates. “Owed at end” is the balance on the last day. Click a vendor to see their open bills.
           </p>
         </>
       ) : null}
