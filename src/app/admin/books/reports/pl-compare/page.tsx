@@ -76,6 +76,8 @@ export default async function PlComparePage({ searchParams }: { searchParams: Pr
       value: (r: PlRow) => {
         const p = changeTenthsPct(r.cents[0], r.cents[1]);
         if (p === null) return r.cents[0] === 0 ? "—" : "new";
+        if (p > 9990) return "over +999%";
+        if (p < -9990) return "over -999%";
         return `${p > 0 ? "+" : ""}${(p / 10).toFixed(1)}%`;
       },
     },
