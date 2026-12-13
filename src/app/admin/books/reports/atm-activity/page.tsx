@@ -187,8 +187,8 @@ export default async function AtmActivityPage({ searchParams }: { searchParams: 
                           <Link href={`/admin/books/reports/journal?${new URLSearchParams({ entity: "atm", period: "custom", from: r.from, to: r.to, q: `#${r.journalNo}` }).toString()}`} className="hover:underline">
                             {BOOK_STATE_LABEL[r.state]} · #{r.journalNo}
                           </Link>
-                        ) : groupBy === "month" && r.days > 0 && r.counts.booked !== r.days ? (
-                          `${r.counts.booked} of ${r.days} days in the books`
+                        ) : groupBy === "month" && r.days - r.counts.before_cutover > 0 && r.counts.booked !== r.days - r.counts.before_cutover ? (
+                          `${r.counts.booked} of ${r.days - r.counts.before_cutover} days in the books`
                         ) : (
                           BOOK_STATE_LABEL[r.state]
                         )}
@@ -211,7 +211,7 @@ export default async function AtmActivityPage({ searchParams }: { searchParams: 
                       <Cents cents={a.totals.loadedCents} />
                     </td>
                     <td className="px-3 py-2 text-xs text-white/55">
-                      {a.totals.counts.booked} of {a.totals.days} days
+                      {a.totals.days - a.totals.counts.before_cutover > 0 ? `${a.totals.counts.booked} of ${a.totals.days - a.totals.counts.before_cutover} days since cut-over` : "Sage era"}
                     </td>
                   </tr>
                 </tfoot>
