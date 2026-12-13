@@ -18,6 +18,7 @@
 
 import { splitStrainField } from "@/lib/inventory/strain-fields-core";
 import { waTotalsFromPotency } from "@/lib/inventory/wa-total-cannabinoids-core";
+import { coaExpiryForIntake } from "@/lib/inventory/expiry-rules-core";
 
 export type ParsedLab = {
   labtest_external_identifier: string | null;
@@ -480,7 +481,15 @@ function parseWcia(root: Obj): ParsedManifest {
   );
 
   const rawItems = pick(root, ["inventory_transfer_items"]);
-  const lines = Array.isArray(rawItems) ? rawItems.map(parseWciaLine) : [];
+  // register-scan-fixes (C): a COA expire date that is not after the COA
+  // release date or the transfer date is not a product expiry. Leave it
+  // blank (the expiration rules fill it) and warn the reviewer.
+  const lines = (Array.isArray(rawItems) ? rawItems.map(parseWciaLine) : []).map((line) => {
+    if (!line.expires_on) return line;
+    const chk = coaExpiryForIntake({ coaExpire: line.expires_on, coaRelease: line.lab?.coa_release_date ?? null, arrivedOn: transfer_date });
+    if (!chk.warning) return line;
+    return { ...line, expires_on: chk.expiresOn, warnings: [...line.warnings, chk.warning] };
+  });
 
   const warnings: string[] = [];
   if (lines.length === 0) warnings.push("No inventory_transfer_items found.");
