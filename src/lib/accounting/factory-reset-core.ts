@@ -954,6 +954,7 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "sage_agent_jobs", disposition: "KEEP", because: "What the Sage agent already posted to Sage, so nothing is posted twice." },
   // WA quarterly comparisons (0379, WA1): figures typed from Sage / the filed WA returns. No FK.
   { table: "wa_quarter_comparisons", disposition: "KEEP", because: "Washington quarterly figures you typed from Sage or the filed returns to check the computed ESD, Paid Leave, WA Cares and L&I returns. Comparison notes only." },
+  { table: "pos_scan_events", disposition: "KEEP", because: "The register scan log (every scan, failed or not, 0387). Standing rule 19: every new table is KEEP; it prunes itself after 180 days." },
   // Payroll/Sage parity (0380, PS1-PS3): typed 940/W-3 totals (no FK) and per-employee Sage
   // payroll account IDs (FK to employees, which is KEEP).
   { table: "annual_form_comparisons", disposition: "KEEP", because: "Form 940 and W-3 totals you typed from Sage or the filed returns. Comparison notes only." },
