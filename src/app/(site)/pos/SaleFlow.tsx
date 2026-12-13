@@ -43,7 +43,7 @@ import {
   type PricedSaleLine,
   type PosMenuProduct,
 } from "@/lib/pos/sale-flow-core";
-import { resolveScan, scanPickPrompt, type ScanPickReason } from "@/lib/pos/scan-to-cart-core";
+import { resolveScan, scanPickPrompt, type ScanPickReason, type ScanResolution } from "@/lib/pos/scan-to-cart-core";
 import { cardFactRows, lotLineSummary, terpeneLabel, type LotDetailRow, type LotDetailView, type ProductDetailsFn, type ProductDetailsResponse } from "@/lib/pos/product-detail-view-core";
 import {
   PRICE_LOOKUP_IDLE_MS,
@@ -4781,14 +4781,14 @@ export function ProductInfoModal({
 function logLookupScan(out: LookupScanOutcome, raw: string, source: "wedge" | "search_enter", isNameSearch = false): void {
   if (isNameSearch) return;
   const ctx = { id: newScanEventId(), nowIso: new Date().toISOString(), screen: "price_lookup" as const, source, staffId: null, packageShaped: looksLikePackageCode(raw) };
-  const resolution =
+  const resolution: ScanResolution =
     out.kind === "show"
-      ? ({ status: "add", product: out.product } as const)
+      ? { status: "add", product: out.product }
       : out.kind === "pick"
-        ? ({ status: "pick", productId: out.candidates[0]?.productId ?? "", candidates: out.candidates, reason: out.reason } as const)
+        ? { status: "pick", productId: out.candidates[0]?.productId ?? "", candidates: out.candidates, reason: out.reason }
         : out.kind === "refused"
-          ? ({ status: "refused", message: out.message } as const)
-          : ({ status: "none" } as const);
+          ? { status: "refused", message: out.message }
+          : { status: "none" };
   logScan(scanEventFromResolution(resolution, raw, ctx));
 }
 
