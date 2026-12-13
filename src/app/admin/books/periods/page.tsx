@@ -20,7 +20,7 @@ const btn = "rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1 text-xs
 export default async function PeriodsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ year?: string; ok?: string; error?: string; tab?: string; books?: string }>;
+  searchParams: Promise<{ year?: string; ok?: string; error?: string; tab?: string; books?: string; early?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
@@ -31,7 +31,13 @@ export default async function PeriodsPage({
   const res = await listPeriods(year);
   // books-overhaul: one set of books at a time (48 rows -> 12). "all" keeps the old view.
   const books = (ENTITIES as readonly string[]).includes(sp.books ?? "") ? (sp.books as string) : sp.books === "all" ? "all" : "greenway";
-  const rows = res.ok ? res.rows.filter((r) => books === "all" || r.entityCode === books) : [];
+  const bookRows = res.ok ? res.rows.filter((r) => books === "all" || r.entityCode === books) : [];
+  // books-overhaul: months before the 2026-11-01 cut-over that are open and empty are folded away
+  // (one click shows them; nothing is hidden that needs action).
+  const showEarly = sp.early === "1";
+  const isQuietEarly = (r: (typeof bookRows)[number]) => r.startDate < "2026-11-01" && r.drafts === 0 && r.status === "open";
+  const earlyCount = bookRows.filter(isQuietEarly).length;
+  const rows = showEarly ? bookRows : bookRows.filter((r) => !isQuietEarly(r));
   const waiting = rows.reduce((n, r) => n + (r.drafts > 0 ? 1 : 0), 0);
   const tabs: TabSpec[] = [
     { key: "months", label: "Months", count: waiting || undefined, attention: waiting > 0 },
@@ -51,7 +57,7 @@ export default async function PeriodsPage({
       {sp.ok ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2 text-xs font-bold text-emerald-200">{sp.ok}</div> : null}
       {sp.error ? <div className="rounded-xl border border-red-500/30 bg-red-500/[0.06] px-4 py-2 text-xs font-bold text-red-200">{sp.error}</div> : null}
 
-      <PageTabs base="/admin/books/periods" tabs={tabs} active={tab} keep={sp} allow={["year", "books"]} ariaLabel="Periods views" />
+      <PageTabs base="/admin/books/periods" tabs={tabs} active={tab} keep={sp} allow={["year", "books", "early"]} ariaLabel="Periods views" />
 
       {tab === "reverse" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
@@ -130,6 +136,14 @@ export default async function PeriodsPage({
             </tbody>
           </table>
         )}
+        {earlyCount > 0 || showEarly ? (
+          <p className="mt-3 text-xs text-white/45">
+            {showEarly ? "Showing every month." : `${earlyCount} open, empty month${earlyCount === 1 ? "" : "s"} before the 2026-11-01 cut-over folded away.`}{" "}
+            <a className="text-[var(--admin-accent)] underline" href={`?year=${year}&books=${books}${showEarly ? "" : "&early=1"}`}>
+              {showEarly ? "Fold them again" : "Show them"}
+            </a>
+          </p>
+        ) : null}
       </section>
       ) : null}
     </div>
