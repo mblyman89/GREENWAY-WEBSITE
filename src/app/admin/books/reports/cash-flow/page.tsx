@@ -108,7 +108,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
               </thead>
               <tbody>
                 {r.sections.map((s) => (
-                  <SectionRows key={s.key} title={s.title} plain={s.plain} rows={s.rows} total={s.totalCents} totalLabel={`Net cash from ${s.key}`} rowCell={rowCell} period={period} />
+                  <SectionRows key={s.key} title={s.title} plain={s.plain} rows={s.rows} total={s.totalCents} totalLabel={`Net cash from ${s.key}`} rowCell={rowCell} period={period} entity={entity} />
                 ))}
                 <tr className="border-y-2 border-[var(--admin-gold)]/60 bg-[var(--admin-gold)]/[0.08] text-base font-bold">
                   <td className="px-3 py-2.5">Net change in cash</td>
@@ -185,6 +185,7 @@ function SectionRows({
   totalLabel,
   rowCell,
   period,
+  entity,
 }: {
   title: string;
   plain: string;
@@ -193,6 +194,7 @@ function SectionRows({
   totalLabel: string;
   rowCell: (r: CfRow) => React.ReactNode;
   period: { from: string; to: string };
+  entity: string;
 }) {
   return (
     <>

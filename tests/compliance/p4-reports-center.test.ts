@@ -48,6 +48,7 @@ describe("P4 — catalogue", () => {
       "Sales & customers",
       "Who owes you",
       "Sales tax & excise",
+      "ATM business", // ATM-R1: the ATM's own books (owner, 2026-12-13)
       "For my accountant",
       "Payroll",
     ]);
@@ -67,7 +68,7 @@ describe("P4 — catalogue", () => {
   });
   it("reports marked usesPeriod actually read from/to", () => {
     for (const r of all.filter((x) => x.status === "ready" && x.usesPeriod)) {
-      const src = readFileSync(r.href!.replace(/^\//, "src/app/") + "/page.tsx", "utf8");
+      const src = readFileSync(r.href!.split("?")[0].replace(/^\//, "src/app/") + "/page.tsx", "utf8");
       expect(src, r.id).toMatch(/sp\.from/);
       expect(src, r.id).toMatch(/sp\.to/);
     }
