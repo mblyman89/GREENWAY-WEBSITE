@@ -9,7 +9,7 @@ import Link from "next/link";
 
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
+import { entityParams, reportEntity, resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
 import {
   buildPlColumns,
   changeTenthsPct,
@@ -37,7 +37,7 @@ export default async function PlComparePage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const period = resolvePeriod(pacificToday(), { period: sp.period, from: sp.from, to: sp.to });
   const mode: CompareMode = sp.compare === "prior_year" ? "prior_year" : "prior_period";
-  const entity = "greenway";
+  const entity = reportEntity(sp.entity);
 
   const cols = comparisonColumns(period.from, period.to, mode, "This period");
   const [cur, cmp] = cols;
@@ -102,7 +102,7 @@ export default async function PlComparePage({ searchParams }: { searchParams: Pr
     );
   };
 
-  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "pl_compare", from: period.from, to: period.to, compare: mode }).toString()}`;
+  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "pl_compare", from: period.from, to: period.to, compare: mode, ...entityParams(entity) }).toString()}`;
 
   return (
     <ReportFrame
@@ -110,7 +110,8 @@ export default async function PlComparePage({ searchParams }: { searchParams: Pr
       subtitle="Did you do better or worse than before? Green is good news, orange is worth a look."
       period={period}
       basePath={BASE}
-      extraParams={{ compare: mode }}
+      entitySwitch={entity}
+      extraParams={{ compare: mode, ...entityParams(entity) }}
       csvHref={report ? csv : undefined}
       controls={
         <div className="flex flex-wrap items-center gap-2">

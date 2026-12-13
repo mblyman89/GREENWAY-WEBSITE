@@ -10,7 +10,7 @@ import Link from "next/link";
 
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
+import { entityParams, reportEntity, resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { buildCashFlow, cashFlowStory, type CfRow } from "@/lib/accounting/reports/cash-flow-core";
 import { loadCashFlowSource } from "@/lib/accounting/reports/cash-flow-store";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
@@ -21,8 +21,8 @@ export const dynamic = "force-dynamic";
 
 const BASE = "/admin/books/reports/cash-flow";
 
-function ledgerHref(account: string, from: string, to: string): string {
-  return `/admin/books/ledger?${new URLSearchParams({ entity: "greenway", account, from, to }).toString()}`;
+function ledgerHref(account: string, from: string, to: string, entity: string = "greenway"): string {
+  return `/admin/books/ledger?${new URLSearchParams({ entity, account, from, to }).toString()}`;
 }
 
 function Amount({ cents, strong }: { cents: number; strong?: boolean }) {
@@ -35,21 +35,22 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const period = resolvePeriod(pacificToday(), { period: sp.period, from: sp.from, to: sp.to });
 
-  const source = await loadCashFlowSource("greenway", period.to);
+  const entity = reportEntity(sp.entity);
+  const source = await loadCashFlowSource(entity, period.to);
   const r = source.ok ? buildCashFlow({ lines: source.lines, accounts: source.accounts, from: period.from, to: period.to }) : null;
-  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "cash_flow", from: period.from, to: period.to }).toString()}`;
+  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "cash_flow", from: period.from, to: period.to, ...entityParams(entity) }).toString()}`;
 
   const rowCell = (row: CfRow) => {
     if (row.accountCodes.length === 1) {
       return (
-        <Link href={ledgerHref(row.accountCodes[0], period.from, period.to)} className="hover:underline" title="See the transactions">
+        <Link href={ledgerHref(row.accountCodes[0], period.from, period.to, entity)} className="hover:underline" title="See the transactions">
           <Amount cents={row.cents} />
         </Link>
       );
     }
     if (row.key === "net_income") {
       return (
-        <Link href={`/admin/books/reports/pl-by-month?${new URLSearchParams({ period: "custom", from: period.from, to: period.to }).toString()}`} className="hover:underline" title="See the Profit & Loss">
+        <Link href={`/admin/books/reports/pl-by-month?${new URLSearchParams({ period: "custom", from: period.from, to: period.to, ...entityParams(entity) }).toString()}`} className="hover:underline" title="See the Profit & Loss">
           <Amount cents={row.cents} />
         </Link>
       );
@@ -63,6 +64,8 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
       subtitle="You made a profit — so where did the cash go? This follows every dollar in and out."
       period={period}
       basePath={BASE}
+      entitySwitch={entity}
+      extraParams={entityParams(entity)}
       csvHref={r ? csv : undefined}
     >
       {!source.ok ? (
@@ -221,7 +224,7 @@ function SectionRows({
                   <ul className="mt-1 space-y-0.5 border-l border-white/10 pl-3 text-xs">
                     {r.parts.map((p) => (
                       <li key={p.code} className="flex justify-between gap-4">
-                        <Link href={`/admin/books/ledger?${new URLSearchParams({ entity: "greenway", account: p.code, from: period.from, to: period.to }).toString()}`} className="text-white/65 hover:underline">
+                        <Link href={`/admin/books/ledger?${new URLSearchParams({ entity, account: p.code, from: period.from, to: period.to }).toString()}`} className="text-white/65 hover:underline">
                           {p.name} <span className="text-white/30">{p.code}</span>
                         </Link>
                         <span className={`tabular-nums ${p.cents < 0 ? "text-orange-300/80" : "text-white/65"}`}>{formatCents(p.cents)}</span>

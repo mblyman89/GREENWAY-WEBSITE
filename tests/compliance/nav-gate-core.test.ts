@@ -349,6 +349,8 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/vendor-ledger",
       "/admin/books/reports/payment-history",
       "/admin/books/reports/journal",
+      // ATM-R1: ATM Activity, same reason (Reports Center "ATM business" group + /admin/atm link).
+      "/admin/books/reports/atm-activity",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just

@@ -122,3 +122,24 @@ export function resolveAsOf(today: string, sp: Record<string, string | undefined
   const d = sp.to && isRealDate(sp.to) ? sp.to : today;
   return { preset: "custom", from: d, to: d, label: formatPeriodLabel(d, d) };
 }
+
+/**
+ * ATM-R1: which set of books a general report reads. Only the two operating
+ * businesses are offered — the store and the ATM operation (a separate trade,
+ * CHAMP; its own entity `atm`). Anything else falls back to the store, so a
+ * mistyped link can never show a blank or a different company silently.
+ */
+export const REPORT_ENTITIES = ["greenway", "atm"] as const;
+export type ReportEntity = (typeof REPORT_ENTITIES)[number];
+export const REPORT_ENTITY_LABEL: Record<ReportEntity, string> = { greenway: "Greenway store", atm: "ATM business" };
+export const REPORT_COMPANY_NAME: Record<ReportEntity, string> = {
+  greenway: "Greenway Marijuana",
+  atm: "ATM Operation (separate business)",
+};
+export function reportEntity(v: string | undefined | null): ReportEntity {
+  return v === "atm" ? "atm" : "greenway";
+}
+/** Params to keep on period/preset links: entity only when it is not the store. */
+export function entityParams(e: ReportEntity): Record<string, string> {
+  return e === "greenway" ? {} : { entity: e };
+}
