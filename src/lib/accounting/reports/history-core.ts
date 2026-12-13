@@ -320,6 +320,12 @@ function payeeFor(j: Journal, debits: HistLine[]): { payee: string; method: stri
   return { payee: memo || debits.map((l) => l.account_name).join(", ") || `Journal ${j.no}`, method: "Journal entry" };
 }
 
+/** Only the journals that took money out of a pay-from account (keeps the check-number / bank lookups small). */
+export function paymentLinesOnly(lines: readonly HistLine[]): HistLine[] {
+  const nos = new Set(lines.filter((l) => l.source_kind !== "pos_sale" && isPayFrom(l.account_code) && l.credit_cents > 0).map((l) => l.journal_no));
+  return lines.filter((l) => nos.has(l.journal_no));
+}
+
 export function buildPaymentHistory(lines: readonly HistLine[], from: string, to: string, facts: PaymentFacts | null): PaymentHistory {
   const journals = groupJournals(lines.filter((l) => l.journal_date >= from && l.journal_date <= to && l.source_kind !== "pos_sale"));
   const rows: PaymentRow[] = [];

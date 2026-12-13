@@ -12,7 +12,7 @@ import Link from "next/link";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
 import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
-import { buildPaymentHistory, paymentStatusText, PAY_FROM_ACCOUNTS, type PaymentRow, type PaymentStatus } from "@/lib/accounting/reports/history-core";
+import { buildPaymentHistory, paymentLinesOnly, paymentStatusText, type PaymentRow, type PaymentStatus } from "@/lib/accounting/reports/history-core";
 import { loadHistoryLines, loadPaymentFacts } from "@/lib/accounting/reports/history-store";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
 import { ReportFrame } from "@/components/admin/books/ReportFrame";
@@ -34,12 +34,7 @@ export default async function PaymentHistoryPage({ searchParams }: { searchParam
 
   const source = await loadHistoryLines("greenway", period.from, period.to);
   // Only journals that took money out of a pay-from account need check numbers / cleared dates.
-  const payLines = source.ok
-    ? (() => {
-        const nos = new Set(source.lines.filter((l) => l.source_kind !== "pos_sale" && (PAY_FROM_ACCOUNTS as readonly string[]).includes(l.account_code) && l.credit_cents > 0).map((l) => l.journal_no));
-        return source.lines.filter((l) => nos.has(l.journal_no));
-      })()
-    : [];
+  const payLines = source.ok ? paymentLinesOnly(source.lines) : [];
   const facts = source.ok && payLines.length ? await loadPaymentFacts("greenway", payLines) : source.ok ? { refs: {}, cleared: {} } : null;
   const p = source.ok ? buildPaymentHistory(payLines, period.from, period.to, facts) : null;
   const rows = p ? p.rows.filter((r) => !statusFilter || (statusFilter === "waiting" ? r.status === "waiting" : r.status === "cleared" || r.status === "bank_feed")) : [];

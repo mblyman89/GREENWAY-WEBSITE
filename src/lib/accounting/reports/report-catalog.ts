@@ -61,9 +61,9 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     reports: [
       { id: "bills_280e", title: "Bills & 280E", question: "What did we spend, and in which bucket?", href: "/admin/books/bills", status: "ready", usesPeriod: false },
       { id: "vendor_payments", title: "Vendor payments recorded", question: "Which payments reached the books?", href: "/admin/books/vendor-payments", status: "ready", usesPeriod: false },
-      { id: "purchase_journal", title: "Purchase History (Purchase Journal)", question: "Everything we bought, by vendor", href: null, status: "planned", when: "vendor reports slice", usesPeriod: true },
-      { id: "vendor_ledger", title: "Vendor Ledger", question: "Bills, payments and a running balance per vendor", href: null, status: "planned", when: "vendor reports slice", usesPeriod: true },
-      { id: "payment_history", title: "Payment History (Cash Disbursements)", question: "Every payment we made, and from where", href: null, status: "planned", when: "vendor reports slice", usesPeriod: true },
+      { id: "purchase_journal", title: "Purchase History (Purchase Journal)", question: "Everything we bought, by vendor", href: "/admin/books/reports/purchase-journal", status: "ready", usesPeriod: true },
+      { id: "vendor_ledger", title: "Vendor Ledger", question: "Bills, payments and a running balance per vendor", href: "/admin/books/reports/vendor-ledger", status: "ready", usesPeriod: true },
+      { id: "payment_history", title: "Payment History (Cash Disbursements)", question: "Every payment we made, and from where", href: "/admin/books/reports/payment-history", status: "ready", usesPeriod: true },
     ],
   },
   {
@@ -106,7 +106,7 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
       { id: "chart", title: "Account List (Chart of Accounts)", question: "Every account and its type", href: "/admin/books/accounts", status: "ready", usesPeriod: false },
       { id: "bank_rec", title: "Bank Reconciliation", question: "Does the bank agree with the books?", href: "/admin/books/bank", status: "ready", usesPeriod: false },
       { id: "periods", title: "Periods & Reversals", question: "Which months are closed?", href: "/admin/books/periods", status: "ready", usesPeriod: false },
-      { id: "journal_report", title: "Journal", question: "Every posted entry, in number order", href: null, status: "planned", when: "next reports slice", usesPeriod: true },
+      { id: "journal_report", title: "Journal", question: "Every posted entry, in number order", href: "/admin/books/reports/journal", status: "ready", usesPeriod: true },
     ],
   },
   {
