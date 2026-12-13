@@ -242,7 +242,11 @@ export async function listDraftJournals(
   const ids = rows.map((r) => r.id);
   const { data: lineRows, error: lineError } = await supabase
     .from("gl_journal_lines")
-    .select("journal_id, account_code, amount_cents, cost_class, description")
+    // gl_journal_lines carries account_id, not a code — the code and name come
+    // from the account itself. (Selecting a non-existent account_code column
+    // blanked this whole screen in prod: "column gl_journal_lines.account_code
+    // does not exist".)
+    .select("journal_id, amount_cents, cost_class, description, gl_accounts!inner(code, name)")
     .in("journal_id", ids);
 
   if (lineError) {
@@ -250,27 +254,30 @@ export async function listDraftJournals(
     return { ok: false, code: r.code, message: r.message, drafts: [] };
   }
 
-  const lines = (lineRows ?? []) as Array<{
+  type AcctJoin = { code: string; name: string };
+  const rawLines = (lineRows ?? []) as unknown as Array<{
     journal_id: string;
-    account_code: string;
     amount_cents: number;
     cost_class: string | null;
     description: string | null;
+    gl_accounts: AcctJoin | AcctJoin[] | null;
   }>;
 
   // Account names, so the screen reads "10200 Operating cash" rather than a
-  // bare number the owner has to look up.
-  const codes = Array.from(new Set(lines.map((l) => l.account_code)));
+  // bare number the owner has to look up — carried on the same join.
   const names = new Map<string, string>();
-  if (codes.length > 0) {
-    const { data: acctRows } = await supabase
-      .from("gl_accounts")
-      .select("code, name")
-      .in("code", codes);
-    for (const a of (acctRows ?? []) as Array<{ code: string; name: string }>) {
-      names.set(a.code, a.name);
-    }
-  }
+  const lines = rawLines.map((l) => {
+    const acct = Array.isArray(l.gl_accounts) ? l.gl_accounts[0] : l.gl_accounts;
+    const code = acct?.code ?? "?";
+    if (acct) names.set(acct.code, acct.name);
+    return {
+      journal_id: l.journal_id,
+      account_code: code,
+      amount_cents: l.amount_cents,
+      cost_class: l.cost_class,
+      description: l.description,
+    };
+  });
 
   // The approval policy per entity. A MISSING row is not an error here — it is
   // a fact planApproval() needs, and it turns into a refusal on that draft
