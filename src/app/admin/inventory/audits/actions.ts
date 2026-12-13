@@ -61,6 +61,7 @@ import { getRotation, saveRotation } from "@/lib/inventory/count-generators-stor
 import { checkMinutesPerLot, checkSessionMinutes, lotsForMinutes } from "@/lib/inventory/count-time-core";
 import { getCountPace, getOwnerMinutesPerLot, saveOwnerMinutesPerLot } from "@/lib/inventory/count-time-store";
 import { pacificToday } from "@/lib/reports/timezone";
+import { syncStatusesAfterAuditPost } from "@/lib/inventory/lot-count-check-store";
 
 const HUB = "/admin/inventory/audits";
 
@@ -632,6 +633,10 @@ export async function postAuditAction(form: FormData): Promise<void> {
     // correction that would drive a lot negative.
     refuse(back, result.refusal.code, result.refusal.message);
   }
+
+  // register-scan-fixes D: the post set on_hand_qty directly; make Active /
+  // Sold out follow the counted quantity (audited, never fails the post).
+  await syncStatusesAfterAuditPost(sessionId, session.profile.id);
 
   // Recorded AFTER the write, with the journal id, so the Security Log entry can
   // be tied to the entry it produced. `warnings` is included because a posting

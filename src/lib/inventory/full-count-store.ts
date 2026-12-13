@@ -25,6 +25,7 @@ import { pagedAll } from "@/lib/supabase/chunked-in";
 import type { AuditLot } from "./inventory-audit-core";
 import type { AuditStoreResult } from "./inventory-audit-store";
 import { postAuditSession } from "./inventory-audit-store";
+import { syncStatusesAfterAuditPost } from "./lot-count-check-store";
 import { inventoryAccountByCategory } from "./audit-posting-accounts";
 import {
   cancelAudit,
@@ -396,6 +397,7 @@ export async function postApprovedSections(
       continue;
     }
     done++;
+    await syncStatusesAfterAuditPost(s.id, null); // register-scan-fixes D
     netCents += r.data.netCents;
     grossCents += r.data.grossCents;
     if (r.data.journalNo !== null) journalNos.push(r.data.journalNo);
