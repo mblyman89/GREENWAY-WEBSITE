@@ -24,6 +24,7 @@ import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
 import { readDuplicateBarcodes, readScansForDay } from "@/lib/pos/scan-log-store";
 import { SCAN_RESULT_LABEL, summarizeFailedScans } from "@/lib/pos/scan-log-core";
 import { readLotCountCheck } from "@/lib/inventory/lot-count-check-store";
+import { readMenuNameMismatches } from "@/lib/menu/menu-name-mismatch-store";
 import { fixLotStatusesAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +35,10 @@ const TH = "px-2 py-1 text-left text-xs font-bold uppercase tracking-wider text-
 const TD = "px-2 py-1 align-top text-sm text-[var(--admin-text)]";
 const ALL_PAGE = 200;
 
-type Tab = "failed" | "duplicates" | "all" | "lotcheck";
+type Tab = "failed" | "duplicates" | "all" | "lotcheck" | "names";
 
 function parseTab(v: string | undefined): Tab {
-  return v === "duplicates" || v === "all" || v === "lotcheck" ? v : "failed";
+  return v === "duplicates" || v === "all" || v === "lotcheck" || v === "names" ? v : "failed";
 }
 
 function parseDay(v: string | undefined): string {
@@ -292,6 +293,58 @@ async function LotCheckTab({ fixed, error }: { fixed: string | undefined; error:
   );
 }
 
+async function NamesTab() {
+  const read = await readMenuNameMismatches();
+  if (!read.ok) return <div className={CARD} data-testid="scans-error">{read.error}</div>;
+  const mismatches = read.rows.filter((r) => r.kind === "mismatch").length;
+  return (
+    <div className={CARD} data-testid="scans-names">
+      <h2 className={H2}>Menu card names ({read.rows.length})</h2>
+      <p className="mb-3 text-sm text-[var(--admin-text-muted)]">
+        Published menu cards whose name describes a different product than the lots behind them ({read.cardsChecked} cards checked:{" "}
+        {mismatches} clear mismatches, {read.rows.length - mismatches} weak matches). Nothing is renamed automatically. Open a lot,
+        check its product name against the package, and save it: the name is pushed to the card (cards whose lots disagree are skipped
+        and shown on the lot page). A card shortened to the strain (for example Rove "Apricot Haze") is not listed.
+        {read.partial ? " The list may be incomplete (a read stopped early). Refresh to try again." : ""}
+      </p>
+      {read.rows.length === 0 ? (
+        <p className="text-sm text-[var(--admin-text)]">Every card name matches its lots.</p>
+      ) : (
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={TH}>Card name</th>
+              <th className={TH}>Lot product name(s)</th>
+              <th className={TH}>Proposed name</th>
+              <th className={TH}>Lots</th>
+            </tr>
+          </thead>
+          <tbody>
+            {read.rows.map((r) => (
+              <tr key={r.cardId}>
+                <td className={TD}>
+                  {r.cardName}
+                  {r.kind === "weak" ? <span className="ml-1 text-xs text-[var(--admin-text-muted)]">(weak)</span> : null}
+                </td>
+                <td className={TD}>{r.lotNames.slice(0, 3).join(" / ")}{r.lotNames.length > 3 ? ` +${r.lotNames.length - 3}` : ""}</td>
+                <td className={TD}>{r.proposedName ?? <em>Lots disagree: check each lot</em>}</td>
+                <td className={TD}>
+                  {r.lotIds.slice(0, 4).map((id, i) => (
+                    <Link key={id} className="mr-2 text-xs underline" href={`/admin/inventory/${id}`}>
+                      lot {i + 1}
+                    </Link>
+                  ))}
+                  {r.lotIds.length > 4 ? <span className="text-xs">+{r.lotIds.length - 4}</span> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 export default async function RegisterScansPage({ searchParams }: { searchParams: Promise<{ tab?: string; day?: string; page?: string; fixed?: string; error?: string }> }) {
   await requirePermission("inventory.manage");
   const sp = await searchParams;
@@ -303,6 +356,7 @@ export default async function RegisterScansPage({ searchParams }: { searchParams
     { id: "duplicates", label: "Duplicates" },
     { id: "all", label: "All scans" },
     { id: "lotcheck", label: "Lot check" },
+    { id: "names", label: "Card names" },
   ];
   return (
     <div className="space-y-5">
@@ -340,6 +394,8 @@ export default async function RegisterScansPage({ searchParams }: { searchParams
           <FailedTab day={day} />
         ) : tab === "duplicates" ? (
           <DuplicatesTab />
+        ) : tab === "names" ? (
+          <NamesTab />
         ) : tab === "lotcheck" ? (
           <LotCheckTab fixed={sp.fixed} error={sp.error} />
         ) : (
