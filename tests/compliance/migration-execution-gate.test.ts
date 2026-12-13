@@ -1993,12 +1993,13 @@ describe("the migration list is ordered the way the database will see it", () =>
     // DEDUPE V1: 0375 merge_brands + vendorless deliveries assigned + live duplicate vendors/brands combined.
     // DEDUPE V2: 0376 My Weed Bunny -> Pastime Brands, Pasttime -> Pastime (guarded merges).
     // BK1: 0382 opens 2026-2027 GL periods + the owner-approved POS-SALE template (sales/COGS post).
-    expect(listed[listed.length - 1]).toBe("0386_gl_atm_settle_template.sql"); // ATM-AP ATM-SETTLE template (owner: auto-post ATM activity). Was 0385 BK5 factory reset locked (owner, live trading)
-    expect(listed[listed.length - 2]).toBe("0385_lock_factory_reset.sql"); // BK5 factory reset locked (owner, live trading)
-    expect(listed[listed.length - 3]).toBe("0384_gl_cash_templates.sql"); // BK3 cash-event templates (A-03/C-01/C-02)
-    expect(listed[listed.length - 4]).toBe("0383_gl_purchase_template.sql"); // BK2 PURCHASE template (three-way matched)
-    expect(listed[listed.length - 5]).toBe("0382_gl_open_periods_and_pos_sale_template.sql");
-    expect(listed[listed.length - 6]).toBe("0381_bo_tax_rates.sql"); // B&O retailing + service (ATM) rates on tax_settings
+    expect(listed[listed.length - 1]).toBe("0387_pos_scan_events.sql"); // register-scan-fixes A: register scan log (append-only, 180-day prune)
+    expect(listed[listed.length - 2]).toBe("0386_gl_atm_settle_template.sql"); // ATM-AP ATM-SETTLE template (owner: auto-post ATM activity). Was 0385 BK5 factory reset locked (owner, live trading)
+    expect(listed[listed.length - 3]).toBe("0385_lock_factory_reset.sql"); // BK5 factory reset locked (owner, live trading)
+    expect(listed[listed.length - 4]).toBe("0384_gl_cash_templates.sql"); // BK3 cash-event templates (A-03/C-01/C-02)
+    expect(listed[listed.length - 5]).toBe("0383_gl_purchase_template.sql"); // BK2 PURCHASE template (three-way matched)
+    expect(listed[listed.length - 6]).toBe("0382_gl_open_periods_and_pos_sale_template.sql");
+    expect(listed[listed.length - 7]).toBe("0381_bo_tax_rates.sql"); // B&O retailing + service (ATM) rates on tax_settings
     expect(listed[listed.length - 7]).toBe("0380_payroll_sage_parity.sql"); // PS1 payroll/Sage parity
     expect(listed[listed.length - 8]).toBe("0379_wa_quarter_compare.sql"); // WA1 WA quarterly comparisons
     expect(listed[listed.length - 9]).toBe("0378_sage_agent.sql"); // A2 Sage agent devices + jobs
