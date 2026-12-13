@@ -31,6 +31,11 @@ import { JournalSpecimen } from "./JournalSpecimen";
 // because today is refused until the day is over.
 import { DraftRefundsPanel } from "./DraftRefundsPanel";
 import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
+// books-overhaul: tabs — the queue is the page; refunds and the explanation
+// each get their own tab so the list is the first thing you see.
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { HelpProse } from "@/components/admin/books/HelpProse";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -62,51 +67,60 @@ export default async function DraftsPage({
   }
 
   const result = await listDraftJournals(entity, 500);
+  const tabs: TabSpec[] = [
+    { key: "queue", label: "Waiting", count: result.ok ? result.drafts.length : null, attention: result.ok && result.drafts.length > 0 },
+    { key: "refunds", label: "Draft refunds" },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, tabs[0].key);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold text-white">Waiting to be posted</h1>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/50">
-            owner only
-          </span>
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/50">owner only</span>
         </div>
-        <p className="max-w-3xl text-sm text-white/55">
-          Everything the system has written and nobody has posted yet. Sales, purchases,
-          bank activity and corrections all land here first. Nothing on this page has
-          touched your ledger, your trial balance or your tax figures — a draft is a
-          proposal, not a fact.
-        </p>
-        <p className="max-w-3xl text-xs text-white/40">
-          Posting is one way. Once an entry is posted it gets a permanent number and
-          becomes history that is never edited; if it turns out to be wrong, the fix is a
-          reversal, which comes back to this page as a new draft for you to look at.
-        </p>
-        <nav className="flex flex-wrap gap-3 pt-1 text-xs">
-          <Link href="/admin/books/ledger" className="text-white/50 hover:text-white">
-            General ledger →
-          </Link>
-          <Link href="/admin/books/journal" className="text-white/50 hover:text-white">
-            Write an entry →
-          </Link>
-          <Link href="/admin/books/trial-balance" className="text-white/50 hover:text-white">
-            Trial balance →
-          </Link>
+        <nav className="flex flex-wrap gap-3 text-xs">
+          <Link href="/admin/books/ledger" className="text-white/50 hover:text-white">General ledger →</Link>
+          <Link href="/admin/books/journal" className="text-white/50 hover:text-white">Write an entry →</Link>
+          <Link href="/admin/books/trial-balance" className="text-white/50 hover:text-white">Trial balance →</Link>
         </nav>
       </header>
 
-      {!result.ok ? (
-        <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-4 text-sm text-white/80">
-          {result.message}
-        </div>
-      ) : (
-        <QueueSection drafts={result.drafts} filter={filter} entity={entity} />
-      )}
+      <PageTabs base="/admin/books/drafts" tabs={tabs} active={tab} keep={sp} allow={["entity", "kind", "from", "to", "min", "max", "show"]} ariaLabel="Page sections" />
 
-      {/* Help and side doors sit BELOW the work (bible 16 §16.10). */}
-      <DraftRefundsPanel defaultDay={addPacificDays(pacificToday(), -1)} />
-      <JournalSpecimen />
+      {tab === "queue" ? (
+        !result.ok ? (
+          <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-4 text-sm text-white/80">
+            {result.message}
+          </div>
+        ) : (
+          <QueueSection drafts={result.drafts} filter={filter} entity={entity} />
+        )
+      ) : null}
+
+      {tab === "refunds" ? <DraftRefundsPanel defaultDay={addPacificDays(pacificToday(), -1)} /> : null}
+
+      {tab === "help" ? (
+        <HelpProse>
+          <p>
+            Everything the system has written and nobody has posted yet. Sales, purchases, bank activity and
+            corrections all land here first. Nothing on this page has touched your ledger, your trial balance or
+            your tax figures — a draft is a proposal, not a fact.
+          </p>
+          <p>
+            Posting is one way. Once an entry is posted it gets a permanent number and becomes history that is never
+            edited; if it turns out to be wrong, the fix is a reversal, which comes back to this page as a new draft
+            for you to look at.
+          </p>
+          <p>
+            &ldquo;Routine&rdquo; means balanced, under your approval limit, with nothing unusual. Each click approves
+            up to {BULK_CAP}; every entry still passes every check one at a time.
+          </p>
+          <JournalSpecimen />
+        </HelpProse>
+      ) : null}
     </div>
   );
 }
@@ -212,10 +226,6 @@ function QueueSection({
           Showing the newest 500 drafts. Approve these and the older ones will appear.
         </p>
       )}
-      <p className="text-xs text-white/40">
-        &ldquo;Routine&rdquo; means balanced, under your approval limit, with nothing unusual. Each click
-        approves up to {BULK_CAP}; every entry still passes every check one at a time.
-      </p>
 
       <DraftQueue rows={view.rows} routineIds={view.routineIds} shownTotalCents={view.shownTotalCents} />
     </section>

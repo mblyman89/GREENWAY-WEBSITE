@@ -329,34 +329,39 @@ export function AdminTopNav({ role, fullName, email, badges }: Props) {
 
         <div className="flex-1 lg:hidden" />
 
-        {/* Account chip + sign out (desktop) */}
-        <div className="hidden items-center gap-3 lg:flex">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--admin-accent-soft)] text-xs font-bold text-[var(--admin-accent)]">
-              {initials}
-            </span>
-            <div className="min-w-0 max-w-[11rem]">
-              <p className="truncate text-xs font-medium text-[var(--admin-text)]">
-                {fullName || email}
-              </p>
-              <p className="truncate text-[10px] text-[var(--admin-text-faint)]">{email}</p>
-            </div>
-          </div>
-          <a
-            href="/admin/account/set-password"
-            className="text-[10px] text-[var(--admin-text-faint)] hover:text-[var(--admin-text)]"
+        {/* Account chip + sign out (desktop).
+            books-overhaul F-NAV-OVERFLOW: the name/email block, "Change my
+            password" and "Sign out" sat inline (335px) beside a 1163px menu,
+            so every admin page was 1620px wide on a 1440px screen and the
+            right edge was cut off. They now live in a small menu behind the
+            initials chip. */}
+        <details className="group relative hidden shrink-0 lg:block" data-testid="admin-account-menu">
+          <summary
+            className="admin-focus flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full bg-[var(--admin-accent-soft)] text-xs font-bold text-[var(--admin-accent)] [&::-webkit-details-marker]:hidden"
+            title={fullName || email}
+            aria-label="Account menu"
           >
-            Change my password
-          </a>
-          <form action="/admin/logout" method="post">
-            <button
-              type="submit"
-              className="admin-focus rounded-[var(--admin-radius)] border border-[var(--admin-border)] px-3 py-1.5 text-xs font-medium text-[var(--admin-text-muted)] transition hover:border-[var(--admin-orange)]/40 hover:text-[var(--admin-orange)]"
+            {initials}
+          </summary>
+          <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 shadow-xl">
+            <p className="truncate text-xs font-medium text-[var(--admin-text)]">{fullName || email}</p>
+            <p className="truncate text-[10px] text-[var(--admin-text-faint)]">{email}</p>
+            <a
+              href="/admin/account/set-password"
+              className="mt-3 block text-xs text-[var(--admin-text-muted)] hover:text-[var(--admin-text)]"
             >
-              Sign out
-            </button>
-          </form>
-        </div>
+              Change my password
+            </a>
+            <form action="/admin/logout" method="post" className="mt-2">
+              <button
+                type="submit"
+                className="admin-focus w-full rounded-[var(--admin-radius)] border border-[var(--admin-border)] px-3 py-1.5 text-xs font-medium text-[var(--admin-text-muted)] transition hover:border-[var(--admin-orange)]/40 hover:text-[var(--admin-orange)]"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
+        </details>
 
         {/* Mobile toggle */}
         <button
