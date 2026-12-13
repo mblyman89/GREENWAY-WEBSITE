@@ -51,3 +51,17 @@ Purchases → Books lists accepted manifests since 11-01 without a `manifest:<no
 
 ## DB-9  ATM entity — GOOD
 - 42 settled days posted via ATM-SETTLE; 10300 = $5,910 = surcharge income 51000. Cash dispensed lines net to zero on 10300 (by design).
+
+## DB-10  Bank feed never reaches the GL  (SEVERITY: CRITICAL — P&L has $0 expenses)
+Plaid has the data; nothing is booked (`plaid_transactions.gl_journal_id` null for ALL rows; gl_bank_matches = 0; gl_bank_reconciliations = 0).
+Main operating …6048 (Plaid balance $90,030.43) since 2026-11-01, settled: 140 lines —
+OUT: 93 checks $242,483.26 · WA DOR tax $16,693.69 · Citi card payments $16,507.66 · withdrawals $8,630 · Premera $6,282.48 · IRS $6,120.35 · Kitsap County tax $5,947.28 · bank analysis charge $763.54 · PSE $444.60 · Google $385.58 · Synchrony $338 · DSHS $304.25 · ESD $247.38 · Astound $203.43 · Waste Mgmt $160.37 · merch $150.37 · PayPal $78.62 · DOR B&O $10.
+IN: transfers $184,477.30 (14) · deposits $140,560 (2).
+ATM …6228: 101 settled lines since Nov (ATM-SETTLE posts journals but does not stamp plaid_transactions.gl_journal_id / bank matches).
+Citi Diamond (greenway card …7977): 42 lines not booked.
+=> GL 10200 Bank — Operating = $0 while the bank says $90k; AP $143.8k never paid in GL; excise/sales tax liabilities never relieved; P&L opex $0.
+=> "File bank & ATM charges as drafts" (Bank page) has apparently never been run, or produced nothing; account roles: SOUND CU checking/savings etc "no role assigned" on the dropdown (they are personal).
+
+## DB-11  Cash pipeline stops at the vault  (SEVERITY: HIGH)
+- drawer_sessions: 142 reconciled, 25 closed-not-reconciled (from 11-21), 2 open.
+- deposit_bags: 16, ALL status 'counted', 0 sealed → nothing ever reaches 10400 Undeposited Funds → DEPOSIT-CLEAR cannot fire → bank deposits ($140,560 + transfers) never booked. Explains vault $185,740 piling up.
