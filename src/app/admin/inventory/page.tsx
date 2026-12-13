@@ -474,6 +474,10 @@ export default async function InventoryPage({
             <Button href="/admin/inventory/fix-later" variant="neutral" size="sm" data-testid="inventory-fix-later-button">
               Fix later
             </Button>
+            {/* register-scan-fixes A/B: every register scan (failed, duplicate barcodes, all). */}
+            <Button href="/admin/inventory/scans" variant="neutral" size="sm" data-testid="inventory-scans-button">
+              Register scans
+            </Button>
             {/* R34: owner expiration rules (best-by dates for lots with no manufacturer date). */}
             <Button href="/admin/inventory/expiration-rules" variant="neutral" size="sm">
               Expiration rules

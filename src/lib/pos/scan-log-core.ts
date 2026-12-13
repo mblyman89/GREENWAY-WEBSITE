@@ -406,6 +406,69 @@ export const SCAN_RESULT_LABEL: Record<ScanResult, string> = {
 };
 
 // ---------------------------------------------------------------------------
+// Duplicate barcodes (B): one code on two or more product cards
+// ---------------------------------------------------------------------------
+
+/** One inventory lot, as the duplicate finder reads it (snake_case DB row). */
+export type DupLotRow = {
+  id: string;
+  lot_code: string | null;
+  ccrs_inventory_external_id: string | null;
+  pos_product_key: string | null;
+  product_name: string | null;
+  status: string | null;
+  on_hand_qty: number | null;
+};
+
+export type DuplicateBarcodeCard = {
+  productKey: string;
+  productName: string | null;
+  lotIds: string[];
+  liveLots: number;
+};
+
+export type DuplicateBarcodeGroup = {
+  code: string;
+  cards: DuplicateBarcodeCard[];
+  liveLots: number;
+};
+
+/**
+ * Same rule as `buildBarcodeIndex`: codes are normalized (trim, lowercase),
+ * codes under 4 characters are ignored, and a code is a duplicate when it is
+ * on lots of two or more DIFFERENT product keys. Lots without a product key
+ * are skipped (the register cannot sell them through the index either).
+ * Sorted: most live lots first, then code.
+ */
+export function groupDuplicateBarcodes(lots: readonly DupLotRow[]): DuplicateBarcodeGroup[] {
+  const byCode = new Map<string, Map<string, DuplicateBarcodeCard>>();
+  for (const lot of lots) {
+    const key = (lot.pos_product_key ?? "").trim();
+    if (!key) continue;
+    const seen = new Set<string>();
+    for (const raw of [lot.lot_code, lot.ccrs_inventory_external_id]) {
+      const code = normalizeBarcode(raw ?? "");
+      if (code.length < 4 || seen.has(code)) continue;
+      seen.add(code);
+      const cards = byCode.get(code) ?? new Map<string, DuplicateBarcodeCard>();
+      const card = cards.get(key) ?? { productKey: key, productName: null, lotIds: [], liveLots: 0 };
+      if (!card.productName && lot.product_name) card.productName = lot.product_name;
+      card.lotIds.push(lot.id);
+      if (Number(lot.on_hand_qty ?? 0) > 0) card.liveLots += 1;
+      cards.set(key, card);
+      byCode.set(code, cards);
+    }
+  }
+  const out: DuplicateBarcodeGroup[] = [];
+  for (const [code, cards] of byCode) {
+    if (cards.size < 2) continue;
+    const list = [...cards.values()].sort((a, b) => b.liveLots - a.liveLots || a.productKey.localeCompare(b.productKey));
+    out.push({ code, cards: list, liveLots: list.reduce((s, c) => s + c.liveLots, 0) });
+  }
+  return out.sort((a, b) => b.liveLots - a.liveLots || a.code.localeCompare(b.code));
+}
+
+// ---------------------------------------------------------------------------
 // Self-tests
 // ---------------------------------------------------------------------------
 
@@ -475,6 +538,25 @@ export function __runScanLogCoreTests(): void {
   ok(g[0].code === "07825682877" && g[0].count === 2 && g[0].firstSeen < g[0].lastSeen && g[0].nextStep.includes("Receiving"), "not-found group: count, first/last seen, receive next step");
   ok(g[1].code === "gf4342" && g[1].fixedSince && g[1].lastProductName === "MWAH 1g", "a later successful scan marks it fixed since, listed last");
   ok(scanNextStep("refused", "Expired on 12/01").includes("expiry") && scanNextStep("duplicate", null).includes("more than one product"), "next steps read plainly");
+
+  const lot = (id: string, code: string | null, key: string | null, qty = 1, ccrs: string | null = null): DupLotRow => ({
+    id, lot_code: code, ccrs_inventory_external_id: ccrs, pos_product_key: key, product_name: `P ${key}`, status: "active", on_hand_qty: qty,
+  });
+  const dups = groupDuplicateBarcodes([
+    lot("l1", " GF4342 ", "k1", 2),
+    lot("l2", "gf4342", "k2", 0),
+    lot("l3", "gf4342", "k1", 1),
+    lot("l4", "abc", "k1"),
+    lot("l5", "abc", "k2"),
+    lot("l6", "same1234", "k3", 1, "SAME1234"),
+    lot("l7", "zz99999", null),
+    lot("l8", "zz99999", "k4"),
+    lot("l9", null, "k5", 1, "18825"),
+    lot("l10", "18825", "k6", 0),
+  ]);
+  ok(dups.length === 2, "two duplicate codes (short codes, keyless lots and one lot's own two ids do not count)");
+  ok(dups[0].code === "gf4342" && dups[0].cards.length === 2 && dups[0].cards[0].productKey === "k1" && dups[0].cards[0].lotIds.length === 2 && dups[0].liveLots === 2, "codes are normalized and grouped per card, live lots counted");
+  ok(dups[1].code === "18825" && dups[1].cards.length === 2, "a CCRS id that equals another card's lot code is a duplicate");
 
   console.log("scan-log-core self-tests passed");
 }
