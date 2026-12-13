@@ -198,7 +198,7 @@ function Block({ b, from, to }: { b: VendorLedgerBlock; from: string; to: string
           <tr className="bg-white/[0.04] font-semibold">
             <td className="px-3 py-1.5">{fmtDate(to)}</td>
             <td className="px-3 py-1.5" colSpan={2}>
-              Owed at the end
+              Owed at the end <span className="text-xs font-normal text-white/45">· bills and payments this period</span>
             </td>
             <td className="px-3 py-1.5 text-right">
               <Cents cents={b.chargesCents} muted />
