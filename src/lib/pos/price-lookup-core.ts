@@ -18,7 +18,7 @@
  * online extra (product-detail-view-core).
  */
 import { priceCart, type PosMenuBundle, type PosMenuProduct } from "@/lib/pos/sale-flow-core";
-import { resolveScan, scanPickPrompt } from "@/lib/pos/scan-to-cart-core";
+import { resolveScan, scanPickPrompt, type ScanPickReason } from "@/lib/pos/scan-to-cart-core";
 
 /** Price lookup closes itself after this long with no touch or scan. */
 export const PRICE_LOOKUP_IDLE_MS = 90_000;
@@ -70,7 +70,7 @@ export function lookupPrice(product: PosMenuProduct, rules: PosMenuBundle["rules
 
 export type LookupScanOutcome =
   | { kind: "show"; product: PosMenuProduct; price: LookupPrice }
-  | { kind: "pick"; prompt: string; candidates: PosMenuProduct[] }
+  | { kind: "pick"; prompt: string; candidates: PosMenuProduct[]; reason?: ScanPickReason }
   | { kind: "refused"; message: string }
   | { kind: "none"; message: string };
 
@@ -88,7 +88,7 @@ export function resolveLookupScan(bundle: Pick<PosMenuBundle, "products" | "rule
       return { kind: "show", product: r.product, price: lookupPrice(r.product, bundle.rules) };
     case "pick": {
       const name = r.candidates[0]?.name ?? "This product";
-      return { kind: "pick", prompt: scanPickPrompt(name, r.reason), candidates: r.candidates };
+      return { kind: "pick", prompt: scanPickPrompt(name, r.reason), candidates: r.candidates, reason: r.reason };
     }
     case "refused":
       return { kind: "refused", message: r.message };
