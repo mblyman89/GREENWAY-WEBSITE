@@ -24,19 +24,26 @@ import { listAccounts, ENTITY_LABELS, ENTITY_CODES, isEntityCode } from "@/lib/a
 import { groupAccountsByType, costClassBadgeLabel } from "@/lib/accounting/books-view-core";
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
 import { AccountsExplainer } from "./AccountsExplainer";
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string; inactive?: string }>;
+  searchParams: Promise<{ entity?: string; inactive?: string; tab?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
 
   const entity = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
   const includeInactive = sp.inactive === "1";
+  const tabs: TabSpec[] = [
+    { key: "accounts", label: "Accounts" },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "accounts");
 
   if (!isSupabaseServiceConfigured) {
     return (
@@ -59,6 +66,12 @@ export default async function AccountsPage({
         </p>
       </div>
 
+      <PageTabs base="/admin/books/accounts" tabs={tabs} active={tab} keep={sp} allow={["entity", "inactive"]} ariaLabel="Chart of accounts views" />
+
+      {tab === "help" ? <AccountsExplainer /> : null}
+
+      {tab === "accounts" ? (
+      <>
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <p className="text-[11px] uppercase tracking-wide text-white/40">Set of books</p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -141,8 +154,9 @@ export default async function AccountsPage({
             </div>
           ) : null}
 
-          <AccountsExplainer />
         </>
+      ) : null}
+      </>
       ) : null}
     </div>
   );

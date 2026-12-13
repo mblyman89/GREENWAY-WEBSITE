@@ -21,6 +21,8 @@ import type { AdvisorEntityCode } from "@/lib/accounting/journal-advisor-core";
 import { listAccounts, isEntityCode, getManualAccountUsage } from "@/lib/accounting/ledger-store";
 import { JournalEntryForm, type AccountOption } from "./JournalEntryForm";
 import { JournalExplainer } from "./JournalExplainer";
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -37,12 +39,17 @@ function pacificToday(): string {
 export default async function JournalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string }>;
+  searchParams: Promise<{ entity?: string; tab?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
   const entity: AdvisorEntityCode =
     sp.entity && isEntityCode(sp.entity) ? (sp.entity as AdvisorEntityCode) : "greenway";
+  const tabs: TabSpec[] = [
+    { key: "write", label: "Write entry" },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "write");
 
   if (!isSupabaseServiceConfigured) {
     return (
@@ -103,21 +110,25 @@ export default async function JournalPage({
         </nav>
       </header>
 
-      {!accountsResult.ok && (
+      <PageTabs base="/admin/books/journal" tabs={tabs} active={tab} keep={sp} allow={["entity"]} ariaLabel="General journal views" />
+
+      {tab === "help" ? <JournalExplainer /> : null}
+
+      {tab === "write" && !accountsResult.ok && (
         <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-4 text-sm text-white/80">
           The chart of accounts didn&apos;t load, so there&apos;s nothing safe to post
           against yet. No entry can be written until it does.
         </div>
       )}
 
-      {accountsResult.ok && accounts.length === 0 && (
+      {tab === "write" && accountsResult.ok && accounts.length === 0 && (
         <div className="rounded-xl border border-[var(--admin-gold)]/45 bg-[var(--admin-gold)]/[0.07] p-4 text-sm text-white/80">
           There are no active accounts yet. The chart of accounts has to be seeded before
           a journal entry can be written.
         </div>
       )}
 
-      {accountsResult.ok && accounts.length > 0 && (
+      {tab === "write" && accountsResult.ok && accounts.length > 0 && (
         <JournalEntryForm
           accounts={accounts}
           defaultEntity={entity}
@@ -125,8 +136,6 @@ export default async function JournalPage({
           priorManualUseByAccount={priorManualUse}
         />
       )}
-
-      <JournalExplainer />
     </div>
   );
 }
