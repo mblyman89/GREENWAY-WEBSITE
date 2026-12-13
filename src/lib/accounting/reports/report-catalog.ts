@@ -72,9 +72,9 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     blurb: "What we sold, before and after discounts.",
     reports: [
       { id: "unbooked", title: "Sales not yet in the books", question: "Which register days are missing?", href: "/admin/books/unbooked-sales", status: "ready", usesPeriod: false },
-      { id: "sales_summary", title: "Sales Summary", question: "Gross, discounts, net and tax by day or month", href: null, status: "planned", when: "sales reports slice", usesPeriod: true },
-      { id: "gross_vs_disc", title: "Gross Sales vs Discounts & Loyalty", question: "How much did discounts cost us?", href: null, status: "planned", when: "sales reports slice", usesPeriod: true },
-      { id: "sales_by_cat", title: "Sales by Category", question: "Which product types sell?", href: null, status: "planned", when: "sales reports slice", usesPeriod: true },
+      { id: "sales_summary", title: "Sales Summary", question: "Gross, discounts, net and tax by day or month", href: "/admin/books/reports/sales-summary", status: "ready", usesPeriod: true },
+      { id: "gross_vs_disc", title: "Gross Sales vs Discounts & Loyalty", question: "How much did discounts cost us?", href: "/admin/books/reports/discounts", status: "ready", usesPeriod: true },
+      { id: "sales_by_cat", title: "Sales by Category", question: "Which product types sell?", href: "/admin/books/reports/sales-by-category", status: "ready", usesPeriod: true },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     blurb: "Retail is cash-and-carry; this covers advances, excise refunds and intercompany.",
     reports: [
       { id: "intercompany", title: "Intercompany balances", question: "What do our companies owe each other?", href: "/admin/books/intercompany", status: "ready", usesPeriod: false },
-      { id: "ar_aging", title: "Receivables Aging", question: "Who owes us, and for how long?", href: null, status: "planned", when: "sales reports slice", usesPeriod: false },
+      { id: "ar_aging", title: "Receivables Aging", question: "Who owes us, and for how long?", href: "/admin/books/reports/receivables", status: "ready", usesPeriod: false },
     ],
   },
   {
@@ -93,7 +93,7 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     reports: [
       { id: "wa_taxes", title: "WA Taxes (DOR)", question: "B&O and sales tax by month", href: "/admin/books/wa-taxes", status: "ready", usesPeriod: false },
       { id: "excise_report", title: "Excise Tax (LIQ-1295)", question: "Monthly excise return figures", href: "/admin/reports/excise", status: "ready", usesPeriod: false },
-      { id: "tax_liability", title: "Excise & Sales Tax Liability", question: "Collected, paid and still owed", href: null, status: "planned", when: "sales reports slice", usesPeriod: true },
+      { id: "tax_liability", title: "Excise & Sales Tax Liability", question: "Collected, paid and still owed", href: "/admin/books/reports/tax-liability", status: "ready", usesPeriod: true },
     ],
   },
   {
