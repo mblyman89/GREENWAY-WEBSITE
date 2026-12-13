@@ -68,6 +68,29 @@ export async function syncLotStatusesQuietly(admin: Admin, lotIds: readonly stri
   }
 }
 
+/**
+ * After inventory_audit_post_session (which sets on_hand_qty directly): flip
+ * the statuses of that session's counted lots. Kept OUT of
+ * inventory-audit-store.ts on purpose -- that file never opens the service
+ * client (guarded by inventory-audit-store.test.ts); the posting itself stays
+ * on the owner's own session. This only follows the quantity, audited.
+ */
+export async function syncStatusesAfterAuditPost(sessionId: string, actorId: string | null): Promise<void> {
+  try {
+    if (!isSupabaseServiceConfigured) return;
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin.from("inventory_audit_lines").select("lot_id").eq("session_id", sessionId);
+    if (error) {
+      console.error(`[lot-status-sync] audit lines ${sessionId}: ${error.message}`);
+      return;
+    }
+    const ids = ((data ?? []) as { lot_id: string }[]).map((r) => r.lot_id);
+    await syncLotStatusesQuietly(admin, ids, actorId, "inventory audit post");
+  } catch (e) {
+    console.error(`[lot-status-sync] ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 export type LotCountCheckRead =
   | { ok: true; summary: LotCheckSummary; partial: boolean; ledgerRead: boolean }
   | { ok: false; error: string };
