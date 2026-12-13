@@ -147,6 +147,8 @@ import {
 // in the browser PWA (relative, same-origin) and in the packaged iPad app
 // (absolute, pointed at the real server). See lib/pos/api-base-core.
 import { configurePosApiBase, posFetch } from "@/lib/pos/pos-fetch";
+// register-scan-fixes A: queued register scans ride the outbox timer.
+import { flushScanLog } from "@/lib/pos/scan-log-client";
 // SLICE L-48 - "Change items" on a Leafly order, from the pickup queue.
 import { RegisterCartEditor } from "./RegisterCartEditor";
 // Phase 1.1 — every register read/write goes through the storage seam instead
@@ -1574,7 +1576,10 @@ export function RegisterShell({
   useEffect(() => {
     if (!creds || !online) return;
     const t = setTimeout(() => void flushOutbox(), 0);
-    const id = setInterval(() => void flushOutbox(), 20_000);
+    const id = setInterval(() => {
+      void flushOutbox();
+      void flushScanLog(creds);
+    }, 20_000);
     return () => {
       clearTimeout(t);
       clearInterval(id);

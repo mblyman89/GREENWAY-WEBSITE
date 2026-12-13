@@ -56,6 +56,9 @@ import {
 } from "@/lib/pos/price-lookup-core";
 // register-sell-everything-fix-later: "Fix & sell" on a scan that matched nothing.
 import { looksLikePackageCode } from "@/lib/pos/register-fix-later-core";
+// register-scan-fixes A: every scan is logged (queued on the iPad, sent in the background).
+import { fixAndSellEvent, scanEventFromResolution } from "@/lib/pos/scan-log-core";
+import { logScan, newScanEventId } from "@/lib/pos/scan-log-client";
 import { prefillFromSearch, type RegisterSignupApi } from "@/lib/pos/register-loyalty-signup-core";
 import { RegisterLoyaltySignup } from "./RegisterLoyaltySignup";
 import { emptyWedgeState, wedgeKey, type WedgeState } from "@/lib/pos/wedge-scan-core";
@@ -3088,6 +3091,16 @@ function CartScreen({
 
   const tryScan = () => {
     const resolved = resolveScan(bundle.products, bundle.barcodes, query, sizeIndex);
+    logScan(
+      scanEventFromResolution(resolved, query, {
+        id: newScanEventId(),
+        nowIso: new Date().toISOString(),
+        screen: "sale",
+        source: "search_enter",
+        staffId: employeeId ?? null,
+        packageShaped: looksLikePackageCode(query),
+      }),
+    );
     if (resolved.status === "add") {
       if (!scanAdd(resolved.product)) {
         setScanFlash(null);
@@ -3136,6 +3149,15 @@ function CartScreen({
   const handleGlobalScan = useCallback(
     (code: string) => {
       const resolved = resolveScan(bundle.products, bundle.barcodes, code, sizeIndex);
+      logScan(
+        scanEventFromResolution(resolved, code, {
+          id: newScanEventId(),
+          nowIso: new Date().toISOString(),
+          screen: "sale",
+          source: "wedge",
+          staffId: employeeId ?? null,
+        }),
+      );
       if (resolved.status === "add") {
         if (!scanAdd(resolved.product)) {
           setScanFlash(null);
@@ -3171,7 +3193,7 @@ function CartScreen({
       );
       setMissCode(looksLikePackageCode(code) ? code : null);
     },
-    [bundle.products, bundle.barcodes, scanAdd, sizeIndex, onFixAndSell],
+    [bundle.products, bundle.barcodes, scanAdd, sizeIndex, onFixAndSell, employeeId],
   );
 
   // register-sell-everything-fix-later: ring the missed code from its lot.
@@ -3187,6 +3209,15 @@ function CartScreen({
       setScanMiss(res.error);
       return;
     }
+    logScan(
+      fixAndSellEvent(missCode, {
+        id: newScanEventId(),
+        nowIso: new Date().toISOString(),
+        screen: "sale",
+        source: "wedge",
+        staffId: employeeId ?? null,
+      }, res.product.name),
+    );
     setMissCode(null);
     setScanMiss(null);
     if (scanAdd(res.product)) {
@@ -4742,6 +4773,25 @@ export function ProductInfoModal({
  * PRICE_LOOKUP_IDLE_MS without a touch or scan so the lock screen comes back
  * on its own (the register is unattended while it shows).
  */
+/**
+ * register-scan-fixes A: log a price-lookup scan. The lookup has no cashier
+ * signed in (it runs from the lock screen), so staffId is null. A typed name
+ * that matched products is a search, not a scan, and is not logged.
+ */
+function logLookupScan(out: LookupScanOutcome, raw: string, source: "wedge" | "search_enter", isNameSearch = false): void {
+  if (isNameSearch) return;
+  const ctx = { id: newScanEventId(), nowIso: new Date().toISOString(), screen: "price_lookup" as const, source, staffId: null, packageShaped: looksLikePackageCode(raw) };
+  const resolution =
+    out.kind === "show"
+      ? ({ status: "add", product: out.product } as const)
+      : out.kind === "pick"
+        ? ({ status: "pick", productId: out.candidates[0]?.productId ?? "", candidates: out.candidates, reason: out.reason } as const)
+        : out.kind === "refused"
+          ? ({ status: "refused", message: out.message } as const)
+          : ({ status: "none" } as const);
+  logScan(scanEventFromResolution(resolution, raw, ctx));
+}
+
 export function PriceLookupScreen({
   bundle,
   onProductImage,
@@ -4799,6 +4849,7 @@ export function PriceLookupScreen({
     (raw: string) => {
       touch();
       const out = resolveLookupScan(bundle, raw);
+      logLookupScan(out, raw, "wedge");
       if (out.kind === "show") {
         setNotice(null);
         setCard(out.product);
@@ -4882,6 +4933,7 @@ export function PriceLookupScreen({
               if (e.key === "Enter" && query.trim().length > 0) {
                 e.preventDefault();
                 const out = resolveLookupScan(bundle, query);
+                logLookupScan(out, query, "search_enter", out.kind === "none" && results.length > 0);
                 if (out.kind === "show") {
                   setNotice(null);
                   setCard(out.product);
