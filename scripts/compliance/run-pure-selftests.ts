@@ -1098,6 +1098,7 @@ import { __runBreakClockCoreTests } from "../../src/lib/staffing/break-clock-cor
 import { __runLittleSafeTests } from "../../src/lib/registers/little-safe-core";
 import { __runSupplyRunTests } from "../../src/lib/registers/supply-run-core";
 import { __runExpiredStockCoreTests } from "../../src/lib/inventory/expired-stock-core";
+import { __runLotCountCheckCoreTests } from "../../src/lib/inventory/lot-count-check-core";
 import { __runCardCannabinoidTests } from "../../src/lib/menu/card-cannabinoids";
 import { __runCycleCountSheetTests } from "../../src/lib/inventory/cycle-count-sheet-core";
 import { __runCardIdentityCoreTests } from "../../src/lib/menu/card-identity-core";
@@ -2231,7 +2232,8 @@ __runLiquidVolumeTests();
   assertRan("destruction-lot-status-core", __runDestructionLotStatusCoreTests(), 31); // Fix Phase 1.3: G-28 destruction keeps held lots held
   assertRan("inventory held-stock-core", __runInventoryHeldStockCoreTests(), 24); // Fix Phase 1.4: G-44 customer-return Destroy units are held, never sellable
   assertRan("vendor-return-core", __runVendorReturnCoreTests(), 59); // Fix Phase 1.5: G-42 vendor return reserves at logging, Manifest.CSV, on-hand off at departure
-  assertRan("expired-stock-core", __runExpiredStockCoreTests(), 38); // Fix Phase 1.6b: G-24 expired stock (D36, D44)
+  assertRan("expired-stock-core", __runExpiredStockCoreTests(), 40); // Fix Phase 1.6b: G-24 expired stock (D36, D44)
+  assertRan("lot-count-check-core", __runLotCountCheckCoreTests(), 18); // register-scan-fixes D: lot count check
   assertRan("destruction-record-core", __runDestructionRecordCoreTests(), 28); // Fix Phase 1.6a: G-43 witness from roster, camera, Other approval, schedule qty, Pacific
   assertRan("recall-event-core", __runRecallEventCoreTests(), 68); // Fix Phase 1.6c: G-25 recall log, LCB deadlines, plan, website/online propagation
   assertRan("destruction-evidence-core", __runDestructionEvidenceCoreTests(), 36); // Fix Phase 1.7a: G-43 req 7 photo + video evidence (private bucket, bytes checked)
@@ -2813,7 +2815,7 @@ __runLiquidVolumeTests();
   assertRan("product-facts-overlay-core", __runProductFactsOverlayCoreTests(), 33); // R33: own lab terpenes + reviewer strain on the menu
   assertRan("pdp-size-core", __runPdpSizeCoreTests(), 39); // R33: size line + JSON-LD weight + single-size panel
   assertRan("expiry-research-core", __runExpiryResearchCoreTests(__r34Categories.map((c) => c.value as string)), 227); // R34: cited expiration suggestions
-  assertRan("expiry-rules-core", __runExpiryRulesCoreTests(), 180); // R34: expiration rule engine
+  assertRan("expiry-rules-core", __runExpiryRulesCoreTests(), 190); // R34: expiration rule engine
   assertRan("expiry-report-export", __runExpiryReportExportTests(), 14); // R34: expiration report export
   assertRan("serving-limit-warning-core", __runServingLimitWarningCoreTests(), 53); // R35 #4: WAC 314-55-095 warning on the manual facts forms
   assertRan("menu-sensory-core", __runMenuSensoryCoreTests(), 67); // R35 #6: effects and aroma on the menu row (0254)
