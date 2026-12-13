@@ -148,6 +148,7 @@
     "gl_payroll_allocations",
     "gl_payroll_labor_roles",
     "gl_periods",
+    "gl_posting_templates",
     "growflow_menu_items",
     "growflow_menu_snapshots",
     "handbook_acknowledgments",
