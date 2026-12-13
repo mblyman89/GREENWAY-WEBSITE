@@ -1,5 +1,5 @@
 /**
- * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance&from&to[&compare=prior_year]
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance|sales_summary|discounts|sales_by_category|tax_liability|receivables|purchase_journal|vendor_ledger|payment_history|journal&from&to[&kind&q][&compare=prior_year]
  *
  * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
  * CSV + print). Builds exactly the same figures as the screens. No writes.
@@ -35,6 +35,17 @@ import {
   taxLiabilityToCsv,
 } from "@/lib/accounting/reports/sales-core";
 import { loadBalanceLines, loadSalesSource } from "@/lib/accounting/reports/sales-store";
+import {
+  buildPaymentHistory,
+  buildPurchaseHistory,
+  buildVendorLedger,
+  journalReportToCsv,
+  paymentHistoryToCsv,
+  paymentLinesOnly,
+  purchaseHistoryToCsv,
+  vendorLedgerToCsv,
+} from "@/lib/accounting/reports/history-core";
+import { loadHistoryLines, loadPaymentFacts } from "@/lib/accounting/reports/history-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -145,6 +156,26 @@ export async function GET(request: Request) {
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const asOfLabel = `As of ${formatPeriodLabel(asOf, asOf).split(" – ")[1]}`;
     return csvResponse(receivablesToCsv(buildReceivablesAging(src.lines, asOf), asOfLabel), `receivables_${asOf}.csv`);
+  }
+
+  if (report === "purchase_journal" || report === "payment_history" || report === "journal") {
+    const src = await loadHistoryLines(entity, period.from, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    if (report === "purchase_journal") return csvResponse(purchaseHistoryToCsv(buildPurchaseHistory(src.lines, period.from, period.to), label), `purchase-history_${stamp}.csv`);
+    if (report === "payment_history") {
+      const lines = paymentLinesOnly(src.lines);
+      const facts = lines.length ? await loadPaymentFacts(entity, lines) : { refs: {}, cleared: {} };
+      return csvResponse(paymentHistoryToCsv(buildPaymentHistory(lines, period.from, period.to, facts), label), `payment-history_${stamp}.csv`);
+    }
+    const kind = (sp.kind ?? "").trim() || null;
+    const q = (sp.q ?? "").trim().slice(0, 80) || null;
+    return csvResponse(journalReportToCsv(src.lines, { from: period.from, to: period.to, kind, q }, label), `journal_${stamp}.csv`);
+  }
+
+  if (report === "vendor_ledger") {
+    const src = await loadApLines(entity, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    return csvResponse(vendorLedgerToCsv(buildVendorLedger(src.lines, period.from, period.to), label), `vendor-ledger_${stamp}.csv`);
   }
 
   return new Response("Unknown report.", { status: 400 });
