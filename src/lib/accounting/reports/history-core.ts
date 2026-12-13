@@ -108,7 +108,7 @@ const shortName = (n: string) => n.replace(/^Inventory\s+—\s+/, "").trim();
 export function buildPurchaseHistory(lines: readonly HistLine[], from: string, to: string): PurchaseHistory {
   const inPeriod = lines.filter((l) => l.journal_date >= from && l.journal_date <= to);
   const journals = groupJournals(inPeriod);
-  // "<invoice>#receipt" journals say which inventory the bill's goods went into.
+  // "<manifest no>#receipt" journals (receipt-service.ts) say which inventory the bill's goods went into.
   const receiptWhat = new Map<string, string[]>();
   for (const j of journals) {
     const m = /^(.+)#receipt$/.exec(j.ref);
