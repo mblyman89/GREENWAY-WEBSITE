@@ -7,6 +7,8 @@
 -- cron then moved good Active edibles to Quarantine (audit action
 -- inventory_lot.expired_quarantined), and the register blocked them.
 -- The code fix (intake + cron guard) stops new ones. This file cleans the
+-- A 'release' date AFTER the lot arrived is not trusted (GoodGood files carry
+-- the 2027 expiry in both fields; those expiries are real and are kept).
 -- existing rows. It is the SAME rule as coaExpiryForIntake /
 -- isSuspiciousDocumentExpiry in src/lib/inventory/expiry-rules-core.ts.
 --
@@ -24,14 +26,14 @@
 with bad as (
   select l.id, l.lot_code, l.product_name, l.status, l.on_hand_qty, l.received_on, l.expires_on,
          lr.coa_release_date,
-         case when lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date then 'expire not after COA release'
+         case when lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on) then 'expire not after COA release'
               else 'expire on/before received' end as why
   from public.inventory_lots l
   left join public.lab_results lr on lr.id = l.lab_result_id
   where l.expires_on_source = 'manifest'
     and l.expires_on is not null
     and ((l.received_on is not null and l.expires_on <= l.received_on)
-         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date))
+         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on)))
 ),
 q as (
   select b.id from bad b
@@ -58,7 +60,7 @@ left join public.lab_results lr on lr.id = l.lab_result_id
 where l.expires_on_source = 'manifest'
   and l.expires_on is not null
   and ((l.received_on is not null and l.expires_on <= l.received_on)
-       or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date))
+       or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on)))
 order by l.status, l.expires_on, l.lot_code;
 
 -- ===========================================================================
@@ -75,7 +77,7 @@ with bad as (
   where l.expires_on_source = 'manifest'
     and l.expires_on is not null
     and ((l.received_on is not null and l.expires_on <= l.received_on)
-         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date))
+         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on)))
 ),
 q as (
   select b.id from bad b
@@ -112,7 +114,7 @@ with bad as (
   where l.expires_on_source = 'manifest'
     and l.expires_on is not null
     and ((l.received_on is not null and l.expires_on <= l.received_on)
-         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date))
+         or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on)))
 ),
 cleared as (
   update public.inventory_lots l
@@ -137,6 +139,6 @@ left join public.lab_results lr on lr.id = l.lab_result_id
 where l.expires_on_source = 'manifest'
   and l.expires_on is not null
   and ((l.received_on is not null and l.expires_on <= l.received_on)
-       or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date));
+       or (lr.coa_release_date is not null and l.expires_on <= lr.coa_release_date and (l.received_on is null or lr.coa_release_date <= l.received_on)));
 
 commit;
