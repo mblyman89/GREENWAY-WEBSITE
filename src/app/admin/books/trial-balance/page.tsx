@@ -67,6 +67,10 @@ import {
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
 import { BooksToolbar } from "@/components/admin/books/BooksToolbar";
 import { TrialBalanceExplainer } from "./TrialBalanceExplainer";
+// books-overhaul: the explainer (7 essays, ~4,000 words) moves to a Help tab so
+// the trial balance is the whole first screen.
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +83,7 @@ const TONE_CLS: Record<string, string> = {
 export default async function TrialBalancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ entity?: string; from?: string; to?: string; tab?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
@@ -87,6 +91,14 @@ export default async function TrialBalancePage({
   const entity = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
   const from = sp.from || LINE_IN_THE_SAND;
   const to = sp.to || "2026-12-31";
+  const tabs: TabSpec[] = [
+    { key: "tb", label: "Trial balance" },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "tb");
+  const tabStrip = (
+    <PageTabs base="/admin/books/trial-balance" tabs={tabs} active={tab} keep={sp} allow={["entity", "from", "to"]} ariaLabel="Trial balance views" />
+  );
 
   if (!isSupabaseServiceConfigured) {
     return (
@@ -146,6 +158,12 @@ export default async function TrialBalancePage({
         </p>
       </div>
 
+      {tabStrip}
+
+      {tab === "help" ? (
+        <TrialBalanceExplainer />
+      ) : (
+      <>
       <BooksToolbar basePath="/admin/books/trial-balance" entity={entity} from={from} to={to} />
 
       {!rangeCheck.ok ? (
@@ -275,12 +293,8 @@ export default async function TrialBalancePage({
         </>
       ) : null}
 
-      {/*
-        The guidance sits BELOW the numbers deliberately. Michael came here to
-        read a trial balance; the explainer's job is to change what he concludes
-        from it, which only works after he has seen it.
-      */}
-      <TrialBalanceExplainer />
+      </>
+      )}
     </div>
   );
 }

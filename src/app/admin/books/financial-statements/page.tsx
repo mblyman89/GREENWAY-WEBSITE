@@ -71,6 +71,11 @@ import { validateRange, LINE_IN_THE_SAND } from "@/lib/accounting/books-view-cor
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
 import { BooksToolbar } from "@/components/admin/books/BooksToolbar";
 import { StatementsMentor } from "./StatementsMentor";
+// books-overhaul (owner 2026-12-13): tabs. Each statement is the first thing on
+// its tab; readiness cards and refusals have their own "Status" tab; every
+// explanation (ratio meanings, reading steps, the mentor) is on "Help".
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +99,7 @@ const TONE_TEXT: Record<FsTone, string> = {
 export default async function FinancialStatementsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string; from?: string; to?: string }>;
+  searchParams: Promise<{ entity?: string; from?: string; to?: string; tab?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
@@ -135,6 +140,14 @@ export default async function FinancialStatementsPage({
 
   const income = screen?.income ?? null;
   const balance = screen?.balance ?? null;
+  const blockedCount = (screen?.cards ?? []).filter((c) => c.blockers.length > 0).length;
+  const tabs: TabSpec[] = [
+    { key: "income", label: "Income statement" },
+    { key: "balance", label: "Balance sheet" },
+    { key: "status", label: "Status", count: blockedCount, attention: blockedCount > 0 },
+    { key: "help", label: "Help" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "income");
 
   return (
     <div className="space-y-5">
@@ -144,6 +157,8 @@ export default async function FinancialStatementsPage({
           The four statements, built from your own ledger. {ENTITY_LABELS[entity]}.
         </p>
       </div>
+
+      <PageTabs base="/admin/books/financial-statements" tabs={tabs} active={tab} keep={sp} allow={["entity", "from", "to"]} ariaLabel="Statement views" />
 
       <BooksToolbar
         basePath="/admin/books/financial-statements"
@@ -157,10 +172,12 @@ export default async function FinancialStatementsPage({
           lenders and insurers as though it were an audited document. Saying so
           once, at the top, in the same size text as everything else, is the
           cheapest protection available. */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+      {tab === "income" || tab === "balance" ? (
+      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <p className="text-sm font-bold text-white">Before you send this to anybody</p>
         <p className="mt-2 text-sm leading-relaxed text-white/70">{STATEMENT_SCOPE_NOTE}</p>
       </div>
+      ) : null}
 
       {!rangeCheck.ok ? (
         <div className="rounded-2xl border border-[var(--admin-gold)]/35 bg-[var(--admin-gold)]/[0.06] p-5">
@@ -172,7 +189,7 @@ export default async function FinancialStatementsPage({
       {source?.refusal ? <RefusalNotice refusal={source.refusal} /> : null}
 
       {/* ───────────────────────── THE FOUR CARDS ───────────────────────── */}
-      {screen ? (
+      {screen && tab === "status" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {screen.cards.map((c) => (
             <StatementCard key={c.id} card={c} />
@@ -216,11 +233,11 @@ export default async function FinancialStatementsPage({
       ) : null}
 
       {/* ─────────────────────── THE INCOME STATEMENT ─────────────────────── */}
-      {income && !income.ok
+      {tab === "income" && income && !income.ok
         ? income.refusals.map((r) => <RefusalCardView key={r.code} card={refusalCard(r)} />)
         : null}
 
-      {income?.ok ? (
+      {tab === "income" && income?.ok ? (
         <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <header className="mb-4">
             <h2 className="text-base font-black text-white">Income statement</h2>
@@ -244,12 +261,6 @@ export default async function FinancialStatementsPage({
               Spending §280E does not let you deduct:{" "}
               {formatCents(disallowedSpendCents(income.statement))}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-white/75">
-              That is real money that left the business this period and reduced your tax bill by
-              nothing at all. An ordinary retailer would have deducted every cent of it. This is
-              the figure to keep in your head when you look at net income below — and the figure
-              to quote when anyone asks why a cannabis shop needs bigger margins than a grocery.
-            </p>
           </div>
 
           {losingMoneyButStillTaxed(income.statement) ? (
@@ -257,27 +268,19 @@ export default async function FinancialStatementsPage({
               <p className="text-sm font-black text-white">
                 The books show a loss this period, and tax is still owed.
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-white/75">
-                §280E taxes gross income, which is positive, while your operating expenses — which
-                are what turned the period into a loss — are denied entirely. This is the single
-                cruellest piece of arithmetic in the industry and it is why a cannabis retailer
-                cannot read an income statement the way anyone else reads one. Set the cash aside
-                anyway.
-              </p>
             </div>
           ) : null}
 
-          <RatioPanel title="What these numbers say" ratios={incomeRatios(income.statement)} />
-          <ReadingPanel statement="income" />
+          <RatioPanel title="What these numbers say" ratios={incomeRatios(income.statement)} compact />
         </section>
       ) : null}
 
       {/* ───────────────────────── THE BALANCE SHEET ───────────────────────── */}
-      {balance && !balance.ok
+      {tab === "balance" && balance && !balance.ok
         ? balance.refusals.map((r) => <RefusalCardView key={r.code} card={refusalCard(r)} />)
         : null}
 
-      {balance?.ok ? (
+      {tab === "balance" && balance?.ok ? (
         <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <header className="mb-4">
             <h2 className="text-base font-black text-white">Balance sheet</h2>
@@ -322,13 +325,6 @@ export default async function FinancialStatementsPage({
                 Money held in trust, which is not yours:{" "}
                 {formatCents(trustMoneyHeldCents(balance.statement, screen.trustAccountCodes))}
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-white/75">
-                Under RCW 69.50.535(4) the 37% excise you collect belongs to the state from the
-                moment the customer pays it. It sits inside current liabilities above, and it is
-                sitting in your bank account right now, which is exactly why it gets spent by
-                accident. When you read the current ratio below, remember that a chunk of the
-                liabilities it counts is money you are merely holding.
-              </p>
             </div>
           ) : null}
 
@@ -339,24 +335,32 @@ export default async function FinancialStatementsPage({
                 {balance.statement.abnormalBalances.length === 1 ? "" : "s"} sitting on the wrong
                 side.
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-white/75">
-                Cash in credit, or inventory negative, is impossible in the real world — so it
-                means the books are wrong rather than the business is. Look here before you read
-                a single total, because every number on this page is built on these.
-              </p>
               <p className="mt-3 font-mono text-xs text-white/60">
                 {balance.statement.abnormalBalances.map((a) => `${a.accountCode} ${a.accountName}`).join(", ")}
               </p>
             </div>
           ) : null}
 
-          <RatioPanel title="What these numbers say" ratios={balanceRatios(balance.statement)} />
-          <ReadingPanel statement="balance" />
+          <RatioPanel title="What these numbers say" ratios={balanceRatios(balance.statement)} compact />
         </section>
       ) : null}
 
       {/* ───────────────────── THE TEACHING, IN FULL ───────────────────── */}
-      <StatementsMentor />
+      {tab === "help" ? (
+        <div className="space-y-5">
+          <div className="max-w-3xl space-y-4 text-sm leading-relaxed text-white/70">
+            <p><b className="text-white">Spending §280E does not let you deduct.</b> That is real money that left the business this period and reduced your tax bill by nothing at all. An ordinary retailer would have deducted every cent of it. This is the figure to keep in your head when you look at net income — and the figure to quote when anyone asks why a cannabis shop needs bigger margins than a grocery.</p>
+            <p><b className="text-white">A loss, and tax still owed.</b> §280E taxes gross income, which is positive, while your operating expenses — which are what turned the period into a loss — are denied entirely. This is the single cruellest piece of arithmetic in the industry and it is why a cannabis retailer cannot read an income statement the way anyone else reads one. Set the cash aside anyway.</p>
+            <p><b className="text-white">Money held in trust.</b> Under RCW 69.50.535(4) the 37% excise you collect belongs to the state from the moment the customer pays it. It sits inside current liabilities, and it is sitting in your bank account right now, which is exactly why it gets spent by accident. When you read the current ratio, remember that a chunk of the liabilities it counts is money you are merely holding.</p>
+            <p><b className="text-white">Accounts on the wrong side.</b> Cash in credit, or inventory negative, is impossible in the real world — so it means the books are wrong rather than the business is. Look there before you read a single total, because every number is built on these.</p>
+          </div>
+          {income?.ok ? <RatioPanel title="Income statement ratios — what they mean" ratios={incomeRatios(income.statement)} /> : null}
+          <ReadingPanel statement="income" />
+          {balance?.ok ? <RatioPanel title="Balance sheet ratios — what they mean" ratios={balanceRatios(balance.statement)} /> : null}
+          <ReadingPanel statement="balance" />
+          <StatementsMentor />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -474,7 +478,22 @@ function SectionView({
   );
 }
 
-function RatioPanel({ title, ratios }: { title: string; ratios: readonly FsRatio[] }) {
+function RatioPanel({ title, ratios, compact = false }: { title: string; ratios: readonly FsRatio[]; compact?: boolean }) {
+  if (compact) {
+    return (
+      <div className="mt-5">
+        <h3 className="text-sm font-black text-white">{title}</h3>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {ratios.map((r) => (
+            <div key={r.key} className={`flex items-baseline justify-between gap-3 rounded-xl border px-3 py-2 ${TONE_CLS[r.tone]}`}>
+              <p className="text-xs font-bold text-white/85">{r.label}</p>
+              <p className={`font-mono text-base font-black ${TONE_TEXT[r.tone]}`}>{r.display}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mt-5">
       <h3 className="text-sm font-black text-white">{title}</h3>
