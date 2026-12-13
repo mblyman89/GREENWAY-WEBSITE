@@ -112,3 +112,13 @@ export function withPeriod(href: string, p: ReportPeriod): string {
   const sep = href.includes("?") ? "&" : "?";
   return `${href}${sep}from=${p.from}&to=${p.to}`;
 }
+
+/**
+ * "As of" reports (A/P aging, unpaid bills): a single date. `sp.to` when it is
+ * a real date, otherwise today. Returned as a ReportPeriod (from = to) so the
+ * shared report frame and CSV links work unchanged.
+ */
+export function resolveAsOf(today: string, sp: Record<string, string | undefined>): ReportPeriod {
+  const d = sp.to && isRealDate(sp.to) ? sp.to : today;
+  return { preset: "custom", from: d, to: d, label: formatPeriodLabel(d, d) };
+}
