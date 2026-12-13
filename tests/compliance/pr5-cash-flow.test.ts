@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { buildCashFlow, cashFlowBucket, cashFlowStory, cashFlowToCsv, type CfAccountFact, type CfLine } from "@/lib/accounting/reports/cash-flow-core";
 import { REPORT_CATALOG } from "@/lib/accounting/reports/report-catalog";
+import { statementCards, CASH_FLOW_REPORT_HREF, blockersFor } from "@/lib/accounting/financial-statements-ui-core";
 
 const accounts: CfAccountFact[] = [
   { code: "10100", name: "Cash on Hand — Vault", type: "asset" },
@@ -139,6 +140,20 @@ describe("CSV", () => {
     expect(csv).toContain("Net change in cash,185.00");
     expect(csv).toContain("Difference (should be 0.00),0.00");
     expect(csv).toContain('"Cash from loans and owners (financing)"'.replace(/"/g, ""));
+  });
+});
+
+describe("financial statements page: the cash-flow card", () => {
+  const base = { nonCurrentClassificationSupplied: false, hasAccumulatedEandP: null, beginningAaaSupplied: false, beginningBasisSupplied: false };
+  it("is ready and opens the report once the split is computed", () => {
+    const c = statementCards(null, null, blockersFor({ ...base, cashFlowActivitySplitSupplied: true })).find((x) => x.id === "cash_flow");
+    expect(c?.readiness).toBe("ready");
+    expect(c?.href).toBe(CASH_FLOW_REPORT_HREF);
+  });
+  it("stays blocked, with no link, if the split were ever not computed", () => {
+    const c = statementCards(null, null, blockersFor({ ...base, cashFlowActivitySplitSupplied: false })).find((x) => x.id === "cash_flow");
+    expect(c?.readiness).toBe("blocked");
+    expect(c?.href).toBeUndefined();
   });
 });
 
