@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  buildAmbiguousBarcodeIndex,
   buildBarcodeIndex,
   normalizeBarcode,
   resolveScan,
@@ -78,5 +79,35 @@ describe("scan-to-cart-core (POS B23)", () => {
     expect(resolveScan(products, undefined, "PROD-1").status).toBe("add");
     // stale index entry never resolves to a ghost product
     expect(resolveScan(products, { code: "prod-vanished" }, "code").status).toBe("none");
+  });
+});
+
+describe("register-scan-fixes (B): duplicate barcodes", () => {
+  const lots = [
+    { lotCode: "GF4342", posProductKey: "pos-a", ccrsExternalId: null },
+    { lotCode: "gf4342", posProductKey: "pos-b", ccrsExternalId: null },
+    { lotCode: "solo1234", posProductKey: "pos-a", ccrsExternalId: null },
+  ];
+  const sell = new Set(["pos-a", "pos-b"]);
+  const products = [product("pos-a", "va", null), product("pos-b", "vb", "1g"), product("pos-c", "vc", null)];
+
+  it("lists a code on two cards as ambiguous, and never in the plain index", () => {
+    const amb = buildAmbiguousBarcodeIndex(lots, sell);
+    expect(amb).toEqual({ gf4342: ["pos-a", "pos-b"] });
+    expect(buildBarcodeIndex(lots, sell)).toEqual({ solo1234: "pos-a" });
+  });
+
+  it("a duplicate scan asks the cashier to pick between ONLY those products", () => {
+    const amb = buildAmbiguousBarcodeIndex(lots, sell);
+    const r = resolveScan(products, buildBarcodeIndex(lots, sell), "GF4342", { ambiguous: amb });
+    expect(r.status).toBe("pick");
+    if (r.status === "pick") {
+      expect(r.reason).toBe("duplicate");
+      expect(r.candidates.map((c) => c.variantId)).toEqual(["va", "vb"]);
+    }
+  });
+
+  it("an old bundle without the ambiguous map behaves as before", () => {
+    expect(resolveScan(products, buildBarcodeIndex(lots, sell), "GF4342").status).toBe("none");
   });
 });
