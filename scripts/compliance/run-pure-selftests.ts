@@ -2817,7 +2817,7 @@ __runLiquidVolumeTests();
   assertRan("product-facts-overlay-core", __runProductFactsOverlayCoreTests(), 33); // R33: own lab terpenes + reviewer strain on the menu
   assertRan("pdp-size-core", __runPdpSizeCoreTests(), 39); // R33: size line + JSON-LD weight + single-size panel
   assertRan("expiry-research-core", __runExpiryResearchCoreTests(__r34Categories.map((c) => c.value as string)), 227); // R34: cited expiration suggestions
-  assertRan("expiry-rules-core", __runExpiryRulesCoreTests(), 190); // R34: expiration rule engine
+  assertRan("expiry-rules-core", __runExpiryRulesCoreTests(), 191); // R34: expiration rule engine
   assertRan("expiry-report-export", __runExpiryReportExportTests(), 14); // R34: expiration report export
   assertRan("serving-limit-warning-core", __runServingLimitWarningCoreTests(), 53); // R35 #4: WAC 314-55-095 warning on the manual facts forms
   assertRan("menu-sensory-core", __runMenuSensoryCoreTests(), 67); // R35 #6: effects and aroma on the menu row (0254)

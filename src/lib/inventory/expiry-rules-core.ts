@@ -186,7 +186,12 @@ export function coaExpiryForIntake(input: {
   const exp = ymdOrNull(input.coaExpire);
   if (!exp) return { expiresOn: null, warning: null };
   const rel = ymdOrNull(input.coaRelease);
-  if (rel && exp <= rel) {
+  const arrivedYmd = ymdOrNull(input.arrivedOn);
+  // A "release" date AFTER the product arrived is not a real COA release
+  // (seen live: GoodGood files carry the expiry in both fields, in 2027), so
+  // the release comparison is only trusted when the release is on or before
+  // arrival (or arrival is unknown).
+  if (rel && exp <= rel && (!arrivedYmd || rel <= arrivedYmd)) {
     return {
       expiresOn: null,
       warning: `COA expire date ${exp} is not after its release date ${rel}; not used as the product expiry (the expiration rules will set it).`,
@@ -1258,6 +1263,7 @@ export function __runExpiryRulesCoreTests(): { passed: number; failed: number } 
   const good = coaExpiryForIntake({ coaExpire: "2027-09-10", coaRelease: "2026-09-10", arrivedOn: "2026-12-09" });
   ok(good.expiresOn === "2027-09-10" && good.warning === null, "C: a plausible future COA expiry is kept as before");
   ok(coaExpiryForIntake({ coaExpire: "2027-01-01", coaRelease: null, arrivedOn: null }).expiresOn === "2027-01-01", "C: no dates to compare -> kept as before");
+  ok(coaExpiryForIntake({ coaExpire: "2027-04-29", coaRelease: "2027-04-29", arrivedOn: "2026-12-12" }).expiresOn === "2027-04-29", "C: a release date after arrival is not trusted (GoodGood): the future expiry is kept");
   ok(coaExpiryForIntake({ coaExpire: null, coaRelease: "2026-01-01", arrivedOn: null }).expiresOn === null, "C: no COA expiry -> nothing");
   ok(isSuspiciousDocumentExpiry({ expiresOn: "2026-11-01", expiresOnSource: "manifest", receivedOn: "2026-12-09" }), "C: cron skips a manifest expiry before received");
   ok(!isSuspiciousDocumentExpiry({ expiresOn: "2026-11-01", expiresOnSource: "owner_entered", receivedOn: "2026-12-09" }), "C: an owner-entered date is always trusted");
