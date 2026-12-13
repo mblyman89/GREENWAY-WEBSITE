@@ -97,6 +97,21 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     ],
   },
   {
+    // ATM-R1 (owner, 2026-12-13): "add the atm business activity to the reports".
+    // The ATM is a separate business (CHAMP) with its own books (entity atm).
+    id: "atm",
+    title: "ATM business",
+    blurb: "The ATM is its own business with its own books. What it did, what it earned, and whether it is filed.",
+    reports: [
+      { id: "atm_activity", title: "ATM Activity", question: "Transactions, cash dispensed, surcharge earned and cash loaded, day by day", href: "/admin/books/reports/atm-activity", status: "ready", usesPeriod: true },
+      { id: "atm_pl", title: "ATM Profit & Loss by Month", question: "What did the ATM business make each month?", href: "/admin/books/reports/pl-by-month?entity=atm", status: "ready", usesPeriod: true },
+      { id: "atm_cash_flow", title: "ATM Statement of Cash Flows", question: "Where did the ATM account's cash come from and go?", href: "/admin/books/reports/cash-flow?entity=atm", status: "ready", usesPeriod: true },
+      { id: "atm_journal", title: "ATM Journal", question: "Every entry in the ATM business's books", href: "/admin/books/reports/journal?entity=atm", status: "ready", usesPeriod: true },
+      { id: "atm_statements", title: "ATM Financial Statements", question: "The ATM business's income statement and balance sheet", href: "/admin/books/financial-statements?entity=atm", status: "ready", usesPeriod: true },
+      { id: "atm_machine", title: "ATM machine, cash loads & reconcile", question: "Machine health, cash loads, and filing days into the books", href: "/admin/atm?tab=transactions", status: "ready", usesPeriod: false },
+    ],
+  },
+  {
     id: "accountant",
     title: "For my accountant",
     blurb: "The ledger-level reports a CPA asks for.",

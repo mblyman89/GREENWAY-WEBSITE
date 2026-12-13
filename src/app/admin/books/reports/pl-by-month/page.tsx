@@ -7,7 +7,7 @@
  */
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
+import { entityParams, reportEntity, resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { buildPlColumns, monthColumns, monthsTieToTotal } from "@/lib/accounting/reports/pl-columns-core";
 import { loadPlSource } from "@/lib/accounting/reports/pl-columns-store";
 import { ReportFrame, ReportProblems } from "@/components/admin/books/ReportFrame";
@@ -23,7 +23,7 @@ export default async function PlByMonthPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   // By-month defaults to the year so far (QBO default for this report).
   const period = resolvePeriod(pacificToday(), { period: sp.period ?? (sp.from ? undefined : "ytd"), from: sp.from, to: sp.to });
-  const entity = "greenway";
+  const entity = reportEntity(sp.entity);
 
   const source = await loadPlSource(entity, period.from, period.to);
   const columns = monthColumns(period.from, period.to);
@@ -34,7 +34,7 @@ export default async function PlByMonthPage({ searchParams }: { searchParams: Pr
   if (report && !monthsTieToTotal(report)) problems.push("The months do not add up to the total. Do not rely on this report until this is fixed.");
   if (columns.length === 24) problems.push("Only the first 24 months are shown. Pick a shorter period to see the rest.");
 
-  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "pl_by_month", from: period.from, to: period.to }).toString()}`;
+  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "pl_by_month", from: period.from, to: period.to, ...entityParams(entity) }).toString()}`;
 
   return (
     <ReportFrame
@@ -42,6 +42,8 @@ export default async function PlByMonthPage({ searchParams }: { searchParams: Pr
       subtitle="How much you sold, what it cost, and what was left — month by month."
       period={period}
       basePath={BASE}
+      entitySwitch={entity}
+      extraParams={entityParams(entity)}
       csvHref={report ? csv : undefined}
     >
       {!source.ok ? (

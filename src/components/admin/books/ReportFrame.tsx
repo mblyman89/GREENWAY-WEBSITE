@@ -11,7 +11,15 @@
  */
 import Link from "next/link";
 
-import { PERIOD_PRESETS, PRESET_LABEL, type ReportPeriod } from "@/lib/accounting/reports/report-period-core";
+import {
+  PERIOD_PRESETS,
+  PRESET_LABEL,
+  REPORT_COMPANY_NAME,
+  REPORT_ENTITIES,
+  REPORT_ENTITY_LABEL,
+  type ReportEntity,
+  type ReportPeriod,
+} from "@/lib/accounting/reports/report-period-core";
 import { PrintButton } from "./PrintButton";
 
 export function ReportFrame({
@@ -23,6 +31,8 @@ export function ReportFrame({
   csvHref,
   controls,
   asOfOnly,
+  company,
+  entitySwitch,
   children,
 }: {
   title: string;
@@ -41,6 +51,10 @@ export function ReportFrame({
    * The page reads `sp.to` as the as-of date.
    */
   asOfOnly?: boolean;
+  /** Company line in the heading (ATM-R1). Defaults to the store. */
+  company?: string;
+  /** ATM-R1: show the "Greenway store | ATM business" switch for this entity. */
+  entitySwitch?: ReportEntity;
   children: React.ReactNode;
 }) {
   const keep = extraParams ?? {};
@@ -103,6 +117,28 @@ export function ReportFrame({
           </form>
         </div>
         )}
+        {entitySwitch ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-xs">
+            <span className="mr-1 font-medium uppercase tracking-wide text-white/45">Books</span>
+            {REPORT_ENTITIES.map((e) => {
+              const p: Record<string, string> = { ...keep, period: "custom", from: period.from, to: period.to };
+              if (e === "greenway") delete p.entity;
+              else p.entity = e;
+              return (
+                <Link
+                  key={e}
+                  href={`${basePath}?${new URLSearchParams(p).toString()}`}
+                  className={
+                    "rounded-full border px-3 py-1 " +
+                    (entitySwitch === e ? "border-[var(--admin-gold)] bg-[var(--admin-gold)]/15 text-white" : "border-white/15 text-white/60 hover:text-white")
+                  }
+                >
+                  {REPORT_ENTITY_LABEL[e]}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
         {controls ? <div className="mt-3 border-t border-white/10 pt-3">{controls}</div> : null}
       </section>
 
@@ -117,7 +153,7 @@ export function ReportFrame({
 
       <article className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 print:border-0 print:bg-white print:p-0 print:text-black">
         <header className="mb-5 text-center">
-          <p className="text-xs uppercase tracking-[0.18em] text-white/50 print:text-black/60">Greenway Marijuana</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-white/50 print:text-black/60">{company ?? (entitySwitch ? REPORT_COMPANY_NAME[entitySwitch] : "Greenway Marijuana")}</p>
           <h1 className="mt-1 text-xl font-semibold text-white print:text-black">{title}</h1>
           <p className="text-sm text-white/70 print:text-black/70">{asOfOnly ? `As of ${formatAsOf(period.to)}` : period.label}</p>
           <p className="mt-1 text-xs text-white/45 print:hidden">{subtitle}</p>

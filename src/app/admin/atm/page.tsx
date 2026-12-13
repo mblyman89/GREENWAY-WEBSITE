@@ -223,6 +223,10 @@ export default async function AtmPage({
           <Link href="/admin/atm?tab=reconcile" className={tabCls(tab === "reconcile")}>
             Reconcile
           </Link>
+          {/* ATM-R1: the ATM business's reports live in the Reports Center. */}
+          <Link href="/admin/books/reports?q=ATM" className={tabCls(false) + " ml-auto"}>
+            ATM reports &rarr;
+          </Link>
         </div>
 
         {tab === "health" ? (

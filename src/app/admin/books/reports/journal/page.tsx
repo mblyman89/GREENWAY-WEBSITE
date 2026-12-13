@@ -12,7 +12,7 @@ import Link from "next/link";
 
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
+import { entityParams, reportEntity, resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { buildJournalReport, kindLabel, type Journal } from "@/lib/accounting/reports/history-core";
 import { loadHistoryLines } from "@/lib/accounting/reports/history-store";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
@@ -33,10 +33,11 @@ export default async function JournalReportPage({ searchParams }: { searchParams
   const q = (sp.q ?? "").trim().slice(0, 80) || null;
   const pageNo = Number(sp.page ?? "1") || 1;
 
-  const source = await loadHistoryLines("greenway", period.from, period.to);
+  const entity = reportEntity(sp.entity);
+  const source = await loadHistoryLines(entity, period.from, period.to);
   const r = source.ok ? buildJournalReport(source.lines, { from: period.from, to: period.to, kind, q, page: pageNo }) : null;
 
-  const keep = { period: "custom", from: period.from, to: period.to, ...(kind ? { kind } : {}), ...(q ? { q } : {}) };
+  const keep = { period: "custom", from: period.from, to: period.to, ...entityParams(entity), ...(kind ? { kind } : {}), ...(q ? { q } : {}) };
   const href = (over: Record<string, string | null>) => {
     const p: Record<string, string> = { ...keep };
     for (const [k, v] of Object.entries(over)) {
@@ -45,7 +46,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
     }
     return `${BASE}?${new URLSearchParams(p).toString()}`;
   };
-  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "journal", from: period.from, to: period.to, ...(kind ? { kind } : {}), ...(q ? { q } : {}) }).toString()}`;
+  const csv = `/admin/books/reports/csv?${new URLSearchParams({ report: "journal", from: period.from, to: period.to, ...entityParams(entity), ...(kind ? { kind } : {}), ...(q ? { q } : {}) }).toString()}`;
   const allCount = r ? r.kinds.reduce((s, k) => s + k.count, 0) : 0;
   const first = r ? (r.page - 1) * 100 + 1 : 0;
   const last = r ? first + r.journals.length - 1 : 0;
@@ -56,6 +57,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
         <input type="hidden" name="period" value="custom" />
         <input type="hidden" name="from" value={period.from} />
         <input type="hidden" name="to" value={period.to} />
+        {entity !== "greenway" ? <input type="hidden" name="entity" value={entity} /> : null}
         {kind ? <input type="hidden" name="kind" value={kind} /> : null}
         <label htmlFor="jr-q" className="font-medium uppercase tracking-wide text-white/45">
           Find
@@ -114,7 +116,8 @@ export default async function JournalReportPage({ searchParams }: { searchParams
       subtitle="Every entry in your books, in number order, with its debits and credits."
       period={period}
       basePath={BASE}
-      extraParams={{ ...(kind ? { kind } : {}), ...(q ? { q } : {}) }}
+      entitySwitch={entity}
+      extraParams={{ ...entityParams(entity), ...(kind ? { kind } : {}), ...(q ? { q } : {}) }}
       csvHref={r ? csv : undefined}
       controls={controls}
     >

@@ -6,7 +6,9 @@
  */
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolveAsOf, resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
+import { reportEntity, resolveAsOf, resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
+import { atmActivityToCsv, buildAtmActivity, defaultAtmGroupBy } from "@/lib/accounting/reports/atm-activity-core";
+import { loadAtmActivity } from "@/lib/accounting/reports/atm-activity-store";
 import {
   build280eSummary,
   buildPlColumns,
@@ -65,7 +67,11 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const sp = Object.fromEntries(url.searchParams.entries());
   const report = sp.report ?? "";
-  const entity = "greenway";
+  // ATM-R1: these four may read the ATM business's books (?entity=atm); every
+  // other report is a store report and always reads the store's books.
+  const SWITCHABLE = new Set(["pl_by_month", "pl_compare", "cash_flow", "journal"]);
+  const entity = SWITCHABLE.has(report) ? reportEntity(sp.entity) : "greenway";
+  const stampEntity = entity === "atm" ? "atm_" : "";
   const period = resolvePeriod(pacificToday(), sp);
   const label = formatPeriodLabel(period.from, period.to);
   const stamp = `${period.from}_to_${period.to}`;
@@ -74,7 +80,7 @@ export async function GET(request: Request) {
     const src = await loadPlSource(entity, period.from, period.to);
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const r = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: monthColumns(period.from, period.to), totalSpan: { from: period.from, to: period.to } });
-    return csvResponse(plColumnsToCsv(r, { title: "Profit & Loss by Month", periodLabel: label, showTotal: true }), `pl-by-month_${stamp}.csv`);
+    return csvResponse(plColumnsToCsv(r, { title: "Profit & Loss by Month", periodLabel: label, showTotal: true }), `${stampEntity}pl-by-month_${stamp}.csv`);
   }
 
   if (report === "pl_compare") {
@@ -99,7 +105,7 @@ export async function GET(request: Request) {
         },
       ],
     });
-    return csvResponse(body, `pl-compare_${stamp}.csv`);
+    return csvResponse(body, `${stampEntity}pl-compare_${stamp}.csv`);
   }
 
   if (report === "s280e") {
@@ -113,7 +119,7 @@ export async function GET(request: Request) {
     const src = await loadCashFlowSource(entity, period.to);
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const r = buildCashFlow({ lines: src.lines, accounts: src.accounts, from: period.from, to: period.to });
-    return csvResponse(cashFlowToCsv(r, label), `cash-flow_${stamp}.csv`);
+    return csvResponse(cashFlowToCsv(r, label), `${stampEntity}cash-flow_${stamp}.csv`);
   }
 
   if (report === "ap_aging" || report === "unpaid_bills") {
@@ -169,13 +175,20 @@ export async function GET(request: Request) {
     }
     const kind = (sp.kind ?? "").trim() || null;
     const q = (sp.q ?? "").trim().slice(0, 80) || null;
-    return csvResponse(journalReportToCsv(src.lines, { from: period.from, to: period.to, kind, q }, label), `journal_${stamp}.csv`);
+    return csvResponse(journalReportToCsv(src.lines, { from: period.from, to: period.to, kind, q }, label), `${stampEntity}journal_${stamp}.csv`);
   }
 
   if (report === "vendor_ledger") {
     const src = await loadApLines(entity, period.to);
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     return csvResponse(vendorLedgerToCsv(buildVendorLedger(src.lines, period.from, period.to), label), `vendor-ledger_${stamp}.csv`);
+  }
+
+  if (report === "atm_activity") {
+    const src = await loadAtmActivity(period.from, period.to);
+    if (!src.ok) return new Response("The ATM figures could not be read. Try again.", { status: 503 });
+    const by = sp.by === "day" || sp.by === "month" ? sp.by : defaultAtmGroupBy(period.from, period.to);
+    return csvResponse(atmActivityToCsv(buildAtmActivity({ ...src, from: period.from, to: period.to, groupBy: by }), label, by), `atm-activity_${stamp}.csv`);
   }
 
   return new Response("Unknown report.", { status: 400 });
