@@ -29,6 +29,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { isPlaidConfigured } from "@/lib/plaid/env";
 import { runPlaidSyncForItem } from "@/lib/plaid/sync-server";
+import { postAtmSettlements } from "@/lib/atm/atm-settlement-service";
 
 export const dynamic = "force-dynamic";
 // Live pull will log in + download a few CSVs + upsert, then refresh the ATM bank account (Plaid).
@@ -100,10 +101,18 @@ export async function GET(req: NextRequest) {
 
   const result = await runAtmLiveSync();
   const bank = await syncAtmBankAccount().catch((e: unknown) => ({ attempted: 0, ok: 0, note: e instanceof Error ? e.message : "Plaid sync failed." }));
+  // ATM-AP: book settled days since the cut-over against the owner-approved
+  // ATM-SETTLE template. Idempotent per terminal+date, so re-running is safe; a
+  // day the ledger declines waits as a draft. Runs even if today's pull failed,
+  // so days imported earlier are not left unbooked. 45 newest days covers late
+  // PAI corrections without re-walking all history every morning.
+  const books = await postAtmSettlements(45)
+    .then((r) => ({ posted: r.posted, drafts: r.recorded - r.posted, already: r.duplicates, refused: r.refused, error: r.error }))
+    .catch((e: unknown) => ({ posted: 0, drafts: 0, already: 0, refused: 0, error: e instanceof Error ? e.message : "ATM booking failed." }));
   return NextResponse.json(
     result.ok
-      ? { ok: true, message: result.message, summary: result.summary, atmBank: bank }
-      : { ok: false, error: result.error, atmBank: bank },
+      ? { ok: true, message: result.message, summary: result.summary, atmBank: bank, atmBooks: books }
+      : { ok: false, error: result.error, atmBank: bank, atmBooks: books },
   );
 }
 

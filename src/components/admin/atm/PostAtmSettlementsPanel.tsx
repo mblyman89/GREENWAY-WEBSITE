@@ -51,13 +51,16 @@ export default function PostAtmSettlementsPanel() {
         }
         className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {pending ? "Filing…" : "File settled days as drafts"}
+        {pending ? "Booking…" : "Book settled days now"}
       </button>
 
       <p className="max-w-3xl text-sm leading-relaxed text-white/55">
-        Nothing posts here. Each settled day becomes a draft entry waiting for your
-        approval, because the ATM is reconciled against a physical count. Filing the
-        same day twice is safe — it is recognised and skipped rather than doubled.
+        Settled days since the books cut-over post themselves every morning after the
+        PAI sync, using the ATM-SETTLE template you approved: surcharge to ATM fee
+        income (51000), dispensed cash in and out of the ATM account (10300). This
+        button does the same thing right now. A day larger than $25,000, or one that
+        does not match what PAI reported, waits as a draft for you instead. Booking
+        the same day twice is safe — it is recognised and skipped.
       </p>
 
       {result && (
@@ -67,7 +70,11 @@ export default function PostAtmSettlementsPanel() {
           ) : (
             <p className="text-sm text-white/75">
               {result.scanned} settled {result.scanned === 1 ? "day" : "days"} read.{" "}
-              <strong className="text-emerald-300">{result.recorded} filed as drafts</strong>,{" "}
+              <strong className="text-emerald-300">{result.posted} posted</strong>,{" "}
+              <strong className={result.recorded - result.posted > 0 ? "text-amber-300" : "text-white/60"}>
+                {result.recorded - result.posted} waiting as drafts
+              </strong>
+              ,{" "}
               {result.duplicates} already filed,{" "}
               <strong className={result.refused > 0 ? "text-amber-300" : "text-white/60"}>
                 {result.refused} not filed
@@ -106,7 +113,7 @@ export default function PostAtmSettlementsPanel() {
           {recorded.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
-                Filed as drafts
+                Booked
               </h4>
               <ul className="space-y-1">
                 {recorded.map((o) => (
@@ -119,7 +126,8 @@ export default function PostAtmSettlementsPanel() {
                     </span>
                     <span className="text-white/50">
                       {money(o.surchargeCents)} surcharge
-                      {"outcome" in o && o.outcome === "duplicate" ? " — already filed" : ""}
+                      {"outcome" in o && o.outcome === "duplicate" ? " — already booked" : ""}
+                      {"posted" in o ? (o.posted ? " · posted" : " · draft, needs you") : ""}
                     </span>
                   </li>
                 ))}
@@ -127,7 +135,7 @@ export default function PostAtmSettlementsPanel() {
             </div>
           )}
 
-          {result.recorded > 0 && (
+          {result.recorded - result.posted > 0 && (
             <Link
               href="/admin/books/drafts"
               className="inline-block text-sm font-semibold text-emerald-300 hover:underline"

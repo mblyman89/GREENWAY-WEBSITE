@@ -659,12 +659,13 @@ function SettlementsTab({
           the table it acts on, because the days listed below are exactly the
           days it files. */}
       <div className={cardCls}>
-        <h2 className="mb-1 text-sm font-bold text-white">File these days into the books</h2>
+        <h2 className="mb-1 text-sm font-bold text-white">Book these days into the ATM books</h2>
         <p className="mb-4 max-w-3xl text-sm leading-relaxed text-white/55">
-          Each settled day below becomes one journal entry: the money that arrived in
-          the ATM account, split between the surcharge you earned and the cash the
-          machine handed out. The fee is income of the ATM business, which is a
-          separate trade from the store and is not subject to 280E.
+          Each settled day below is one journal entry on the ATM business&apos;s books:
+          the money that arrived in the ATM account, split between the surcharge you
+          earned and the cash the machine handed out. The fee is income of the ATM
+          business, a separate trade from the store and not subject to 280E. Days
+          post themselves every morning; you only see the ones that need you.
         </p>
         <PostAtmSettlementsPanel />
       </div>

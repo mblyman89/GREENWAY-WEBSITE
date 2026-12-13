@@ -4436,3 +4436,18 @@ from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.proname in ('gl_factory_reset','reset_operational_data');   -- auth false, anon false (svc stays true: server-only key, required by the 0331 health sweep)
 ```
 **Rollback (owner's written instruction only):** `grant execute on function public.gl_factory_reset(text, boolean) to authenticated;`
+
+## ATM-AP — 0386 — ATM settled days post themselves (ATM-SETTLE template)
+
+**Why:** owner, 2026-12-13: "I want to build a template like the ones we use for sales and cogs, so atm activity can be auto posted." Production had 87 PAI settled days and 0 ATM journals. Each settled day now posts on the ATM books as a `bank` entry against one owner-approved template: Dr 10300 / Cr 51000 for the surcharge, Dr 10300 / Cr 10300 for the cash dispensed. Zero tolerance against what PAI reported; ceiling $25,000 per day (largest day so far $8,090). Cash loads, sweeps and owner distributions are not covered and stay drafts for a person. Until this migration is applied, the ATM booking button and the daily job book nothing and say why.
+
+1. Run `supabase/migrations/0386_gl_atm_settle_template.sql`. No table, function or grant changes.
+2. Book the days already synced: open `/admin/atm?tab=transactions` and press **Book settled days now** (or wait for the 7 AM PT sync). Days since 2026-11-01 post; earlier days belong to Sage and are skipped.
+
+**Verify:**
+```sql
+select t.code, e.code entity, t.source_kind, t.is_active, t.tol_abs_cents, t.max_autopost_cents
+from public.gl_posting_templates t join public.gl_entities e on e.id = t.entity_id where t.code = 'ATM-SETTLE';  -- 1 row: atm, bank, true, 0, 2500000
+select status, count(*) from public.gl_journals where source_ref like 'atm-settle:%' group by 1;                  -- posted = days since 2026-11-01
+```
+**Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='ATM-AP rollback: switched off by owner' where code='ATM-SETTLE';` The button and the daily job then book nothing and say the template is off; already-posted days are reversed from the journal, never deleted.

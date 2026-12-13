@@ -128,6 +128,23 @@ export const ATM_ENTITY: EntityCode = "atm";
 /** Matches the `atm` member of 0172's `source_kind` CHECK constraint. */
 export const ATM_SOURCE_KIND: SourceKind = "atm";
 
+/**
+ * ATM-AP (owner, 2026-12-13, verbatim): "I want to build a template like the ones
+ * we use for sales and cogs, so atm activity can be auto posted. ATM revenue and
+ * activities are fine to be auto posted I think."
+ *
+ * A settled day is card-network money arriving in the ATM bank account (it is the
+ * `DLY SETTLE MVNT - HG26499` line on the Timberland feed). That is a BANK event,
+ * the same family as DEPOSIT-CLEAR (0384), so it is filed as `bank` against the
+ * owner-approved ATM-SETTLE template (migration 0386). The database gate is not
+ * widened: `atm` stays never-automatic for the judgment entries (cash loads,
+ * sweeps, distributions), which still wait for a person.
+ */
+export const ATM_SETTLEMENT_SOURCE_KIND: SourceKind = "bank";
+
+/** The owner-approved template a settled day posts against (migration 0386). */
+export const ATM_SETTLEMENT_TEMPLATE = "ATM-SETTLE";
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * INPUT AND OUTPUT SHAPES
  * ═══════════════════════════════════════════════════════════════════════════ */
@@ -180,7 +197,11 @@ export type AtmPostingProposal = {
   readonly idempotencyKey: string;
   readonly memo: string;
   readonly lines: readonly ProposedLine[];
-  /** Always false. A person reconciles the ATM against a physical count. */
+  /**
+   * Always false: the proposal itself never posts. Since ATM-AP the service
+   * submits it against the ATM-SETTLE template and the DATABASE decides
+   * (ceiling, tolerance, open period); anything it declines lands as a draft.
+   */
   readonly postable: false;
   /** Why a human is required, in words Michael can act on. */
   readonly whyNotAutomatic: string;
@@ -321,7 +342,7 @@ export function buildAtmSettlementProposal(f: AtmSettlementFacts): AtmPostingPro
     return {
       entityCode: ATM_ENTITY,
       journalDate: f.settlementDate,
-      sourceKind: ATM_SOURCE_KIND,
+      sourceKind: ATM_SETTLEMENT_SOURCE_KIND,
       sourceRef: "",
       idempotencyKey: "",
       memo: `ATM settlement ${terminal || "(no terminal)"} ${f.settlementDate} — not posted`,
@@ -372,9 +393,9 @@ export function buildAtmSettlementProposal(f: AtmSettlementFacts): AtmPostingPro
   return {
     entityCode: ATM_ENTITY,
     journalDate: f.settlementDate,
-    sourceKind: ATM_SOURCE_KIND,
+    sourceKind: ATM_SETTLEMENT_SOURCE_KIND,
     sourceRef,
-    idempotencyKey: buildIdempotencyKey(ATM_ENTITY, ATM_SOURCE_KIND, sourceRef),
+    idempotencyKey: buildIdempotencyKey(ATM_ENTITY, ATM_SETTLEMENT_SOURCE_KIND, sourceRef),
     memo: `ATM settlement ${terminal} ${f.settlementDate}`,
     lines,
     postable: false,
@@ -491,7 +512,7 @@ export function __runAtmPostingCoreTests(): void {
   // that looked right: the first draft of this line expected an unescaped key,
   // and this self-test is what caught it.
   ok(
-    p.idempotencyKey === "atm:atm:atm-settle\\:HG26499\\:2026-07-15",
+    p.idempotencyKey === "atm:bank:atm-settle\\:HG26499\\:2026-07-15",
     "the idempotency key is built from the source ref, with colons escaped",
   );
 
