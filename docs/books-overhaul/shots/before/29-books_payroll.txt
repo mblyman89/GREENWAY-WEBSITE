@@ -1,0 +1,284 @@
+Payroll & §280E
+OWNER ONLY
+
+You asked whether you can assign employees as cost of goods sold and write them off. This page gives you the real answer, the reasoning behind it in the actual words of the law, and the one narrow path that genuinely is available to you.
+
+The straight answer, before the detail
+
+Mostly no — and it is not this software saying no, it is the regulation. In tax language your store is a reseller: you buy finished product and sell it. The rule for a reseller’s inventory cost lets you add to what you paid only “transportation or other necessary charges incurred in acquiring possession of the goods”. Read that twice, because what matters is what is not in it: labor is never mentioned.
+
+The paragraph that does say “expenditures for direct labor” is the next one down, and it applies only to goods “produced by the taxpayer”. You do not produce, and your licence does not permit it. Even that paragraph then carves out “any cost of selling” — so a budtender’s hour could not become COGS even if you were a grower.
+
+This has been litigated, and the taxpayers lost every time. Harborside tried it. Richmond Patients Group trimmed and dried product and the court still called them a reseller. If trimming and drying did not do it, nothing happening on your sales floor will.
+
+But there is one real door. Time spent acquiring possession — meeting the transporter, counting cases against the manifest, confirming the CCRS record, moving product into the vault — is the exact thing the reseller rule describes. It rides in on the same clause your inbound freight rides in on. That time can go into inventory cost, and this system will post it for you.
+
+What the door costs you
+
+Proof. Under §6001 the burden is yours, not theirs. Harborside did not lose because its theory was illegal — it lost because its numbers were not supported. So the system will not let an allocation through without the evidence behind it, and that refusal is a feature.
+
+RECORDS REQUIRED
+At least 30 days of task-level time records, made as the work happens, tied to the specific deliveries they belong to. A percentage taken from three days is a guess wearing a decimal point.
+GETS A SECOND LOOK ABOVE
+10% of paid time. Not wrong, but conspicuous — above roughly this, the allocation stops looking like a detail and starts looking like a tax position.
+REFUSED ABOVE
+25% of paid time. A store taking a handful of deliveries a week does not spend a quarter of its wage bill on the dock. An overstated claim also poisons the honest part of it.
+
+Your time clock now records what someone was working on, not just that they were here — and a receiving task can be tied to the manifest it belongs to. That was the missing piece. Without it there is no evidence to support any allocation at all.
+
+Walk it through with me
+
+Five questions, in the order a CPA would actually ask them. The order is not arbitrary and each question says why it sits where it does. Selling is asked first because it is the only answer that is final. Learn this sequence and you can classify any hour without the software.
+
+Can this hour become cost of goods sold?
+1
+
+Was this time spent selling — serving customers, advising them, marketing, or running promotions?
+
+Selling is asked FIRST because it is the only answer that is final. Everything else has nuance; this does not.
+
+Yes
+No
+Every kind of work, sorted by what it does to your tax
+
+The number beside each one is the account it posts to, so this map and your chart of accounts are the same document. Anything marked never inventory cannot reach cost of goods sold under any circumstances, and the database physically refuses to store it that way.
+
+Can reach inventory — with records
+
+Time spent acquiring possession of the goods. This is the whole of what a reseller may capitalise, and it is only available if you can show the minutes.
+
+Receiving / intake — meeting deliveries, checking manifests, vaulting product
+→ 61000
+
+THIS IS THE ONE. Meeting the transporter, counting cases against the manifest, confirming the CCRS record and moving product into the vault is time spent ACQUIRING POSSESSION of the goods — the exact words in Reg. §1.471-3(b). It rides the same clause inbound freight rides. But it is narrow: it is the receiving dock only, it stops when the product is put away, and it only counts if you can show the minutes.
+
+26 C.F.R. §1.471-3(b) · 26 U.S.C. §6001 · Cohan v. Commissioner, 39 F.2d 540, 543-44 (2d Cir. 1930)
+
+Driver collecting product from a supplier
+→ 61000
+
+If your own person drives to collect goods, that trip is transportation to acquire possession — the first clause of the same sentence that gives you freight-in. Treated like receiving labor, on the same evidence. Note this is INBOUND only: driving product to a customer is delivery of a sale, which is selling.
+
+26 C.F.R. §1.471-3(b) · 26 U.S.C. §6001
+
+The one door a reseller has. Rides in on the same clause as inbound freight — and only with records behind it.
+
+Belongs to a different business
+
+The ATM and the rental property are separate trades under CHAMP. Their wages are deductible against them — provided the separation is real and documented.
+
+Work on the ATM business
+→ 71010
+NEVER INVENTORY
+
+The ATM operation is a genuinely separate trade or business, so CHAMP says §280E does not reach it and this wage is an ordinary deduction there. That is real and valuable — and it is exactly the kind of split the IRS examines hardest, because it is the easiest to fake. Keep hours by business, keep the books separate, and never allocate a budtender to the ATM to be helpful.
+
+Californians Helping to Alleviate Medical Problems, Inc. v. Commissioner, 128 T.C. 173, 183 (2007) · 26 U.S.C. §6001
+
+Work on the Geiger rental property
+→ 71010
+NEVER INVENTORY
+
+The rental activity is its own trade or business under CHAMP, so wages for genuine work on it are deductible there. Same warning as the ATM: the separation must be real, documented, and consistent with how the person actually spends the week.
+
+Californians Helping to Alleviate Medical Problems, Inc. v. Commissioner, 128 T.C. 173, 183 (2007) · 26 U.S.C. §6001
+
+Deductible against THAT business under CHAMP. Keeping it separate is worth more than any allocation.
+
+Never inventoriable, in any scenario
+
+Selling is the one cost the inventory rules exclude by name, and the exclusion binds a grower too. There is no version of the law in which these become COGS.
+
+Budtender / sales associate
+→ 71010
+NEVER INVENTORY
+
+Serving customers is selling, and selling is the one cost the inventory rules exclude by name — even for a grower. Reg. §1.471-3(c) says indirect production costs may include management expenses 'but not including any cost of selling'. There is no reading of the law in which a budtender's hour becomes cost of goods sold. This is the single most common way cannabis retailers lose an audit.
+
+26 C.F.R. §1.471-3(c) · 26 U.S.C. §280E · Savage v. Commissioner, 165 T.C. No. 5 (2025)
+
+Marketing, menus and promotions
+→ 71010
+NEVER INVENTORY
+
+Selling cost, by definition. Excluded by name from inventory cost even in the producer paragraph. §280E disallows it as a deduction. There is nowhere for this dollar to go, and pretending otherwise is how a small mistake becomes a fraud allegation.
+
+26 C.F.R. §1.471-3(c) · 26 U.S.C. §280E
+
+Excluded by name, even for a grower: Reg. §1.471-3(c) says “but not including any cost of selling”.
+
+Running the store — disallowed by §280E
+
+Necessary work with no home in a reseller's inventory cost. Recorded honestly here rather than swept into 61000, which is the first place an examiner samples.
+
+Physical inventory counts and CCRS reconciliation
+→ 71010
+
+Counting inventory you already own is not acquiring it. This is storage and record-keeping — real, necessary work, and §280E disallows it anyway. A producer could argue some of it as an indirect production cost; a reseller has no such paragraph. Classified honestly here rather than quietly swept into 61000 where it would be the first thing an examiner samples.
+
+26 C.F.R. §1.471-3(b) · I.R.S. Chief Counsel Advice 201504011 (Jan. 23, 2015) · 26 U.S.C. §280E
+
+Security / door staff
+→ 71010
+NEVER INVENTORY
+
+Washington requires it, and §280E disallows it anyway — that combination is the cruelty of this statute in one line. Being legally compelled to spend money has never made a cost deductible for a §280E business. Do not let anyone talk you into calling the guard 'inventory protection'.
+
+26 U.S.C. §280E · WAC 314-55-083(2), (4)
+
+Store manager / assistant manager
+→ 71010
+
+Management is 'management expenses', which Reg. §1.471-3(c) allows into indirect PRODUCTION costs — for a producer. You are a reseller, so §1.471-3(b) governs and it has no indirect-cost clause at all. If a manager genuinely spends time on the receiving dock, that specific time can go in as receiving labor — but it has to be recorded as receiving time when it happens, not carved out afterwards.
+
+26 C.F.R. §1.471-3(c) · 26 C.F.R. §1.471-3(b) · 26 U.S.C. §6001
+
+Compliance / traceability administration
+→ 71010
+
+Keeping the state's records is a cost of being licensed, not a cost of acquiring goods. §280E disallows it. Worth doing well anyway: WAC 314-55-087(1) requires FIVE years of records that 'clearly reflect all financial transactions', and those same records are what defends everything else here.
+
+26 U.S.C. §280E · WAC 314-55-087(1), (1)(c), (1)(e) · WAC 314-55-083(2), (4)
+
+Real, necessary work that §280E disallows anyway. A producer could argue some of it; a reseller has no such paragraph.
+
+Owner and officer pay
+
+Disallowed like any other wage, and the most closely examined line on a closely-held return.
+
+Owner / officer compensation
+→ 71010
+NEVER INVENTORY
+
+This one is a vice. As an S-corporation you are REQUIRED to pay yourself reasonable compensation, and §280E then disallows the deduction for it — so the payroll tax is real money out while the deduction is worth nothing. Paying yourself too little to dodge that is its own well-trodden audit adjustment. There is no clever answer; there is only paying a defensible wage and recording it plainly. Your CPA sets the number, not this software.
+
+26 U.S.C. §280E · Savage v. Commissioner, 165 T.C. No. 5 (2025)
+
+Disallowed like every other wage, and the most closely examined line on a closely-held return.
+
+Producer-only — shown so the fork is visible
+
+Real production labor IS capitalisable under §1.471-3(c). Greenway holds a RETAIL licence and cannot lawfully produce, so this branch is shown for understanding, not for use.
+
+Growing / cultivating plants
+→ 61000
+
+This is the role everybody wishes applied. For an actual GROWER, Reg. §1.471-3(c) capitalises 'expenditures for direct labor', and this is that labor. Greenway's I-502 RETAIL licence does not permit cultivating, so selecting this role on Greenway's books is refused outright — not to be difficult, but because claiming producer treatment without producing is the exact position that lost Harborside, Richmond and Alternative Health Care. It exists here so the fork is visible, and so it works immediately if a producer licence is ever added.
+
+26 C.F.R. §1.471-3(c) · 26 C.F.R. §1.263A-1(e)(2)(i)(B) · Patients Mutual Assistance Collective Corp. v. Commissioner, 151 T.C. 176, 213 & n.26 (2018)
+
+Extracting or manufacturing infused product
+→ 61000
+
+Processing labor for a licensed PROCESSOR is direct labor under Reg. §1.471-3(c) and capitalises into inventory. A retail licence does not permit it. Same reasoning as cultivation: the branch is real, it is simply not Greenway's branch today.
+
+26 C.F.R. §1.471-3(c) · 26 C.F.R. §1.263A-1(e)(2)(i)(B)
+
+Capitalisable under §1.471-3(c) — but only for a producer. Greenway's I-502 retail licence does not permit producing.
+
+What this looks like on a real two-week payroll
+
+Michael said he learns best visually, so here is the whole argument as a single bar. These are not illustrative numbers typed into the page — they come out of evaluatePayrollRun(), the same function that will classify your actual payroll, running on the example crew below. Green survives §280E. Red does not.
+
+Person	What they did	Gross
+Receiver	Half the period breaking down deliveries, half on the sales floor	$2,400.00
+Budtender	Selling	$2,080.00
+Budtender	Selling	$1,960.00
+Store manager	Running the store	$3,200.00
+Rides into inventory (survives §280E)
+$1,200.0012.448%
+
+Receiving labor, capitalised under the 'acquiring possession' clause. It becomes cost of goods sold when the product sells, and §280E cannot touch it.
+
+Disallowed by §280E
+$8,440.0087.552%
+
+Wages of the cannabis trade. No deduction, by statute. Not a bookkeeping failure — the honest answer.
+
+Gross payroll $9,640.00
+
+Read the green sliver honestly: it is small, and it is supposed to be. One receiver spending half her shifts breaking down deliveries is close to the entire legitimate claim available to a retailer — here it is 12.448% of gross. Anyone selling you a way to move most of your payroll into cost of goods sold is describing a position the Tax Court has already rejected.
+
+One thing this picture assumes, and it is the whole ballgame: the example carries 30+ days of contemporaneous, task-level time records tied to specific manifests, plus a written allocation study. Strip that evidence out and the engine stops the run rather than posting it — because an unsupported allocation is not a smaller deduction, it is the deduction the cases actually threw out.
+
+The mistake worth the most money
+
+Putting a budtender’s wages into the inventory-handling account. It balances perfectly, the books look right, and the return is indefensible. This is the single most common way cannabis retailers lose an audit — and it is precisely the error a well-meaning bookkeeper makes while trying to help you.
+
+WRONG   debit 61000 Payroll – Inventory Handling   $1,600.00  → indefensible
+
+RIGHT   debit 71010 Wages & Salaries              $1,600.00  → disallowed, but correct
+
+          credit 31000 Accrued Payroll               $1,600.00
+
+The deduction is lost either way. The difference is whether the return survives being looked at. The system refuses the first entry and shows you the second, rather than simply saying no.
+
+The one that can reach your house
+
+Tax you withhold from an employee’s cheque was never your money. §7501 calls it “a special fund in trust for the United States”. It sits in account 31100 as a liability until you pay it over. If it is ever spent on something else, §6672 imposes a penalty equal to 100% of the money — assessed against a person, which the corporation does not shield you from.
+
+In a cash business this is the one that can follow you home. Watch 31100 return to zero every cycle. A balance that keeps growing there is the earliest warning sign this system can give you.
+
+The actual words of the law
+
+Not a summary — the text itself, transcribed and never paraphrased. Everything this system does to your payroll traces back to one of these. 23 authorities are carried in full; the six below are the ones that decide the most.
+
+26 C.F.R. §1.471-3(B)
+
+“In the case of merchandise purchased since the beginning of the taxable year, the invoice price less trade or other discounts, except strictly cash discounts approximating a fair interest rate, which may be deducted or not at the option of the taxpayer, provided a consistent course is followed. To this net invoice price should be added transportation or other necessary charges incurred in acquiring possession of the goods.”
+
+What it means for you: THIS IS YOUR PARAGRAPH. Read what is in it and what is NOT. It gives you invoice price, minus trade discounts, plus transportation and other charges to ACQUIRE POSSESSION. It does not contain the words 'direct labor' anywhere. The only labor that can ride in here is labor spent getting possession of the goods — the receiving dock, not the sales floor.
+
+26 C.F.R. §1.471-3(b), Inventories at cost — merchandise purchased since the beginning of the taxable year.
+
+26 C.F.R. §1.471-3(C)
+
+“In the case of merchandise produced by the taxpayer since the beginning of the taxable year, (1) the cost of raw materials and supplies entering into or consumed in connection with the product, (2) expenditures for direct labor, and (3) indirect production costs incident to and necessary for the production of the particular article, including in such indirect production costs an appropriate portion of management expenses, but not including any cost of selling or return on capital, whether by way of interest or profit.”
+
+What it means for you: This is the paragraph everybody in the industry quotes at you, and it is the paragraph you do not get to use, because you do not produce. Two things to notice anyway. First: 'expenditures for direct labor' lives HERE, in the producer rule — that is the whole reason growers can do what you cannot. Second: even a producer is told 'not including any cost of selling'. Nobody, anywhere, gets to put a budtender's wages into inventory.
+
+26 C.F.R. §1.471-3(c), Inventories at cost — merchandise produced by the taxpayer.
+
+26 C.F.R. §1.263A-1(E)(2)(II)
+
+“Resellers. Resellers must capitalize the acquisition costs of property acquired for resale. In the case of inventory, the acquisition cost is the cost described in §1.471-3(b).”
+
+What it means for you: This is the sentence that closes the last escape hatch. Some advisers say 'fine, forget §471, use the big uniform-capitalization rules in §263A instead.' Those rules answer: for a reseller, the cost IS the §1.471-3(b) cost. You end up back in your own paragraph, with no direct-labor clause, no matter which road you take.
+
+26 C.F.R. §1.263A-1(e)(2)(ii), Types of costs subject to capitalization — direct costs — resellers.
+
+PATIENTS MUTUAL ASSISTANCE COLLECTIVE CORP. V. COMMISSIONER, 151 T.C. 176, 213 & N.26 (2018)
+
+“Reinspection, packaging, and labeling are activities that resellers do without losing their character as resellers.”
+
+What it means for you: Harborside was one of the largest dispensaries in America, with far more hands-on handling than Greenway, and the Tax Court still called it a reseller. If reinspecting and repackaging did not make Harborside a producer, nothing you do on Mile Hill Drive will make Greenway one.
+
+Patients Mutual Assistance Collective Corp. dba Harborside Health Center v. Commissioner, 151 T.C. 176 (2018).
+
+26 U.S.C. §6001
+
+“Every person liable for any tax imposed by this title, or for the collection thereof, shall keep such records, render such statements, make such returns, and comply with such rules and regulations as the Secretary may from time to time prescribe.”
+
+What it means for you: The burden of proof is yours, not the IRS's. An allocation you cannot document is an allocation you do not have. This is why nothing in this file will move a wage into inventory on the strength of a percentage typed into a box — it wants the time records that produced the percentage.
+
+26 U.S.C. §6001, Notice or regulations requiring records, statements, and special returns.
+
+26 U.S.C. §7501(A)
+
+“Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States. The amount of such fund shall be assessed, collected, and paid in the same manner and subject to the same provisions and limitations (including penalties) as are applicable with respect to the taxes from which such fund arose.”
+
+What it means for you: The tax you withhold from an employee's cheque was never your money — the law calls it a fund held IN TRUST. It is a liability the moment you withhold it, not an expense and never revenue. In a cash business this is the single easiest way to get personally ruined, because trust-fund taxes pierce the corporation (§6672). The payroll journal in this file is built so that money lands in 31100 and sits there visibly until it is paid over.
+
+26 U.S.C. §7501, Liability for taxes withheld or collected.
+
+What this is actually worth to you
+
+Less than you hoped, and more than nothing. The receiving allocation is a modest, defensible recovery against a tax rule that is genuinely brutal to your industry — and being modest is exactly what makes it defensible.
+
+The bigger win is quieter: every wage dollar is now tagged rather than lumped together. When your CPA asks what is disallowed under §280E, the answer is a number you can produce in a second and defend line by line, instead of an afternoon of reconstruction. That is the difference between books that survive an examination and books that merely balance.
+
+Bills & 280E
+General journal
+Chart of accounts
+Time punches (your evidence)
+Payroll runs

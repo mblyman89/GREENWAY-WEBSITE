@@ -1,0 +1,97 @@
+Sick leave balances & generosity
+
+Where everybody stands on paid sick leave, with the hours you were required to give kept separate from the hours you chose to give. Nothing here is a stored number – every figure is added up from the ledger the moment you open the page, so it always agrees with the entries behind it.
+
+How generous have you been
+
+Leave you gave by hand, on top of everything the law required you to give.
+
+ACCRUAL RATE UNKNOWN
+
+GIVEN, ALL TIME
+
+0.00 h
+
+Every hour you handed out as a gift.
+
+OF THAT, USED
+
+0.00 h
+
+What the gift was actually worth to people.
+
+STILL OUTSTANDING
+
+0.00 h
+
+Gifted hours still sitting in balances.
+
+You have not given any sick leave beyond what the law requires. Everyone's balance is what they earned at one hour per forty hours worked.
+
+No accrual rate has been set yet, so nothing is accruing. Set it to the legal minimum of one hour per forty hours worked.
+
+These totals cover people currently on the payroll. Leave gifted to someone who has since left is not counted here, so the all-time figure is a floor, not a ceiling.
+
+Everyone's sick leave right now
+
+Earned and gifted kept apart, because only the earned column has to carry over at year end.
+
+EMPLOYEE	EARNED	GIFTED	AVAILABLE	GIFTED, ALL TIME
+Bailey Benoit	0.00 h	0.00 h	0.00 h	—
+Daylin Cole	0.00 h	0.00 h	0.00 h	—
+Isana Solis	0.00 h	0.00 h	0.00 h	—
+Larry Dee	0.00 h	0.00 h	0.00 h	—
+Luke Meier	0.00 h	0.00 h	0.00 h	—
+Raelene Taitague	0.00 h	0.00 h	0.00 h	—
+Stephen Benoit	0.00 h	0.00 h	0.00 h	—
+Zachary Smith	0.00 h	0.00 h	0.00 h	—
+
+“Available” is earned plus gifted. When somebody takes leave, the earned hours are spent first – that is deliberate, and it is what stops a gift from turning into a permanent carryover obligation.
+
+Why you are on the legal minimum
+
+You said this was the easier way. It is also the safer way, and here is why.
+
+Accruing at the floor and giving extra by hand keeps two things separate that look identical on a payslip: leave you OWE and leave you CHOSE to give. Only the leave you owe has to be carried into next year, up to forty hours.
+
+If you raised the accrual rate instead, the extra would become earned leave for everyone, automatically, forever – and it would carry over. Being kind once in March would cost you every January afterwards, and nothing on any screen would show you why the balances kept climbing.
+
+Giving it as a gift instead means you can be as generous as you like, on the day it is deserved, without signing up to anything permanent.
+
+The rules themselves, word for word
+
+Quoted exactly. The plain-English reading sits underneath, kept separate on purpose so you can always see which is the law and which is us.
+
+WAC 296-128-620(1)
+
+Employees accrue paid sick leave for all hours worked. An employee must accrue at least one hour of paid sick leave for every forty hours worked as an employee. Employers may provide employees with a more generous paid sick leave accrual rate.
+
+One hour of sick leave for every forty hours worked is the FLOOR, not the rule. You may accrue faster and the law encourages it. What you may not do is accrue slower, so the system refuses an accrual rate below the floor rather than saving it and letting it underpay quietly.
+
+WAC 296-128-620(4)
+
+Employers must allow employees to carry over at least forty hours of accrued, unused paid sick leave to the following year. If an employee carries over forty hours of unused paid sick leave to the following year, accrual of paid sick leave in the subsequent year would be in addition to the forty hours accrued in the previous year and carried over.
+
+Up to forty unused hours follow the employee into next year and next year's accrual stacks ON TOP. This is exactly why the system spends EARNED hours before hours you awarded: what survives to December is then the gift, which may lapse, instead of statutory leave you would be required to carry. Without that ordering every generous gesture would raise your carryover liability permanently.
+
+WAC 296-128-620(5)
+
+Employers may cap carryover of accrued, unused paid sick leave to the following year at forty hours. Employers may allow for a more generous carryover of accrued, unused paid sick leave to the following year.
+
+Forty hours is the lowest cap you may set. You may set a higher one or none at all. Leaving the answer blank is NOT the same as unlimited, so the system refuses to close out a year until you have said which you mean.
+
+Worth knowing about balances
+
+The two that explain what you are looking at.
+
+Two buckets, and why spending the earned one first is worth real money
+
+Leave employees EARN by working and leave you AWARD as a gift are held separately, and when somebody takes leave the earned hours are spent first.
+
+Why it matters: Up to forty hours of unused EARNED leave must carry into next year, and next year's accrual stacks on top of it. Gifted leave carries no such obligation. Spend earned hours first and what survives to December is the gift, which can lapse. Spend the gift first and every generous gesture you ever make permanently raises the carryover you are legally required to honour. Same kindness, same cost this year, very different cost forever.
+
+Balances are history, not a number somebody edits
+
+There is no stored balance anywhere in this system. When a screen shows you that Angela has 22.50 hours available, that number was added up the instant you asked for it, by summing every accrual, award, usage and lapse row in her ledger dated on or before the date you asked about. Change the date and the same rows produce a different, equally correct answer.
+
+Why it matters: A stored running total drifts, and once it has drifted nobody can say when or why. Summing history means the balance as at any past date is recoverable, every movement has a reason attached, and a displayed figure that disagrees with the ledger is a display bug rather than a money problem.

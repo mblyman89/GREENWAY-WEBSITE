@@ -1,0 +1,1084 @@
+Dashboard
+/
+Admin
+/
+ATM
+/
+Drops
+ATM drops matched to cash loads
+
+Every $20 taken from a till for the ATM, matched to the cash load PAI reports and the ATM bank account in Plaid. Owner only.
+
+i
+How the match works
+Show
+DATA HEALTH
+FROM
+TO
+Show
+Download CSV
+PAI cash loads: newest 2026-12-12
+Plaid ATM account: Timberland Bank Business ATM Checking Account
+Bank last synced: Dec 13, 6:15 AM (8h ago)
+Sign-offs: ready
+
+Register rules: ATM drops ON · terminal HG26499 · witness recommended · max 250 x $20 · match window 120 min. Change
+
+ATM DROPS
+74 · $69,660.00
+MATCHED
+9 of 74
+WAITING FOR PAI
+4
+PROBLEMS
+61
+OPEN QUESTIONS
+54 high · 75 medium
+MONEY TRAIL (2026-10-29 TO 2026-12-13)
+Taken from tills
+$69,660.00
+Loaded into the ATM (PAI)
+$206,260.00
+Dispensed to customers
+$204,860.00
+Deposited to the ATM bank
+$209,880.00
+
+Tills vs ATM: $136,600.00 more reached the ATM than the tills recorded · Dispensed vs bank: -$5,020.00
+
+QUESTIONS TO ANSWER (233)
+ATM load $820.00 SHORT of the till drops
+HIGH · OPPORTUNITY · LOAD_SHORT
+
+The tills gave $1,680.00 for the ATM (2 drops), but the ATM's own report shows $860.00 loaded at 2026-11-18T23:41:20+00:00. $820.00 is not in the machine.
+
+Sign off / explain
+ATM load $80.00 SHORT of the till drops
+HIGH · OPPORTUNITY · LOAD_SHORT
+
+The tills gave $2,020.00 for the ATM (2 drops), but the ATM's own report shows $1,940.00 loaded at 2026-11-29T19:55:42+00:00. $80.00 is not in the machine.
+
+Sign off / explain
+$460.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 23 x $20 for the ATM at 2026-11-09T01:05:48.497129+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$220.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Larry Dee recorded 11 x $20 for the ATM at 2026-11-09T01:08:24.273568+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,060.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Angela Britton recorded 53 x $20 for the ATM at 2026-11-10T05:38:53.665368+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$780.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Larry Dee recorded 39 x $20 for the ATM at 2026-11-10T05:41:11.646172+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$880.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Angela Britton recorded 44 x $20 for the ATM at 2026-11-15T21:44:22.528636+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$900.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Stephen Benoit recorded 45 x $20 for the ATM at 2026-11-16T22:31:07.487988+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,300.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 65 x $20 for the ATM at 2026-11-16T22:40:32.648161+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$980.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Angela Britton recorded 49 x $20 for the ATM at 2026-11-17T03:46:00.696813+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$440.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Larry Dee recorded 22 x $20 for the ATM at 2026-11-17T03:47:55.585391+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$580.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Stephen Benoit recorded 29 x $20 for the ATM at 2026-11-17T22:14:33.159103+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$760.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 38 x $20 for the ATM at 2026-11-19T02:49:54.620262+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$100.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 5 x $20 for the ATM at 2026-11-19T02:59:41.059143+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$260.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 13 x $20 for the ATM at 2026-11-21T04:04:34.764287+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$540.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 27 x $20 for the ATM at 2026-11-21T04:05:39.569087+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$380.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 19 x $20 for the ATM at 2026-11-21T17:22:35.540903+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$340.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 17 x $20 for the ATM at 2026-11-21T17:23:19.714988+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,100.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 55 x $20 for the ATM at 2026-11-21T22:31:54.182683+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,680.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 84 x $20 for the ATM at 2026-11-21T22:35:59.270572+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,020.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 51 x $20 for the ATM at 2026-11-25T23:14:15.63084+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,280.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 64 x $20 for the ATM at 2026-11-25T23:19:30.268176+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$480.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 24 x $20 for the ATM at 2026-11-26T04:20:04.790616+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,120.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 56 x $20 for the ATM at 2026-11-26T04:20:08.602958+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,760.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 88 x $20 for the ATM at 2026-11-27T21:19:44.756322+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$900.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Stephen Benoit recorded 45 x $20 for the ATM at 2026-11-27T21:22:43.461771+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$660.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 33 x $20 for the ATM at 2026-11-29T02:05:32.877525+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$620.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 31 x $20 for the ATM at 2026-11-29T02:10:10.937849+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$860.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 43 x $20 for the ATM at 2026-11-30T03:56:30.511893+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$980.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 49 x $20 for the ATM at 2026-11-30T03:57:11.349409+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$980.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 49 x $20 for the ATM at 2026-12-03T00:22:53.797718+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,400.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 70 x $20 for the ATM at 2026-12-04T04:48:28.411786+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,220.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 61 x $20 for the ATM at 2026-12-04T04:50:21.426297+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,400.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 70 x $20 for the ATM at 2026-12-04T22:24:50.116031+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,340.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Stephen Benoit recorded 67 x $20 for the ATM at 2026-12-04T22:25:16.489011+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,480.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 74 x $20 for the ATM at 2026-12-05T23:29:19.723864+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,980.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 99 x $20 for the ATM at 2026-12-05T23:31:51.853175+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,180.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Bailey Benoit recorded 59 x $20 for the ATM at 2026-12-06T23:28:03.05443+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,000.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 50 x $20 for the ATM at 2026-12-06T23:39:58.844276+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,220.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 61 x $20 for the ATM at 2026-12-09T00:05:22.427737+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$640.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 32 x $20 for the ATM at 2026-12-10T03:15:56.625841+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$500.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 25 x $20 for the ATM at 2026-12-10T18:28:28.523473+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,140.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Isana Solis recorded 57 x $20 for the ATM at 2026-12-11T05:36:11.691186+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$860.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 43 x $20 for the ATM at 2026-12-11T05:38:18.574145+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,180.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Stephen Benoit recorded 59 x $20 for the ATM at 2026-12-11T22:06:21.897473+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$1,480.00 left Sales Register 2 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Zachary Smith recorded 74 x $20 for the ATM at 2026-12-11T22:06:22.591732+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+$360.00 left Sales Register 1 for the ATM and never arrived
+HIGH · OPPORTUNITY · DROP_NO_LOAD
+
+Daylin Cole recorded 18 x $20 for the ATM at 2026-12-12T00:30:44.159643+00:00. The ATM's Cash Load Report shows no matching load. Check the ATM, the till and the camera.
+
+Sign off / explain
+Daylin Cole: 8 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Larry Dee: 4 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Angela Britton: 3 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Stephen Benoit: 9 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Isana Solis: 6 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Zachary Smith: 11 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+Bailey Benoit: 20 ATM drops did not match
+HIGH · PRESSURE · REPEAT_SHORTFALL
+
+More than one problem drop by the same person is a pattern, not an accident. Review them together.
+
+ATM load of $4,420.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $4,420.00 loaded at 2026-10-28T22:07:25+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $3,660.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $3,660.00 loaded at 2026-10-29T21:27:06+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,740.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,740.00 loaded at 2026-10-30T18:38:34+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $1,780.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $1,780.00 loaded at 2026-10-30T23:09:03+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,940.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,940.00 loaded at 2026-10-31T18:04:45+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,900.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,900.00 loaded at 2026-11-01T00:46:46+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $3,660.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $3,660.00 loaded at 2026-11-01T17:49:50+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,660.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,660.00 loaded at 2026-11-01T21:26:43+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $4,000.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $4,000.00 loaded at 2026-11-02T18:57:19+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,000.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,000.00 loaded at 2026-11-03T18:37:12+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $3,520.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $3,520.00 loaded at 2026-11-03T22:07:12+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $4,260.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $4,260.00 loaded at 2026-11-04T22:00:16+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $3,780.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $3,780.00 loaded at 2026-11-05T23:38:41+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $3,060.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $3,060.00 loaded at 2026-11-06T20:09:29+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $6,360.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $6,360.00 loaded at 2026-11-07T13:12:03+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $680.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $680.00 loaded at 2026-11-08T22:11:47+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $4,680.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $4,680.00 loaded at 2026-11-08T22:32:07+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $1,840.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $1,840.00 loaded at 2026-11-10T02:44:31+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $1,960.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $1,960.00 loaded at 2026-11-10T21:20:09+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $5,000.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $5,000.00 loaded at 2026-11-11T20:58:54+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,940.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,940.00 loaded at 2026-11-13T13:18:34+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $7,240.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $7,240.00 loaded at 2026-11-13T19:20:17+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $6,000.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $6,000.00 loaded at 2026-11-14T19:06:08+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $1,660.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $1,660.00 loaded at 2026-11-15T18:47:57+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $1,880.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $1,880.00 loaded at 2026-11-16T01:08:33+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+ATM load of $2,200.00 with no till drop
+MEDIUM · CONTROL · LOAD_NO_DROP
+
+The ATM report shows $2,200.00 loaded at 2026-11-16T19:34:42+00:00 and no register recorded an ATM drop for it. Where did the cash come from? Every refill must be entered on a register.
+
+Sign off / explain
+TILL DROPS TO THE ATM (74)
+When	Register / who	$20s	Amount	Verdict	Risk
+Nov 8, 5:05 PM	Sales Register 2 · Daylin Cole
+witness Angela Britton
+	23	$460.00	No load found	50
+Nov 8, 5:08 PM	Sales Register 1 · Larry Dee
+witness Angela Britton
+	11	$220.00	No load found	50
+Nov 9, 9:38 PM	Sales Register 2 · Angela Britton
+witness Larry Dee
+	53	$1,060.00	No load found	50
+Nov 9, 9:41 PM	Sales Register 1 · Larry Dee
+witness Angela Britton
+	39	$780.00	No load found	50
+Nov 15, 1:44 PM	Sales Register 2 · Angela Britton
+witness Isana Solis
+	44	$880.00	No load found	50
+Nov 16, 2:31 PM	Sales Register 1 · Stephen Benoit
+no witness
+	45	$900.00	No load found	58
+Nov 16, 2:40 PM	Sales Register 2 · Isana Solis
+no witness
+	65	$1,300.00	No load found	58
+Nov 16, 7:46 PM	Sales Register 1 · Angela Britton
+witness Larry Dee
+	49	$980.00	No load found	50
+Nov 16, 7:47 PM	Sales Register 2 · Larry Dee
+witness Angela Britton
+	22	$440.00	No load found	50
+Nov 17, 2:14 PM	Sales Register 2 · Zachary Smith
+no witness
+	84	$1,680.00	Matched (late)
+1285 min to load
+	16
+Nov 17, 2:14 PM	Sales Register 1 · Stephen Benoit
+no witness
+	29	$580.00	No load found	58
+Nov 18, 2:37 PM	Sales Register 1 · Stephen Benoit
+no witness
+	20	$400.00	Amount off
+64 min to load
+	58
+Nov 18, 2:38 PM	Sales Register 2 · Zachary Smith
+no witness
+	64	$1,280.00	Amount off
+63 min to load
+	58
+Nov 18, 6:49 PM	Sales Register 1 · Bailey Benoit
+no witness
+	38	$760.00	No load found	58
+Nov 18, 6:59 PM	Sales Register 2 · Bailey Benoit
+no witness
+	5	$100.00	No load found	58
+Nov 19, 12:29 PM	Sales Register 1 · Stephen Benoit
+no witness
+	20	$400.00	Amount off
+-10 min to load
+	58
+Nov 19, 12:29 PM	Sales Register 2 · Zachary Smith
+no witness
+	19	$380.00	Amount off
+-11 min to load
+	58
+Nov 19, 3:15 PM	Sales Register 1 · Stephen Benoit
+no witness
+	25	$500.00	Amount off
+35 min to load
+	58
+Nov 19, 3:15 PM	Sales Register 2 · Zachary Smith
+no witness
+	45	$900.00	Amount off
+35 min to load
+	58
+Nov 20, 1:28 PM	Sales Register 1 · Stephen Benoit
+no witness
+	34	$680.00	Matched (late)
+1327 min to load
+	16
+Nov 20, 3:13 PM	Sales Register 1 · Bailey Benoit
+no witness
+	52	$1,040.00	Amount off
+60 min to load
+	58
+Nov 20, 3:15 PM	Sales Register 2 · Bailey Benoit
+no witness
+	81	$1,620.00	Matched (late)
+1220 min to load
+	16
+Nov 20, 7:10 PM	Sales Register 1 · Bailey Benoit
+no witness
+	24	$480.00	Matched (late)
+985 min to load
+	16
+Nov 20, 8:04 PM	Sales Register 1 · Bailey Benoit
+witness Larry Dee
+	13	$260.00	No load found	50
+Nov 20, 8:05 PM	Sales Register 2 · Bailey Benoit
+no witness
+	27	$540.00	No load found	58
+Nov 21, 9:22 AM	Sales Register 1 · Bailey Benoit
+no witness
+	19	$380.00	No load found	58
+Nov 21, 9:23 AM	Sales Register 2 · Bailey Benoit
+no witness
+	17	$340.00	No load found	58
+Nov 21, 2:31 PM	Sales Register 2 · Zachary Smith
+no witness
+	55	$1,100.00	No load found	58
+Nov 21, 2:35 PM	Sales Register 1 · Bailey Benoit
+no witness
+	84	$1,680.00	No load found	58
+Nov 25, 11:52 AM	Sales Register 1 · Bailey Benoit
+no witness
+	38	$760.00	Amount off
+20 min to load
+	58
+Nov 25, 11:53 AM	Sales Register 2 · Zachary Smith
+no witness
+	27	$540.00	Amount off
+19 min to load
+	58
+Nov 25, 3:14 PM	Sales Register 2 · Zachary Smith
+no witness
+	51	$1,020.00	No load found	58
+Nov 25, 3:19 PM	Sales Register 1 · Bailey Benoit
+no witness
+	64	$1,280.00	No load found	58
+Nov 25, 8:20 PM	Sales Register 1 · Isana Solis
+witness Daylin Cole
+	24	$480.00	No load found	50
+Nov 25, 8:20 PM	Sales Register 2 · Daylin Cole
+no witness
+	56	$1,120.00	No load found	58
+Nov 27, 1:19 PM	Sales Register 2 · Zachary Smith
+no witness
+	88	$1,760.00	No load found	58
+Nov 27, 1:22 PM	Sales Register 1 · Stephen Benoit
+no witness
+	45	$900.00	No load found	58
+Nov 28, 1:03 PM	Sales Register 1 · Bailey Benoit
+no witness
+	52	$1,040.00	Matched (late)
+1183 min to load
+	16
+Nov 28, 1:04 PM	Sales Register 2 · Zachary Smith
+no witness
+	49	$980.00	Matched (late)
+1181 min to load
+	16
+Nov 28, 6:05 PM	Sales Register 2 · Daylin Cole
+no witness
+	33	$660.00	No load found	58
+Nov 28, 6:10 PM	Sales Register 1 · Isana Solis
+witness Daylin Cole
+	31	$620.00	No load found	50
+Nov 29, 12:00 PM	Sales Register 2 · Larry Dee
+witness Bailey Benoit
+	36	$720.00	Amount off
+-5 min to load
+	50
+Nov 29, 12:01 PM	Sales Register 1 · Bailey Benoit
+no witness
+	65	$1,300.00	Amount off
+-6 min to load
+	58
+Nov 29, 3:06 PM	Sales Register 1 · Bailey Benoit
+no witness
+	43	$860.00	Amount off
+76 min to load
+	58
+Nov 29, 3:31 PM	Sales Register 2 · Bailey Benoit
+no witness
+	54	$1,080.00	Amount off
+51 min to load
+	58
+Nov 29, 7:56 PM	Sales Register 2 · Isana Solis
+witness Daylin Cole
+	43	$860.00	No load found	50
+Nov 29, 7:57 PM	Sales Register 1 · Daylin Cole
+witness Isana Solis
+	49	$980.00	No load found	50
+Dec 2, 4:22 PM	Sales Register 1 · Daylin Cole
+no witness
+	49	$980.00	No load found	58
+Dec 3, 8:48 PM	Sales Register 1 · Bailey Benoit
+no witness
+	70	$1,400.00	No load found	58
+Dec 3, 8:50 PM	Sales Register 2 · Bailey Benoit
+no witness
+	61	$1,220.00	No load found	58
+Dec 4, 2:24 PM	Sales Register 2 · Zachary Smith
+no witness
+	70	$1,400.00	No load found	58
+Dec 4, 2:25 PM	Sales Register 1 · Stephen Benoit
+no witness
+	67	$1,340.00	No load found	58
+Dec 5, 3:29 PM	Sales Register 1 · Bailey Benoit
+no witness
+	74	$1,480.00	No load found	58
+Dec 5, 3:31 PM	Sales Register 2 · Bailey Benoit
+no witness
+	99	$1,980.00	No load found	58
+Dec 6, 12:50 PM	Sales Register 2 · Bailey Benoit
+no witness
+	92	$1,840.00	Amount off
+-5 min to load
+	58
+Dec 6, 12:58 PM	Sales Register 1 · Bailey Benoit
+no witness
+	78	$1,560.00	Amount off
+-14 min to load
+	58
+Dec 6, 3:28 PM	Sales Register 2 · Bailey Benoit
+no witness
+	59	$1,180.00	No load found	58
+Dec 6, 3:39 PM	Sales Register 1 · Isana Solis
+witness Bailey Benoit
+	50	$1,000.00	No load found	50
+Dec 8, 4:05 PM	Sales Register 2 · Zachary Smith
+no witness
+	61	$1,220.00	No load found	58
+Dec 9, 2:17 PM	Sales Register 1 · Stephen Benoit
+no witness
+	45	$900.00	Amount off
+118 min to load
+	58
+Dec 9, 2:17 PM	Sales Register 2 · Zachary Smith
+no witness
+	50	$1,000.00	Matched (late)
+1306 min to load
+	16
+Dec 9, 7:15 PM	Sales Register 1 · Daylin Cole
+no witness
+	32	$640.00	No load found	58
+Dec 9, 7:16 PM	Sales Register 2 · Bailey Benoit
+no witness
+	34	$680.00	Matched (late)
+1008 min to load
+	16
+Dec 10, 10:28 AM	Sales Register 2 · Zachary Smith
+no witness
+	25	$500.00	No load found	58
+Dec 10, 10:28 AM	Sales Register 1 · Stephen Benoit
+no witness
+	16	$320.00	Matched
+95 min to load
+	8
+Dec 10, 9:36 PM	Sales Register 1 · Isana Solis
+witness Daylin Cole
+	57	$1,140.00	No load found	50
+Dec 10, 9:38 PM	Sales Register 2 · Daylin Cole
+witness Isana Solis
+	43	$860.00	No load found	50
+Dec 11, 2:06 PM	Sales Register 1 · Stephen Benoit
+no witness
+	59	$1,180.00	No load found	58
+Dec 11, 2:06 PM	Sales Register 2 · Zachary Smith
+no witness
+	74	$1,480.00	No load found	58
+Dec 11, 4:30 PM	Sales Register 1 · Daylin Cole
+no witness
+	18	$360.00	No load found	58
+Dec 12, 2:56 PM	Sales Register 1 · Bailey Benoit
+no witness
+	76	$1,520.00	Waiting for PAI	8
+Dec 12, 2:59 PM	Sales Register 2 · Zachary Smith
+no witness
+	59	$1,180.00	Waiting for PAI	8
+Dec 13, 12:06 PM	Sales Register 1 · Bailey Benoit
+no witness
+	66	$1,320.00	Waiting for PAI	8
+Dec 13, 12:10 PM	Sales Register 2 · Bailey Benoit
+witness Isana Solis
+	45	$900.00	Waiting for PAI	0
+PAI CASH LOADS (78)
+When	Loaded	From tills	Difference	Verdict
+Oct 28, 3:07 PM	$4,420.00	$0.00
+0 drops
+	$4,420.00	No till drop
+Oct 29, 2:27 PM	$3,660.00	$0.00
+0 drops
+	$3,660.00	No till drop
+Oct 30, 11:38 AM	$2,740.00	$0.00
+0 drops
+	$2,740.00	No till drop
+Oct 30, 4:09 PM	$1,780.00	$0.00
+0 drops
+	$1,780.00	No till drop
+Oct 31, 11:04 AM	$2,940.00	$0.00
+0 drops
+	$2,940.00	No till drop
+Oct 31, 5:46 PM	$2,900.00	$0.00
+0 drops
+	$2,900.00	No till drop
+Nov 1, 9:49 AM	$3,660.00	$0.00
+0 drops
+	$3,660.00	No till drop
+Nov 1, 1:26 PM	$2,660.00	$0.00
+0 drops
+	$2,660.00	No till drop
+Nov 2, 10:57 AM	$4,000.00	$0.00
+0 drops
+	$4,000.00	No till drop
+Nov 3, 10:37 AM	$2,000.00	$0.00
+0 drops
+	$2,000.00	No till drop
+Nov 3, 2:07 PM	$3,520.00	$0.00
+0 drops
+	$3,520.00	No till drop
+Nov 4, 2:00 PM	$4,260.00	$0.00
+0 drops
+	$4,260.00	No till drop
+Nov 5, 3:38 PM	$3,780.00	$0.00
+0 drops
+	$3,780.00	No till drop
+Nov 6, 12:09 PM	$3,060.00	$0.00
+0 drops
+	$3,060.00	No till drop
+Nov 7, 5:12 AM	$6,360.00	$0.00
+0 drops
+	$6,360.00	No till drop
+Nov 8, 2:11 PM	$680.00	$0.00
+0 drops
+	$680.00	No till drop
+Nov 8, 2:32 PM	$4,680.00	$0.00
+0 drops
+	$4,680.00	No till drop
+Nov 9, 6:44 PM	$1,840.00	$0.00
+0 drops
+	$1,840.00	No till drop
+Nov 10, 1:20 PM	$1,960.00	$0.00
+0 drops
+	$1,960.00	No till drop
+Nov 11, 12:58 PM	$5,000.00	$0.00
+0 drops
+	$5,000.00	No till drop
+Nov 13, 5:18 AM	$2,940.00	$0.00
+0 drops
+	$2,940.00	No till drop
+Nov 13, 11:20 AM	$7,240.00	$0.00
+0 drops
+	$7,240.00	No till drop
+Nov 14, 11:06 AM	$6,000.00	$0.00
+0 drops
+	$6,000.00	No till drop
+Nov 15, 10:47 AM	$1,660.00	$0.00
+0 drops
+	$1,660.00	No till drop
+Nov 15, 5:08 PM	$1,880.00	$0.00
+0 drops
+	$1,880.00	No till drop
+Nov 16, 11:34 AM	$2,200.00	$0.00
+0 drops
+	$2,200.00	No till drop
+Nov 16, 4:51 PM	$1,420.00	$0.00
+0 drops
+	$1,420.00	No till drop
+Nov 17, 11:15 AM	$2,260.00	$0.00
+0 drops
+	$2,260.00	No till drop
+Nov 18, 5:59 AM	$940.00	$0.00
+0 drops
+	$940.00	No till drop
+Nov 18, 11:39 AM	$1,680.00	$1,680.00
+1 drop
+	$0.00	Matched
+Nov 18, 3:41 PM	$860.00	$1,680.00
+2 drops
+	-$820.00	Load SHORT
+Nov 19, 9:30 AM	$1,180.00	$0.00
+0 drops
+	$1,180.00	No till drop
+Nov 19, 12:18 PM	$1,400.00	$780.00
+2 drops
+	$620.00	Load over
+Nov 19, 3:50 PM	$1,920.00	$1,400.00
+2 drops
+	$520.00	Load over
+Nov 20, 9:07 AM	$1,220.00	$0.00
+0 drops
+	$1,220.00	No till drop
+Nov 20, 12:18 PM	$2,660.00	$0.00
+0 drops
+	$2,660.00	No till drop
+Nov 20, 4:13 PM	$1,680.00	$1,040.00
+1 drop
+	$640.00	Load over
+Nov 20, 5:08 PM	$1,740.00	$0.00
+0 drops
+	$1,740.00	No till drop
+Nov 21, 6:27 AM	$1,000.00	$0.00
+0 drops
+	$1,000.00	No till drop
+Nov 21, 11:35 AM	$2,780.00	$2,780.00
+3 drops
+	$0.00	Matched
+Nov 22, 7:01 AM	$1,920.00	$0.00
+0 drops
+	$1,920.00	No till drop
+Nov 22, 7:31 AM	$8,000.00	$0.00
+0 drops
+	$8,000.00	No till drop
+Nov 23, 12:39 PM	$2,400.00	$0.00
+0 drops
+	$2,400.00	No till drop
+Nov 24, 12:42 PM	$1,400.00	$0.00
+0 drops
+	$1,400.00	No till drop
+Nov 25, 8:57 AM	$1,300.00	$0.00
+0 drops
+	$1,300.00	No till drop
+Nov 25, 12:12 PM	$2,300.00	$1,300.00
+2 drops
+	$1,000.00	Load over
+Nov 25, 2:37 PM	$2,340.00	$0.00
+0 drops
+	$2,340.00	No till drop
+Nov 25, 7:35 PM	$4,000.00	$0.00
+0 drops
+	$4,000.00	No till drop
+Nov 27, 10:21 AM	$2,660.00	$0.00
+0 drops
+	$2,660.00	No till drop
+Nov 27, 11:28 AM	$2,300.00	$0.00
+0 drops
+	$2,300.00	No till drop
+Nov 28, 10:06 AM	$2,020.00	$0.00
+0 drops
+	$2,020.00	No till drop
+Nov 28, 3:17 PM	$2,360.00	$0.00
+0 drops
+	$2,360.00	No till drop
+Nov 29, 5:00 AM	$700.00	$0.00
+0 drops
+	$700.00	No till drop
+Nov 29, 8:46 AM	$2,020.00	$2,020.00
+2 drops
+	$0.00	Matched
+Nov 29, 11:55 AM	$1,940.00	$2,020.00
+2 drops
+	-$80.00	Load SHORT
+Nov 29, 4:22 PM	$2,300.00	$1,940.00
+2 drops
+	$360.00	Load over
+Nov 30, 9:55 AM	$6,000.00	$0.00
+0 drops
+	$6,000.00	No till drop
+Dec 1, 12:45 PM	$1,720.00	$0.00
+0 drops
+	$1,720.00	No till drop
+Dec 2, 1:29 PM	$2,640.00	$0.00
+0 drops
+	$2,640.00	No till drop
+Dec 3, 1:08 PM	$2,520.00	$0.00
+0 drops
+	$2,520.00	No till drop
+Dec 3, 5:54 PM	$2,620.00	$0.00
+0 drops
+	$2,620.00	No till drop
+Dec 4, 11:27 AM	$2,740.00	$0.00
+0 drops
+	$2,740.00	No till drop
+Dec 5, 5:24 AM	$2,680.00	$0.00
+0 drops
+	$2,680.00	No till drop
+Dec 5, 12:43 PM	$3,460.00	$0.00
+0 drops
+	$3,460.00	No till drop
+Dec 6, 5:00 AM	$2,520.00	$0.00
+0 drops
+	$2,520.00	No till drop
+Dec 6, 12:44 PM	$5,580.00	$3,400.00
+2 drops
+	$2,180.00	Load over
+Dec 7, 1:27 PM	$2,880.00	$0.00
+0 drops
+	$2,880.00	No till drop
+Dec 8, 1:09 PM	$2,360.00	$0.00
+0 drops
+	$2,360.00	No till drop
+Dec 9, 8:45 AM	$700.00	$0.00
+0 drops
+	$700.00	No till drop
+Dec 9, 11:19 AM	$1,900.00	$0.00
+0 drops
+	$1,900.00	No till drop
+Dec 9, 4:15 PM	$1,320.00	$900.00
+1 drop
+	$420.00	Load over
+Dec 10, 7:30 AM	$1,620.00	$0.00
+0 drops
+	$1,620.00	No till drop
+Dec 10, 12:04 PM	$2,000.00	$2,000.00
+3 drops
+	$0.00	Matched
+Dec 10, 6:55 PM	$2,000.00	$0.00
+0 drops
+	$2,000.00	No till drop
+Dec 11, 11:07 AM	$2,660.00	$0.00
+0 drops
+	$2,660.00	No till drop
+Dec 11, 1:32 PM	$840.00	$0.00
+0 drops
+	$840.00	No till drop
+Dec 12, 5:14 AM	$2,280.00	$0.00
+0 drops
+	$2,280.00	No till drop
+Dec 12, 12:19 PM	$2,700.00	$0.00
+0 drops
+	$2,700.00	No till drop
+PEOPLE
+
+A pattern over many drops matters more than any single one. A high score means "look closer", never "guilty".
+
+Employee	Drops	Amount	Matched	Problems	Alone	Offline	Late night	Explained	Score
+Bailey Benoit	27	$28,600.00	4	20	25	0	0	0	100
+Zachary Smith	15	$16,420.00	3	11	15	0	0	0	100
+Stephen Benoit	11	$8,100.00	2	9	11	0	0	0	100
+Daylin Cole	8	$6,060.00	0	8	5	0	0	0	100
+Isana Solis	6	$5,400.00	0	6	1	0	0	0	100
+Angela Britton	3	$2,920.00	0	3	0	0	0	0	100
+Larry Dee	4	$2,160.00	0	4	0	0	0	0	100
+OPPORTUNITY (THE CHANCE)
+
+77% of drops had no witness · 0% recorded offline · 0% of loads typed by hand · 2 always alone
+
+Control: a second person on each ATM drop (Settings: witness "required"), the $20 count on the iPad, PAI's own load record.
+
+PRESSURE (THE REASON)
+
+7 people with repeat shortfalls · 54 open high-severity questions
+
+Control: repeat shortfalls by one person are flagged even when each one is small.
+
+RATIONALIZATION (THE EXCUSE)
+
+0 items "explained" · 0 people explained more than once
+
+Control: every sign-off needs a written reason and is permanent; repeated explanations for the same person are counted.
+
+CONTROL HEALTH
+
+13% matched · 4 waiting · bank feed fresh
+
+The match only works while PAI and Plaid both sync. Both run every morning automatically.
+
+REGISTER RULES FOR ATM DROPS
+ATM drops on
+ATM TERMINAL
+WITNESS
+Required
+Recommended (flag if missing)
+Off
+MAX $20S PER DROP
+MATCH WINDOW (MIN)
+
+The ATM's daily fill amount (D198i) is set on ATM Settings ($6,000). Saving these rules keeps it as it is.
+
+Save rules
+SIGN-OFF HISTORY (0)
+
+0 signals in this window are answered. Nothing here can be edited or deleted.

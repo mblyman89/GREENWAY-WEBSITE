@@ -1,0 +1,83 @@
+Reports›Excise & Sales Tax Liability
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+SALES REPORTS
+Sales summary
+Discounts & loyalty
+By category
+Tax owed
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Excise & Sales Tax Liability
+
+Dec 1 – Dec 31, 2026
+
+Tax you collected for the state, what you have paid, and what you still owe.
+
+OWED AT THE START
+
+$76,833.18
+
+COLLECTED
+
+$31,283.62
+
+Added at the register during the period.
+
+PAID TO THE STATE
+
+$0.00
+
+No tax payments are posted yet.
+
+STILL OWED
+
+$108,116.80
+
+Trust money (excise + sales tax): $108,116.80
+
+Keep this money set aside. Excise and sales tax are trust funds — they belong to the state the moment a customer pays. When you pay a return, record it so it shows here as “Paid”.
+TAX	OWED AT START	+ COLLECTED	− PAID	= OWED AT END
+
+
+Cannabis excise tax (37%) 32000
+
+Collected from customers at the register. It is the state's money — you hold it in trust.
+
+Paid to the WSLCB each month (return due by the 20th of the next month).
+
+	$61,371.44	$24,955.19	—	$86,326.63
+
+
+
+Retail sales tax 32100
+
+Collected from customers at the register for the state and city. Also trust money.
+
+Paid to the WA Department of Revenue on your excise tax return (monthly filers: by the 25th of the next month).
+
+	$15,461.74	$6,328.43	—	$21,790.17
+
+
+
+B&O tax 32200
+
+Washington's business & occupation tax on your gross receipts. This one is your own cost, not collected from customers.
+
+Paid to the WA Department of Revenue on the same return as sales tax.
+
+	—	—	—	—
+
+Total	$76,833.18	$31,283.62	$0.00	$108,116.80
+
+“Owed at end” is each account's balance on the books on Dec 31, 2026. For the return figures themselves, see Excise Tax (LIQ-1295) and WA Taxes (DOR). Click an amount to see its entries.

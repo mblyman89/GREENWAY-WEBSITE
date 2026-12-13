@@ -1,0 +1,35 @@
+Daily work | Waiting to Post | /admin/books/drafts
+Banking & Cash | Bank & Reconcile | /admin/books/bank
+Banking & Cash | Vault & ATM Cash | /admin/books/cash-moves
+Vendors & Purchases | Bills & 280E | /admin/books/bills
+Vendors & Purchases | Purchases → Books | /admin/books/purchases
+Vendors & Purchases | Vendor Payments → Books | /admin/books/vendor-payments
+Inventory, Assets & Loans | Inventory Auditing | /admin/inventory/audits
+Inventory, Assets & Loans | Fixed Assets | /admin/books/fixed-assets
+Inventory, Assets & Loans | Loans → Books | /admin/books/loans
+Inventory, Assets & Loans | Intercompany | /admin/books/intercompany
+General Ledger | General Journal | /admin/books/journal
+General Ledger | General Ledger | /admin/books/ledger
+General Ledger | Chart of Accounts | /admin/books/accounts
+General Ledger | Periods & Reversals | /admin/books/periods
+Reports | Reports Center | /admin/books/reports
+Reports | Financial Statements | /admin/books/financial-statements
+Reports | Trial Balance | /admin/books/trial-balance
+Payroll (live 2027) | Payroll Setup (W-4) | /admin/books/payroll-setup
+Payroll (live 2027) | Timesheets & Overtime | /admin/books/timesheets
+Payroll (live 2027) | Sick Leave Approvals | /admin/books/leave
+Payroll (live 2027) | Sick Leave Balances | /admin/books/sick-leave-balances
+Payroll (live 2027) | Garnishments & Support | /admin/books/garnishments
+Payroll (live 2027) | Net Pay Walkthrough | /admin/books/net-pay
+Payroll (live 2027) | Year-to-Date Totals | /admin/books/ytd
+Payroll (live 2027) | Payroll & COGS | /admin/books/payroll
+Payroll (live 2027) | Pay Run | /admin/books/pay-run
+Taxes & Filings | Form 941 (Quarterly) | /admin/books/form-941
+Taxes & Filings | WA Quarterly Returns | /admin/books/wa-quarterly
+Taxes & Filings | Form 940 (Annual FUTA) | /admin/books/form-940
+Taxes & Filings | Form W-2 & W-3 (Annual) | /admin/books/form-w2
+Taxes & Filings | WA Taxes (DOR) | /admin/books/wa-taxes
+Setup & Help | Company Information | /admin/books/company
+Setup & Help | Sage Bridge | /admin/books/sage
+Setup & Help | Conversion | /admin/books/conversion
+Setup & Help | Learning the Books | /admin/books/learn

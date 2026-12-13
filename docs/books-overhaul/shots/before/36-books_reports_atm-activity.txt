@@ -1,0 +1,71 @@
+Reports›ATM Activity
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+ATM REPORTS
+ATM activity
+ATM profit & loss
+ATM cash flow
+ATM journal
+ATM screen
+SHOW BY
+Day
+Month
+Download CSV
+Print / Save PDF
+
+ATM OPERATION (SEPARATE BUSINESS)
+
+ATM Activity
+
+Dec 1 – Dec 31, 2026
+
+What the ATM did each day, what it earned, and whether it is in the ATM business's books.
+
+SURCHARGE EARNED
+
+$1,665.00
+
+666 withdrawals · $2.50 each
+
+CASH DISPENSED
+
+$54,340.00
+
+Average withdrawal $81.59
+
+CASH LOADED
+
+$49,740.00
+
+21 load(s) into the machine
+
+NOT IN THE BOOKS YET
+
+$0.00
+
+Every day since cut-over is filed.
+
+✓ Ties to the books. Surcharge on filed days $1,665.00 = ATM Surcharge Income (51000) in the books $1,665.00 — ties.
+DAY	TRANSACTIONS	WITHDRAWALS	CASH DISPENSED	SURCHARGE EARNED	CASH LOADED	IN THE BOOKS
+Tue, Dec 1	64	57	$4,540.00	$142.50	$1,720.00	In the books · #12
+Wed, Dec 2	44	41	$3,740.00	$102.50	$2,640.00	In the books · #11
+Thu, Dec 3	43	41	$2,700.00	$102.50	$5,140.00	In the books · #10
+Fri, Dec 4	63	59	$5,700.00	$147.50	$2,740.00	In the books · #9
+Sat, Dec 5	74	67	$4,640.00	$167.50	$6,140.00	In the books · #8
+Sun, Dec 6	89	81	$6,600.00	$202.50	$8,100.00	In the books · #7
+Mon, Dec 7	60	56	$5,060.00	$140.00	$2,880.00	In the books · #6
+Tue, Dec 8	48	44	$2,920.00	$110.00	$2,360.00	In the books · #5
+Wed, Dec 9	53	51	$4,100.00	$127.50	$3,920.00	In the books · #4
+Thu, Dec 10	64	56	$4,400.00	$140.00	$5,620.00	In the books · #3
+Fri, Dec 11	65	52	$4,460.00	$130.00	$3,500.00	In the books · #2
+Sat, Dec 12	65	61	$5,480.00	$152.50	$4,980.00	In the books · #1
+Total	732	666	$54,340.00	$1,665.00	$49,740.00	12 of 12 days since cut-over
+
+Machine figures come from PAI (synced every morning). “In the books” reads the ATM business's own ledger — posted entries only. Days before the books cut-over (2026-11-01) were kept in Sage and are not filed here.

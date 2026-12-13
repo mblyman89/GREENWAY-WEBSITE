@@ -1,0 +1,107 @@
+Reports›Sales by Category
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+SALES REPORTS
+Sales summary
+Discounts & loyalty
+By category
+Tax owed
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Sales by Category
+
+Dec 1 – Dec 31, 2026
+
+Which kinds of product sell — and which ones make you the most money after their cost.
+
+SALES
+
+$68,053.61
+
+Your sales, after discounts and without tax.
+
+GROSS PROFIT
+
+$28,846.72
+
+Margin 42.4%
+
+TOP SELLER
+
+Flower
+
+$16,374.85 · 24.1% of sales
+
+BEST MARGIN
+
+Preroll
+
+44.2% kept after cost
+
+CATEGORY	SALES	SHARE OF SALES	COST OF GOODS	GROSS PROFIT	MARGIN
+Flower	$16,374.85	
+24.1%
+	$9,425.32	$6,949.53	42.4%
+Cartridge	$8,590.22	
+12.6%
+	$4,898.66	$3,691.56	43.0%
+Disposable Cartridge	$8,432.85	
+12.4%
+	$4,807.72	$3,625.13	43.0%
+Edible (Solid)	$8,297.33	
+12.2%
+	$4,771.63	$3,525.70	42.5%
+Concentrate	$7,101.99	
+10.4%
+	$4,131.89	$2,970.10	41.8%
+Infused Preroll	$5,560.46	
+8.2%
+	$3,252.60	$2,307.86	41.5%
+Preroll	$4,011.00	
+5.9%
+	$2,238.02	$1,772.98	44.2%
+Edible (Liquid)	$2,927.40	
+4.3%
+	$1,749.57	$1,177.83	40.2%
+Infused Preroll Pack	$2,471.98	
+3.6%
+	$1,439.30	$1,032.68	41.8%
+Preroll Pack	$1,581.92	
+2.3%
+	$953.42	$628.50	39.7%
+Topical	$698.56	
+1.0%
+	$410.45	$288.11	41.2%
+Accessories	$607.54	
+0.9%
+	$368.00	$239.54	39.4%
+Popcorn Bud	$572.77	
+0.8%
+	$324.66	$248.11	43.3%
+Infused Blunt	$403.61	
+0.6%
+	$229.00	$174.61	43.3%
+Infused Flower	$223.30	
+0.3%
+	$131.15	$92.15	41.3%
+Blunt	$105.19	
+0.2%
+	$57.00	$48.19	45.8%
+Trim	$94.54	
+0.1%
+	$58.50	$36.04	38.1%
+Purchase Discounts Receivedadjustment, not a product	—		($40.00)	$40.00	—
+Cash Over / (Short)adjustment, not a product	($1.90)		—	($1.90)	—
+Total	$68,053.61	100%	$39,206.89	$28,846.72	42.4%
+
+Each category is one Sales account and its matching Cost of Goods account in your chart. Margin = gross profit ÷ sales. The totals match Gross Profit on the Profit & Loss. Click an amount to see its entries.

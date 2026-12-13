@@ -1,0 +1,617 @@
+Wage garnishments & child support
+
+Every court order, support order and tax levy that attaches to somebody’s wages is listed here, with the legal ceiling that applies to it. An order that is missing a fact the law needs is shown as blocked rather than estimated, because withholding too little on a support order is something an employer can be made to pay for personally.
+
+Enter a new order
+
+Have the paperwork in front of you, including the envelope it arrived in.
+
+SHOW ME THE TEN STEPS
+EMPLOYEE*
+Choose the employee this order applies to
+Bailey Benoit
+Daylin Cole
+Isana Solis
+Larry Dee
+Luke Meier
+Raelene Taitague
+Stephen Benoit
+Zachary Smith
+Alyssa Lyman - no longer employed
+Angela Britton - no longer employed
+contact@greenwaymarijuana.com - no longer employed
+jimbec@outlook.com - no longer employed
+Michael Lyman - no longer employed
+michael@greenwaymarijuana.com - no longer employed
+stephen@greenwaymarijuana.com - no longer employed
+WHAT KIND OF ORDER IS THIS*
+Choose the kind
+Child support
+Spousal support / maintenance
+Creditor writ of garnishment
+Consumer debt garnishment
+Student loan garnishment
+Federal tax levy (IRS)
+State tax levy
+
+On the paper: The title across the top of the first page. It is the largest text on the document and it is almost always accurate - courts are precise about what they are issuing.
+
+Also printed as: Income Withholding for Support (IWO) · Order / Notice to Withhold Income for Child Support · Writ of Garnishment · Writ of Garnishment for Continuing Lien on Earnings · Notice of Levy
+
+What goes wrong here
+CASE NUMBER*
+
+On the paper: Top right of the first page, in the caption block beside the court's name. Copy it EXACTLY, including punctuation and leading zeros.
+
+Also printed as: Cause number · Case no. · Docket number · IV-D case number
+
+What goes wrong here
+ISSUED BY*
+
+On the paper: Directly above the case number, at the very top: 'IN THE SUPERIOR COURT OF THE STATE OF WASHINGTON IN AND FOR THE COUNTY OF KITSAP', or an agency's name on a letterhead.
+
+Also printed as: Court · Issuing agency · Tribunal
+
+What goes wrong here
+DATE THE ORDER WAS SIGNED*
+
+On the paper: Beside the judge's or commissioner's signature at the END of the document.
+
+Also printed as: Dated · Entered · Signed this ___ day of
+
+What goes wrong here
+DATE IT WAS DELIVERED TO GREENWAY*
+
+On the paper: NOT on the order. It is on the evidence of delivery: the process server's return, the certified-mail green card, the courier's receipt, the postmark, or the received stamp if somebody at the shop applied one. If the envelope has been thrown away, ask the person who opened it before the memory goes cold.
+
+Also printed as: Date of service · Served on · Effective date of the writ
+
+What goes wrong here
+PAY THE MONEY TO*
+
+On the paper: In the payment instructions, usually a boxed section headed 'REMIT PAYMENT TO' or 'MAKE CHECKS PAYABLE TO'. On a Washington support order this is almost always the Washington State Support Registry, not the other parent.
+
+Also printed as: Remit to · Payable to · Obligee · Judgment creditor
+
+What goes wrong here
+SEND IT TO THIS ADDRESS
+
+On the paper: In the same boxed section as the payee, immediately under the name. On a support order it is a PO box belonging to the registry rather than a street address.
+
+Also printed as: Remit to address · Send payment to · Mailing address
+
+What goes wrong here
+REMITTANCE INSTRUCTIONS
+
+On the paper: Beside the payee: the case identifier the payment must quote, the FIPS or state code, any electronic-payment details.
+
+Also printed as: Payment identifier · Remittance ID · Include with payment
+
+What goes wrong here
+
+How much comes out — fill in ONE of these two, never both
+
+An order states either a fixed amount per pay period or a percentage of disposable earnings. If it appears to state both, that is a question for the issuing authority, not something to resolve by picking one.
+
+A FLAT AMOUNT PER PAY PERIOD
+
+On the paper: In the withholding instructions. Support orders overwhelmingly state a fixed amount, and they usually state it PER MONTH.
+
+Also printed as: Current support · Monthly obligation · Amount to withhold
+
+Hide
+
+Entering a monthly figure into a per-period box. Greenway pays every two weeks, twenty-six times a year, so a monthly obligation is not the monthly figure divided by two. It is the monthly figure times twelve divided by twenty-six. Using half of the monthly amount under-withholds by about eight percent all year, and on a support order the employer can be liable for the shortfall. If the order does not state a per-period figure, ask the issuing authority to confirm the conversion in writing rather than doing the arithmetic quietly.
+
+$650.00 per month is $650 x 12 / 26 = $300.00 per biweekly period, entered as 300.00.
+
+A PERCENTAGE OF DISPOSABLE EARNINGS
+
+On the paper: In the withholding instructions, where the order states a percentage.
+
+Also printed as: Percent of disposable earnings · Percentage to withhold
+
+Hide
+
+This box takes a PERCENT, typed the way it is printed. Type 25 for twenty-five percent. The system stores it internally in basis points, and the conversion is the single most dangerous one in the entry path - storing 25 where 2500 belongs turns a $288.20 withholding into $2.88 and nothing about the resulting number looks alarming. An order states an amount OR a percentage, never both, which the database enforces.
+
+'25% of disposable earnings' is entered as 25.
+
+PAST-DUE BALANCE STATED ON THE ORDER
+
+On the paper: A separate line from the ongoing obligation, often headed 'arrears', 'past due' or 'judgment amount'.
+
+Also printed as: Past due support · Arrearage · Back support
+
+What goes wrong here
+FIRST DAY IT APPLIES*
+
+On the paper: Derived, not copied. It is the start of the first pay period Greenway can lawfully apply the order to after service.
+
+Also printed as: Begin withholding · First affected pay period
+
+What goes wrong here
+LAST DAY IT APPLIES (USUALLY EMPTY)
+
+On the paper: Rarely printed. Leave it empty unless the order states an end date, in which case it will be explicit.
+
+Also printed as: Terminates on · Through
+
+What goes wrong here
+PRIORITY
+
+On the paper: Not on the paper. It is Greenway's record of the order in which competing orders are satisfied when one paycheque cannot cover them all. Lower number is paid first.
+
+Also printed as: Rank · Order of satisfaction
+
+What goes wrong here
+NOTES FOR YOURSELF
+
+RCW 26.18.110(4) lets you deduct up to $10.00 for the FIRST disbursement to the support registry. It comes out of what is left after the withholding, and the statute expressly allows it to reach into the otherwise-exempt remainder. You MAY charge it; nothing requires you to.
+
+SAVE THIS ORDER
+Live wage orders
+
+No live orders are on file.
+
+Nothing is on file. When a court, the Division of Child Support, or the IRS sends an order, it is recorded here and every pay run from that day forward withholds against it automatically - within the legal ceilings set out on the right.
+
+How a garnishment is worked out
+
+The order these questions get asked in, and why that order.
+
+1. What are the disposable earnings on this cheque?
+
+Every cap that follows is a percentage of this number, so getting it wrong makes every later step wrong by the same proportion while each step still looks internally consistent.
+
+If it fails: Stop and fix the pay run. Nothing downstream of a wrong disposable figure is worth checking.
+
+2. What does the order actually demand this period?
+
+The request is compared against the caps, so it has to be known before any cap means anything. It is also where the period-conversion error hides.
+
+If it fails: Correct the measure on the wage order. Do not let the pay run proceed on a monthly figure in a biweekly field.
+
+3. What kind of order is this, and therefore which cap applies?
+
+The kind selects the whole calculation path. Asking it after computing a ceiling means possibly having computed the wrong ceiling.
+
+If it fails: Correct the order kind before anything else. Every number already on the screen was produced by the wrong rule.
+
+4. Were both the federal ceiling and the Washington exemption computed?
+
+Once the path is known, both limits can be worked out — and they must both be worked out, because which one binds is not predictable from the kind of order alone.
+
+If it fails: If only one was computed, the answer is not trustworthy even if it happens to be right. The employee is entitled to whichever rule protects them more.
+
+5. Do disposable earnings actually exceed the protected floor?
+
+This is asked after the ceilings because it can override all of them. However large the order, nothing may be taken from a cheque at or below the floor.
+
+If it fails: Withhold nothing. Zero is the compliant answer, the shortfall is reported, and the order continues against the next cheque. Do not take a token amount.
+
+6. If there is more than one order, who gets paid and in what proportion?
+
+Last, because it only arises once each order's own lawful maximum is known. Sequencing before capping would apportion money that was never available.
+
+If it fails: If a creditor writ was paid ahead of a support order, stop the pay run. If maintenance was split proportionally, that is the intuitive answer and the wrong one.
+
+Filing the answer, in order
+
+Four questions. The order matters more than it looks.
+
+1. What date was this order actually served on Greenway?
+
+First, because every deadline on the page is measured from it. Not the date the court signed the order, not the date it was mailed, not the date you opened it - the date it was delivered here. Those can be a fortnight apart.
+
+If it fails: Look for the certified mail card, the process server's affidavit, or the date stamp on the envelope. If none of them exists, use the earliest date you can prove Greenway had it, and note in the record why that date was chosen. Never leave it blank to be safe - blank is the one state where nothing will ever warn you.
+
+2. Is this a support order or a creditor writ?
+
+Second, because it decides which clock applies. A support order is twenty days from service, fixed by statute. A creditor writ is whatever the writ says, and this system will not guess it.
+
+If it fails: Read the issuing authority at the top. Chapter 26.18 RCW, the Division of Child Support, or a family court means support. Chapter 6.27 RCW with a company as plaintiff means a creditor writ. If you genuinely cannot tell, treat it as support and answer within twenty days - being early on a creditor writ costs nothing.
+
+3. Has the sworn answer physically left the building, and can you prove it?
+
+Third, because withholding correctly is not the same duty as answering, and this is the one that gets missed. People remember to take the money out. The affidavit sits in a pile.
+
+If it fails: Send it today by something that generates a receipt, and keep the receipt with the order. The date recorded in this system is a record of what you did - it is not evidence that you did it. The certified mail card is the evidence.
+
+4. Have you recorded the filing date here, so the reminders stop?
+
+Last, because it is the only step that is purely administrative - and because doing it before the answer is genuinely sent would switch off the alarm for a job that is not done. That is the failure this whole feature exists to prevent.
+
+If it fails: If the reminders are still arriving, nothing was recorded. Open the order, use Record the answer, and enter the date it went. If the system refuses the date, read the refusal - it names the exact problem and it is usually that one of two dates is wrong.
+
+When this system will chase you, and how hard
+
+Set out in advance so the email is never a surprise - and so you can see it stops when the work is done, not when you click something.
+
+Days 1 to 10 after service
+
+Silence.
+
+There is nothing useful to say yet, and saying it anyway is how the later messages get ignored. The deadline is visible on the order the whole time if you go looking.
+
+10 days before the deadline
+
+One note, by email. Low key.
+
+Enough time to find the paperwork, complete it and post it without rearranging the week. This is the message that should be doing all the work.
+
+5 days before
+
+A warning.
+
+Still comfortable, but this is the point where it stops being something for next week. One message per rung - it does not repeat daily at this level.
+
+2 days before, and on the day
+
+Critical, every day, email and push.
+
+The remaining time is now measured in postal collections. This is the level where interrupting your day is cheaper than what it is protecting against.
+
+Every day after the deadline, indefinitely
+
+Critical, every day, and it never stops on its own.
+
+Because the liability does not stop on its own. RCW 26.18.110(6)(b) exposure is the whole support debt, it does not expire, and late filing still helps. A reminder that gave up after a week would go quiet exactly when the problem was at its worst.
+
+3 days after a creditor writ is entered
+
+One prompt: read the writ and diary the date.
+
+A creditor writ's deadline is "the time prescribed in the writ" under RCW 6.27.200, and it is not always twenty days. This system will not invent that date, so it asks you to read it off the paper once, early, while the envelope is still on the desk.
+
+10 days, then 3 days before a creditor writ expires
+
+A warning, then critical.
+
+A writ dies at 60 days and continuing to withhold past that is taking wages with no authority. This is the only alert on the list about STOPPING rather than starting, and it is the one nobody expects.
+
+Three answers, and the one the system refuses
+
+Including the case where being stopped is the point.
+
+A child support order was served on 4 January. You completed the employer answer and put it in certified mail on 18 January. The receipt is stapled to the order in the payroll binder. Reminders have been arriving since the 14th.
+
+Record the answer, filed 2027-01-18.
+
+What to type: Date: 2027-01-18. Note: 'employer answer, certified mail 7020 1810 0001 2345 6789, receipt in payroll binder'.
+
+The trap: Typing today's date instead of the date it actually went. It feels harmless - the answer IS filed either way - but the recorded date is the one you will quote if this is ever questioned, and a date that disagrees with the postal receipt turns a clean file into an argument about your record-keeping.
+
+An IRS Form 668-W levy arrived. You returned parts 3 and 4 with the employee's exemption certificate and started withholding from the levy tables. There is no Washington court involved at all.
+
+Nothing to do. The watchman never asks for an answer on a tax levy, because there is no chapter 26.18 or chapter 6.27 duty to answer one.
+
+What to type: Nothing. If you are seeing answer reminders on a levy, the order kind is recorded wrongly - fix the kind, do not tick the exemption to make the noise stop.
+
+The trap: Reaching for the 'no answer required' tick as a general mute button. It is the right tool for exactly this situation and a catastrophe on a support order, which is why the system refuses it outright on support and makes you write down the reason on everything else.
+
+A child support order has been sitting unanswered for six weeks. The daily critical reminders are relentless and you are certain the withholding itself is perfect. You are tempted to tick 'no answer required' and get your inbox back.
+
+The system will refuse, and the refusal is doing you the biggest favour on this screen.
+
+What to type: Send the answer today, late. Then record it with the real date, and add a note saying it was late and why.
+
+The trap: Believing that perfect withholding cures a missing answer. It does not. RCW 26.18.110(6) creates two independent routes to liability, and (6)(b) - failure to answer - is measured against the whole support debt, not against the amount that should have been withheld. Doing the expensive half right does not excuse the free half.
+
+What the deadline texts actually say
+
+Quoted exactly, with the plain-English reading kept separate underneath so you can always see which is the law and which is us.
+
+RCW 26.18.110(1)
+
+An employer upon whom service of a wage assignment order or income withholding order has been made shall answer the order by sworn affidavit within twenty days after the date of service. The answer shall state whether the obligor is employed by or receives earnings or other remuneration from the employer, whether the employer will honor the wage assignment order or income withholding order, and whether there are either multiple child support or maintenance attachments, or both, against the obligor.
+
+Twenty days from the day it is served, and it has to be a SWORN affidavit - not a phone call, not an email to the caseworker. The clock starts on the service date, which is why the entry screen asks for that date and not for the date you got round to opening the envelope. Notice the third thing the answer must disclose: whether this person already has other support attachments running. You are the only party who can see that, because the court cannot and neither creditor can. That is the single most useful reason to keep every order in one place instead of in a folder.
+
+RCW 26.18.110(6)
+
+An employer who fails to withhold earnings as required by a wage assignment order or income withholding order issued under this chapter may be held liable to the obligee for one hundred percent of the support or maintenance debt, or the amount of support or maintenance moneys that should have been withheld from the employee's earnings whichever is the lesser amount, if the employer: (a) Fails or refuses, after being served with a wage assignment order or income withholding order, to deduct and promptly remit from the unpaid earnings the amounts of money required in the order; (b) Fails or refuses to submit an answer to the notice of wage assignment or income withholding after being served; or (c) Is unwilling to comply with the other requirements of this section.
+
+This is the sentence that should decide how seriously you treat the envelope. Ignore a support order and Greenway can be made to pay the support debt itself - somebody else's child support - plus costs, interest and their attorney's fees. And look at trigger (b): failing to ANSWER is its own independent route into this liability. You could withhold every penny correctly and still land here by never filing the affidavit. The paperwork is not the administrative part of the job; it IS the job.
+
+RCW 6.27.200
+
+If the garnishee fails to answer the writ within the time prescribed in the writ, after the time to answer the writ has expired and after required returns or affidavits have been filed, showing service on the garnishee and service on or mailing to the defendant, it shall be lawful for the court to render judgment by default against such garnishee, after providing a notice to the garnishee by personal service or first-class mail deposited in the mail at least ten calendar days prior to entry of the judgment, for the full amount claimed by the plaintiff against the defendant, or in case the plaintiff has a judgment against the defendant, for the full amount of the plaintiff's unpaid judgment against the defendant with all accruing interest and costs as prescribed in RCW 6.27.090
+
+In an ordinary creditor garnishment you are the 'garnishee'. Fail to answer the writ on time and the court can enter judgment against GREENWAY for the full amount your employee owes - not the slice you should have withheld from one cheque, the entire debt, with interest and costs. There is a relief valve: move within seven days of the execution writ and it can be cut back. But relief requires you to notice, hire counsel and move fast, all triggered by a notice that arrives at least ten days before judgment. The cheap version of this is answering on time. Note also the deadline is 'the time prescribed in the writ' - it is printed on the paper and it is NOT always twenty days, which is precisely why this system asks you to type the deadline off the document rather than computing one.
+
+RCW 6.27.350(1)
+
+Where the garnishee's answer to a garnishment for a continuing lien reflects that the defendant is employed by the garnishee, the judgment or balance due thereon as reflected on the writ of garnishment shall become a lien on earnings due at the time of the effective date of the writ, as defined in this subsection, to the extent that they are not exempt from garnishment, and such lien shall continue as to subsequent nonexempt earnings until the total subject to the lien equals the amount stated on the writ of garnishment or until the expiration of the employer's payroll period ending on or before sixty days after the effective date of the writ, whichever occurs first, except that such lien on subsequent earnings shall terminate sooner if the employment relationship is terminated or if the underlying judgment is vacated, modified, or satisfied in full or if the writ is dismissed. The "effective date" of a writ is the date of service of the writ if there is no previously served writ; otherwise, it is the date of termination of a previously served writ or writs.
+
+A creditor garnishment is NOT permanent. It runs until the writ amount is collected or until the payroll period ending on or before sixty days after the effective date - whichever comes first. Keep withholding after that and you are taking money you have no authority to take, which is a wage claim under RCW 49.52.050 and reaches you personally. Child support is the opposite: it continues until the court or the registry tells you to stop. Same envelope, same drawer, opposite rules. The last sentence matters too - if a second writ is served while one is running, its clock does not start until the first one ends, so two overlapping writs do not run sixty days each from their own service dates.
+
+Ways the answer goes wrong
+
+Every one of these has an employer on the wrong end of it somewhere.
+
+There is no snooze, and that is on purpose
+
+Nothing on this screen dismisses a reminder. The only thing that stops one is recording the fact that makes it unnecessary - the answer was filed on such a date, or this kind of order carries no answer duty and here is why.
+
+Why it matters: A dismiss button records that you saw a message. Six months later that answers nothing. 'Answer filed 18 January, certified mail' is the sentence that ends the conversation, and the only way to have it on file is for the off switch to be the record itself.
+
+Withholding perfectly is not answering
+
+Taking the right amount out of the right cheque and sending it to the right registry satisfies one duty. Returning the sworn employer answer within twenty days satisfies a different one. Doing the first does not do the second.
+
+Why it matters: This is the mistake, more than any other, that turns an employer into a defendant. The money side is visible every pay run and gets attention. The affidavit is one piece of paper, once, and it is the one with hundred-percent liability attached to it.
+
+A quiet board is not the same as a safe one
+
+If an order has no service date recorded, no deadline can be calculated for it, so it cannot count down and it cannot go red. The watchman raises a warning saying exactly that - and that warning is the loudest thing on this screen for a reason.
+
+Why it matters: Every other alert here fails noisily. This one is the only place the system can fail silently, so it is deliberately surfaced as a problem in its own right rather than as an absence. An empty deadline column looks identical to a met deadline at a glance.
+
+The reminders reach you where you are, not where the screen is
+
+These go out by email and push notification on a daily schedule, from the same engine that already handles the CCRS upload window and the LIQ-1295 excise return. You do not have to open the garnishments page for the clock to be watched.
+
+Why it matters: A warning that only appears on a screen you visit once per order, at the moment you create it, is not a warning. That was literally the position before this - the twenty-day deadline was calculated while you typed, shown for thirty seconds, and never evaluated again for the rest of the order's life.
+
+Before you end or pause anything
+
+Five questions, in the order a CPA would actually ask them.
+
+1. Which kind of order is this - support, or a creditor writ?
+
+It has to be first, because it changes the answer to everything below it. A creditor writ is temporary and expires on its own. A support order runs until somebody with authority says stop. Same envelope, same drawer, opposite rules - and the single most common way this goes wrong is treating one like the other.
+
+If it fails: Look at the top of the paperwork for the issuing authority. A Washington support order comes from the Division of Child Support or a court under chapter 26.18 RCW. A creditor writ of garnishment comes from a court under chapter 6.27 RCW and names a plaintiff who is a company. If you cannot tell, do not end anything - ask.
+
+2. What piece of paper tells you it is over, and do you have it in front of you?
+
+Because the reason box is about to ask you what it says, and a reason written from memory is the one that turns out to be wrong two years later. A release, a satisfaction of judgment, a registry letter, a termination date, or a writ whose sixty days have run.
+
+If it fails: Do not end it yet. If you believe it is over but cannot show why, that is exactly the situation Pause exists for - pause it, get the paper, then end it properly. Pausing is reversible and ending is not.
+
+3. If it is a creditor writ, have the sixty days actually run?
+
+RCW 6.27.350(1) ends a continuing lien at the payroll period ending on or before sixty days after the EFFECTIVE DATE of the writ - and the effective date is the date of service, unless another writ was already running, in which case the clock does not start until that one ends. Counting from the wrong date is how you keep withholding on a dead writ, which is somebody else's money.
+
+If it fails: Count from the service date recorded on the order, not from the date on the judge's signature and not from the day you opened the envelope. If a second writ was queued behind a first, its sixty days start when the first one terminated.
+
+4. Is there money already withheld that has not been sent to the payee yet?
+
+Ending an order stops FUTURE withholding. It does not cancel what is already out of somebody's cheque. Money withheld and not yet remitted is not Greenway's money and it is not the employee's either - you are holding it as a stakeholder, and it still has to go where the order said.
+
+If it fails: Send it. RCW 26.18.110(2) gives you five working days from each regular pay interval for support, and the writ states the timing for a creditor garnishment. Ending the order in this system does not do it for you and does not excuse it.
+
+5. Has the answer or affidavit this order required already been filed?
+
+Ending an order in your own records is not a communication to anybody. RCW 26.18.110(1) requires a sworn answer within twenty days of service, and RCW 26.18.110(6)(b) makes failing to answer its own independent route into full liability - you can withhold every penny correctly and still land there by never filing the affidavit.
+
+If it fails: File it. If the reason you are ending the order is 'this person does not work here', that still needs to be said in the answer - silence reads as ignoring the order, and for a creditor writ silence is how a default judgment against Greenway for the entire debt happens under RCW 6.27.200.
+
+A creditor writ expires. A support order does not.
+
+Same envelope, same drawer, opposite rules. This is the difference that matters most.
+
+Does it end by itself?
+
+Creditor writ: Yes. It expires at the payroll period ending on or before sixty days after the writ's effective date, or when the amount on the writ is collected, whichever comes first.
+
+Support order: No. It runs indefinitely until the court or the registry says otherwise. There is no expiry date in it and none should be invented.
+
+Who can tell you to stop?
+
+Creditor writ: The court, the creditor's release, or the clock. Satisfaction of the judgment also ends it.
+
+Support order: The issuing authority only - a court order or the Division of Child Support, in writing. Not the employee, and not the other parent.
+
+What ending it too early costs
+
+Creditor writ: You under-collect for a creditor. Recoverable, and the writ can be re-served.
+
+Support order: Up to one hundred percent of the support debt, from Greenway, under RCW 26.18.110(6) - plus costs and their attorney's fees.
+
+What ending it too late costs
+
+Creditor writ: You take money you have no authority to take. That is an unlawful deduction from wages under RCW 49.52.050, which reaches officers personally.
+
+Support order: The same exposure, and it is the more likely error here because there is no clock telling you the order is over.
+
+The typical reason to end it
+
+Creditor writ: 'Writ expired 60 days after service 2026-02-01' or 'judgment satisfied in full 2026-03-15'.
+
+Support order: 'Released by the Washington State Support Registry 2026-04-02' or 'terminated by court order dated 2026-04-02'.
+
+Three situations, and the right button
+
+Including the one where the right answer is to change nothing.
+
+A creditor writ for one of your budtenders was served on 1 February 2026. It is now 10 April. Payroll is about to run and the order is still on the active board.
+
+End it. Sixty days after 1 February is 2 April, so the lien ended at the payroll period ending on or before that date. It should already have stopped, and every dollar withheld after it expired is money taken without authority.
+
+What to type: Writ expired 60 days after service 2026-02-01; lien ended 2026-04-02.
+
+The trap: Waiting for the court to send something. It will not. A creditor writ ends by the clock, and nobody writes to tell you - which is why this one is missed far more often than a support order is.
+
+An employee with a child support withholding order tells you their case is closed and asks you to stop taking it out of their cheque. They are sincere and slightly upset.
+
+Change nothing. Keep withholding. A support order ends when the registry or the court says so, in writing, and neither has said anything to you.
+
+What to type: Nothing - do not end it. Tell them you will stop the day the registry or the court tells Greenway, and that you will act the same day it arrives.
+
+The trap: That this feels unkind, so it is tempting to help. If they are wrong, the shortfall is Greenway's under RCW 26.18.110(6), and 'the employee told me it was closed' is not one of the defences listed in that subsection. Helping them here costs them nothing and costs Greenway the whole debt.
+
+An employee with an active support order goes on three months of unpaid leave. There are no earnings to withhold from, and the order sits on the board every payroll asking to be looked at.
+
+Pause it, and set yourself a reminder for the date they are due back. This is the narrow case Pause was built for: nothing is over, there is simply nothing to withhold from.
+
+What to type: Nothing is required for a pause - but write the return date in the note anyway, because the note is the only thing that will remind you.
+
+The trap: Forgetting it. A paused order leaves the active board, so nothing puts it in front of you again. When they come back, resuming does NOT collect anything for the months that passed - and it should not, but you need to know that is what happened.
+
+When withholding stops, word for word
+
+Quoted exactly, with the plain-English reading kept separate underneath so you can always see which is the law and which is us.
+
+RCW 6.27.350(1)
+
+Where the garnishee's answer to a garnishment for a continuing lien reflects that the defendant is employed by the garnishee, the judgment or balance due thereon as reflected on the writ of garnishment shall become a lien on earnings due at the time of the effective date of the writ, as defined in this subsection, to the extent that they are not exempt from garnishment, and such lien shall continue as to subsequent nonexempt earnings until the total subject to the lien equals the amount stated on the writ of garnishment or until the expiration of the employer's payroll period ending on or before sixty days after the effective date of the writ, whichever occurs first, except that such lien on subsequent earnings shall terminate sooner if the employment relationship is terminated or if the underlying judgment is vacated, modified, or satisfied in full or if the writ is dismissed. The "effective date" of a writ is the date of service of the writ if there is no previously served writ; otherwise, it is the date of termination of a previously served writ or writs.
+
+A creditor garnishment is NOT permanent. It runs until the writ amount is collected or until the payroll period ending on or before sixty days after the effective date - whichever comes first. Keep withholding after that and you are taking money you have no authority to take, which is a wage claim under RCW 49.52.050 and reaches you personally. Child support is the opposite: it continues until the court or the registry tells you to stop. Same envelope, same drawer, opposite rules. The last sentence matters too - if a second writ is served while one is running, its clock does not start until the first one ends, so two overlapping writs do not run sixty days each from their own service dates.
+
+RCW 26.18.110(2)
+
+If the employer possesses any earnings or remuneration due and owing to the obligor, the earnings subject to the wage assignment order or income withholding order shall be withheld immediately upon receipt of the wage assignment order or income withholding order. The withheld earnings shall be delivered to the Washington state support registry or, if the wage assignment order is to satisfy a duty of maintenance, to the addressee specified in the assignment within five working days of each regular pay interval.
+
+Two different clocks in one sentence and they are easy to mix up. WITHHOLDING starts immediately on receipt - not at the start of the next pay period, not once payroll is set up. REMITTANCE is five working days after each regular pay interval. Money you have withheld and not yet sent is not your money and it is not the employee's either; you are holding it as a stakeholder. That is why the entry screen records the effective date separately from the order date, and why a support order entered mid-period is flagged rather than quietly starting next period.
+
+RCW 26.18.110(6)
+
+An employer who fails to withhold earnings as required by a wage assignment order or income withholding order issued under this chapter may be held liable to the obligee for one hundred percent of the support or maintenance debt, or the amount of support or maintenance moneys that should have been withheld from the employee's earnings whichever is the lesser amount, if the employer: (a) Fails or refuses, after being served with a wage assignment order or income withholding order, to deduct and promptly remit from the unpaid earnings the amounts of money required in the order; (b) Fails or refuses to submit an answer to the notice of wage assignment or income withholding after being served; or (c) Is unwilling to comply with the other requirements of this section.
+
+This is the sentence that should decide how seriously you treat the envelope. Ignore a support order and Greenway can be made to pay the support debt itself - somebody else's child support - plus costs, interest and their attorney's fees. And look at trigger (b): failing to ANSWER is its own independent route into this liability. You could withhold every penny correctly and still land here by never filing the affidavit. The paperwork is not the administrative part of the job; it IS the job.
+
+RCW 26.18.110(1)
+
+An employer upon whom service of a wage assignment order or income withholding order has been made shall answer the order by sworn affidavit within twenty days after the date of service. The answer shall state whether the obligor is employed by or receives earnings or other remuneration from the employer, whether the employer will honor the wage assignment order or income withholding order, and whether there are either multiple child support or maintenance attachments, or both, against the obligor.
+
+Twenty days from the day it is served, and it has to be a SWORN affidavit - not a phone call, not an email to the caseworker. The clock starts on the service date, which is why the entry screen asks for that date and not for the date you got round to opening the envelope. Notice the third thing the answer must disclose: whether this person already has other support attachments running. You are the only party who can see that, because the court cannot and neither creditor can. That is the single most useful reason to keep every order in one place instead of in a folder.
+
+Ways this goes wrong
+
+Each of these looks reasonable at the moment of clicking and is expensive afterwards.
+
+Pausing an order that was actually released
+
+Pause is for a genuine hold - an employee on unpaid leave, or the issuing authority telling you in writing to stop for now. It is not the safe-looking version of ending something. If the order is over, end it and type the reason.
+
+Why it matters: A paused order drops off the active board, and off the board is out of mind. Nobody is reminded about it, nothing chases it, and the reason it was paused was never written down because pausing does not ask. Six months later there is a live obligation nobody can explain.
+
+Thinking ending an order deletes it
+
+It does not, and nothing in this system does. The order, every figure on it, and every cent withheld under it stay on file permanently. Ending adds a status and a reason; it removes nothing.
+
+Why it matters: That permanence is the point. The record is the proof Greenway did what the court said. Under RCW 26.18.110(6) an employer who cannot show that can be made to pay the support debt itself, so the file is the defence - which is exactly why there is no delete button to find.
+
+Expecting Resume to catch up the periods it missed
+
+It does not. Resuming puts the order back on the active board from now on. It does not reach back and collect for the pay periods that went by while it was paused.
+
+Why it matters: That is deliberate. Collecting a backlog out of one cheque can drive somebody below the protected floor and is a decision with real consequences for their rent. If the issuing authority wants the missed amounts collected, that comes from them in writing and gets entered as arrears on the order, where the calculator can apply the correct ceiling to it.
+
+Ending a support order because the employee said it was over
+
+An employee telling you their support case has closed is not authority to stop withholding. A support order ends when the court or the registry says so, in writing.
+
+Why it matters: They may be sincere and still wrong - a modification is not a termination, and an agreement between the parents does not bind you. If you stop on their word and they were wrong, the shortfall is Greenway's under RCW 26.18.110(6), and 'the employee told me' is not one of the defences in that subsection.
+
+Ending the order but not answering the court
+
+Recording an ending here changes your records. It does not tell the court, the registry or the creditor anything at all. This system is your books; it is not a filing agent.
+
+Why it matters: The answer deadlines run regardless. Twenty days for a support order under RCW 26.18.110(1), and for a creditor writ the deadline printed on the writ itself - miss that one and RCW 6.27.200 lets the court enter judgment against Greenway for the FULL amount the employee owes, with interest and costs.
+
+Two people acting on the same order in two tabs
+
+If somebody else ended or paused this order while your page was open, your click will be refused with an explanation rather than quietly overwriting theirs. Reload and look before doing anything else.
+
+Why it matters: On an ending, the reason is the entire point of the record. A silent overwrite would replace a correct reason with a stale one and nobody would ever know. That is why every one of these three writes is guarded on the order's CURRENT status in the database and not merely on its id.
+
+The rules themselves, word for word
+
+Quoted exactly. The plain-English reading is underneath each one, kept separate on purpose so you can always see which is the law and which is us.
+
+15 U.S.C. §1672(B)
+
+The term "disposable earnings" means that part of the earnings of any individual remaining after the deduction from those earnings of any amounts required by law to be withheld.
+
+Disposable earnings is NOT take-home pay. It is gross pay minus only what the law FORCES you to withhold - income tax, social security, medicare, and in this state the employee share of PFML and WA Cares. Health insurance and retirement come out AFTER this line, not before it. Subtracting them is the single most common garnishment error, it under-withholds on the order, and on a support order the shortfall can become yours. The system shows you which deductions it deliberately ignored, so when a number looks too big you can see why.
+
+15 U.S.C. §1673(A)
+
+Except as provided in subsection (b) and in section 1675 of this title, the maximum part of the aggregate disposable earnings of an individual for any workweek which is subjected to garnishment may not exceed (1) 25 per centum of his disposable earnings for that week, or (2) the amount by which his disposable earnings for that week exceed thirty times the Federal minimum hourly wage prescribed by section 206(a)(1) of title 29 in effect at the time the earnings are payable, whichever is less.
+
+Two tests, and the SMALLER one wins. Twenty-five percent of disposable earnings, or whatever is left after protecting thirty times the federal minimum wage. On a small paycheck the second test protects everything and nothing at all may be taken. Both are computed on every cheque and the engine tells you which one bound.
+
+15 U.S.C. §1673(B)(2)
+
+The maximum part of the aggregate disposable earnings of an individual for any workweek which is subject to garnishment to enforce any order for the support of any person shall not exceed- (A) where such individual is supporting his spouse or dependent child (other than a spouse or child with respect to whose support such order is used), 50 per centum of such individual's disposable earnings for that week; and (B) where such individual is not supporting such a spouse or dependent child described in clause (A), 60 per centum of such individual's disposable earnings for that week;
+
+Child support and maintenance blow straight past the 25% ceiling. The cap is 50% if the employee supports another spouse or child, 60% if not, and each rises by five points when arrears are more than twelve weeks old - so 50, 55, 60 or 65. Those two answers have to come off the withholding order or from the employee; the system refuses to compute rather than assume, because assuming 50 under-withholds and can make you liable, and assuming 65 takes too much out of someone's cheque.
+
+RCW 26.18.090(2)
+
+The total amount to be withheld from the obligor's earnings each month, or from each earnings disbursement, shall not exceed fifty percent of the disposable earnings of the obligor.
+
+Washington caps support withholding at fifty percent flat, which can be stricter than the federal 55, 60 or 65. Both apply and the employee keeps the benefit of the tighter one, so the engine computes each and takes the lower ceiling.
+
+The traps in this area
+
+Mistakes competent people actually make, not definitions.
+
+Disposable earnings is not take-home pay
+
+Disposable earnings means gross pay minus the deductions the law REQUIRES you to make — income tax, Social Security, Medicare, and mandatory state items. Health insurance, retirement contributions, union dues and a uniform deduction are all voluntary in this sense, however automatic they look on a stub, and none of them come off the base.
+
+Why it matters: This is the single most common error in the whole field and it always errs the same way. Subtracting voluntary deductions makes the base smaller, makes the garnishment smaller, and leaves the employer holding the difference on a support order. The engine reports the voluntary deductions it deliberately did NOT subtract, so the arithmetic can be checked rather than trusted.
+
+The employee always gets whichever rule protects them more
+
+Federal law sets one ceiling and Washington sets another. They are not alternatives to choose between and Washington does not simply override the federal rule. The engine works out both, every time, and takes the smaller permitted withholding.
+
+Why it matters: Picking the state rule because we are in Washington, or the federal rule because it is federal, produces the right answer perhaps half the time. Which one binds depends on the employee's actual pay: at low wages the protected floor dominates, at higher wages the percentage does. Computing both costs nothing and removes the judgement call entirely.
+
+The protected floor is weekly, and Greenway pays biweekly
+
+The federal ceiling protects the first thirty times the minimum wage each WEEK. Greenway's pay periods cover two weeks, so the floor has to be multiplied by the number of workweeks in the period before it means anything.
+
+Why it matters: Using the weekly floor on a biweekly cheque protects half as much as the law requires and takes roughly twice the lawful amount. This is why the engine refuses outright with NO_WORKWEEK_COUNT rather than assuming two: the assumption is right almost always, and the 'almost' is a final cheque covering one week, which is exactly the cheque somebody is most likely to need.
+
+Below the floor, nothing at all may be taken
+
+If disposable earnings for the period do not exceed the protected floor, the lawful garnishment is zero. Not a reduced amount, not a token payment — zero.
+
+Why it matters: There is a strong instinct to take something, because an order is sitting there unpaid and taking nothing feels like ignoring a court. It is not. Zero IS compliance on that cheque, the shortfall is reported rather than concealed, and the order continues against the next one. Taking a token amount from someone below the floor is unlawful.
+
+Support orders are not held to twenty-five percent
+
+The familiar twenty-five percent ceiling is for ordinary creditors. Support orders run on their own scale: fifty percent if the employee supports another spouse or dependent child, sixty percent if not, and five points more on top if any arrears are over twelve weeks old.
+
+Why it matters: Fifty, fifty-five, sixty or sixty-five percent — four possible answers decided by two yes-or-no questions, and the difference between the outermost two is fifteen percent of disposable earnings. Applying the creditor ceiling to a support order under-withholds by more than half, and on support orders the employer is liable for the shortfall.
+
+Tax levies ignore the ceiling completely
+
+A federal or state tax levy is expressly carved out of the CCPA limits. The twenty-five percent ceiling does not restrict it, and the amount left to the employee is set by the levy's own exempt-amount table rather than by the garnishment rules.
+
+Why it matters: Applying the CCPA ceiling to a levy feels cautious and employee-friendly, and it is a failure to honour the levy. The exempt-amount table for levies is a separate piece of work that this engine does not yet do, which is why the levy path is walled off and refuses loudly rather than producing a confident wrong number.
+
+Washington's exemptions differ by debt type, and consumer debt is not creditor debt
+
+Washington protects more than the federal floor does, and how much more depends on what the debt is. A private student loan writ leaves eighty-five percent and fifty times the state minimum wage. A consumer debt writ leaves eighty percent and thirty-five times. An ordinary creditor writ leaves seventy-five percent and thirty-five times the federal wage.
+
+Why it matters: Three similar-looking writs, three different exemptions, and the difference is real money every period. Note too that the student-loan and consumer-debt calculations use the STATE minimum wage while the ordinary creditor calculation uses the FEDERAL one — the engine refuses rather than substituting one for the other when the needed figure is missing.
+
+Competing maintenance orders are split equally, not proportionally
+
+When two spousal maintenance orders compete for pay that will not cover both, Washington divides the available money EQUALLY between them. Not in proportion to what each one asks for, which is what almost everyone assumes.
+
+Why it matters: Proportional splitting is the intuitive answer and it is wrong. An order asking for nine hundred and an order asking for three hundred get six hundred each, not nine hundred and three hundred scaled down. If an obligee thinks that is unfair the remedy is a court order reapportioning it, and never an adjustment made here.
+
+Maintenance has its own fifty percent rule
+
+Spousal maintenance wage assignments in Washington are capped at fifty percent of disposable earnings, and the ordinary garnishment exemption in RCW 6.27.150 is expressly disapplied to them.
+
+Why it matters: Maintenance sits awkwardly between support and ordinary debt, and the temptation is to treat it as one or the other. It is neither: it takes the fifty percent cap without the second-family and arrears adjustments that child support gets, and without the RCW 6.27.150 exemption that a creditor writ gets.
+
+A shortfall is reported, never carried forward on its own initiative
+
+When an order asks for more than the caps allow, the engine withholds the lawful maximum and records the difference as a shortfall. It does not quietly add it to the next cheque.
+
+Why it matters: Self-help catch-up withholding is unlawful — the caps apply to every cheque individually, and last period's shortfall does not create room in this one. The shortfall exists so that Michael can see it and, where it persists, tell the issuing agency, which is the only body that can do anything about it.
+
+Every number on the screen arrives with the sentence that produced it
+
+The engine returns an explanation with every result: what the disposable figure was, which of the competing ceilings actually bound, and why. The explanation is part of the answer rather than decoration on top of it.
+
+Why it matters: A garnishment figure with no reasoning cannot be checked by anybody, including the person who produced it. The engine even decides WHICH rule bound before rounding, because just below a crossover point two rounded figures can tie and the resulting sentence would name the wrong reason on a cheque where the amount happened to be right.

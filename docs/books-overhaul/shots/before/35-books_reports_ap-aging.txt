@@ -1,0 +1,99 @@
+Reports›A/P Aging Summary
+AS OF
+Apply
+Today
+WHAT YOU OWE
+Aging summary
+Unpaid bills
+Vendor balance
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+A/P Aging Summary
+
+As of December 13, 2026
+
+How old are the bills you have not paid yet? Older bills are the ones to look at first.
+
+YOU OWE
+
+$143,764.76
+
+0 – 30 DAYS
+
+$86,638.69
+
+60.3% of the total
+
+31 – 60 DAYS
+
+$57,126.07
+
+39.7% of the total
+
+61 – 90 DAYS
+
+$0.00
+
+0% of the total
+
+OVER 90 DAYS
+
+$0.00
+
+0% of the total
+
+VENDOR	0 – 30 DAYS	31 – 60 DAYS	61 – 90 DAYS	OVER 90 DAYS	TOTAL OWED
+LIFTED CANNABIS2 bills	$3,184.81	$4,951.32	—	—	$8,136.13
+FIRE BROS - 4364791 bill	—	$7,449.25	—	—	$7,449.25
+Clarity Farms3 bills	$5,929.40	$1,430.00	—	—	$7,359.40
+HEAVENLY BUDS2 bills	$2,887.64	$3,852.18	—	—	$6,739.82
+BOTANICAL ARTS - 4313892 bills	$2,754.36	$3,714.41	—	—	$6,468.77
+2K Gardens2 bills	$6,003.25	—	—	—	$6,003.25
+Walden Cannabis1 bill	$4,593.12	—	—	—	$4,593.12
+BACONS BUDS1 bill	—	$4,347.65	—	—	$4,347.65
+Canna Pacific1 bill	—	$4,258.95	—	—	$4,258.95
+Dope Synergy LLC1 bill	—	$4,086.26	—	—	$4,086.26
+EVERGREEN HERBAL2 bills	$2,170.08	$1,686.24	—	—	$3,856.32
+NCMX, LLC2 bills	$2,215.00	$1,624.00	—	—	$3,839.00
+Alpha Crux, llc1 bill	$3,742.60	—	—	—	$3,742.60
+Downtown Cannabis Company1 bill	$3,627.00	—	—	—	$3,627.00
+CONSCIOUS CANNABIS Proc1 bill	—	$3,415.95	—	—	$3,415.95
+NALLEY VALLEY PARTNERS LLC1 bill	$3,198.90	—	—	—	$3,198.90
+DG Partners LLC2 bills	$1,481.40	$1,713.00	—	—	$3,194.40
+BELLEVUE CANNABIS COMPANY1 bill	$3,137.15	—	—	—	$3,137.15
+HIGH END FARMS1 bill	$3,114.50	—	—	—	$3,114.50
+FIRETREE LLC1 bill	$3,081.28	—	—	—	$3,081.28
+Harmony Farms – 4476851 bill	$2,979.53	—	—	—	$2,979.53
+WAMSTERDAM FARMS1 bill	$2,945.50	—	—	—	$2,945.50
+Green Revolution3 bills	$1,374.65	$1,426.30	—	—	$2,800.95
+GREEN LABS1 bill	$2,656.37	—	—	—	$2,656.37
+O YEAH TWO LLC2 bills	$1,200.00	$1,350.00	—	—	$2,550.00
+Seattle Bubble Works2 bills	$747.00	$1,709.00	—	—	$2,456.00
+Gasworks1 bill	$2,406.60	—	—	—	$2,406.60
+EVERIGREENE1 bill	$2,394.95	—	—	—	$2,394.95
+1937 FARMS1 bill	—	$2,345.76	—	—	$2,345.76
+Two Heads Co LLC - 4128511 bill	—	$2,093.80	—	—	$2,093.80
+Seattles Private Reserve1 bill	$2,086.20	—	—	—	$2,086.20
+Green Adventures1 bill	$2,037.90	—	—	—	$2,037.90
+Edgemont Group dba Sungrown2 bills	$1,996.70	—	—	—	$1,996.70
+Free Rain Farms1 bill	$1,896.30	—	—	—	$1,896.30
+DILUVIAN FARMS, LLC1 bill	—	$1,860.00	—	—	$1,860.00
+PINNACLE GREEN1 bill	—	$1,812.00	—	—	$1,812.00
+PASTIME BRANDS LLC1 bill	$1,777.78	—	—	—	$1,777.78
+Botanica Seattle1 bill	$1,732.80	—	—	—	$1,732.80
+Potential Energy - Joint Ventures1 bill	$1,625.00	—	—	—	$1,625.00
+Khush Kush1 bill	$1,580.00	—	—	—	$1,580.00
+Northwest Distributing LLC DBA 27271 bill	—	$1,500.00	—	—	$1,500.00
+TRANSLUCENCY LLC1 bill	$1,457.82	—	—	—	$1,457.82
+JMS. CONSULTANTS1 bill	$982.50	—	—	—	$982.50
+Canna Processing1 bill	$747.40	—	—	—	$747.40
+TODDCO INC1 bill	$517.20	—	—	—	$517.20
+Perma1 bill	—	$500.00	—	—	$500.00
+LEGAL BEVERAGES1 bill	$376.00	—	—	—	$376.00
+Total	$86,638.69	$57,126.07	—	—	$143,764.76
+✓ Ties to the books. Accounts Payable (30000) on the books: $143,764.76 · this report: $143,764.76. See every entry
+
+Age is counted from the bill date (the day the delivery was accepted). Payment terms are not on file yet, so “0–30 days” means “billed in the last 30 days”, not “not yet due”. Click a vendor to see their bills.

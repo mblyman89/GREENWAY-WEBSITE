@@ -1,0 +1,145 @@
+Sick leave approvals
+
+Sick leave requests arrive here first. Nothing reaches a timesheet or a paycheque until you approve it, and nothing is deducted from anyone’s balance until you do. Every decision is recorded with your name, the time, and - if you deny one - your reason.
+
+Your sick leave policy is incomplete, and it blocks every request below
+
+These are settings, not employee problems. Fixing them here clears all of the requests at once.
+
+I cannot tell whether this employee is allowed to use sick leave yet, because nobody has recorded the waiting period.
+
+What to do: Set the waiting period in the sick leave policy. Ninety days is the legal maximum.
+
+I cannot check this request against the smallest allowed slice of leave, because no usage increment is on file.
+
+What to do: Set the usage increment in the sick leave policy.
+
+Requests waiting for you
+
+2 waiting - 0 ready to approve, 2 with something to sort out first.
+
+0 READY
+2 BLOCKED
+Stephen Benoit
+NEEDS ATTENTION
+
+8 hours on 2026-11-25 - Caring for a family member (unforeseeable)
+
+Balance today: 0 minutes (0 minutes earned, 0 minutes awarded)
+
+I cannot tell whether this employee is allowed to use sick leave yet, because nobody has recorded the waiting period.
+
+What to do: Set the waiting period in the sick leave policy. Ninety days is the legal maximum.
+
+I cannot check this request against the smallest allowed slice of leave, because no usage increment is on file.
+
+What to do: Set the usage increment in the sick leave policy.
+
+APPROVE THIS DAY
+DENY
+
+Approving is unavailable until the point above is resolved. Denying is always available, and always needs a reason.
+
+Stephen Benoit
+NEEDS ATTENTION
+
+4 hours on 2026-12-02 - Caring for a family member (unforeseeable)
+
+Balance today: 0 minutes (0 minutes earned, 0 minutes awarded)
+
+“got that sicky sicky that sicky sicky”
+
+I cannot tell whether this employee is allowed to use sick leave yet, because nobody has recorded the waiting period.
+
+What to do: Set the waiting period in the sick leave policy. Ninety days is the legal maximum.
+
+I cannot check this request against the smallest allowed slice of leave, because no usage increment is on file.
+
+What to do: Set the usage increment in the sick leave policy.
+
+APPROVE THIS DAY
+DENY
+
+Approving is unavailable until the point above is resolved. Denying is always available, and always needs a reason.
+
+What you are deciding
+
+The order these questions get asked in, and why that order.
+
+1. Is this employee past their waiting period?
+
+First, because if they are not, every other question is premature. It is also the one with a humane answer available: you can award the time.
+
+If it fails: The leave is banked but not yet spendable. Award the time if you want to cover them; otherwise the day is unpaid and the balance is untouched.
+
+2. Is there enough leave in the balance?
+
+Second, because it determines whether this is a straightforward approval or a decision about covering a shortfall.
+
+If it fails: Approve what is covered and leave the rest unpaid, or award the difference with a reason. The system will not let the balance go negative.
+
+3. Is the amount a whole number of your smallest allowed slice?
+
+Third, because it is mechanical and cheap to fix, and fixing it changes the amount that the later questions price.
+
+If it fails: Round the request, or reduce your increment if your practice is finer.
+
+4. Is this absence long enough that you may ask for a note?
+
+Fourth, because it depends on how many consecutive days were approved, which is not known until the days above are settled.
+
+If it fails: You may not ask. Asking anyway is unlawful even if the employee cheerfully complies, and the request itself becomes the evidence.
+
+5. Was the notice adequate — and does that change anything?
+
+Fifth, and deliberately after the decision-shaped questions, because the answer never changes the decision.
+
+If it fails: Have a conversation. Do NOT deny the request, and above all do not write short notice down as the reason for a denial — nothing in the rule makes late notice a forfeiture, so that note would document an unlawful denial in your own records.
+
+6. Is it being paid at the greater of minimum wage or their own rate?
+
+Last, because it is the only question here about money rather than entitlement, and it applies once the leave is approved.
+
+If it fails: Enter the correct Washington minimum wage for that year. This is the check that costs nothing for years and then matters the January somebody's rate sits at the old floor.
+
+The rules themselves, word for word
+
+Quoted exactly. The plain-English reading is underneath each one, kept separate on purpose so you can always see which is the law and which is us.
+
+WAC 296-128-630(2)
+
+An employee is entitled to use accrued, unused paid sick leave beginning on the 90th calendar day after the commencement of their employment. Employers may allow employees to use accrued, unused paid sick leave prior to the 90th calendar day after the commencement of their employment.
+
+Accrual starts on day one; only USE waits, and ninety days is the longest you may make anyone wait. A new hire who gets sick in week two has the leave banked and simply cannot spend it yet - the system says so in those words rather than showing a zero, because a zero looks like they earned nothing. Awarding the time is the normal way to cover someone early.
+
+WAC 296-128-630(1)
+
+This right means an employee has the choice about whether or not to use accrued, unused paid sick leave when a qualified purpose occurs and an employer may not require an employee to use accrued, unused paid sick leave if the employee does not choose to request to use paid sick leave.
+
+You cannot make someone burn sick leave they did not ask to use. An employee who wants an unpaid day rather than spending their balance is entitled to that. This is why leave is only ever deducted against a REQUEST in the system - the ledger structurally cannot record a usage that nobody asked for.
+
+WAC 296-128-670(1)
+
+For each hour of paid sick leave used, an employee must be paid the greater of the minimum hourly wage rate established by RCW 49.46.020 or their normal hourly compensation.
+
+Sick leave is paid at the GREATER of minimum wage or their own rate - not simply their own rate. It only bites for someone sitting at the floor, which is precisely why it is easy to get wrong and never notice. The system compares both every time, and refuses to price sick leave at all for a date it has no evidenced minimum wage for.
+
+WAC 296-128-660(4)
+
+Employer-required verification may not result in an unreasonable burden or expense on the employee.
+
+If getting the note costs the employee money or time they cannot spare, that is your problem to solve, not theirs - which in practice can mean paying for the visit. A person earning hourly wages who has to pay a clinic to prove they were sick is the textbook unreasonable burden.
+
+Why this one is being held up
+
+Nobody has said how long a new hire waits before spending sick leave.
+
+This decides whether a specific person can be paid for a specific day. Guessing ninety days because that is the legal maximum would impose the harshest lawful answer on Michael's behalf.
+
+What to do: Set the waiting period between 0 and 90 days. Zero is lawful and generous; ninety is the most you may require.
+
+Nobody has said what the smallest slice of sick leave is.
+
+Without it there is no way to tell a valid request from an invalid one, so every request would be accepted, including ones your payroll practices cannot actually handle.
+
+What to do: Set the increment, between 1 and 60 minutes. Most employers use 15 or 30; the law caps it at 60.

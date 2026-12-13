@@ -1,0 +1,133 @@
+Vendor bills & §280E
+OWNER ONLY
+
+Every bill you receive lands on one side of a line. On one side are the costs of getting product onto your shelf — those become cost of goods sold, and §280E cannot touch them. On the other side are the costs of running the store — §280E disallows every one of them. This page is where that decision gets made deliberately instead of by accident.
+
+The whole thing in plain English
+
+§280E says a business that sells a Schedule I substance gets no deductions and no credits. Not rent, not wages, not advertising, not insurance. Read literally, you would pay tax on almost your entire revenue.
+
+The reason you do not is that cost of goods sold is not a deduction. It is subtracted before income is measured at all, so there is nothing for §280E to disallow. That is not a loophole — it is how gross income is defined, and the IRS says so in its own cannabis guidance.
+
+So the game is simple to state and easy to get wrong: get every cost that the law allows into inventory, into inventory — and never put a cost there that does not belong, because that is the mistake that turns an audit into a penalty.
+
+Walk it through with me
+
+These are the six questions, in the order a CPA would actually ask them. The order is not arbitrary, and each question explains why it sits where it does. Learn this one sequence and you can classify any bill in the country without the software.
+
+Which bucket does this cost belong in?
+1
+
+Is this money the state's, just passing through my till?
+
+Asked first because trust money is not income and not expense — it is a liability. Getting this wrong contaminates revenue, margin and the tax return all at once, which is exactly what happened for twelve years in the old books.
+
+YesLiability (32000 / 32100). Never touches the P&L.
+NoIt is genuinely our money.
+
+Authority: RCW 69.50.535(1)(a)
+
+Everything you buy, sorted by what it does to your tax
+
+Hover any item to see why it sits where it does. The number beside each one is the account it posts to, so this map and your chart of accounts are the same document.
+
+Survives §280E
+
+These costs ride into inventory and come out as cost of goods sold. COGS is subtracted before income is even measured (Reg. §1.61-3(a)), so §280E never reaches it. Every dollar you correctly land here is a dollar you are not taxed on.
+
+Cannabis product for resale 20000
+Inbound freight / delivery on a purchase 60800
+Trade discount received from a vendor 60900
+Packaging that goes out with the product 60800
+Not yours at all
+
+Money you collect for the state. It is a liability the moment you take it. It is neither income nor expense, and mixing it into either distorts every margin you look at.
+
+Cannabis excise remittance to WSLCB 32000
+Retail sales tax remittance to DOR 32100
+Capitalise
+
+Long-lived things. Not a §280E question — but expensing them throws away basis and hides real value from your balance sheet.
+
+Equipment, fixtures & furniture 21600
+Leasehold improvements 21500
+Vehicle 21700
+§280E takes these
+
+Genuine, ordinary, necessary business costs that §280E disallows anyway. They still belong on your books: they are real, they matter to running the business, and if the law changes they become deductible.
+
+Rent 70010
+Utilities 70020
+Security & alarm 70050
+Accounting, legal & consulting 74010
+Software & subscriptions 73010
+POS & traceability systems 73020
+Advertising & promotion 72010
+Store supplies (not product packaging) 76020
+Licences & permits 75010
+Insurance 76060
+Bank & cash-handling fees 76040
+Repairs & maintenance 70030
+Janitorial & waste removal 70060
+Unclassified on purpose
+
+Where a purchase waits when nobody has decided yet. Visible, countable, and never silently absorbed into one of the buckets above.
+
+Lab testing required to receive specific goods 20890
+Not yet classified 20890
+The mistake worth the most money
+
+Inbound freight. When a vendor charges you to deliver product, that charge is part of what the goods cost you — the regulation says inventory cost includes “transportation or other necessary charges incurred in acquiring possession of the goods”. Coded to a shipping or postage expense account, §280E disallows it and it is gone. Coded to Freight-In, it rides into inventory and comes out as COGS.
+
+WRONG   debit 76030 Postage & Shipping   $250.00  → disallowed, gone
+
+RIGHT   debit 60800 Freight-In           $250.00  → becomes COGS
+
+          credit 30000 Accounts Payable   $250.00
+
+The system watches for this. If a line looks like freight but is coded as an expense, it says so — and shows you the entry above rather than just refusing to save.
+
+The actual words of the law
+
+Not a summary — the text itself. Everything this system does to your books traces back to one of these. 20 authorities are carried in full; the four below are the ones that decide the most.
+
+26 U.S.C. §280E
+
+“No deduction or credit shall be allowed for any amount paid or incurred during the taxable year in carrying on any trade or business if such trade or business (or the activities which comprise such trade or business) consists of trafficking in controlled substances (within the meaning of schedule I and II of the Controlled Substances Act) which is prohibited by Federal law or the law of any State in which such trade or business is conducted.”
+
+What it means for you: This is the whole problem in one sentence. Read it closely: it kills DEDUCTIONS and CREDITS. It says nothing about cost of goods sold — and that silence is the only room you have to work in.
+
+26 U.S.C. §280E (Tax Equity and Fiscal Responsibility Act of 1982, Pub. L. No. 97-248, §351).
+
+26 C.F.R. §1.61-3(A)
+
+“In a manufacturing, merchandising, or mining business, "gross income" means the total sales, less the cost of goods sold, plus any income from investments and from incidental or outside operations or sources.”
+
+What it means for you: The structural reason COGS survives §280E. Gross income is ALREADY net of COGS — the subtraction happens before you ever get to the deductions §280E attacks. COGS is not a deduction you claim; it is part of measuring what your income even is.
+
+26 C.F.R. §1.61-3(a), Gross income derived from business.
+
+26 C.F.R. §1.471-3(B)
+
+“In the case of merchandise purchased since the beginning of the taxable year, the invoice price less trade or other discounts, except strictly cash discounts approximating a fair interest rate, which may be deducted or not at the option of the taxpayer, provided a consistent course is followed. To this net invoice price should be added transportation or other necessary charges incurred in acquiring possession of the goods.”
+
+What it means for you: THIS IS YOUR RULE. You are a reseller, so this subsection — not the producer subsection — is the one that governs your COGS. It gives you three things: (1) the invoice price, (2) minus trade discounts, (3) PLUS transportation and other charges to get possession. That last clause is why inbound freight goes to 60800 and capitalises instead of being expensed away.
+
+26 C.F.R. §1.471-3(b), Inventories at cost — merchandise purchased.
+
+CALIFORNIANS HELPING TO ALLEVIATE MED. PROBLEMS, INC. V. COMM'R, 128 T.C. 173 (2007)
+
+“Section 280E and its legislative history express a congressional intent to disallow deductions attributable to a trade or business of trafficking in controlled substances.”
+
+What it means for you: CHAMP is the good news case: the court let the taxpayer split ONE business into TWO, and deduct the expenses of the non-cannabis one. That is precisely why your ATM operation and the Geiger rental are kept in separate entities with their own books. Real separation is worth real money.
+
+128 T.C. 173, 181-86 (2007).
+
+Two numbers to remember
+CAPITALISATION THRESHOLD
+$2,500.00 per invoice. Above this, ask whether you are buying an asset rather than an expense. The de minimis safe harbour requires a written election in place at the start of the year — not at tax time.
+ACCOUNTS PAYABLE CONTROL
+Account 30000. Every bill credits it; every payment debits it. Its balance is what you owe, and it must always agree with the list of unpaid bills.
+General journal
+Chart of accounts
+Vendor payments

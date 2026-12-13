@@ -1,0 +1,25 @@
+WA taxes (DOR)
+
+Two steps each month. First accrue B&O, which is Greenway's own tax and an expense (sales tax is trust money and is already booked to 32100 with every sale). Then, once you have paid DOR, record the payment from the filed return so 32100 and 32200 are cleared. Both create drafts you post from Waiting to Post.
+
+Return month
+Show
+1. Accrue B&O for 2026-11
+
+Retailing B&O (Greenway): $783.18
+
+Service B&O (ATM surcharge): $63.68
+
+Sales tax collected (POS): $15,464.70
+
+Draft the B&O accrualDr 75040 / Cr 32200 per entity. Pressing twice changes nothing.
+2. Record the DOR payment for the 2026-11 return
+
+Enter the amounts exactly as filed on the return. The total should equal the WA DEPT REVENUE line on the bank.
+
+Retail sales tax (state + local)
+B&O retailing (Greenway)
+B&O service (ATM)
+Date paid
+DOR confirmation #
+Draft the DOR payment

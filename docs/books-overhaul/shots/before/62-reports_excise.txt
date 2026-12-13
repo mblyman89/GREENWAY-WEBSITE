@@ -1,0 +1,199 @@
+Dashboard
+/
+Reports
+Reports & Analytics
+
+Sales, COGS, tax, customers, compliance, and accounting — all in one place.
+
+📑Financial Reports (Books)
+📊Overview
+💵Sales
+↩️Returns & Voids
+🏆Benchmarks
+🔮Forecast
+📦Inventory & COGS
+⏳Expiration
+📈Net Income
+🧾Tax
+🛒Online Orders
+🌐Website Clicks
+👕Merch
+👥Customers
+🎁Loyalty & Discounts
+🤝Special Discounts
+➖Register Adjustments
+⏱Employees
+🥇Competitions
+⚕Medical
+🛡️Compliance (CCRS)
+🧾Excise Tax (LIQ-1295)
+📒Sage Bridge (Sage 50)
+🏁Cultivera Benchmark
+🏦ACH Payments
+The LIQ-1295 is WSLCB's monthly Cannabis Retailer Sales & Excise Tax return. It's required every month (even with no sales) and is due by the 20th of the following month. This tool fills the official Excel form from your completed sales — 37% excise on taxable cannabis, less qualifying medical-exempt sales. Review every figure, save your draft, download the form, then email it to cannabistaxes@lcb.wa.gov and pay it below.
+REPORTING PERIOD
+Month
+January
+February
+March
+April
+May
+June
+July
+August
+September
+October
+November
+December
+Year
+2027
+2026
+2025
+2024
+LOAD PERIOD
+
+Due date for November 2026: 2026-12-21 · 4688 completed orders · 0 exempt medical sales aggregated · $393.44 non-cannabis sales excluded from Box 1.
+
+HOW BOX 1 IS MADE
+
+Cannabis sales (pre-tax) $165,886.94 − customer returns this month (pre-tax, 12 returns, by return date) $258.43 = Box 1 $165,628.51.
+
+BOX 1 · CANNABIS SALES
+
+$165,628.51
+
+BOX 2 · LESS MEDICAL
+
+$-0.00
+
+BOX 3 · TAXABLE
+
+$165,628.51
+
+BOX 5 · EXCISE (37%)
+
+$61,282.55
+
+BOX 6 · ADDITIONAL EXCISE
+
+$0.00
+
+BOX 7 · SUBTOTAL EXCISE
+
+$61,282.55
+
+BOX 9 · APPROVED CREDITS
+
+$-0.00
+
+BOX 10 · AMOUNT TO PAY
+
+$61,282.55
+
+REVIEW BEFORE FILING
+
+▸
+Non-cannabis (merch/accessory) sales of $393.44 were excluded from Box 1 — the 37% excise applies to cannabis products only.
+▸
+Customer returns of $258.43 (pre-tax, 12 returns this month) were taken off Box 1.
+▸
+Contact e-mail is not set — add it so the form's signature block is complete.
+
+Click an issue to jump to the field that fixes it.
+
+RETURN DETAILS (HEADER)
+
+Blank fields fall back to your saved license settings. Fill these only to override for this return.
+
+License number
+Trade name
+Location address
+City
+Contact phone (signature block)
+Contact e-mail (signature block)
+RETURN TYPE
+
+Check any that apply to this filing.
+
+Revised return
+No-sales month
+Final return (closing)
+MANUAL BOX OVERRIDES
+
+Boxes 1 & 2 default to your live sales; override them only to match a corrected POS report. Boxes 6/8/9 are always entered by hand. All amounts in dollars.
+
+Box 1 · Cannabis sales (override)
+Box 2 · Less medical (override, positive)
+Box 6 · Additional excise collected
+Box 8 · Assessed penalty / balance due
+Box 9 · Approved credits (positive)
+Notes (internal — not sent to the LCB)
+PAYMENT RECONCILIATION
+
+Record how and when this return was paid so each month is tracked filed → paid.
+
+Payment method
+— not chosen —
+CCRS ACH (Make a Payment)
+Retail Lockbox / PayStation
+Mail (check / money order)
+In person
+Other
+Status
+Unpaid
+Paid
+Confirmation / reference #
+Amount paid ($)
+Paid on
+Current record: — · unpaid.
+SAVE DRAFT
+Saving updates the boxes above and the downloaded form.
+DOWNLOAD THE LIQ-1295
+
+Downloads the official Excel form, pre-filled from your saved draft and ready to email to the LCB.
+
+⬇ Download filled LIQ-1295 (.xlsx)
+Save your draft first so the download includes your edits.
+SEND TO WSLCB
+
+Emails the filled LIQ-1295 to cannabistaxes@lcb.wa.gov (cc contact@greenwaymarijuana.com) with the spreadsheet attached. Payment is separate.
+
+FIX THESE BEFORE YOU CAN SEND
+
+▸ Location address is missing.
+▸ City is missing.
+▸ Contact e-mail is missing (required on the form's signature block).
+
+The Send button lights up once these are resolved.
+
+PAY THE EXCISE TAX
+
+Amount to pay: $61,282.55 · due 2026-12-21. There is no payment API — use one of the LCB's portals below, then record it above.
+
+Option A · Retail Lockbox (PayStation)
+
+Opens the LCB's PayStation portal pre-filled with your license, the amount due, and the due date. Review, then pay by card or ACH.
+
+Open PayStation (pre-filled) ↗
+
+Option B · CCRS ACH (Make a Payment)
+
+Log into CCRS and use Make a Payment. It auto-fills License number and Payment date (today). You enter:
+
+Payment amount
+$61282.55
+Contact phone
+—
+Contact email (receipt sent here)
+—
+Bank routing number
+—
+Bank account number
+—
+Open CCRS ↗
+
+Always email the completed form to cannabistaxes@lcb.wa.gov — ideally the same day you pay.
+
+Paying by check / money order? Mail to: Washington State Liquor and Cannabis Board, PO Box 3724, Seattle WA 98124-3724 (write your license number on the check).
+
+After paying, record the method and confirmation number in Payment reconciliation above.

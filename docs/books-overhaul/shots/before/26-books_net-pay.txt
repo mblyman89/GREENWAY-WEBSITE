@@ -1,0 +1,328 @@
+Net pay — how a paycheque is built
+
+Gross pay, less what the law requires, gives disposable earnings; a garnishment is capped against that figure, and only then do authorised deductions come off. The order is set by statute, not by preference, and getting it wrong is the most expensive mistake available on a paycheque.
+
+Your first payroll (2027-01-01) cannot be calculated yet
+
+This is the system refusing to guess, not a fault. Each rate below needs the notice it comes from before that date can be run.
+
+12 of 13 rates have no evidenced row covering 2027-01-01: WA Paid Leave total premium rate, WA Paid Leave employee share of the premium, WA Paid Leave employer share of the premium, WA unemployment tax rate, WA unemployment insurance rate, WA Employment Administration Fund surcharge, WA unemployment wage base, L&I employee hourly rate, L&I employer hourly rate, Social Security wage base, Washington minimum wage, federal minimum wage. Until each one is on file with the notice it came from, no paycheque dated 2027-01-01 can be calculated — the system refuses rather than reusing the prior year's figure.
+
+None of these are overdue. Each one is set by an agency on its own schedule — L&I announces the new minimum wage on 30 September, and the SUTA and L&I rate notices arrive in December. What matters is that the notices are entered here as they arrive, rather than being discovered missing on the morning of the first pay run.
+
+WA Paid Leave total premium rate
+
+I do not have an evidenced WA Paid Leave total premium rate covering 2027-01-01. What I do have on file: 2025-01-01 to 2025-12-31; 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA Paid Leave total premium rate that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA Paid Leave employee share of the premium
+
+I do not have an evidenced WA Paid Leave employee share of the premium covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA Paid Leave employee share of the premium that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA Paid Leave employer share of the premium
+
+I do not have an evidenced WA Paid Leave employer share of the premium covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA Paid Leave employer share of the premium that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA unemployment tax rate
+
+I do not have an evidenced WA unemployment tax rate covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA unemployment tax rate that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA unemployment insurance rate
+
+I do not have an evidenced WA unemployment insurance rate covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA unemployment insurance rate that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA Employment Administration Fund surcharge
+
+I do not have an evidenced WA Employment Administration Fund surcharge covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA Employment Administration Fund surcharge that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+WA unemployment wage base
+
+I do not have an evidenced WA unemployment wage base covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the WA unemployment wage base that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+L&I employee hourly rate
+
+I do not have an evidenced L&I employee hourly rate covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the L&I employee hourly rate that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+L&I employer hourly rate
+
+I do not have an evidenced L&I employer hourly rate covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the L&I employer hourly rate that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+Social Security wage base
+
+I do not have an evidenced Social Security wage base covering 2027-01-01. What I do have on file: 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the Social Security wage base that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+Washington minimum wage
+
+I do not have an evidenced Washington minimum wage covering 2027-01-01. What I do have on file: 2025-01-01 to 2025-12-31; 2026-01-01 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the Washington minimum wage that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+federal minimum wage
+
+I do not have an evidenced federal minimum wage covering 2027-01-01. What I do have on file: 2009-07-24 to 2026-12-31. I am refusing rather than reusing the closest one, because a stale rate produces a paycheck that adds up perfectly and is still wrong against the State.
+
+What to do: Add the federal minimum wage that was in force on 2027-01-01, with the notice or news release it came from. Until then this pay period cannot be computed.
+
+Illustration — full-time, one support order — cheque dated 2026-12-18
+
+Read top to bottom. Each line is subtracted from the one above it, and the order is set by statute rather than by preference.
+
+GARNISHMENT APPLIES
+Gross wages for the period
+$1,370.40
+
+LESS — AMOUNTS REQUIRED BY LAW
+
+Federal income tax
+$80.60
+
+IRC §3402 requires the employer to deduct and withhold on wages.
+
+Social Security (OASDI)
+$84.96
+
+IRC §3101(a) imposes the tax and §3102 requires the employer to collect it by deducting it from wages.
+
+Medicare
+$19.87
+
+IRC §3101(b). No wage ceiling — Medicare runs on every dollar.
+
+Additional Medicare
+$0.00
+
+0.9% on wages above the threshold. Employee only — there is no employer match on this part.
+
+WA Paid Family & Medical Leave
+$11.06
+
+RCW 50A.10.030(3)(a): for medical leave premiums an employer "may deduct from the wages of each employee up to the full amount of the premium required." The premium itself is not optional — the deduction is how the employee's statutory share is collected.
+
+WA Cares
+$7.95
+
+RCW 50B.04.080(2)(a): the employer "must collect from the employees the premiums ... through payroll deductions and remit the amounts collected" to ESD, acting as the employees' agent in doing so.
+
+L&I medical aid (employee half)
+$13.15
+
+RCW 51.16.140(1): the employer "shall deduct" half the medical benefit premium from the worker's pay. Subsection (2) makes deducting the wrong amount a gross misdemeanor.
+
+Total required by law
+$217.59
+Disposable earnings
+
+This is the figure every garnishment ceiling is measured against. It is NOT take-home pay.
+
+$1,152.81
+Less — withheld under court or agency orders
+
+1 order took $288.20 in total, measured against disposable earnings of $1,152.81.
+
+$288.20
+Less — deductions the employee authorised in writing
+
+None recorded. Voluntary deductions come off AFTER the garnishment, never before it.
+
+$0.00
+Net pay — the number on the cheque
+$864.61
+
+After tax this cheque is $1,152.81. A further $288.20 comes off after that — $288.20 withheld under court or agency orders and $0.00 in deductions the employee authorised in writing — leaving $864.61 on the cheque.
+
+The cheque checked itself
+
+Two tests that cannot fail for an ordinary business reason. If either one does, the arithmetic is wrong somewhere above, not the circumstances.
+
+Do the parts add back up to the net pay?
+BALANCED
+
+Gross $1,370.40 less $217.59 required by law, less $288.20 garnished, less $0.00 voluntary equals the net pay of $864.61 exactly.
+
+Does disposable earnings sit between gross and net?
+IN ORDER
+
+It has to, by definition — more is taken off it than gross and less than net. If it equalled net pay, voluntary deductions were wrongly included in the base; if it equalled gross, no tax came out at all.
+
+Every step, in the engine's own words
+
+Written by the calculation as it ran, not by this page.
+
+1
+Gross pay for this period is $1,370.40.
+2
+Withholding required by law comes to $217.59: $80.60 federal income tax, $84.96 Social Security, $19.87 Medicare, $11.06 WA Paid Leave, $7.95 WA Cares, and $13.15 L&I workers' comp.
+3
+That leaves $1,152.81 of disposable earnings. This is the figure the garnishment limits are measured against - not take-home pay, and not gross.
+4
+Garnishment takes $288.20 across 1 order.
+5
+There are no voluntary deductions on this cheque - no health premium, no retirement, no dues. Nothing was subtracted here, and nothing was assumed.
+6
+Net pay is $864.61. That is gross $1,370.40, less $217.59 required by law, less $288.20 garnished, less $0.00 in voluntary deductions.
+Things worth knowing about this cheque
+
+Not errors. Conditions the calculation met and handled, reported rather than buried.
+
+The L&I employee premium of $13.15 IS subtracted before the garnishment limits are applied. RCW 51.16.140(1) says the employer "shall deduct" it, and a deduction the law compels is one of the "amounts required by law to be withheld" that 15 U.S.C. 1672(b) removes from the base. Leaving it in would overstate disposable earnings and take too much from someone who is already being garnished.
+You have fewer than 50 Washington employees, so you do not owe the employer share of Paid Leave. You DO still have to withhold the employee's share out of their check and send it in. Being small excuses your part, not theirs.
+Workers' comp is the one payroll tax charged by the HOUR worked, not as a percentage of wages. Your employees do pay a real share of it - three of the four funds are split with them - but the split is whatever your L&I rate notice says, and this system uses that number rather than trying to re-derive it. Taking more than the notice allows is a gross misdemeanor under RCW 51.16.140(2), so the worker's share is always rounded down and you absorb the fraction of a penny.
+Before the money moves
+
+What a reviewer asks. Worth five minutes now — every one of these is far cheaper to answer before a payment file is generated than after.
+
+1
+Does disposable earnings sit between net pay and gross pay on every line?
+
+It must, by definition - it has more subtracted than gross and less subtracted than net. A line where it equals net pay means the voluntary deductions were wrongly included in the base; a line where it equals gross means no tax came out at all.
+
+How to check: The net-pay screen shows all three side by side for each employee, so the ordering is visible at a glance rather than requiring arithmetic.
+
+2
+Is the L&I employee premium showing inside the required-by-law bucket?
+
+This is the deduction that was missing before books-37. If it ever silently drops out again, disposable earnings rise, and every garnishment on the run quietly takes too much.
+
+How to check: The required-by-law breakdown itemises it separately rather than folding it into a single 'taxes' total, specifically so its absence is visible.
+
+3
+Does every voluntary deduction on the run have written authorisation on file?
+
+An unauthorised deduction is a misdemeanor in Washington and the statute reaches officers personally. The engine refuses rather than warns, so a run that completed has already passed this - but a run that refused will name exactly which one is missing.
+
+How to check: The refusal names the employee and the deduction label. The employee's record holds the authorisation flag and the date it was signed.
+
+4
+For anyone with a garnishment, has their year-to-date crossed the Social Security ceiling?
+
+When Social Security withholding stops, disposable earnings jump, and the garnishment jumps with them. That is correct, and it will look alarming to the employee. Knowing it is coming means explaining it rather than investigating it.
+
+How to check: The year-to-date screen shows the remaining room against the wage base for every active employee.
+
+5
+Do the components of every cheque add back up to its net pay?
+
+Two compensating errors produce a correct-looking net pay with a wrong garnishment remittance behind it. Re-adding the parts is the only way to catch that, because the total alone looks fine.
+
+How to check: `netPayReconciles` performs exactly this addition and reports the difference; the screen shows a reconciliation status per line rather than only on the run as a whole.
+
+Where these figures came from
+
+This is a worked ILLUSTRATION, not a record of a cheque anybody was paid. The pay rate is the Washington minimum wage in force on 2026-12-18, read from the rate registry with the L&I announcement behind it — not a figure typed into this page. $17.13 per hour × 80 hours (two 40-hour workweeks) = $1,370.40 gross. One child-support order is attached at 25% of disposable earnings, with no arrears over twelve weeks and a second family supported — the two facts that pick the ceiling under 15 U.S.C. 1673(b)(2). The case number is not a real case. Year-to-date starts at zero, so the Social Security wage cap does not engage — on a real cheque the year-to-date store supplies that figure and the cap can engage mid-year. Every amount below was produced by the same engines a real pay run uses; nothing on the screen is a stored number.
+
+Every number can be right and the cheque still wrong
+
+A paycheque is not a pile of deductions, it is a SEQUENCE. Gross pay comes first. Then the deductions the law forces out, which produce disposable earnings. Then garnishments, which are percentages of that figure. Then the deductions the employee signed up for. What is left is net pay. Each step feeds the next, so the order is part of the arithmetic rather than a matter of presentation.
+
+This is the failure mode that has no symptom. If a tax rate is wrong, a figure looks odd. If hours are wrong, someone complains. If the ORDER is wrong, every individual number is defensible, the cheque foots, the ledger balances, and the garnishment remittance is quietly wrong on every cheque for years. Nothing surfaces it except recomputing it in the right order, which is what this engine does.
+
+Disposable earnings is not take-home pay, and the difference is the whole game
+
+Two numbers sit near the bottom of a pay stub and they are not the same. Disposable earnings is gross minus ONLY what the law requires. Take-home is gross minus everything, including health insurance and retirement. Garnishment percentages apply to the first one. Take-home is simply not used for this purpose at all.
+
+Take-home is the smaller number and it is the one printed in bold, so it is the one people reach for. Using it means every garnishment is computed on too small a base, which under-pays the order. On an ordinary creditor garnishment that is the creditor's problem. On a child-support order the employer who under-withholds can be made to pay the difference personally.
+
+The L&I premium was missing from the base, and that is not a rounding detail
+
+Washington makes the employer take half the medical-aid premium out of the worker's pay. The statute says 'shall deduct', and the very next subsection makes deducting the wrong amount a gross misdemeanor. Until books-37 the garnishment engine did not count it among the required deductions, so disposable earnings were computed as if that money were still in the employee's pocket.
+
+The effect is small per cheque and it never stops. Disposable earnings came out too high, so the creditor's twenty-five percent came out too high, taken from an employee whose wages are already under a court order. Nobody would ever have spotted it from the totals - the cheque balanced perfectly every single time. It was found by asking, for each deduction on the stub, whether a law compels it.
+
+Gross pay minus everything the law requires to be withheld, and nothing else. It is the single number every garnishment cap is a percentage of.
+
+The trap on this figure
+
+Using take-home pay because it is the number sitting right there at the bottom of the stub. Take-home is AFTER the voluntary deductions, and 15 U.S.C. §1672(b) counts only amounts 'required by law to be withheld'. Subtracting a health premium first shrinks the base, takes too little for the order, and on a support order the shortfall can become the employer's own liability rather than the employee's.
+
+How to be sure: The breakdown itemises every deduction that went into this figure AND lists the voluntary ones it deliberately excluded, so the exclusion is visible rather than assumed.
+
+What the employee actually receives: gross, minus required withholding, minus garnishment, minus authorised voluntary deductions. The number on the cheque.
+
+The trap on this figure
+
+A net pay that comes out right by accident. Two compensating errors - too much taken here, too little there - produce a correct-looking cheque with a wrong garnishment remittance and a wrong quarterly return sitting behind it. That is why the engine checks that the components RECONCILE to the total rather than only checking the total is plausible.
+
+How to be sure: `netPayReconciles` re-adds every component and compares; the breakdown is shown itemised so the addition can be done by eye.
+
+The authority behind this
+
+The exact words the calculation follows, quoted verbatim and checked against the mirrored source on every commit.
+
+BINDING LAW
+STATUTE
+15 U.S.C. §1672(b)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+The term "disposable earnings" means that part of the earnings of any individual remaining after the deduction from those earnings of any amounts required by law to be withheld.
+— 15 U.S.C. §1672(b)
+
+WHAT THIS MEANS FOR YOU
+
+This is the line everything else on the cheque is measured from, and it is neither gross pay nor take-home pay. It is gross MINUS only what the law forces out. The statute deliberately does not hand you a list - it gives you a test, 'required by law', and you apply that test to each deduction one at a time. Get this line wrong and every garnishment computed from it is wrong too, in the same direction, on every cheque, forever.
+
+Source: docs/authorities/federal/usc-15-1672.txt
+
+PERSUASIVE ONLY
+AGENCY GUIDANCE
+U.S. DOL, Wage and Hour Division, Fact Sheet #30 (Dec. 2024)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+The amount of pay subject to garnishment is based on an employee's "disposable earnings," which is the amount of earnings left after legally required deductions are made. Examples of such deductions include federal, state, and local taxes, and the employee's share of Social Security, Medicare and State Unemployment Insurance tax. It also includes withholdings for employee retirement systems required by law.
+— U.S. DOL, Wage and Hour Division, Fact Sheet #30 (Dec. 2024)
+
+WHAT THIS MEANS FOR YOU
+
+The agency that enforces this against employers gives its examples, and the pattern in them is what matters: the test is whether the deduction is COMPELLED, not who ends up holding the money. They include the employee's share of state unemployment insurance - a state-law payroll deduction that is not an income tax at all. Washington's L&I employee premium is the same kind of animal, which is why it belongs in the same bucket. Worth knowing that this document says of itself that it does not have the force of law; it is the enforcer's published reading of a term the statute leaves open, which is why we follow it and why we tell you what it is.
+
+Source: docs/authorities/federal/dol-whd-fact-sheet-30.txt
+
+PERSUASIVE ONLY
+AGENCY GUIDANCE
+U.S. DOL, Wage and Hour Division, Fact Sheet #30 (Dec. 2024)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Deductions not required by law - such as those for voluntary wage assignments, union dues, health and life insurance, contributions to charitable causes, purchases of savings bonds, retirement plan contributions (except those required by law) and payments to employers for payroll advances or purchases of merchandise - usually may not be subtracted from gross earnings when calculating disposable earnings under the CCPA.
+— U.S. DOL, Wage and Hour Division, Fact Sheet #30 (Dec. 2024)
+
+WHAT THIS MEANS FOR YOU
+
+Health insurance, retirement, dues, a payroll advance you are recovering - none of them reduce the base a garnishment is measured against, however automatic they look on the stub. They come out AFTER the garnishment, not before it. Subtract them first and you shrink the base, take too little for the order, and on a support order the shortfall can become YOUR liability rather than the employee's. This is the single most common garnishment error in payroll, and it is easy to make because the wrong answer looks completely ordinary.
+
+Source: docs/authorities/federal/dol-whd-fact-sheet-30.txt
+
+BINDING LAW
+WASHINGTON RULE
+RCW 49.52.050(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Any employer or officer, vice principal or agent of any employer, whether said employer be in private business or an elected public official, who (1) Shall collect or receive from any employee a rebate of any part of wages theretofore paid by such employer to such employee; or (2) Wilfully and with intent to deprive the employee of any part of his or her wages, shall pay any employee a lower wage than the wage such employer is obligated to pay such employee by any statute, ordinance, or contract; or (3) Shall wilfully make or cause another to make any false entry in any employer's books or records purporting to show the payment of more wages to an employee than such employee received; or (4) Being an employer or a person charged with the duty of keeping any employer's books or records shall wilfully fail or cause another to fail to show openly and clearly in due course in such employer's books and records any rebate of or deduction from any employee's wages; or (5) Shall wilfully receive or accept from any employee any false receipt for wages; Shall be guilty of a misdemeanor.
+— RCW 49.52.050(2)
+
+WHAT THIS MEANS FOR YOU
+
+Taking money out of somebody's cheque that you were not entitled to take is not a bookkeeping error in this state, it is a misdemeanor - and the statute names officers and agents, so it reaches you personally and not just the LLC. That is why the engine REFUSES a deduction with no written authorisation instead of taking it and flagging it. A refusal costs you five minutes. The alternative is a wage claim, doubled damages, and your name on it.
+
+Source: docs/authorities/state-wa/rcw-49.52.050.txt

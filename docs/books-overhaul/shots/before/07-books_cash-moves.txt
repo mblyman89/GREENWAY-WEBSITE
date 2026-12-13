@@ -1,0 +1,106 @@
+Vault & ATM cash moves
+
+Cash that moves between the vault, the drawers and the ATM never shows up on a bank statement, so it is recorded here. Each button creates a draft you post from Waiting to Post.
+
+1. Drawer float taken from the vault
+
+Press only for drawers whose opening float came out of the vault that day. Dr 10110 Tills / Cr 10100 Vault.
+
+Day	Register	Status	Opening float	
+2026-12-13	Sales Register 1	open	$167.50	
+Float came from vault
+
+2026-12-13	Sales Register 2	open	$167.50	
+Float came from vault
+
+2026-12-12	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-12	Sales Register 1	closed	$167.50	
+Float came from vault
+
+2026-12-12	Sales Register 1	closed	$167.50	
+Float came from vault
+
+2026-12-12	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-11	Sales Register 2	reconciled	$167.50	
+Float came from vault
+
+2026-12-11	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-11	Sales Register 1	closed	$167.50	
+Float came from vault
+
+2026-12-11	Sales Register 2	closed	$167.25	
+Float came from vault
+
+2026-12-10	Sales Register 1	closed	$167.50	
+Float came from vault
+
+2026-12-10	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-10	Sales Register 1	closed	$167.50	
+Float came from vault
+
+2026-12-10	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-09	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-09	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-09	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-09	Sales Register 2	reconciled	$167.50	
+Float came from vault
+
+2026-12-08	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-08	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-08	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-08	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-07	Sales Register 2	closed	$167.50	
+Float came from vault
+
+2026-12-07	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-07	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-07	Sales Register 2	reconciled	$167.50	
+Float came from vault
+
+2026-12-06	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-06	Sales Register 2	reconciled	$167.50	
+Float came from vault
+
+2026-12-06	Sales Register 1	reconciled	$167.50	
+Float came from vault
+
+2026-12-06	Sales Register 2	closed	$167.50	
+Float came from vault
+2. ATM loaded from the store vault
+
+Store books: Dr 36000 / Cr 10100. ATM books: Dr 10300 / Cr 36000. Recorded as a loan between your businesses. Use "load #" 2 for a second load of the same amount on the same day.
+
+Date
+Amount
+Load #
+Draft the ATM load

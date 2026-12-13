@@ -1,0 +1,5 @@
+Vendor payments → books
+
+Each manifest payment recorded since 2026-11-01 becomes a draft: Dr 30000 Accounts Payable, Cr 10200 bank (or 10100 vault for cash). The manifest's bill has to be in the books first. When the ACH debit later shows in the bank feed, match it to this journal on Bank matching. Do not also record it as a bank expense, or the cost is counted twice.
+
+No manifest payments recorded since 2026-11-01.

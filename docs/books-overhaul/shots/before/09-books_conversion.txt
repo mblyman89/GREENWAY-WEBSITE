@@ -1,0 +1,83 @@
+Leaving Cultivera and Sage
+
+You start keeping the books on this platform on 2026-11-01. The opening balance sheet is dated 2026-10-31 — the close of business the day before — because a balance sheet describes a moment, and the moment you want is the instant before the first new transaction. You then keep Sage running alongside until 2026-12-31, and the two are compared. Sage is not switched off until they agree.
+
+Greenway (retail store)
+ATM business
+Landholding company
+Personal
+
+STEP ONE
+
+Write down what you own and owe
+
+One row per account, as at 2026-10-31, each pointing at a document you could physically pick up. This is the only part of the conversion that cannot be checked afterwards, so it is the part with the most argument built into it.
+
+STEP TWO
+
+Run both systems side by side
+
+From 2026-11-01 to 2026-12-31 every transaction is recorded in both places. It is genuinely double work for two months, and it is the only real evidence you will ever get that nothing was lost or counted twice in the move.
+
+STEP THREE
+
+Switch Sage off — only if they agree
+
+Account by account, to the cent, with no rounding allowance. If the two systems agree completely, they are consistent. That is not the same as correct, and this platform will never tell you it is.
+
+Your opening balance sheet — Greenway (retail store)
+
+ROWS ENTERED
+
+0
+
+TOTAL DEBITS
+
+$0.00
+
+TOTAL CREDITS
+
+$0.00
+
+OUT BY
+
+$0.00
+
+Nothing has been entered yet. That is exactly right for today — you cannot write down closing balances for 2026-10-31 until 2026-10-31 has happened. When it does, take the final Sage trial balance and enter it here one account at a time.
+
+The database's own view:
+
+Enter the worksheet
+
+One row per balance-sheet account from the Sage trial balance at 2026-10-31. Any difference is plugged to 40400 Opening Balance Equity when you post.
+
+Debit
+Credit
+bank_statement
+loan_statement
+inventory_count
+fixed_asset_schedule
+ap_aging
+ar_aging
+tax_notice
+payroll_report
+sage_trial_balance
+k1_or_return
+legal_document
+other
+Stage row
+
+Post the opening balances
+
+Freezes the worksheet and writes the opening journal dated 2026-10-31. Pressing it twice changes nothing.
+
+Post opening balances
+
+Close Opening Balance Equity
+
+Moves whatever is left in 40400 into retained earnings once the opening entry is posted and reviewed.
+
+Close 40400
+The one thing worth over-thinking
+
+Inventory. Because of §280E, cost of goods sold is the deduction that actually survives for a cannabis retailer — most ordinary expenses do not. Your opening inventory feeds directly into that number, so understating it on 2026-10-31 overstates your taxable income for the rest of the year and there is no later entry that puts it right. Count it. Twice. Against a document, not against Sage.

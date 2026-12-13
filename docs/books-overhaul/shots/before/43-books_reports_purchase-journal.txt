@@ -1,0 +1,88 @@
+Reports›Purchase History
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+VENDOR HISTORY
+Purchase history
+Vendor ledger
+Payment history
+What you still owe →
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Purchase History
+
+Dec 1 – Dec 31, 2026
+
+Everything you bought in this period: each vendor bill, what it was for, and purchases paid straight from the bank.
+
+TOTAL PURCHASES
+
+$38,064.61
+
+VENDOR BILLS
+
+18
+
+$38,064.61
+
+PAID FROM BANK / CARD
+
+0
+
+None approved yet
+
+DISCOUNTS YOU GOT
+
+$40.00
+
+Taken off the bill by the vendor.
+
+TOP VENDORS THIS PERIOD
+LIFTED CANNABIS
+$3,184.81 · 1 purchase
+BELLEVUE CANNABIS COMPANY
+$3,137.15 · 1 purchase
+HIGH END FARMS
+$3,114.50 · 1 purchase
+WAMSTERDAM FARMS
+$2,945.50 · 1 purchase
+HEAVENLY BUDS
+$2,887.64 · 1 purchase
+BOTANICAL ARTS - 431389
+$2,754.36 · 1 purchase
+2K Gardens
+$2,508.75 · 1 purchase
+Gasworks
+$2,406.60 · 1 purchase
+DATE	VENDOR	INVOICE / MANIFEST	WHAT FOR	DISCOUNT	AMOUNT
+Dec 3, 2026	2K Gardens	GF43670900004346	Flower, Infused Flower, Preroll +4 more	—	$2,508.75
+Dec 3, 2026	Gasworks	21055647048735331	Infused Preroll, Disposable Cartridge, Concentrate	—	$2,406.60
+Dec 4, 2026	WAMSTERDAM FARMS	GF41639200015710	Trim, Infused Preroll, Cartridge +2 more	—	$2,945.50
+Dec 4, 2026	BOTANICAL ARTS - 431389	20195603591400697	Preroll Pack, Infused Preroll Pack, Cartridge +2 more	—	$2,754.36
+Dec 4, 2026	Clarity Farms	GF41969000021593	Infused Flower, Concentrate	—	$2,270.00
+Dec 4, 2026	O YEAH TWO LLC	GF41720100006337	Disposable Cartridge	—	$1,200.00
+Dec 5, 2026	NCMX, LLC	62785673133716074	Edible (Solid)	—	$2,215.00
+Dec 7, 2026	LIFTED CANNABIS	16205681721908535	Flower, Infused Flower, Preroll +1 more	—	$3,184.81
+Dec 7, 2026	HEAVENLY BUDS	21575678966752680	Flower, Infused Flower	—	$2,887.64
+Dec 9, 2026	EVERGREEN HERBAL	M07825653309	Edible (Solid), Edible (Liquid)	—	$2,170.08
+Dec 9, 2026	BELLEVUE CANNABIS COMPANY	01M98TRARM30MRW9	Flower, Trim, Preroll +3 more	—	$3,137.15
+Dec 9, 2026	HIGH END FARMS	01M9B8PVRNTBCYV2	Flower, Infused Flower, Preroll	—	$3,114.50
+Dec 10, 2026	Edgemont Group dba Sungrown	12075715751234548	Disposable Cartridge, Edible (Solid)	($40.00)	$486.00
+Dec 10, 2026	Edgemont Group dba Sungrown	12075723314133709	Cartridge, Disposable Cartridge, Concentrate +1 more	—	$1,510.70
+Dec 10, 2026	JMS. CONSULTANTS	17265705910548371	Edible (Solid)	—	$982.50
+Dec 10, 2026	Seattle Bubble Works	GF42868600013319	Tincture	—	$747.00
+Dec 10, 2026	Seattles Private Reserve	11805713931895067	Flower, Infused Flower, Infused Blunt +1 more	—	$2,086.20
+Dec 12, 2026	TRANSLUCENCY LLC	20365739890218382	Cartridge, Disposable Cartridge	—	$1,457.82
+Total · 18 purchases	($40.00)	$38,064.61
+✓ Ties to the books. New charges on Accounts Payable (30000) in this period: $38,064.61 · vendor bills in this report: $38,064.61. Purchases paid straight from the bank or card never go through Accounts Payable, so they are listed but not part of this check.
+
+A bill is the accepted delivery manifest (the manifest is the invoice). “What for” shows the inventory the goods went into. Click an amount to see the full entry. Expenses you approve from the bank feed or the shop card show here as “Paid from bank / card”.

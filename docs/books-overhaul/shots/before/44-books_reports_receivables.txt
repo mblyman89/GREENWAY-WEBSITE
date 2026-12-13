@@ -1,0 +1,60 @@
+Reports›Receivables Aging
+AS OF
+Apply
+Today
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Receivables Aging
+
+As of December 13, 2026
+
+Who owes you money, and for how long. Customers pay at the register, so this is staff advances, tax refunds and your related company.
+
+OWED TO YOU
+
+$0.00
+
+OVER 90 DAYS OLD
+
+$0.00
+
+Nothing old is waiting.
+
+YOU OWE THE RELATED COMPANY
+
+$0.00
+
+Shown here so both directions are in one place.
+
+Nobody owes you anything on this date.
+
+All three accounts are at zero. When you give a staff advance, overpay excise, or your related company owes you, it will show up here and age automatically.
+
+WHO OWES	0 – 30 DAYS	31 – 60 DAYS	61 – 90 DAYS	OVER 90 DAYS	BALANCE
+
+
+Employee advances 12100
+
+Money advanced to staff that they will pay back.
+
+	—	—	—	—	—
+
+
+Excise tax receivable / overpayment 12300
+
+Excise tax you overpaid that the state owes back (a refund or credit).
+
+	—	—	—	—	—
+
+
+Related company (due to / from) 36000
+
+What your related company owes you — or, if negative, what you owe it.
+
+	—	—	—	—	—
+Owed to you	—	—	—	—	$0.00
+
+Age counts from the date each amount was booked; repayments clear the oldest amount first. A negative balance means you owe that account instead, so it is not aged. Click a balance to see every entry. For a full picture between your companies, open Intercompany balances.

@@ -1,0 +1,600 @@
+Washington quarterly returns — Q3 2026
+View just the forms →
+View as the EAMS confirmation →
+
+Four forms, three submissions, two agencies. This screen reads the pay runs whose pay date falls inside the quarter, adds them up, and shows every box with the arithmetic and the plain-English explanation beside it. Nothing here is transmitted to Employment Security or to Labor & Industries and nothing is written to your books — where a figure cannot be produced honestly, it says so instead of guessing.
+
+Showing Q3 2026 · the most recent closed period, because none was asked for
+
+Quarter:
+Q3 2026
+Q2 2026
+Q1 2026
+Q4 2025
+Q3 2025
+Q2 2025
+Q1 2025
+Q4 2024
+Same quarter, another year:
+2026
+2025
+2024
+2023
+2022
+CANNOT PRODUCE YET
+Q3 2026 · read on 2026-12-13
+One thing is missing before these returns can be produced.
+
+If nobody was paid, file the return marked 'no payroll'. Otherwise find the missing pay runs.
+
+Something in the payroll data prevents these returns from being produced. Each item below says what happened, why the system refused rather than guessing, and the one thing to do about it.
+
+When these are due
+
+One date for all four forms. Washington has no second date you can earn.
+
+DUE DATE
+
+2026-11-02
+
+2026-10-31 is a Saturday, so WAC 192-310-010(3)(d) moves the deadline to the next business day, 2026-11-02.
+
+HOW LONG IS LEFT
+
+41 days overdue
+
+These returns were due 2026-11-02 - 41 days ago. File them today. Washington has no federal-style extension for having paid on time, so nothing you did earlier in the quarter cures a late report.
+
+Washington's quarterly returns share the federal 941's four dates - 30 April, 31 July, 31 October, 31 January - but not its escape hatch. The 941 can be filed ten days later if every deposit for the quarter was made in full and on time; WAC 192-310-010(3)(d) offers nothing equivalent. There is one Washington date, and only a weekend or a legal holiday moves it.
+
+What has to be resolved first
+
+Each of these stopped the return being produced. None of them was guessed past.
+
+NO_SUBJECTS
+
+There is nobody on this quarter.
+
+What happened here: This quarter has nobody on it at all.
+
+Why it refuses instead of guessing: A quarter with no people is either a quarter with no payroll - which still needs a return - or a quarter whose pay runs have not arrived. Those need opposite responses, so the software will not pick one.
+
+How to fix it: If nobody was paid, that is still a return: file it marked 'no payroll'. WAC 296-17-31023 says L&I will otherwise estimate the premium and pursue the estimate. If somebody WAS paid, the pay runs for this quarter have not reached this screen yet.
+
+Download the files you upload to the State
+
+Two different eight-column files for two different portals. They are not interchangeable.
+
+↓
+Download the EAMS wage file (unemployment)
+
+This is the file you upload to EAMS. Click it and a .csv downloads to your computer; then sign in to the Employer Account Management System, where the 5208A and 5208B are filed, and upload the file there. It carries full Social Security numbers, so it is served with caching switched off and should be deleted from your downloads folder once uploaded.
+
+↓
+Download the Paid Leave & WA Cares file
+
+This is the file you upload to the Paid Leave portal. That portal takes Paid Family & Medical Leave and WA Cares together in one file. Different column order from the EAMS file, and it requires the header row that the EAMS file must not have — so they can never be swapped.
+
+These two links are the downloads, and they stay here whether or not this quarter has figures yet. Right now there is no payroll in Q3 2026, so a download would return a page telling you what is missing rather than an empty file — an empty wage file uploaded to EAMS reports that nobody was paid. Once payroll runs for this quarter, these produce the real files.
+
+Form 5208A - Quarterly Tax Report - box by box
+
+Click a box number to be taught it: what belongs there, whose money it is, and the law behind it. Your figures are not available yet, so the amounts are marked as not computed rather than shown as zero.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+esd-ui	UI tax due	not computed yet	Wages up to Washington's annual taxable wage base, multiplied by YOUR experience rate — a rate specific to Greenway that ESD sets each year. Unemployment insurance in Washington is entirely an employer cost; nothing is withheld from anybody.
+esd-eaf	EAF tax due	not computed yet	A small percentage added on top of the unemployment contribution, funding ESD's administration. Also entirely Greenway's cost. The 0.03% is itself two separate statutory accounts, 0.02% under RCW 50.24.014(1)(a) and 0.01% under (1)(b).
+esd-excess-wages	Excess wages	not computed yet	The part of each person's pay this quarter that sits ABOVE the annual taxable wage base, counting from 1 January. Derived on the worksheet by subtracting taxable wages from gross wages, so it can never disagree with the figure the tax is charged on.
+esd-headcount-12th	Number of employees who were paid wages during the payroll period that includes the 12th day of the month	not computed yet	Three separate counts, one per month of the quarter, of people on the payroll for the pay period containing the 12th. NOT computed by this system: it is a fact about three specific dates rather than about the quarter's wages, and it is not the same number as the count of people paid during the quarter.
+esd-total	Total due	not computed yet	The unemployment contribution plus the EAF assessment. Each is rounded to the cent on its own figure BEFORE they are added, because RCW 50.24.010 and RCW 50.24.014(2)(b) each command that rounding for their own section — so this total can differ by a cent from rounding the combined figure once.
+Form 5208B - Quarterly Wage Detail Report - box by box
+
+Click a box number to be taught it: what belongs there, whose money it is, and the law behind it. Your figures are not available yet, so the amounts are marked as not computed rather than shown as zero.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+employee	Employee name and Social Security number	not computed yet	One row for every person paid in the quarter, named exactly as the Social Security Administration has them. A name that does not match the number is the single most common reason a wage report is rejected, and the wages then credit nobody.
+wage-detail-wages	Total gross wages paid this quarter	not computed yet	That one person's gross pay for the quarter. Nobody owes this figure — it is a wage amount, not a tax. These rows must ADD UP to the single total wage figure on the 5208A; if the two returns disagree, one of them is wrong and ESD will say so.
+wage-detail-hours	Total hours worked this quarter	not computed yet	Hours are NOT optional here just because no tax is charged on them on this form. WAC 192-310-010(3)(b) requires total hours worked for every person, and the same hour count drives the L&I premium — so the 5208B and the L&I return have to agree about hours.
+wage-detail-total	Report total — the sum of every row	not computed yet	No tax is computed on this form at all; it produces no bill of its own. It exists so the state knows whose earnings to credit if that person later claims unemployment. Its total is the reconciliation point with the 5208A.
+Paid Family & Medical Leave and WA Cares quarterly report - box by box
+
+Click a box number to be taught it: what belongs there, whose money it is, and the law behind it. Your figures are not available yet, so the amounts are marked as not computed rather than shown as zero.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+pfml-employee	Paid Leave premiums withheld from employees	not computed yet	The employee's portion of the PFML premium, withheld from pay. Washington sets both the total premium rate and the split between employer and employee each year.
+pfml-employer	Employer Medical + Employer Family	not computed yet	Greenway's portion of the same premium. Employers with fewer than 50 employees in Washington are not required to pay the employer share — which is a real exemption worth confirming rather than assuming.
+wa-cares	Total WA Cares premiums	not computed yet	Withheld from employees at a flat rate on all wages, with no cap. There is no employer share at all — every cent is the employee's money, and Greenway is only the custodian of it between payday and the quarterly payment.
+L&I Quarterly Report (workers' compensation premium) - box by box
+
+Click a box number to be taught it: what belongs there, whose money it is, and the law behind it. Your figures are not available yet, so the amounts are marked as not computed rather than shown as zero.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+lni-hours	Hours reported, risk class	not computed yet	Actual hours worked, per risk classification. L&I is the one payroll return charged on HOURS rather than on wages, which is why the hours have to be tracked and cannot be reconstructed from pay. The same hour count has to appear on the 5208B wage detail.
+lni-employee	Employee share withheld	not computed yet	The share of the workers' compensation premium that may lawfully be withheld from employees — the medical aid portion only. Withholding more than the law allows is not an accounting error.
+lni-employer	Employer share	not computed yet	The rest of the premium — the accident fund and supplemental pension portions — which is Greenway's own cost and may never be deducted from anyone's pay. RCW 51.16.140(2) makes the attempt a gross misdemeanour, not a fine.
+lni-premium	Amount owed	not computed yet	Hours multiplied by the COMBINED rate — the employee's share and Greenway's share added together — because that is how the L&I notice quotes the rate and how L&I bills it. Greenway pays the whole of this figure to L&I and recovers only the employee half through withholding.
+Compare with Sage, or with what you filed (Q3 2026)
+
+Type the quarter totals from Sage's payroll reports, or from the filed ESD / Paid Leave / L&I confirmations, and each line is laid beside the return computed above. Nothing here files, pays or books anything.
+
+Why compare? During the parallel run Sage is still the system of record. If every line matches (or differs only by a cent of rounding), the back office's Washington returns are ready to rely on. A Different line tells you which side to fix, and why, before the due date.
+
+Where to find Sage's figures: Reports & Forms → Payroll → Quarterly Earnings Report (gross, hours), State Quarterly Payroll Report or Tax Liability Report (SUI/ESD), and the payroll field totals for WA PFML, WA Cares (LTC) and L&I (Payroll Register filtered to the quarter, Totals). Each line below says where to read it.
+
+Leave a box blank if you don't have that figure; it shows as “Not entered”, never as zero.
+
+The return could not be computed for this quarter (see above), so every line shows “Not computed here”. You can still type and keep the figures.
+
+Sage's quarterly reportsnothing entered yet
+Agency	Line	Computed here	Sage says	Difference	Result
+ESD	Total gross wages
+Sage: Reports & Forms → Payroll → Quarterly Earnings Report (total gross). EAMS 5208A: Total gross wages.
+	—		—	Not entered
+ESD	Taxable wages (under the wage base)
+Sage State Quarterly / SUI report: taxable wages. EAMS 5208A: Taxable wages.
+	—		—	Not entered
+ESD	Employees reported
+5208B wage detail: number of employees listed.
+	—		—	Not entered
+L&I	Hours worked
+Sage: total hours on the Quarterly Earnings Report. L&I quarterly report: worker hours.
+	—		—	Not entered
+ESD	Unemployment (UI) tax
+Sage SUI_ER total for the quarter. EAMS 5208A: UI tax due.
+	—		—	Not entered
+ESD	Employment Administration Fund (EAF)
+EAMS 5208A: EAF tax due (Sage may fold this into SUI; enter it if shown).
+	—		—	Not entered
+ESD	ESD total due
+EAMS 5208A: Total due.
+	—		—	Not entered
+Paid Leave / WA Cares	Paid Leave withheld from employees
+Sage payroll field for WA PFML (employee) quarter total. Paid Leave report: employee premiums.
+	—		—	Not entered
+Paid Leave / WA Cares	Paid Leave employer share
+Sage WA PFML employer field (0 if under 50 employees).
+	—		—	Not entered
+Paid Leave / WA Cares	WA Cares premiums
+Sage WA Cares (LTC) field quarter total. Paid Leave / WA Cares report: WA Cares premiums.
+	—		—	Not entered
+L&I	L&I employee share withheld
+Sage L&I employee field quarter total.
+	—		—	Not entered
+L&I	L&I employer share
+Sage L&I employer field quarter total.
+	—		—	Not entered
+L&I	L&I amount owed
+L&I quarterly report (My L&I): total premium due.
+	—		—	Not entered
+Save and compare
+What was filed (EAMS / Paid Leave / L&I confirmations)nothing entered yet
+
+Tolerances: hours and employee count must match exactly; money may differ by 2¢ (ESD, L&I) or 5¢ (Paid Leave, WA Cares, which Sage rounds per paycheck).
+
+Taking these figures to the State
+Cannot produce these returns yet
+
+One item below has to be resolved first.
+
+This produces the figures for the returns. It does not transmit anything to Employment Security or to Labor & Industries - nothing here files on your behalf, and nothing here is a filing agent. Take these figures to EAMS, to the Paid Leave system and to the L&I portal yourself, and keep the three confirmation numbers they give you.
+
+Before you submit anything
+
+Eight steps, in the order the questions actually arrive.
+
+1. Check this year's rate notices are entered
+
+Do this: Find the ESD tax rate notice and the L&I rate notice for the current year - both arrive in December - and confirm the figures on the rate screen match them.
+
+Done when: The unemployment rate, the EAF rate and both L&I hourly rates all show the current year's dates, and the rate screen refuses nothing.
+
+If you skip it: Every figure on all four returns is computed at last year's prices. This is the single most common way a quarterly filing goes wrong, and it produces a return that looks entirely reasonable.
+
+2. Confirm the hours are complete before anything else
+
+Do this: Check that every timesheet in the quarter is approved and that nobody shows wages with zero hours. If anyone is salaried, confirm which reporting method is in force for ALL salaried people.
+
+Done when: The total hours figure is stable and equals what you would get by adding the approved timesheets by hand.
+
+If you skip it: Hours drive the entire L&I premium and no wage figure can catch an error in them. WAC 296-17-31021(2) also forbids mixing methods for salaried staff, so a per-person decision made quietly is itself a defect.
+
+3. Cross-foot the wage detail against the tax report
+
+Do this: Add the wages on the 5208B rows and check the total equals the single figure on the 5208A. Do the same for hours against the L&I return.
+
+Done when: One wage number appears on the 941, the 5208A, the 5208B and the Paid Leave return, and one hour number appears on the 5208B and the L&I return.
+
+If you skip it: Returns that disagree with each other are the fastest route to an audit letter, because the agencies compare them to one another and to the federal filing.
+
+4. Separate the money you owe from the money you are holding
+
+Do this: Read down the 'whose money' column. Everything marked as employee money was already withheld and is being passed on; everything marked as employer cost is a company expense.
+
+Done when: You can say, without looking it up, which of the four payments are your cost and which are your staff's money in transit.
+
+If you skip it: The two are governed by opposite rules. Unemployment tax may never be deducted from anybody, and Paid Leave money is held in trust and may never be used by the business. Blurring them is how an employer ends up owing both the agency and the staff.
+
+5. Confirm the Paid Leave employer exemption still applies
+
+Do this: Check the averaged headcount ESD determined on 30 September. If it is close to fifty, plan for the employer share from the following January.
+
+Done when: The determined average headcount is recorded on the return, with the margin to fifty visible.
+
+If you skip it: The exemption is decided once a year and fixed for the whole of the next one. Crossing fifty does not produce a warning anywhere in payroll; it produces a bill.
+
+6. Read the due date off the return, not off the calendar
+
+Do this: Check whether the last day of the month after the quarter is a weekend. If it is, the deadline moves to the next business day - and only then.
+
+Done when: The due date shown on the screen is the one in your diary.
+
+If you skip it: Two of Greenway's four 2027 deadlines move: 31 July 2027 is a Saturday and 31 October 2027 is a Sunday. Assuming the federal 941's ten-day extension applies here is the more expensive mistake, because Washington has no such extension at all.
+
+7. Know what being late actually costs before you need to know
+
+Do this: If a return is going to be late, file it anyway and pay what you can. Read the penalty and interest figures on this screen so the decision is made with numbers rather than with dread.
+
+Done when: You can say, out loud, what a month's delay would cost on this quarter's figures - and you have filed rather than waited until you could pay in full.
+
+If you skip it: The two agencies charge differently and both charge for the FILING as well as the payment. ESD's late-report penalty under RCW 50.12.220 is per employee not reported, so with ten people it scales ten times faster than the intuition of 'a small late fee'. Interest under RCW 50.24.040 runs separately from the penalty and does not stop while you gather the money. And a balance still unpaid on 30 September can push next year's unemployment RATE up, which quietly costs more than the penalty ever did. Filing on time while paying late is nearly always cheaper than doing neither.
+
+8. If Greenway ever stops paying wages, say so ON the return
+
+Do this: If the business stops employing anybody, report it on the quarterly return for the quarter it happened in, rather than assuming the agencies will notice the zeros.
+
+Done when: The final return states the date wages stopped, and you have kept the confirmation.
+
+If you skip it: Nothing about closing is automatic. Both agencies keep expecting returns, and a return they expect and do not receive is a late return with a penalty attached, quarter after quarter, for a business that no longer has any payroll to pay them from. L&I is explicit that a quarter with no payroll still requires a report - silence is not a filing. This check is here for a day Michael hopefully never has, because the cost of learning it on that day is entirely avoidable.
+
+9. Every person on the wage detail has a work code, or a job title ready
+
+Do this: Open the payroll setup screen and confirm each employee shows an ESD work code. Greenway's people are 41-2031, Retail Salespersons, which is what the filed 5208B shows. Anyone left blank needs a job title typed into EAMS by hand at filing time, so decide which it is now rather than at the deadline.
+
+Done when: The work-code column on the payroll setup roster has no dashes in it - or you have written down the job title for each person who has none.
+
+If you skip it: The statute takes the classification OR a job title, so a blank column is not itself a violation and nothing will bounce for being empty. What bounces is a code that is nearly right: EAMS rejects the WHOLE wage file over one malformed value, not the single row, so ten good employees fail to upload because of one typo. The other cost is quieter - somebody re-types ten job titles into EAMS every quarter forever, and the quarter they mistype one is the quarter the state's occupational statistics say Greenway employs something it does not.
+
+Worked examples
+
+Including the one cent that proves the two unemployment funds are separate.
+
+The cent that proves the two funds are separate
+
+Greenway's Q2 2026: $68,923.45 of taxable wages, an unemployment rate of 0.37% and an EAF surcharge of 0.03%. The rate notice shows 0.40% as the headline. What is owed?
+
+1. The tempting shortcut: 0.40% of $68,923.45 = $275.6938, which rounds to $275.69.
+2. The lawful method, part one: 0.37% of $68,923.45 = $255.016765. RCW 50.24.010 says a fractional part of a cent is increased to one cent at one-half or more, so $255.02.
+3. Part two: 0.03% of $68,923.45 = $20.677035. RCW 50.24.014(2)(b) says the same thing for its own section, so $20.68.
+4. Add the two ROUNDED figures: $255.02 + $20.68 = $275.70.
+
+The shortcut is off by one cent, and the reason is legal rather than mathematical: these are two separate statutory accounts, each with its own command to round. When the law rounds twice, the software rounds twice.
+
+Why Paid Leave cannot be done in one multiplication
+
+Same quarter, same $68,923.45. The Paid Leave premium rate is 1.13% and employees pay 71.43% of the premium. How much comes out of paycheques?
+
+1. First the whole premium, on wages: $68,923.45 x 1.13% = $778.8349...
+2. Then the employees' share OF THE PREMIUM: $778.8349 x 71.43% = $556.32.
+3. The employer's share would be the other 28.57%, or $222.51 - but see the next example.
+
+The 71.43% is a share of the premium, not a rate on wages. Anyone who stores it as a wage rate produces a number ninety times too small, and it will look plausible on the screen. The engine keeps the two steps apart and rounds only at the end.
+
+A zero that has to be defended
+
+The employer share of Paid Leave on Greenway's filed Q2 2026 return is $0.00. Is that a mistake?
+
+1. The premium for the quarter is $778.83, and the employer share of it would be 28.57%, or $222.51.
+2. RCW 50A.10.030(5)(a): employers with fewer than 50 Washington employees are not required to pay the employer portion.
+3. Greenway employs ten. The exemption applies, so the correct figure is $0.00.
+4. RCW 50A.10.030(7)(c): size is fixed each 30 September, from the average of the four previous quarter-end headcounts, and governs the whole following calendar year.
+
+Every zero on a tax return should have a reason attached to it, because a zero and a blank look identical to a reviewer. The exposure here is $222.51 a quarter, and it switches on in January following the September the headcount crosses fifty - not on the day the fiftieth person is hired.
+
+Give everyone a raise; watch which returns move
+
+Suppose Greenway's Q2 2026 wages had been 10% higher - $75,815.80 - on exactly the same 3,558 hours. Which of the four returns change?
+
+1. 5208A unemployment: 0.37% of $75,815.80 = $280.52, up from $255.02. Changes.
+2. EAF: 0.03% of $75,815.80 = $22.74, up from $20.68. Changes.
+3. Paid Leave and WA Cares: both are rates on wages, so both rise by 10% too.
+4. L&I: 3,558 hours x $0.5593 = $1,989.99. Unchanged, to the cent.
+
+This is the fastest way to internalise the difference. L&I is insurance against injury and an hour is an hour regardless of what it pays. It also explains the asymmetry in risk: an error in WAGES shows up in three places and is likely to be caught, while an error in HOURS shows up in the one return that no wage figure can cross-check.
+
+The law these returns come from
+
+Quoted exactly, with the plain-English reading beside it.
+
+REGULATION
+WAC 192-310-010(3)(a)
+Tax report. Each calendar quarter, every employer must file a tax report with the commissioner. The report must list the total wages paid to every employee during that quarter.
+
+What that means here: This is Form 5208A in a single sentence, and it is worth reading closely because of how little it asks for. The tax report is ONE number - total wages for the whole business. For Greenway's Q2 2026 that number is 68,923.45, and every dollar ESD assessed for the quarter is a percentage of it. There are no names on this report and no hours. That is what makes the second report necessary, and it is why a mistake in the wage total is far more expensive than a mistake in any one person's line: the total is what gets taxed.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=192-310-010
+
+REGULATION
+WAC 192-310-010(3)(b)
+Report of employees' wages. Each calendar quarter, every employer must file a report of employees' wages with the commissioner. This report must list each employee by full name, Social Security number, standard occupational classification code or job title, and total hours worked and wages paid during that quarter.
+
+What that means here: Read this next to the 941 and the difference jumps out: the federal return never asks who anybody is, and this one asks for five facts about every single person. Those five are exactly the columns of the 5208B, and the fourth one - TOTAL HOURS WORKED - is why the time clock is a compliance system and not merely a way to calculate pay. Ten people appear on Greenway's Q2 2026 detail and their hours add to 3,558. If the hours are wrong the wage report is wrong even when every paycheque was right, and the same 3,558 has to appear on the L&I return, where it is what the premium is actually charged on.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=192-310-010
+
+REGULATION
+WAC 192-310-010(3)(d)
+Due dates. The quarterly tax and wage reports are due by the last day of the month following the end of the calendar quarter being reported. Calendar quarters end on March 31st, June 30th, September 30th and December 31st of each year. So, reports are due by April 30th, July 31st, October 31st, and January 31st, in that order. If these dates fall on a Saturday, Sunday, or a legal holiday, the reports will be due on the next business day. Reports submitted by mail will be considered filed on the postmarked date. The commissioner must approve exceptions to the time and method of filing in advance.
+
+What that means here: Same four dates as the federal 941, which is convenient and also a trap: the 941 has a SECOND, later date you can earn by depositing on time, and this rule has no such thing. There is one date here and it does not move for good behaviour. It does move for weekends - 31 October 2027 is a Sunday, so that quarter is due 1 November 2027 - and the engine computes that shift rather than assuming the calendar date. The postmark sentence matters if a return is ever mailed: posting it on the due date counts, whereas an electronic filing counts when it arrives.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=192-310-010
+
+REGULATION
+WAC 192-310-010(3)(e)
+Termination of business. Each employer who stops doing business or whose account is closed by the department must immediately file: (3)(e)(i) A tax report for the current calendar quarter which covers tax payments due on the date the account is closed; and (3)(e)(ii) A report of employees' wages for the current calendar quarter which includes all wages paid as of the date the account is closed.
+
+What that means here: The word is IMMEDIATELY, not 'by the usual due date'. If Greenway ever closed or sold, or if ESD closed the account, the part-quarter return would be due at once rather than at the end of the following month. Recorded now because this is precisely the rule nobody looks up at the time it applies, when there is a great deal else going on.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=192-310-010
+
+STATUTE
+RCW 50.12.070(2)(a)(i)
+Each employer shall register with the department and obtain an employment security account number. Each employer shall make periodic reports at such intervals as the commissioner may by regulation prescribe, setting forth the remuneration paid for employment to workers in its employ, the full names and social security numbers of all such workers, the standard occupational classification or job title of each worker, and the total hours worked by each worker and such other information as the commissioner may by regulation prescribe. Reporting the standard occupational classification or job title of each worker is optional for employers until October 1, 2022.
+
+What that means here: This is the sentence behind the work code Michael asked for, and the word that changes the design is OR. The state wants to know what each person does; it will take a six-digit code or a plain job title. That is why this system stores the code as a strongly-checked field but does not refuse to pay somebody who has not got one yet - the obligation can be discharged by typing a job title into EAMS. What it will not tolerate is a code that is nearly right, because a nearly-right code is not a lawful alternative, it is a typo, and the upload will reject the whole file over it. The last sentence dates the duty: before 1 October 2022 the column was optional, which is why old filings are empty and are not defective for being empty.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.12.070
+
+REGULATION
+WAC 192-310-010(3)(b)(vii)
+The United States Bureau of Labor Statistics Standard Occupational Classification system is used by federal agencies to classify workers into standard occupational categories for the purpose of collecting, calculating or disseminating data. These standard occupational categories are identified by a six-digit numerical code.
+
+What that means here: Six digits, and the hyphen Michael writes in 41-2031 is not one of them - it is how BLS prints a major group and a detailed occupation together, the same way a phone number gains dashes. So this system accepts the hyphenated form he reads off his own filed 5208B, and strips the hyphen on the way into the EAMS file, which wants the bare 412031. Anything that is not six digits after that is refused rather than padded or truncated, because the code is a claim about what a named person does for a living and there is no honest way to guess a missing digit. For the record, 41-2031 is Retail Salespersons.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=192-310-010
+
+STATUTE
+RCW 50.24.010
+Contributions shall become due and be paid by each employer to the treasurer for the unemployment compensation fund in accordance with such regulations as the commissioner may prescribe, and shall not be deducted, in whole or in part, from the remuneration of individuals in employment of the employer. Any deduction in violation of the provisions of this section shall be unlawful.
+
+What that means here: Unemployment tax is Greenway's cost, not a withholding. Nobody's paycheque may be reduced by any part of it, and the statute uses the word 'unlawful' rather than merely forbidding it. This is the cleanest dividing line on the whole quarterly screen: the ESD tax lines and the L&I employer share are company expenses, while PFML, WA Cares and the L&I employee share are money already taken from staff and merely being passed on. Confusing the two directions is how an employer ends up owing the tax AND owing the workers.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.010
+
+STATUTE
+RCW 50.24.010
+In the payment of any contributions, a fractional part of a cent shall be disregarded unless it amounts to one-half cent or more, in which case it shall be increased to one cent.
+
+What that means here: A one-sentence rounding rule that decides a real cent on Greenway's filed return. Unemployment tax at 0.37% of 68,923.45 is 255.016765, which this sentence turns into 255.02. The EAF has its own identical sentence in its own statute, and 0.03% of the same wages is 20.677035, which becomes 20.68. Add the two ROUNDED figures and you get 275.70, which is what was filed. Add the rates first and round once and you get 275.69. The law rounds twice because there are two funds, so the software rounds twice.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.010
+
+STATUTE
+RCW 50.24.014(1)(a)
+A separate and identifiable account to provide for the financing of special programs to assist the unemployed is established in the administrative contingency fund. ... Contributions to this account shall accrue and become payable by each employer, except employers as described in RCW 50.44.010 and 50.44.030 who have properly elected to make payments in lieu of contributions, taxable local government employers as described in RCW 50.44.035, and those employers who are required to make payments in lieu of contributions, at a basic rate of two one-hundredths of one percent. The amount of wages subject to tax shall be determined under RCW 50.24.010.
+
+What that means here: Two one-hundredths of one percent is 0.02%. This is the larger half of the 0.03% EAF line on the return. Note the last sentence: the wages this is charged on are defined by the unemployment statute, so the EAF rides on exactly the same wage base as the UI tax and cannot quietly diverge from it.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.014
+
+STATUTE
+RCW 50.24.014(1)(b)
+A separate and identifiable account is established in the administrative contingency fund for financing the employment security department's administrative costs under RCW 50.22.150 and 50.22.155 and the costs under RCW 50.22.150(11) and 50.22.155 (1)(m) and (2)(m). ... Contributions to this account shall accrue and become payable by each employer, ... and those qualified employers assigned rate class 20 or rate class 40, as applicable, under RCW 50.29.025, at a basic rate of one one-hundredth of one percent. The amount of wages subject to tax shall be determined under RCW 50.24.010.
+
+What that means here: One one-hundredth of one percent is 0.01%. Add it to the 0.02% above and the EAF's 0.03% stops being a number somebody has to take on trust and becomes an arithmetic fact with two statutory citations behind it. Both accounts are also subject to the same rate-class exclusions, which is why the rate is a fact about Greenway's own notice rather than a universal constant.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.014
+
+STATUTE
+RCW 50.24.014(2)(a), (2)(b)
+Contributions under this section shall become due and be paid by each employer under rules as the commissioner may prescribe, and shall not be deducted, in whole or in part, from the remuneration of individuals in the employ of the employer. Any deduction in violation of this section is unlawful. ... In the payment of any contributions under this section, a fractional part of a cent shall be disregarded unless it amounts to one-half cent or more, in which case it shall be increased to one cent.
+
+What that means here: The EAF carries its own copy of both rules, and the second one is the authority for rounding the EAF separately from the UI tax. 'Under this section' is doing the work: the EAF is a different section from the unemployment tax, so its cent is decided on its own figure. That is the whole reason Greenway's filed total is 275.70 rather than 275.69.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.014
+
+STATUTE
+RCW 50A.10.030(5)(a), (5)(b)
+Employers with fewer than 50 employees employed in the state are not required to pay the employer portion of premiums for family and medical leave. ... If an employer with fewer than 50 employees elects to pay the premiums, the employer is then eligible for assistance under RCW 50A.24.030.
+
+What that means here: Greenway employs ten people, so the employer share of Paid Leave is not owed and the filed Q2 2026 return shows 0.00 for it. That zero is a legal position, not a gap: had it been owed it would have been 28.57% of the 778.83 premium, or 222.51. The second sentence is a genuine choice rather than a trap - a small employer who volunteers to pay becomes eligible for state grants when staff take leave - but it is a choice with a cost, and the software will never make it silently.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030
+
+STATUTE
+RCW 50A.10.030(7)(c)
+On September 30th of each year, the department shall average the number of employees reported by an employer on the last day of each quarter over the last four completed calendar quarters to determine the size of the employer for the next calendar year for the purposes of this section, RCW 50A.24.010, and 50A.24.030.
+
+What that means here: The exemption is not tested on the day the return is filed. It is tested once a year, on 30 September, using the average of the headcounts reported on the last day of the four previous quarters - and the result governs the WHOLE of the following calendar year. Two practical consequences. Growing past fifty does not create a bill mid-year; it creates one next January. And the numbers that decide it are the ones on these very returns, which means the quarterly headcount is not a throwaway field. At ten employees Greenway has a wide margin, and the software states the margin rather than merely asserting the exemption.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030
+
+STATUTE
+RCW 50A.10.030(7)(a), (7)(b), (9)
+The employer must collect from the employees the premiums provided under this section through payroll deductions and remit the amounts collected to the department. ... In collecting employee premiums through payroll deductions, the employer shall act as the agent of the employees and shall remit the amounts to the department as required by this title. ... Premiums collected under this section are placed in trust for the employees and employers that the program is intended to assist.
+
+What that means here: Two words carry this: AGENT and TRUST. When Greenway takes 556.32 of Paid Leave premium out of ten paycheques, that money is being held on the staff's behalf, in the same spirit as the federal trust-fund taxes. It is never available to fund the business, even briefly, even with every intention of paying it across next week. This is why the quarterly screen separates 'money you already took from people' from 'money you owe' rather than showing one total to remit.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030
+
+STATUTE
+RCW 50A.10.030(4)
+The commissioner must annually set a maximum limit on the amount of wages that is subject to a premium assessment under this section that is equal to the maximum wages subject to taxation for social security as determined by the social security administration.
+
+What that means here: Paid Leave stops at the same ceiling as Social Security - 184,500.00 for 2026 - and it does so by reference, so the cap moves every time the SSA moves it. Set this beside WA Cares, which has NO cap at all: two Washington premiums, on the same definition of wages, in the same agency's system, and only one of them stops. Nobody at Greenway is near 184,500 in a quarter, so the cap does not bite today, and the engine still applies it rather than assuming it never will.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030
+
+REGULATION
+WAC 296-17-31021(1)
+A unit of exposure is the measure which is used to help determine the premium you will pay. For most businesses the unit of exposure is the hours worked by their employees. Because not all employees are compensated based on the hours they work, we have developed reporting alternatives to make reporting to us easier.
+
+What that means here: The reason the L&I return looks nothing like the other three. Workers' compensation is insurance against injury, and an hour on the shop floor is an hour of exposure to injury whether the person earning it is paid minimum wage or three times that. So the premium is charged per HOUR: Greenway's Q2 2026 bill is 3,558 hours times 0.5593, and the 68,923.45 of wages that drives all three ESD lines never enters the calculation. A raise changes three of Washington's four quarterly numbers and leaves this one untouched.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=296-17-31021
+
+REGULATION
+WAC 296-17-31021(2)
+Salaried employees: You must select one of the following methods to report your salaried employees: Actual hours worked; or Assumed hours of one hundred-sixty hours per month. All salaried employees of an employer must be reported by the same method. You cannot report some salaried employees based on the actual hours they work and others using the one hundred sixty hours per month method.
+
+What that means here: A real choice with a real constraint. Anyone salaried may be reported either at their actual hours or at a flat 160 per month - but the choice is made ONCE for everybody salaried, not person by person, and mixing the two methods is expressly forbidden. This matters at Greenway because the owner is paid annually rather than clocked, so the software must know which method is in force before it can put a defensible hour count on the L&I return. It will ask rather than assume, because assuming 160 for a working owner overstates the premium and assuming zero understates it.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=296-17-31021
+
+REGULATION
+WAC 296-17-31023
+If you do not have employees during a quarter, you must report by the due date and indicate "no payroll" or "no employees". If you do not submit reports when required, we will estimate premiums and initiate legal action against you to collect premiums due.
+
+What that means here: Exactly the same shape as the federal rule that a quiet quarter still needs a 941, and with a sharper edge. Not filing does not leave a blank in L&I's records - it prompts L&I to invent a number and pursue it, and an estimate made without your figures will not be generous. Filing a nil return takes a minute; disputing an estimated assessment does not. This is why the screen offers to build a 'no payroll' return rather than showing an empty page.
+
+Source: https://app.leg.wa.gov/WAC/default.aspx?cite=296-17-31023
+
+STATE_MANUAL
+WA Employment Security Department, 'How we determine tax rates' (2026)
+An experience rating tax based on the amount of benefits charged to your account over the past 4 fiscal years ... The experience rate is currently capped at 5.4%. A shared cost (social) tax based on benefits we paid out last year that don't relate to a specific employer. The flat social tax is currently capped at 1.22%. A contribution to the employment administration fund (EAF) ... The fee ranges from 0.02% to .03%, depending on your rate class. The total of the experience tax and the social tax cannot exceed 6%. ... We send your tax rate each year in December. ... [Taxable wage base] 2026 | $78,200
+
+What that means here: Your Washington unemployment rate is specific to YOU — it depends on your own layoff history — and ESD mails it to you every December. There is no public formula we could use to work it out, so this system will not invent one. It will ask you for the notice. Note the wage base too: $78,200 for 2026, which is a completely different ceiling from Social Security's $184,500.
+
+Source: https://esd.wa.gov/employer-requirements/unemployment-taxes/how-we-determine-tax-rates
+
+STATE_LAW
+RCW 50A.10.030(3)(a), (4), (5)(a), (6)(b)(ii)
+(3)(a) For medical leave premiums, an employer may deduct from the wages of each employee up to the full amount of the premium required. ... (4) The commissioner must annually set a maximum limit on the amount of wages that is subject to a premium assessment under this section that is equal to the maximum wages subject to taxation for social security as determined by the social security administration. ... (5)(a) Employers with fewer than 50 employees employed in the state are not required to pay the employer portion of premiums for family and medical leave. ... (ii) The total premium rate must not exceed 1.20 percent.
+
+What that means here: Paid Leave stops at the same wage ceiling as Social Security — and it says so by pointing AT Social Security, so the two numbers can never legally disagree. That is why the code derives the Paid Leave cap from the Social Security figure instead of typing $184,500 a second time. Also: with fewer than 50 employees in Washington you do not owe the employer share, but you must still withhold and send in the employee share. Not owing it is not the same as not collecting it.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50A.10.030
+
+STATE_MANUAL
+WA Employment Security Department, news release (Oct. 29, 2025) — Paid Family & Medical Leave premium rate increases to 1.13% in 2026
+Starting Jan. 1, 2026: The premium rate will be 1.13%. The rate for 2025 is 0.92%. Employers will pay 28.57% of the total premium and employees will pay 71.43%. ... By law, the Employment Security Department recalculates the premium rate annually in October based on program usage and premiums collected the previous year. ... Businesses classified by Employment Security as having fewer than 50 employees are not required to pay the employer portion of the premium, unless they opt to do so. However, they must still collect the employee premium or pay employees' premiums on their behalf.
+
+What that means here: Three things in one release. First, your Paid Leave rate for 2026 is 1.13% of wages, and the employees carry 71.43% of that. Second, because Greenway has fewer than 50 people, you do not owe the employer 28.57% — but the agency says in plain words that you must still collect and send in the employee share. Third, and this is the reason the rates in this system live in a dated table instead of in the code: ESD resets this number every single October. It moved 22.8% in one year. A payroll system with 0.92% typed into it would have quietly under-withheld every check in 2026 and nothing would have complained.
+
+Source: https://esd.wa.gov/about-us/news-release/2025/paid-family-medical-leave-premium-rate-increases-113-2026
+
+STATE_LAW
+RCW 50B.04.080(1), (2)(a), (2)(b)
+(1) Unless otherwise exempted pursuant to this chapter, beginning July 1, 2023, the employment security department shall assess for each individual in employment with an employer a premium based on the amount of the individual's wages. The initial premium rate is .58 percent of the individual's wages. Beginning January 1, 2026, and biennially thereafter, the premium rate shall be set by the pension funding council at a rate no greater than .58 percent. ... (2)(a) The employer must collect from the employees the premiums provided under this section through payroll deductions and remit the amounts collected to the employment security department. (2)(b) In collecting employee premiums through payroll deductions, the employer shall act as the agent of the employees ...
+
+What that means here: WA Cares is 0.58% and it comes entirely out of the employee — you owe no share of it. The phrase to notice is 'the employer shall act as the agent of the employees.' That money is never yours. You are holding it for them, which is exactly why this system will not let a WA Cares liability be moved into income or owner draw.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50B.04.080
+
+STATE_MANUAL
+WA Cares Fund, Employer Information — Calculating Premiums
+The premium is 0.58% of an employee's gross wages, so: Gross wages x .0058 = total premium for employee. Note that unlike Paid Leave, premium contributions are not capped at the taxable maximum for social security. ... You won't pay any share of these contributions for your employees; you may, however, elect to pay some or all of your employees' share on their behalf.
+
+What that means here: This is the one that catches everybody. Paid Leave and WA Cares are reported on the SAME quarterly form to the SAME agency — but Paid Leave stops at $184,500 and WA Cares never stops. If a payroll system computes one 'Washington wage base' and reuses it, it is wrong, and it will only be wrong for your highest-paid people, which is the hardest place to notice it.
+
+Source: https://wacaresfund.wa.gov/employers
+
+STATE_LAW
+RCW 51.16.035(1), (2)
+(1) The department shall classify all occupations or industries in accordance with their degree of hazard and fix therefor basic rates of premium which shall be: (a) The lowest necessary to maintain actuarial solvency of the accident and medical aid funds in accordance with recognized insurance principles; and (b) Designed to attempt to limit fluctuations in premium rates. (2) The department shall formulate and adopt rules governing the method of premium calculation and collection ... The department may annually, or at such other times as it deems necessary to achieve the objectives under this section, readjust rates ... to become effective on such dates as the department may designate.
+
+What that means here: L&I assigns your risk classification and sets the rate for it, and it can change those rates whenever it decides to. There is no constant we could safely freeze into the software. Guessing a class code is worse than useless — the wrong class means both a wrong premium and an audit finding — so the system refuses to compute L&I until you give it your actual rate notice.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=51.16.035
+
+STATE_LAW
+RCW 51.16.060
+every employer not qualifying as a self-insurer, shall insure with the state and shall, on or before the last day of January, April, July and October of each year thereafter, furnish the department with a true and accurate payroll for the period in which workers were employed by it during the preceding calendar quarter, the total amount paid to such workers during such preceding calendar quarter, and a segregation of employment in the different classes established pursuant to this title, and shall pay its premium thereon to the appropriate fund. ... the director may in his or her discretion ... require an employer ... to furnish a supplementary report containing the name of each individual worker, his or her hours worked, his or her rate of pay and the class or classes in which such work was performed ...
+
+What that means here: Workers' comp is the odd one out: it is charged by the HOUR worked, not as a percentage of wages, and it is reported by risk class. That means your timeclock hours are tax data — they carry the same accuracy burden as dollars do, and they have to be kept per person, per class.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=51.16.060
+
+STATE_LAW
+RCW 51.16.140(1), (2)
+(1) Every employer who is not a self-insurer shall deduct from the pay of each of his or her workers one-half of the amount he or she is required to pay, for medical benefits within each risk classification. Such amount shall be periodically determined by the director and reported by him or her to all employers under this title ... (2) It shall be unlawful for the employer, unless specifically authorized by this title, to deduct or obtain any part of the premium or other costs required to be by him or her paid from the wages or earnings of any of his or her workers, and the making of or attempt to make any such deduction shall be a gross misdemeanor.
+
+What that means here: This is the medical aid half, and note the verb: you SHALL deduct it. It is not optional. But read it for what it does not say, too — this section covers medical aid only. It is not the whole employee share. Two other funds are also split with the worker (see RCW 51.32.073 for the supplemental pension and RCW 51.32.090(6) for stay-at-work), and the accident fund is yours alone. Then read subsection (2): taking more than the law allows is not a bookkeeping mistake, it is a gross misdemeanor. A crime, not a penalty. That asymmetry is why this system reads the employee rate off your L&I notice instead of deriving it, always rounds the worker's share DOWN, and refuses outright rather than estimating.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=51.16.140
+
+STATE_LAW
+WA Dept. of Labor & Industries, "Calculating Premium Rates"
+Here's how L&I calculates the premium rate for each of the business's risk classifications: 1. Multiplying the business's experience factor by the sum of the Accident Fund, Medical Aid Fund, and Stay at Work base rates, and then 2. Adding the base rate for the Supplemental Pension Fund. ... The business's experience factor is 0.9789. ... Accident Fund: $0.0221 ... Medical Aid Fund: $0.0160 ... Stay At Work: $0.0003 ... Supplemental Pension Fund: $0.1120 ... 0.9789 x ($0.0221 + $0.0160 + $0.0003) + $0.1120 = $0.1496 per hour worked.
+
+What that means here: Two things fall out of this that matter. First, your experience factor multiplies three of the funds but NOT the supplemental pension - the pension is added on at full price. Second, these rates run to four and five decimal places of a dollar. Your own employee rate is $0.16445 per hour. That cannot be stored as whole cents, which is why this system tracks L&I rates in thousandths of a cent. Rounding $0.16445 down to 16 cents would be wrong every hour, and rounding it up to 17 cents would be an unlawful deduction.
+
+Source: https://lni.wa.gov/insurance/rates-risk-classes/rates-for-workers-compensation/calculating-premium-rates
+
+STATE_LAW
+RCW 50.12.220(1), (3), (4)
+(1) If an employer fails to file a timely report as required by RCW 50.12.070, or the rules adopted pursuant thereto, the employer is subject to a penalty of $25 per violation, unless the penalty is waived by the commissioner ... (3) If an employer knowingly misrepresents to the employment security department the amount of his or her payroll upon which contributions under this title are based, the employer shall be liable to the state for up to 10 times the amount of the difference in contributions paid ... (4) If contributions are not paid on the date on which they are due and payable as prescribed by the commissioner, there shall be assessed a penalty of five percent of the amount of the contributions for the first month or part thereof of delinquency; there shall be assessed a total penalty of 10 percent of the amount of the contributions for the second month or part thereof of delinquency; and there shall be assessed a total penalty of 20 percent of the amount of the contributions for the third month or part thereof of delinquency.
+
+What that means here: Filing the quarterly report late is a flat $25. Paying late is 5% of the tax in month one, 10% total by month two, 20% total by month three. Read 'total' literally — the statute is quoting a running total, not three penalties stacked on each other. And 'part thereof' means one day into a month costs the whole month; there is no proration and no grace period. The one to genuinely fear is subsection (3): knowingly understating payroll is up to TEN TIMES the shortfall, which is why this system will not let a payroll number be adjusted without a reason attached to it.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.12.220
+
+STATE_LAW
+RCW 50.24.040
+If contributions are not paid on the date on which they are due and payable as prescribed by the commissioner, the whole or part thereof remaining unpaid shall bear interest at the rate of one percent per month or fraction thereof from and after such date until payment plus accrued interest is received by him or her. ... Where adequate information has been furnished the department and the department has failed to act or has advised the employer of no liability or inability to decide the issue, interest may be waived.
+
+What that means here: Interest is 1% per month on top of the penalty, and 'or fraction thereof' means a single day late costs a full month of interest. This is charged separately from the 5/10/20% penalty, so a payment three months late carries 20% penalty plus 3% interest, not 20% total. The last sentence is worth knowing: if you gave ESD the information and ESD sat on it or told you that you owed nothing, the interest can be waived.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=50.24.040
+
+STATE_MANUAL
+WA Employment Security Department — Penalties for late or incomplete tax payments and reports
+If your tax payment is late, we will charge you interest at a rate of 1% of total taxes due per month. ... First month: 5% of total taxes due or $10, whichever is more. Second month: An additional 5% of total taxes due or $10, whichever is more. Third month: An additional 10% of total taxes due or $10, whichever is more. ... We charge a $25 penalty for each late report. ... If you do not send us all late tax payments and reports by Sept. 30 of each year, we might also assign a delinquent tax rate to your account. This higher tax rate would be in addition to the penalties detailed on this page. ... If we approve your payment plan before Sept. 30, you will not receive a delinquent rate for the following year.
+
+What that means here: This is the page that turns a small problem into a large one. The fines are survivable — 5%, 10%, 20% and a dollar a month per hundred. The DELINQUENT TAX RATE is not: miss September 30 with anything still outstanding and ESD can raise your unemployment rate for the entire following year, on your whole payroll. Notice also the floor: each monthly penalty is the percentage OR $10, whichever is larger, so a tiny balance still costs $10 a month. The escape hatch is in the last line — an APPROVED PAYMENT PLAN before September 30 prevents the rate increase even if you cannot pay in full. That is worth setting a calendar reminder for.
+
+Source: https://esd.wa.gov/employer-requirements/unemployment-taxes/penalties-late-or-incomplete-tax-payments-and-reports
+
+STATE_LAW
+RCW 51.48.210
+If payment of any tax due is not received by the department by the due date, there shall be assessed a penalty of five percent of the amount of the tax for the first month or part thereof of delinquency; there shall be assessed a total penalty of ten percent of the amount of the tax for the second month or part thereof of delinquency; and there shall be assessed a total penalty of twenty percent of the amount of the tax for the third month or part thereof of delinquency. No penalty so added may be less than ten dollars. If a warrant is issued by the department for the collection of taxes, increases, and penalties, there shall be added thereto a penalty of five percent of the amount of the tax, but not less than five dollars nor greater than one hundred dollars. In addition, delinquent taxes shall bear interest at the rate of one percent of the delinquent amount per month or fraction thereof from and after the due date until payment, increases, and penalties are received by the department.
+
+What that means here: L&I runs the same 5/10/20 percent schedule as unemployment, with two differences worth remembering: there is a hard floor of $10 no matter how small the balance, and if it goes far enough for L&I to issue a warrant there is another 5% on top, bounded between $5 and $100. Interest is again 1% per month with 'or fraction thereof', so one day late is a full month.
+
+Source: https://app.leg.wa.gov/RCW/default.aspx?cite=51.48.210
+
+Related screens: Form 941 (Quarterly) · Pay Run · Timesheets & Overtime

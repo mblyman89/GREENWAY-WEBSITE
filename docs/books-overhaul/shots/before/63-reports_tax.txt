@@ -1,0 +1,246 @@
+Dashboard
+/
+Reports
+Reports & Analytics
+
+Sales, COGS, tax, customers, compliance, and accounting — all in one place.
+
+📑Financial Reports (Books)
+📊Overview
+💵Sales
+↩️Returns & Voids
+🏆Benchmarks
+🔮Forecast
+📦Inventory & COGS
+⏳Expiration
+📈Net Income
+🧾Tax
+🛒Online Orders
+🌐Website Clicks
+👕Merch
+👥Customers
+🎁Loyalty & Discounts
+🤝Special Discounts
+➖Register Adjustments
+⏱Employees
+🥇Competitions
+⚕Medical
+🛡️Compliance (CCRS)
+🧾Excise Tax (LIQ-1295)
+📒Sage Bridge (Sage 50)
+🏁Cultivera Benchmark
+🏦ACH Payments
+RANGE:
+7d
+30d
+90d
+This month
+Last month
+This quarter
+Last quarter
+This year
+Last year
+By quarter…
+Q1 2026
+Q2 2026
+Q3 2026
+Q4 2026
+Q1 2025
+Q2 2025
+Q3 2025
+Q4 2025
+Q1 2024
+Q2 2024
+Q3 2024
+Q4 2024
+Q1 2023
+Q2 2023
+Q3 2023
+Q4 2023
+Q1 2022
+Q2 2022
+Q3 2022
+Q4 2022
+to
+Rates in effect: 37.00% cannabis excise · 9.30% retail sales tax (state 6.50% + local 2.80%)
+
+CANNABIS EXCISE (37%)
+
+$60,369.98
+
+WSLCB excise return
+
+RETAIL SALES TAX
+
+$15,267.35
+
+DOR return
+
+TOTAL TAX COLLECTED
+
+$75,637.33
+
+TAXABLE CANNABIS SALES
+
+$163,158.54
+
+$1,000.99 non-cannabis
+
+STATE SALES TAX (6.5%)
+
+$10,672.09
+
+LOCAL SALES TAX (2.8%)
+
+$4,595.26
+
+ORDERS IN RANGE
+
+4,678
+
+MONTHLY TAX SUMMARY
+
+Bucketed by calendar month — use for filing periods.
+
+⬇ CSV
+⬇ Excel
+MONTH	CANNABIS SALES	NON-CANNABIS SALES	SALES TAX	EXCISE (37%)	TOTAL TAX
+Nov 2026	$95,676.97	$393.44	$8,935.47	$35,401.42	$44,336.89
+Dec 2026	$67,481.57	$607.55	$6,331.88	$24,968.56	$31,300.44
+Total	$163,158.54	$1,000.99	$15,267.35	$60,369.98	$75,637.33
+TAX BY CATEGORY
+
+Shows which categories carry excise (cannabis) vs sales tax only.
+
+⬇ CSV
+⬇ Excel
+CATEGORY	CANNABIS?	TAXABLE SALES	SALES TAX	EXCISE	UNITS
+Flower	Yes	$38,758.07	$3,604.22	$14,340.98	1,449
+Cartridge	Yes	$23,101.62	$2,148.76	$8,547.58	1,494
+Disposable Cartridge	Yes	$22,060.81	$2,052.17	$8,163.10	946
+Edible (Solid)	Yes	$18,291.86	$1,701.34	$6,768.07	1,412
+Concentrate	Yes	$16,757.06	$1,558.40	$6,200.41	1,093
+Infused Preroll	Yes	$11,904.90	$1,107.17	$4,404.90	1,150
+Preroll	Yes	$10,022.45	$932.10	$3,708.04	1,135
+Edible (Liquid)	Yes	$6,971.47	$648.49	$2,579.56	1,222
+Infused Preroll Pack	Yes	$5,913.14	$549.60	$2,187.94	559
+Preroll Pack	Yes	$4,509.16	$418.99	$1,668.26	433
+Topical	Yes	$1,448.39	$134.77	$535.91	115
+Popcorn Bud	Yes	$1,376.01	$127.91	$509.13	40
+Infused Blunt	Yes	$1,085.66	$101.16	$401.72	94
+Accessories	No	$1,000.99	$93.08	$0.00	113
+Infused Flower	Yes	$632.16	$58.91	$233.85	51
+Blunt	Yes	$175.64	$16.32	$64.97	17
+Trim	Yes	$113.23	$10.53	$41.90	10
+Tincture	Yes	$36.91	$3.43	$13.66	2
+Total		$164,159.53	$15,267.35	$60,369.98	
+TAX BY TYPE
+
+Detailed POS product types — same granularity as the Sales and COGS tabs.
+
+⬇ CSV
+⬇ Excel
+TYPE	CANNABIS?	TAXABLE SALES	SALES TAX	EXCISE	UNITS
+Concentrate for Inhalation	Yes	$66,170.93	$6,154.60	$24,484.20	4,065
+Usable Marijuana	Yes	$50,652.42	$4,709.97	$18,741.35	2,708
+Solid Edible	Yes	$17,178.46	$1,597.79	$6,356.11	1,312
+Marijuana Mix Infused	Yes	$12,987.64	$1,207.93	$4,805.46	1,209
+Liquid Edible	Yes	$5,514.25	$512.71	$2,040.36	765
+Untyped	Yes	$3,081.99	$286.58	$1,140.38	200
+Usable Cannabis	Yes	$2,531.24	$235.45	$936.62	222
+Tincture	Yes	$1,778.12	$165.60	$657.94	496
+Topical Ointment	Yes	$1,475.05	$137.24	$545.78	116
+Marijuana Mix Packaged	Yes	$678.57	$63.14	$251.10	45
+Cannabis Mix Packaged	Yes	$579.44	$53.90	$214.41	33
+Battery	No	$387.05	$36.00	$0.00	21
+Concentrate For Inhalation	Yes	$307.21	$28.60	$113.69	21
+Pipe	No	$193.40	$17.98	$0.00	20
+Lighter	No	$179.18	$16.67	$0.00	65
+Bong	No	$172.01	$15.99	$0.00	3
+Cannabis Mix Infused	Yes	$99.00	$9.22	$36.62	18
+Non-Solvent based Concentrate	Yes	$50.51	$4.69	$18.69	4
+Ethanol Concentrate	Yes	$41.58	$3.87	$15.39	4
+Grinder	No	$36.41	$3.38	$0.00	3
+Dab Rig	No	$32.94	$3.06	$0.00	1
+Hydrocarbon Concentrate	Yes	$13.68	$1.26	$5.06	2
+Transdermal	Yes	$10.25	$0.96	$3.79	1
+Infused Pre-roll	Yes	$8.20	$0.76	$3.03	1
+Total		$164,159.53	$15,267.35	$60,369.98	
+TAXABLE NON-CANNABIS SALES
+
+Non-cannabis retail goods (accessories, apparel, etc.) carry retail sales tax only — no 37% excise. Reported separately so you can reconcile the non-cannabis portion of your DOR return.
+
+NON-CANNABIS TAXABLE SALES
+
+$1,000.99
+
+SALES TAX ON NON-CANNABIS
+
+$93.08
+
+9.30% retail rate
+
+NON-CANNABIS UNITS
+
+113
+
+CATEGORY	TAXABLE SALES	SALES TAX (9.3%)	UNITS
+Accessories	$1,000.99	$93.08	113
+Total	$1,000.99	$93.08	113
+B&O TAX (WASHINGTON DOR)
+
+Business & Occupation tax on gross receipts - Greenway's own expense, not collected from customers. Retailing = in-store sales; Service and Other = ATM surcharge income. Rates: Settings \u2192 Tax.
+
+⬇ CSV
+⬇ Excel
+
+B&O TAX OWED
+
+$835.78
+
+Expense (75040)
+
+ATM SURCHARGE INCOME
+
+$4,172.50
+
+29 settlement(s)
+
+SALES + EXCISE + B&O
+
+$76,473.11
+
+Total owed to the state
+
+IN-STORE TAXABLE SALES
+
+$164,159.53
+
+Retailing B&O base
+
+CLASSIFICATION	GROSS RECEIPTS	RATE	B&O TAX
+Retailing	$164,159.53	0.004710	$773.19
+Service and Other Activities (Less Than $1,000,000 in the Prior Year)	$4,172.50	0.015000	$62.59
+ONLINE MERCH SALES TAX (GREENWAYMERCH.COM)
+
+Sold by Greenway Merchandising LLC on its own website. It files its own DOR return, so these figures are NOT added to the store totals above. Full detail: Reports \u2192 Merch.
+
+MERCH ORDERS
+
+4
+
+MERCH SALES (BEFORE TAX)
+
+$95.00
+
+SALES TAX COLLECTED
+
+$8.36
+
+1 order(s) with no tax figure
+
+MERCH TOTAL PAID
+
+$110.35
+
+Excise is charged on cannabis products only; sales tax applies to all retail goods. Medical sales with a valid card are exempt from both taxes when the store holds the medical endorsement. These figures are computed from completed orders (register and online), including Other Inventory and keypad non-cannabis lines, and should be reconciled against your POS and CCRS submissions before filing.

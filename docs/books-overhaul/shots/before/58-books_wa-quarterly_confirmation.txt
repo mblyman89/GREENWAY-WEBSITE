@@ -1,0 +1,98 @@
+← Back to the Washington screen, with the deadlines and the downloads
+
+Showing Q3 2026 · the most recent closed period, because none was asked for
+
+Quarter:
+Q3 2026
+Q2 2026
+Q1 2026
+Q4 2025
+Q3 2025
+Q2 2025
+Q1 2025
+Q4 2024
+Same quarter, another year:
+2026
+2025
+2024
+2023
+2022
+PREVIEW, NOT A RECEIPT
+
+This is not a filing and not a receipt. It is a preview of what your Q3 2026 unemployment report will look like, drawn from your books. A real EAMS confirmation carries a code that ESD issues and a date ESD stamps when it receives your report; neither exists until you actually file. Use the EAMS wage file download on the Washington screen to file, then keep the confirmation EAMS gives you back — that one is the record copy, and this one never is.
+
+NO PAYROLL IN THIS QUARTER YET — THE FORM BELOW IS BLANK ON PURPOSE
+
+This form is blank because no pay run has reached this quarter yet — not because anything is wrong. It is the real layout, with every box in the place ESD prints it, so you can see what will be reported before there is anything to report. Every amount shows a dash rather than $0.00 on purpose: a zero on an unemployment report is a statement that no wages were paid, and that is a claim this page will not make on your behalf. Run payroll for the quarter and the same boxes fill in. If nobody is paid all quarter, that is still a return — file it marked 'no payroll'.
+
+EAMS EMPLOYER ACCOUNT MANAGEMENT SYSTEM
+UNEMPLOYMENT INSURANCE
+File Quarterly Report • Preview
+Q3, 2026 (JUL — SEP)
+BUSINESS: GREENWAY MARIJUANA
+ESD # 000-073905-00-0
+CONFIRMATION CODE: none — not filed. SUBMITTED ON: never. ESD issues both when it receives your report.
+BUSINESS INFORMATION
+LEGAL ENTITY NAME
+LYMAN'S MARIJUANA LLC
+DOING BUSINESS AS
+GREENWAY MARIJUANA
+ESD#
+000-073905-00-0
+EIN
+**-***7016
+UBI
+603353555
+BUSINESS STRUCTURE
+llc_s_corp
+MAILING ADDRESS
+PORT ORCHARD WA 98367
+PREPARER INFORMATION
+NAME
+MICHAEL LYMAN
+PHONE
+3602041119
+EMAIL
+MICHAEL@GREENWAYMARIJUANA.COM
+EMPLOYEE WAGES SUMMARY
+TOTAL EMPLOYEES
+0
+TOTAL HOURS
+0
+TOTAL EMPLOYEES EACH MONTH
+JULY
+—
+AUGUST
+—
+SEPTEMBER
+—
+
+The charges shown below are applicable to this quarter’s unemployment taxes only. Employment Security Department will mail you each month a complete billing statement, including changes and credits from prior quarters and any applicable penalties.
+
+AMOUNT DUE FOR WASHINGTON WAGES
+Gross wages
+—
+Excess wages
+—
+As calculated from your books, not by ESD
+Total taxable wages
+—
+Annual taxable wage base: $78,200.00
+UI tax due(explain)
+—
+Unemployment Insurance - Rate 0.37%
+EAF tax due(explain)
+—
+Employment Administration Fund - Rate 0.03%
+UI and EAF charges(explain)
+—
+Late report penalty
+—
+A preview is never late. EAMS will show any real penalty when you file.
+Charges this quarter(explain)
+—
+EMPLOYEE WAGES
+#	SSN	Name	Hours	Wages	SOC code
+No employee rows for this quarter yet. This is an honest blank, not a zero — run the quarter’s payroll and the rows appear here.
+
+Questions? Contact the ESD Account Management Center at 855-829-9243 or OlympiaAMC@esd.wa.gov

@@ -1,0 +1,18 @@
+Loans → books
+
+Loans and payments are kept on the Loans page. Here each payment since 2026-11-01 becomes a draft: Dr 34000 principal, Dr 85010 interest, Dr 12200 escrow, Cr 10200 bank. Enter the split from the lender's statement on the Loans page first; nothing is estimated. Loans that existed before 2026-11-01 come in through the opening balance. The ATM cash loan is not here (it is booked between your businesses through 36000).
+
+SOUND CREDIT UNION MORTGAGE
+Paid	Amount	Principal	Interest	Escrow	Fees	
+New loan money received after 2026-11-01:
+Greenway
+ATM
+Landholding
+Draft loan received
+JARED LOAN
+Paid	Amount	Principal	Interest	Escrow	Fees	
+New loan money received after 2026-11-01:
+Greenway
+ATM
+Landholding
+Draft loan received

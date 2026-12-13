@@ -1,0 +1,187 @@
+Form 940 - 2025
+
+Employer's Annual Federal Unemployment (FUTA) Tax Return. Due 31 January for the year just ended.
+
+WAITING ON FACTS
+View just the form →
+
+Every cent of FUTA is your money.
+
+Nothing on this form is withheld from anybody. Your staff never see it and it never appears on a W-2. That is the single most important thing to know about Form 940, and it is why the bar below is gold all the way across. The headline rate is 6.0% on the first $7,000 you pay each person, but almost nobody pays 6.0% — the state unemployment credit takes most employers down to 0.6%. So this return depends more on what you paid Washington than on what you paid your staff.
+
+Built from 0 pay runs in 2025, counted by PAY DATE. Nothing here is transmitted to the IRS; you file the form yourself.
+
+Showing 2025 · the most recent closed period, because none was asked for
+
+Year:
+2025
+2024
+2023
+2022
+7 things have to be answered before this return can be built
+
+Each one is a fact the payroll records genuinely do not contain. None of them is guessed at.
+
+FILING_TEST_UNKNOWN
+
+The two Who Must File facts have not been recorded, so the engine cannot say whether a Form 940 is required. It will not assume one is, and it will not assume one is not.
+
+What would clear it: Record four numbers: the largest single quarter of TOTAL WAGES paid this year and last year, and the number of different weeks in each year in which you had at least one employee for any part of a day. Note that the wage figure is uncapped total pay, NOT the $7,000-per-person FUTA base — the two tests measure different things.
+
+NO_EMPLOYEES
+
+No employees were supplied, and nobody has said this was a year with no payroll.
+
+What would clear it: Either add the employees paid during the year, or mark the year as having no payments so the return can be filed with box c checked. A year with no payroll still needs a Form 940 if you met the filing test in the lookback.
+
+STATE_PAYMENTS_UNKNOWN
+
+The Washington unemployment tax has not been split into what was paid on time, what was paid late, and what is still unpaid, or the taxable state wages are missing. Without that split the credit cannot be computed, and the credit is worth nine times the tax itself.
+
+What would clear it: Record four figures, counting ONLY the employer unemployment contribution — no PFML, no WA Cares, no EAF surcharge, no penalties or interest. 'On time' means paid by the FORM 940 due date (the following 31 January), not by Washington's own quarterly deadline.
+
+EXPERIENCE_RATE_UNKNOWN
+
+Washington's assigned experience rate has not been recorded. A rate below 5.4% earns EXTRA federal credit on worksheet line 3, so leaving it out throws away money that is owed to you.
+
+What would clear it: Enter the experience rate from your ESD tax rate notice, in basis points (4.1% is 410).
+
+CREDIT_REDUCTION_UNKNOWN
+
+Nobody has said whether Washington is on the Department of Labor's credit reduction list for this year.
+
+What would clear it: Check the credit reduction list for the year and enter the rate — zero if Washington is not on it, which has been true for years but is not permanent.
+
+DEPOSITS_UNKNOWN
+
+The amount of FUTA already deposited during the year has not been supplied, so the balance due cannot be stated.
+
+What would clear it: Enter the total FUTA deposited for the year, including any overpayment applied from the prior year. If nothing was deposited, enter zero explicitly.
+
+QUARTERLY_UNKNOWN
+
+The quarterly FUTA liabilities for Part 5 have not been supplied.
+
+What would clear it: Enter the FUTA tax incurred in each quarter. These drive the deposit schedule, and a quarter under $500 CARRIES FORWARD rather than being forgiven.
+
+The short list, in one place
+• What you actually paid Washington in state unemployment tax this year, and how much of it was paid on or before the Form 940 due date. Money paid late still earns credit, but only 90 cents on the dollar; money never paid earns nothing at all.
+• The experience rate Washington assigned you for the year, in basis points. A rate below 5.4% is worth extra federal credit, so a good experience rating saves you money twice.
+• Your taxable state unemployment wages. This is NOT the federal figure - the federal base is $7,000 per person and Washington's is many times that.
+• The DOL credit reduction rate for Washington. It is zero today, but 'not this year' is a fact with an expiry date, so it is asked rather than assumed.
+• How much FUTA you have already deposited during the year.
+• Your FUTA liability incurred in each quarter, for Part 5.
+• Whether any employee's wages were excluded from state unemployment tax.
+• How many different weeks had at least one employee, this year and last. The obligation is sticky: cross the threshold once and the following year is captured too.
+
+None of these is defaulted. A zero deposit figure would turn a fully deposited year into a balance due you might actually pay; a 5.4% experience rate assumed on your behalf would quietly change the tax. The engine refuses instead, and names what it needs.
+
+Form 940, box by box
+
+Your figures are not available yet, so the amounts are marked as not computed. Every box still teaches — click a line number.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+ein	Employer identification number (EIN)	not computed yet	Copied from Company Information. The IRS matches this return to your account on the EIN and the name together, so a return missing either cannot post. On the paper it prints as two digits, then seven, in separate squares — the hyphen is part of the printed form, not something you type, and typing it would push the last digit off the end of the box.
+name	Name (not your trade name)	not computed yet	Copied from Company Information. This is the LEGAL name the EIN was issued to — for Greenway that is LYMAN'S MARIJUANA L.L.C., not the name over the door. The IRS builds a 'name control' from the first four characters and checks it against the EIN, so putting the trading name here is one of the most common reasons a return fails to post.
+tradeName	Trade name (if any)	not computed yet	Copied from Company Information. GREENWAY MARIJUANA — the name customers know. The IRS gives it a box of its own precisely so it does not end up in the legal-name box, and captions that one 'Name (not your trade name)' to say so.
+address	Address - number, street, and suite or room number	not computed yet	Copied from Company Information. The street address of the business. This is where the IRS posts a notice about this return, so an out-of-date address here is how a letter with a deadline on it goes unanswered.
+cityStateZip	City, state, and ZIP code	not computed yet	Copied from Company Information. City, state and ZIP, filled into three separate rectangles in that order. They are kept apart rather than run together so that a missing city cannot slide the ZIP into the state box.
+1a	If you had to pay state unemployment tax in one state only, enter the state abbreviation	not computed yet	The two-letter postal code of the single state where state unemployment tax was owed. For Greenway that is WA. Left blank by a multi-state employer, who ticks 1b instead.
+1b	If you had to pay state unemployment tax in more than one state, you are a multi-state employer	not computed yet	A tickbox. Ticking it requires Schedule A to be completed and attached. Greenway pays only Washington, so this stays empty — but it would have to be ticked the first year an employee worked in another state.
+2	If you paid wages in a state that is subject to CREDIT REDUCTION	not computed yet	A tickbox, and it also requires Schedule A. Ticked only if a state you paid wages in was named a credit reduction state for that year by the Department of Labor. Washington is not one today; this is decided annually and must be re-checked, never assumed.
+3	Total payments to all employees	not computed yet	Every dollar paid to employees in the year. The starting figure.
+4	Payments exempt from FUTA tax	not computed yet	Pay that FUTA does not reach — for example certain fringe benefits and group-term life insurance. Subtracted from box 3.
+4a	Fringe benefits	not computed yet	Ticked when part of the line 4 amount was fringe benefits — certain meals and lodging, contributions to accident or health plans, or benefits excluded under a section 125 cafeteria plan.
+4b	Group-term life insurance	not computed yet	Ticked when part of the line 4 amount was employer-paid group-term life insurance.
+4c	Retirement/Pension	not computed yet	Ticked for employer contributions to a qualified plan, including a SIMPLE retirement account. Read the exclusion carefully: an employee's own elective salary reduction contribution is NOT exempt and stays in the FUTA base.
+4d	Dependent care	not computed yet	Ticked for dependent care assistance, exempt up to $5,000 per employee and $2,500 if the employee is married filing separately. Anything above the cap is ordinary taxable wages.
+4e	Other	not computed yet	The catch-all category, for things such as agricultural labour payments, H-2A visa workers, and payments under a workers' compensation law. Not a place to put anything that does not fit: if nothing on the IRS list applies, line 4 is blank and this is empty.
+5	Total of payments made to each employee in excess of $7,000	not computed yet	FUTA only reaches the first $7,000 paid to each person in the year. Everything above that, per person, is totalled here and removed.
+6	Subtotal	not computed yet	Box 4 plus box 5 — everything being taken out of the base.
+7	Total taxable FUTA wages	not computed yet	Box 3 minus box 6. The wages the tax is actually charged on.
+8	FUTA tax before adjustments	not computed yet	Box 7 multiplied by 0.6% for an employer entitled to the full state credit. The headline rate is 6.0%, and the credit for state unemployment tax paid on time takes most employers down to 0.6%.
+9	If ALL of the taxable FUTA wages were excluded from state unemployment tax	not computed yet	Only used when NO state unemployment tax applied to any of the wages. Rare, and it removes the credit entirely.
+10	If SOME of the taxable FUTA wages were excluded from state unemployment tax	not computed yet	The worksheet line for a partial credit. Needed when some wages were subject to state unemployment tax and some were not.
+11	If credit reduction applies	not computed yet	Extra FUTA owed when a state has borrowed from the federal unemployment account and not repaid it. Washington is not currently a credit-reduction state, but this is decided each year by the Department of Labor and must be re-checked annually.
+12	Total FUTA tax after adjustments	not computed yet	The year's FUTA tax. Every cent of it is Greenway's own cost.
+13	FUTA tax deposited for the year, including any overpayment applied from a prior year	not computed yet	What was actually deposited during the year, from the deposit record.
+14	Balance due	not computed yet	Box 12 minus box 13, when tax exceeds deposits.
+15a	Overpayment	not computed yet	Box 13 minus box 12, when deposits exceeded the tax.
+15b	Check one: Apply to next return. / Send a refund.	not computed yet	A choice, ticked only when line 15a shows an overpayment. Check exactly one box: checking both, or neither, means the IRS applies the money to the next return by default. Whatever is ticked, the IRS may still take the overpayment against any past-due account under the same EIN.
+15c	Routing number	not computed yet	Nine digits from the bank, used only when 15b asks for a refund. The first two digits must fall in 01—12 or 21—32, which is a free validity check before filing. No specimen value is shown here because this box holds a real bank credential.
+15d	Type: Checking / Savings	not computed yet	A tickbox describing the account on 15c and 15e. Exactly one. Getting it wrong can cause the deposit to be rejected outright and a paper cheque issued instead.
+15e	Account number	not computed yet	Up to seventeen characters from the bank, hyphens included but spaces and symbols omitted, entered left to right. Used only when line 15b asks for a refund. No specimen value is shown here because this box holds a real bank credential.
+16a	1st quarter (January 1 – March 31)	not computed yet	FUTA liability for the quarter — only required when the year's tax exceeds $500. FUTA is filed annually but deposited quarterly once you cross that line.
+16b	2nd quarter (April 1 – June 30)	not computed yet	FUTA liability for the second quarter, on the same basis as 16a.
+16c	3rd quarter (July 1 – September 30)	not computed yet	FUTA liability for the third quarter, on the same basis as 16a.
+16d	4th quarter (October 1 – December 31)	not computed yet	FUTA liability for the fourth quarter, on the same basis as 16a.
+17	Total tax liability for the year	not computed yet	Boxes 16a to 16d added up. It MUST equal box 12 — that equality is the return's own internal check, and a mismatch is the most common reason a 940 comes back.
+The related returns
+Form 941 (quarterly federal)
+Washington quarterly returns
+
+The Washington screen is where the state unemployment figures this return depends on are prepared. The credit on line 9 or 10 is only as good as the contributions actually paid over there.
+
+Compare Form 940 with Sage, or with what you filed (2025)
+
+Type the totals from Sage's form preview, or from the return you filed, and each line is laid beside the figure computed here. Nothing here files, pays or books anything.
+
+Why compare? While Sage is still the system of record, a matching return here proves the back office is ready to rely on. A Different line comes with a hint on which setting to check.
+
+Where to find Sage's figures: File → Print Forms → Payroll Tax Forms → pick the Federal Form 940 → Preview. Copy the boxes below. Leave a box blank if you don't have it; blank shows as “Not entered”, never as zero.
+
+The return could not be computed for this year (see above), so every line shows “Not computed here”. You can still type and keep the figures.
+
+Sage's form previewnothing entered yet
+Line	Computed here	Sage says	Difference	Result
+Line 3 – Total payments to all employees
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 4 – Payments exempt from FUTA
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 5 – Payments over the $7,000 base
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 7 – Total taxable FUTA wages
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 8 – FUTA tax before adjustments
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 12 – Total FUTA tax after adjustments
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 13 – FUTA tax deposited
+Sage: Payroll Tax Liability report (FUTA_ER paid), or your EFTPS history.
+	—		—	Not entered
+Line 14 – Balance due
+Sage: File → Print Forms → Payroll Tax Forms → Federal Form 940 (preview), or the filed 940.
+	—		—	Not entered
+Line 16a – Q1 liability
+Sage Tax Liability report, Q1 FUTA_ER. 940 Part 5.
+	—		—	Not entered
+Line 16b – Q2 liability
+Sage Tax Liability report, Q2 FUTA_ER. 940 Part 5.
+	—		—	Not entered
+Line 16c – Q3 liability
+Sage Tax Liability report, Q3 FUTA_ER. 940 Part 5.
+	—		—	Not entered
+Line 16d – Q4 liability
+Sage Tax Liability report, Q4 FUTA_ER. 940 Part 5.
+	—		—	Not entered
+Save and compare
+What was filednothing entered yet
+
+Tolerances: counts and deposits must match exactly; wages may differ by 1¢ and taxes by 2¢ of rounding.

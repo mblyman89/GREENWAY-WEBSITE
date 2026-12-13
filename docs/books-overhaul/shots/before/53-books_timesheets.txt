@@ -1,0 +1,121 @@
+Timesheets and overtime
+
+Time-clock punches become payable hours here. Overtime is worked out one workweek at a time, never by averaging a two-week period, because federal law does not allow the averaging and the difference is real money. Nothing on this screen is written to your books until you approve it.
+
+Choose a pay period
+
+Your workweek runs for 168 hours beginning Monday at midnight. Overtime is owed on hours over 40.00 hours within each of those weeks, counted separately - never on the pay period total.
+
+PAY PERIOD
+Select a pay period...
+2026-01 · Dec 22–Jan 4 · paid Fri Jan 9 (2025-12-22 to 2026-01-04) - planned
+2026-02 · Jan 5–Jan 18 · paid Fri Jan 23 (2026-01-05 to 2026-01-18) - planned
+2026-03 · Jan 19–Feb 1 · paid Fri Feb 6 (2026-01-19 to 2026-02-01) - planned
+2026-04 · Feb 2–Feb 15 · paid Fri Feb 20 (2026-02-02 to 2026-02-15) - planned
+2026-05 · Feb 16–Mar 1 · paid Fri Mar 6 (2026-02-16 to 2026-03-01) - planned
+2026-06 · Mar 2–Mar 15 · paid Fri Mar 20 (2026-03-02 to 2026-03-15) - planned
+2026-07 · Mar 16–Mar 29 · paid Fri Apr 3 (2026-03-16 to 2026-03-29) - planned
+2026-08 · Mar 30–Apr 12 · paid Fri Apr 17 (2026-03-30 to 2026-04-12) - planned
+2026-09 · Apr 13–Apr 26 · paid Fri May 1 (2026-04-13 to 2026-04-26) - planned
+2026-10 · Apr 27–May 10 · paid Fri May 15 (2026-04-27 to 2026-05-10) - planned
+2026-11 · May 11–May 24 · paid Fri May 29 (2026-05-11 to 2026-05-24) - planned
+2026-12 · May 25–Jun 7 · paid Fri Jun 12 (2026-05-25 to 2026-06-07) - planned
+2026-13 · Jun 8–Jun 21 · paid Fri Jun 26 (2026-06-08 to 2026-06-21) - planned
+2026-14 · Jun 22–Jul 5 · paid Fri Jul 10 (2026-06-22 to 2026-07-05) - planned
+2026-15 · Jul 6–Jul 19 · paid Fri Jul 24 (2026-07-06 to 2026-07-19) - planned
+2026-16 · Jul 20–Aug 2 · paid Fri Aug 7 (2026-07-20 to 2026-08-02) - planned
+2026-17 · Aug 3–Aug 16 · paid Fri Aug 21 (2026-08-03 to 2026-08-16) - planned
+2026-18 · Aug 17–Aug 30 · paid Fri Sep 4 (2026-08-17 to 2026-08-30) - planned
+2026-19 · Aug 31–Sep 13 · paid Fri Sep 18 (2026-08-31 to 2026-09-13) - planned
+2026-20 · Sep 14–Sep 27 · paid Fri Oct 2 (2026-09-14 to 2026-09-27) - planned
+2026-21 · Sep 28–Oct 11 · paid Fri Oct 16 (2026-09-28 to 2026-10-11) - planned
+2026-22 · Oct 12–Oct 25 · paid Fri Oct 30 (2026-10-12 to 2026-10-25) - planned
+2026-23 · Oct 26–Nov 8 · paid Fri Nov 13 (2026-10-26 to 2026-11-08) - planned
+2026-24 · Nov 9–Nov 22 · paid Fri Nov 27 (2026-11-09 to 2026-11-22) - planned
+2026-25 · Nov 23–Dec 6 · paid Fri Dec 11 (2026-11-23 to 2026-12-06) - planned
+2026-26 · Dec 7–Dec 20 · paid Thu Dec 24 (2026-12-07 to 2026-12-20) - planned
+ADD UP THE HOURS
+APPROVE THESE HOURS
+Setup: 3 of 5 done
+
+3 of 5 steps done. Hours cannot be computed until the blocking steps are finished.
+
+DONE
+
+Choose the day your workweek starts
+
+DONE
+
+Say who is entitled to overtime
+
+DONE
+
+Lay out the pay periods for the year
+
+4
+
+Approve the period you are about to run
+
+No pay period is selected, so there is nothing to approve yet.
+5
+
+Clear the punch problems
+
+The punches for this period have not been checked yet. Not checked is not the same as clean.
+
+YOUR NEXT STEP
+
+No pay period is selected, so there is nothing to approve yet.
+
+Your CPA, on this screen
+
+Pick a topic. Every claim below carries the source it comes from.
+
+The one idea this whole screen exists to protect: each workweek stands alone
+Why the system refuses to guess which day your week starts
+What time and a half actually means, and why we add a half rather than multiplying
+Hours are a reportable quantity, not just an ingredient of pay
+Why hours are stored as whole numbers and rounded only once
+When a pay period does not line up with the workweek, you get told
+The minimum wage moves every January 1st, and 2027 is your first payroll
+The engine pays from the timestamps, and tells you when the stored total disagrees
+
+IN PLAIN ENGLISH
+
+Overtime is owed per WORKWEEK, never per pay period. 29 CFR 778.104 says each workweek stands alone and that an employer cannot average hours over two or more weeks. The regulation's own example is a worker who puts in 30 hours one week and 50 the next: that worker is owed overtime for the ten hours over forty in the second week, even though the two-week total is exactly 80.
+
+WHY IT MATTERS TO YOU
+
+A biweekly pay period contains two workweeks. If software asks 'is the period total over 80?' it will answer no for 30 and 50, pay nothing extra, and look completely normal on screen. That is the defect this engine is built to make impossible: it buckets hours into workweeks before it prices a single one, and the tests include that exact 30-and-50 example alongside a 40-and-40 control that must owe nothing.
+
+FEDERAL REGULATION
+29 CFR §778.104
+
+The Act takes a single workweek as its standard and does not permit averaging of hours over 2 or more weeks. Thus, if an employee works 30 hours one week and 50 hours the next, he must receive overtime compensation for the overtime hours worked beyond the applicable maximum in the second week, even though the average number of hours worked in the 2 weeks is 40. This is true regardless of whether the employee works on a standard or swing-shift schedule and regardless of whether he is paid on a daily, weekly, biweekly, monthly or other basis.
+
+WHAT THAT MEANS FOR GREENWAY
+
+Your pay periods are two weeks long, so every period contains two workweeks and the engine has to split them before it counts anything. The regulation's own example is a Greenway example: 30 hours then 50 hours is 80 hours total, and the employee is still owed ten hours of overtime premium. If we totalled the period and asked whether it exceeded 80, we would pay that person nothing extra and the number on the screen would look right. That is the mistake this engine is shaped to make impossible.
+
+FEDERAL REGULATION
+29 CFR §778.105
+
+An employee's workweek is a fixed and regularly recurring period of 168 hours—seven consecutive 24-hour periods. It need not coincide with the calendar week but may begin on any day and at any hour of the day. For purposes of computing pay due under the Fair Labor Standards Act, a single workweek may be established for a plant or other establishment as a whole or different workweeks may be established for different employees or groups of employees. Once the beginning time of an employee's workweek is established, it remains fixed regardless of the schedule of hours worked by him.
+
+WHAT THAT MEANS FOR GREENWAY
+
+You pick the day your workweek starts, once, and then it stays put. That is why the company information screen now has a 'workweek starts on' setting and why this engine refuses to compute anything until it is filled in. It cannot pick Sunday for you: choosing your workweek is a business decision with legal consequences, and a default chosen by software would be a decision nobody made. The regulation does permit changing it later, but only as a permanent change and not one timed to dodge overtime.
+
+What each setting means
+
+The fields behind this screen, and the filings that read them.
+
+company_profile.workweek_starts_on
+company_profile.workweek_starts_at_hour
+company_profile.workweek_effective_date
+employees.flsa_status
+employees.flsa_exempt_reason
+pay_periods.start_date
+pay_periods.end_date
+pay_periods.pay_date
+pay_periods.status

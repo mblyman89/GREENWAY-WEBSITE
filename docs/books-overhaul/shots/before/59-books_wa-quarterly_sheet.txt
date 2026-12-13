@@ -1,0 +1,159 @@
+← Back to the Washington screen, with the deadlines and the checks
+Washington quarterly returns (Q3 2026) — box by box
+
+These are the real boxes, but not the printed paper — and that is deliberate. The federal sheets can show the IRS’s own artwork because every IRS fillable PDF carries an exact rectangle for each box; there are 116 of them on the 941. The two ESD PDFs carry none — zero fillable fields between them — so there is no agency answer to where a figure belongs, and placing one by eye would be a guess at the precise spot where a mistake looks completely correct. Worse, the blank 5208A published as a PDF is the 2011 draft: it numbers the wage lines 12, 13 and 14 and prints a $37,300 wage base. Your own filed returns show today’s form numbers them 13, 14 and 16, and the 2026 base is $78,200. Printing your figures onto that artwork would produce a convincing document with the wrong line numbers on it. So the boxes, the lessons and the figures are all here; the 2011 picture is not.
+
+LEGAL NAME (5208A BOX 5)
+
+LYMAN'S MARIJUANA LLC
+
+TRADE NAME
+
+GREENWAY MARIJUANA
+
+FEDERAL ID NUMBER (5208A BOX 2)
+
+464217016
+
+UBI NUMBER (5208A BOX 3)
+
+603353555
+
+ES REFERENCE NUMBER (5208A BOX 6)
+
+000-073905-00-0
+
+Where a box reads not computed yet, no pay run for Q3 2026 has produced a figure for it. That is not a zero. A zero on a Washington return is a positive claim that nothing was paid, and it is not a claim this system will make on your behalf. Nothing on this page can be typed into: every figure comes from the books, and a correction is a correcting journal entry with an audit trail behind it.
+
+Showing Q3 2026 · the most recent closed period, because none was asked for
+
+Quarter:
+Q3 2026
+Q2 2026
+Q1 2026
+Q4 2025
+Q3 2025
+Q2 2025
+Q1 2025
+Q4 2024
+Same quarter, another year:
+2026
+2025
+2024
+2023
+2022
+Form 5208A - Quarterly Tax Report — Q3 2026
+
+5 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+esd-ui
+
+UI tax due
+
+not computed yet
+
+esd-eaf
+
+EAF tax due
+
+not computed yet
+
+esd-excess-wages
+
+Excess wages
+
+not computed yet
+
+esd-headcount-12th
+
+Number of employees who were paid wages during the payroll period that includes the 12th day of the month
+
+not computed yet
+
+esd-total
+
+Total due
+
+not computed yet
+
+Form 5208B - Quarterly Wage Detail Report — Q3 2026
+
+4 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+employee
+
+Employee name and Social Security number
+
+not computed yet
+
+wage-detail-wages
+
+Total gross wages paid this quarter
+
+not computed yet
+
+wage-detail-hours
+
+Total hours worked this quarter
+
+not computed yet
+
+wage-detail-total
+
+Report total — the sum of every row
+
+not computed yet
+
+Paid Family & Medical Leave and WA Cares quarterly report — Q3 2026
+
+3 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+pfml-employee
+
+Paid Leave premiums withheld from employees
+
+not computed yet
+
+pfml-employer
+
+Employer Medical + Employer Family
+
+not computed yet
+
+wa-cares
+
+Total WA Cares premiums
+
+not computed yet
+
+L&I Quarterly Report (workers' compensation premium) — Q3 2026
+
+4 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+lni-hours
+
+Hours reported, risk class
+
+not computed yet
+
+lni-employee
+
+Employee share withheld
+
+not computed yet
+
+lni-employer
+
+Employer share
+
+not computed yet
+
+lni-premium
+
+Amount owed
+
+not computed yet

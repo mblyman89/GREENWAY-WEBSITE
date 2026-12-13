@@ -1,0 +1,405 @@
+Form 941 — Q3 2026
+View just the form →
+
+The quarterly federal employment tax return. This screen reads the pay runs whose pay date falls inside the quarter, adds them up, and shows the return line by line with the arithmetic in the open. Nothing here is transmitted to the IRS and nothing is written to your books — where a figure cannot be produced honestly, it says so instead of guessing.
+
+Showing Q3 2026 · the most recent closed period, because none was asked for
+
+Quarter:
+Q3 2026
+Q2 2026
+Q1 2026
+Q4 2025
+Q3 2025
+Q2 2025
+Q1 2025
+Q4 2024
+Same quarter, another year:
+2026
+2025
+2024
+2023
+2022
+CANNOT BE FILED YET
+Q3 2026 · read on 2026-12-13
+2 things are missing before this return can be built.
+
+If that is genuinely right - a quarter where Greenway paid nobody - file a zero return rather than filing nothing. If it is not right, the likely cause is that the quarter's pay runs have not been posted yet; check the pay-run list before doing anything else.
+
+Something is missing, so no return has been produced. Nothing has been saved and nothing has been filed - fix the items listed below and the return will build itself.
+
+What has to be resolved first
+
+Everything that is blocking this return, all at once - not one at a time.
+
+NO_SUBJECTS
+A quarter with nobody paid is still a return.
+
+What happened: No employees were supplied for Q3 2026.
+
+How to fix it: If nobody was paid this quarter, that is still a return - 26 CFR 31.6011(a)-1(a)(1) requires one "whether or not wages are paid therein". Use the zero-return option, which states the zeroes deliberately, rather than leaving the quarter unfiled.
+
+Why we refuse rather than guess: 26 CFR 31.6011(a)-1(a)(1) requires a return for every quarter after the first one 'whether or not wages are paid therein'. Silence is not an option the regulation offers, and a missed return is priced by IRC 6651 at 5% of the tax per month even when the tax is nil - because the penalty for a nil return is assessed on a minimum, not on zero.
+
+DEPOSITS_UNKNOWN
+The quarter's deposits have not been supplied, so we cannot say what is owed.
+
+What happened: The total deposited for Q3 2026 has not been supplied, so lines 13, 14 and 15 cannot be stated.
+
+How to fix it: Supply the quarter's deposit total from the deposit record. It is deliberately not assumed to be zero: assuming zero would turn a fully paid quarter into a balance due for the entire quarter's tax, which is the most alarming possible wrong answer.
+
+Why we refuse rather than guess: The tempting default is zero, and zero is catastrophic: it turns a fully paid quarter into a balance due for the entire quarter's tax. The most likely response to that screen is to pay it, which means paying twice. An honest refusal costs a minute; the default costs the quarter's tax.
+
+Form 941, line by line
+
+Employer's QUARTERLY Federal Tax Return. Your figures are not available yet, so the amounts are marked as not computed. Every line still teaches — click a line number.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+ein	Employer identification number (EIN)	not computed yet	Copied from Company Information. The IRS matches this return to your account on the EIN and the name together, so a return missing either cannot post. On the paper it prints as two digits, then seven, in separate squares — the hyphen is part of the printed form, not something you type, and typing it would push the last digit off the end of the box.
+name	Name (not your trade name)	not computed yet	Copied from Company Information. This is the LEGAL name the EIN was issued to — for Greenway that is LYMAN'S MARIJUANA L.L.C., not the name over the door. The IRS builds a 'name control' from the first four characters and checks it against the EIN, so putting the trading name here is one of the most common reasons a return fails to post.
+tradeName	Trade name (if any)	not computed yet	Copied from Company Information. GREENWAY MARIJUANA — the name customers know. The IRS gives it a box of its own precisely so it does not end up in the legal-name box, and captions that one 'Name (not your trade name)' to say so.
+address	Address - number, street, and suite or room number	not computed yet	Copied from Company Information. The street address of the business. This is where the IRS posts a notice about this return, so an out-of-date address here is how a letter with a deadline on it goes unanswered.
+cityStateZip	City, state, and ZIP code	not computed yet	Copied from Company Information. City, state and ZIP, filled into three separate rectangles in that order. They are kept apart rather than run together so that a missing city cannot slide the ZIP into the state box.
+1	Number of employees who received wages, tips, or other compensation	not computed yet	A headcount of the people on the payroll for the pay period containing the 12th day of the last month of the quarter. Not a total of anything, and not the number of people who worked during the quarter — one specific day decides it.
+2	Wages, tips, and other compensation	not computed yet	Every dollar of pay for the quarter, using the same definition as box 1 of the W-2. This is why the four quarterly returns must add up to January's W-2s.
+3	Federal income tax withheld from wages, tips, and other compensation	not computed yet	Added up from the paycheques. It cannot be recomputed from a rate, because how much is withheld depends on each person's W-4 — so the payroll record is the only source.
+5a	Taxable social security wages x 0.124	not computed yet	Wages subject to Social Security, capped at the annual wage base, multiplied by 12.4%. That 12.4% is 6.2% withheld from the employee and 6.2% paid by Greenway — one box with two owners and an exact half each.
+5c	Taxable Medicare wages & tips x 0.029	not computed yet	Wages subject to Medicare, multiplied by 2.9%. There is no ceiling on Medicare wages, ever — which is the single most common thing people get wrong about this box.
+5e	Total social security and Medicare taxes	not computed yet	Box 5a plus box 5c. Pure addition and no new information, but worth reading carefully: this total contains BOTH halves of FICA, so it is roughly twice what your employees actually saw deducted from their pay.
+6	Total taxes before adjustments	not computed yet	Box 3 plus box 5e — the income tax you held in trust plus both halves of Social Security and Medicare. This is the first line on the form that represents everything the IRS expects from this quarter.
+7	Current quarter's adjustment for fractions of cents	not computed yet	The few cents by which what was actually withheld across the quarter's paycheques differs from the exact percentage of the quarterly total, because each cheque was rounded on its own. The IRS expects this line to be small and non-zero.
+10	Total taxes after adjustments	not computed yet	Box 6 plus box 7 — the quarter's tax once the fractions-of-cents rounding has been accounted for. This is the honest total of what is owed for the quarter.
+12	Total taxes after adjustments and nonrefundable credits	not computed yet	The figure that must have been deposited. Every other line on the return exists to arrive at this one.
+13	Total deposits for this quarter	not computed yet	What was actually sent to the IRS through EFTPS during the quarter, from the deposit record — never recomputed from the tax, or the line could never disagree.
+14	Balance due	not computed yet	Box 12 minus box 13, when the tax is the larger — what still has to be paid. Left blank rather than filled with a zero when nothing is due, because a blank and a zero say different things to the IRS.
+15a	Overpayment	not computed yet	Box 13 minus box 12, when the deposits were the larger — money the IRS is holding that is yours. You then choose on line 15b whether it is refunded or applied to the next quarter.
+4	If no wages, tips, and other compensation are subject to social security or Medicare tax	not computed yet	A tickbox, not an amount. Ticked only if NONE of the wages on line 2 are subject to Social Security or Medicare tax — which is not the case at Greenway.
+5b	Taxable social security tips	not computed yet	Tips employees reported for the quarter, sharing line 5a's annual ceiling per person. Service charges are not tips and do not belong here.
+5d	Taxable wages & tips subject to Additional Medicare Tax withholding	not computed yet	Wages above $200,000 for one person, taxed at 0.9% and withheld from the employee only. The multiplier is not doubled because there is no employer share.
+5f	Section 3121(q) Notice and Demand — Tax due on unreported tips	not computed yet	Copied from an IRS Section 3121(q) Notice and Demand when one is received. Never computed here, and blank unless such a notice has arrived.
+8	Current quarter's adjustment for sick pay	not computed yet	A normally NEGATIVE adjustment when a third-party payer of sick pay handled the taxes. The sick pay itself still belongs on lines 5a and 5c.
+9	Current quarter's adjustments for tips and group-term life insurance	not computed yet	A normally NEGATIVE adjustment for the employee share that could not be collected — on tips, and on group-term life insurance for former employees.
+11	Qualified small business payroll tax credit for increasing research activities	not computed yet	Taken from Form 8974, line 12 or line 17. If an amount appears here, Form 8974 must be attached to the return.
+15b	Check one: Apply to next return / Send a refund	not computed yet	A choice, not an amount. If neither box is ticked the IRS will generally apply the overpayment to the next return rather than refund it.
+15c	Routing number	not computed yet	Supplied from the bank, never from the ledger. Nine digits, used only when line 15b asks for a refund. No specimen value is shown here because this box holds a real bank credential.
+15d	Type: Checking / Savings	not computed yet	A tickbox describing the account on 15c and 15e. Exactly one, and only when a refund is being requested.
+15e	Account number	not computed yet	Supplied from the bank, never from the ledger. Up to seventeen characters, used only when line 15b asks for a refund. No specimen value is shown here because this box holds a real bank credential.
+16	Check one: tax liability for the quarter	not computed yet	The deposit schedule, plus the monthly tax LIABILITY if monthly. Liability follows pay dates, not deposit dates, and the three months must total line 12.
+17	If your business has closed or you stopped paying wages	not computed yet	A tickbox and the final date wages were paid. Ticked only when Greenway has genuinely stopped paying wages, never for a quarter that merely had no payroll.
+18	If you're a seasonal employer and you don't have to file a return for every quarter of the year	not computed yet	A tickbox for employers who hire only seasonally. It must be ticked on EVERY Form 941 filed, not once.
+Why you are typing numbers the software already knows
+
+Four short lessons. Read them once; they are here whenever you want them again.
+
+Because a check is only worth something if the two sides could disagree. The figures above came from your pay runs. The figures below come from the paper the IRS actually received. Two independent sources agreeing means something; the software agreeing with itself means nothing at all.
+
+WHY AM I TYPING IN NUMBERS THE SOFTWARE ALREADY KNOWS?
+WHY THE 941 FIGURES ARE ABOUT DOUBLE THE W-2 FIGURES
+LINE 5D — THE ONE FICA FIGURE THAT DOES NOT DOUBLE
+THE NOTE ABOUT WHERE THE FIGURES CAME FROM — WHY IT IS REQUIRED
+Confirm what you actually filed
+
+Copy the figures off the return you sent the IRS. Have the filed copy in front of you.
+
+WHY AM I TYPING THIS AGAIN?
+YEAR*
+
+On the paper: Top right of page 1, the year beside the ticked quarter box.
+
+QUARTER*
+Which quarter is this return for?
+1 — January, February, March
+2 — April, May, June
+3 — July, August, September
+4 — October, November, December
+
+On the paper: Top right of page 1 - the ticked box under "Report for this Quarter".
+
+LINE 3 — FEDERAL INCOME TAX WITHHELD*
+
+On the paper: Page 1, line 3: "Federal income tax withheld from wages, tips, and other compensation".
+
+LINE 5A COL 1 — SOCIAL SECURITY WAGES*
+
+On the paper: Page 1, line 5a, COLUMN 1 (the left figure): "Taxable social security wages".
+
+Watch out: Column 1 is WAGES, column 2 is TAX. They sit side by side and the tax is the smaller number. If what you typed here is roughly an eighth of what you typed in the tax box, you have them the wrong way round.
+
+LINE 5A COL 2 — SOCIAL SECURITY TAX*
+
+On the paper: Page 1, line 5a, COLUMN 2 (the right figure). Both halves, employee and employer.
+
+Watch out: This is BOTH HALVES - the employee's 6.2% and Greenway's 6.2%, so 12.4% of the wages. It is not what came out of anybody's cheque. Typing only the employee half is the single most common error on this screen, and it makes the W-3 comparison look like the payroll is half missing.
+
+LINE 5C COL 1 — MEDICARE WAGES*
+
+On the paper: Page 1, line 5c, COLUMN 1: "Taxable Medicare wages & tips".
+
+LINES 5C + 5D COL 2 — MEDICARE TAX, ADDED*
+
+On the paper: Page 1, lines 5c and 5d, COLUMN 2, ADDED TOGETHER.
+
+Watch out: Two lines added into one box, on purpose. Add line 5c column 2 and line 5d column 2 and type the total. Then type the 5d part again on its own in the next box - it is needed separately, not to re-derive this total.
+
+LINE 5D COL 2 — ADDITIONAL MEDICARE TAX, ON ITS OWN*
+
+On the paper: Page 1, line 5d, COLUMN 2 on its own: "Taxable wages & tips subject to Additional Medicare Tax withholding".
+
+Watch out: Almost certainly 0.00 for Greenway - this only applies to pay above $200,000. Type the zero anyway. A zero you typed is a fact; a blank we filled in for you is a guess.
+
+DATE YOU FILED IT*
+
+On the paper: Not printed on the form. The date you actually submitted it - the e-file confirmation date.
+
+Watch out: The date you FILED, not the last day of the quarter and not the day you printed it. If you file Q1 on the 30th of April, that is 2027-04-30, not 2027-03-31.
+
+WHERE THESE FIGURES CAME FROM*
+
+On the paper: Not on the form. Say where these figures came from, in your own words.
+
+Watch out: Write something a stranger could follow in two years. "Aatrix Q1 2027, confirmation 0-053-958-352" is useful. "payroll" is not.
+
+RECORD WHAT I FILED
+What was read to build this
+
+So that a figure you disagree with can be traced back to a pay run.
+
+PAY RUNS IN THIS QUARTER
+0
+Counted by PAY DATE, not by period end date. A period worked in June but paid in July is third-quarter wages.
+PAY DATES
+none
+Tick these off against your own diary. A missing pay date here is a pay run that was never posted.
+LINE 1 MEASURED ON
+2026-09-12
+A pay period covering this date was found, so line 1 could be answered.
+LINES WITH NO TAX DETAIL
+0
+Pay run lines written before the per-tax columns existed. They are excluded rather than counted as zero, because zero would be a number nobody checked.
+Before you sign it - seven questions, in order
+
+Each one is a physical action, not an instruction to be careful.
+
+1
+Is the quarter actually over, and is every pay date inside it accounted for?
+
+How to check it: The 941 belongs to pay DATES, not to work periods. A pay period that ends 28 June but pays on 2 July belongs to Q3, not Q2. Open the pay-run list, filter to the quarter's date range, and check the last pay date in the quarter is there and the first one after it is not.
+
+Why here and not later: A return built before the quarter closes is not an early return, it is a wrong return. This is first because it is the only error on this list that cannot be found by looking at the form - every line will foot perfectly against a quarter that is missing its last payroll.
+
+What it costs to get wrong: Wages and tax are both understated by one payroll. The deposits will not match, so it surfaces as a balance due rather than silently - but the fix is an amended return on Form 941-X, not an edit, because the original was already filed.
+
+2
+Is every pay run in the quarter approved and posted - none left half-finished?
+
+How to check it: The pay-run screen shows status per run. Anything not approved is not in these numbers. Count the runs: a biweekly quarter has six or seven, never five.
+
+Why here and not later: Second because it is the same class of problem as the first - a missing input - but it hides better. A quarter can be closed on the calendar and still have a run sitting in draft.
+
+What it costs to get wrong: Same as above, and with the same cure. The reason it is worth its own line on the checklist is that a draft run looks like a real one on every screen except the one that shows its status.
+
+3
+Do the quarter's wages agree with the year-to-date record?
+
+How to check it: Take year-to-date wages at the end of this quarter, subtract year-to-date at the end of the last one, and compare with line 2. They are the same number computed two different ways from the same underlying paycheques, so any difference is real.
+
+Why here and not later: Third because it is the first check that can actually be performed against a number rather than against a memory, and because it catches the two problems above as well as its own.
+
+What it costs to get wrong: Do not adjust the 941 to match year-to-date or the other way round. One of the two is wrong and the difference tells you the size, not the direction. Find the pay run that explains the gap.
+
+4
+Do we know who was on the payroll for the pay period containing the 12th?
+
+How to check it: Line 1 asks for a headcount on ONE pay period - the one containing 12 March, 12 June, 12 September or 12 December. Not everyone paid during the quarter. The system refuses to state line 1 until every person has a yes or a no on file.
+
+Why here and not later: Fourth because it is a fact about people rather than money, and it is the only figure on the whole return that cannot be derived from the wage records at all.
+
+What it costs to get wrong: Line 1 is the figure the IRS reconciles against the W-2 count in January. A wrong count does not change a penny of tax, which is exactly why it goes unnoticed until it generates a notice asking why twelve W-2s were issued for a quarter reporting nine employees.
+
+5
+Is the quarter's deposit total recorded, from the deposit record and not from memory?
+
+How to check it: Total the federal deposits made for pay dates inside this quarter. Deposits are matched to the quarter of the PAY DATE that created the liability, not the date the money left the bank - a deposit made in July for a June payroll belongs to Q2.
+
+Why here and not later: Fifth because it is the last input, and because until line 12 exists there is nothing to compare a deposit against.
+
+What it costs to get wrong: The system refuses rather than assuming zero. Assuming zero would turn a fully paid quarter into a balance due for the whole quarter's tax, which is the most alarming possible wrong answer and the one most likely to cause a duplicate payment.
+
+6
+Is line 7 a few cents rather than a few dollars?
+
+How to check it: Look at it. Greenway's filed Q2 2026 return carries minus seven cents. Anything in dollars is not rounding. The system computes the largest drift rounding could possibly produce for the number of people involved and refuses if the residual exceeds it.
+
+Why here and not later: Sixth because it can only be asked once every other figure is in, and because it is the single most informative number on the form about whether the payroll underneath it is healthy.
+
+What it costs to get wrong: Do NOT adjust line 7 to make the form balance. That is the one place on this return where a wrong number looks completely normal, because the IRS expects the line to be small and does not look at it. Run the reconciliation and find the person.
+
+7
+Read line 1, line 2 and line 12 out loud. Do all three sound like Greenway?
+
+How to check it: Three sentences. 'We had about this many people.' 'We paid about this much in wages.' 'We owe about this much federal tax - roughly fifteen to twenty percent of wages once income tax withholding and both halves of FICA are in.' If a figure is off by a factor of ten you will hear it before any test catches it.
+
+Why here and not later: Last, because it is the only check that uses judgement rather than arithmetic, and judgement is worthless until the arithmetic is settled.
+
+What it costs to get wrong: Stop and find out why before signing. The signature block is a declaration under penalty of perjury that you examined the return - so the four seconds this takes is not optional politeness, it is the thing being signed.
+
+Worked examples
+
+Including your own Q2 2026 return - the one the IRS accepted - reproduced line for line.
+
+Greenway's real Q2 2026, line by line
+Why line 5a is bigger than the Social Security you took out of the cheques
+The pay period that ends in June but pays in July
+A quarter where Greenway pays nobody
+The law this screen applies, word for word
+
+Transcribed from the source, never paraphrased. The plain-English reading sits beside it, clearly marked as ours.
+
+REGULATION
+26 CFR 31.6011(a)-1(a)(1)
+Except as otherwise provided in paragraphs (a)(3) and (a)(5) of this section and in 31.6011(a)-5 every employer is required to make a return for the first calendar quarter in which the employer pays wages, other than wages for agricultural labor, subject to the tax imposed by the Federal Insurance Contributions Act, and is required to make a return for each subsequent calendar quarter (whether or not wages are paid therein) until the employer has filed a final return in accordance with 31.6011(a)-6. ... Form 941, "Employer's QUARTERLY Federal Tax Return," is the form prescribed for making the return required by this paragraph (a)(1).
+
+What that means here: Greenway's first payroll under this system is 1 January 2027, which lands in Q1 2027. That single payroll creates a filing duty for Q1 2027 AND for every quarter after it - Q2, Q3, Q4, and on into 2028 - regardless of whether anybody is paid in those quarters. The words in the parenthesis are the whole point: a quarter with no payroll is not a quarter with no return, it is a quarter with a zero return. The only thing that ever switches the duty off is a FINAL return, which is a deliberate act on a specific form, not something that happens by going quiet. This is why the screen offers to build a zero return instead of showing an empty page.
+
+Source: https://www.ecfr.gov/current/title-26/chapter-I/subchapter-C/part-31/subpart-G/section-31.6011(a)-1
+
+REGULATION
+26 CFR 31.6071(a)-1(a)(1)
+Except as provided in paragraph (a)(4) of this section, each return required to be made under 31.6011(a)-1, in respect of the taxes imposed by the Federal Insurance Contributions Act (26 U.S.C. 3101-3128), or required to be made under 31.6011(a)-4, in respect of income tax withheld, shall be filed on or before the last day of the first calendar month following the period for which it is made. A return may be filed on or before the 10th day of the second calendar month following such period if timely deposits under section 6302(c) of the Code and the regulations have been made in full payment of such taxes due for the period.
+
+What that means here: Two dates, not one. The ordinary due date is the last day of the month after the quarter ends - 30 April, 31 July, 31 October, 31 January. The extended date is the 10th of the following month, and it is EARNED: it applies only if every deposit for the quarter was made on time and in full. The software computes both and shows the ordinary one as the deadline, because the extension depends on a deposit history the return itself cannot verify. Treating the 10th as the deadline and then discovering one late deposit turns a comfortable filing into a late one, and lateness on this form is priced by IRC 6651 at 5% of the tax per month.
+
+Source: https://www.ecfr.gov/current/title-26/chapter-I/subchapter-C/part-31/subpart-G/section-31.6071(a)-1
+
+REGULATION
+26 CFR 301.7503-1(a)
+Section 7503 provides that when the last day prescribed under authority of any internal revenue law for the performance of any act falls on a Saturday, Sunday, or legal holiday, such act shall be considered performed timely if performed on the next succeeding day which is not a Saturday, Sunday, or legal holiday. For this purpose, any authorized extension of time shall be included in determining the last day for performance of any act.
+
+What that means here: The deadline shown on this screen is computed, not copied off a calendar. Q3 2027 ends 30 September and would ordinarily be due 31 October 2027 - which is a Sunday - so the real deadline is Monday 1 November 2027. The same engine that already knows federal holidays for deposit due dates is reused here rather than a second calendar being written, so the two can never drift apart and disagree about whether a day is a business day.
+
+Source: https://www.ecfr.gov/current/title-26/part-301/section-301.7503-1
+
+IRS_GUIDANCE
+IRS Instructions for Form 941 (2026), line 1 (Number of Employees Who Received Wages, Tips, or Other Compensation)
+Enter the number of employees on your payroll for the pay period including March 12, June 12, September 12, or December 12, for the quarter indicated at the top of Form 941. Don't include: • Household employees, • Employees in nonpay status for the pay period, • Farm employees, • Pensioners, or • Active members of the U.S. Armed Forces.
+
+What that means here: Line 1 is a headcount on one particular day, not a count of everybody paid during the three months. If somebody quit in April and somebody else started in May, the June figure counts whoever was on the payroll for the pay period containing 12 June and nobody else. Michael could easily have twelve people paid across a quarter and a line 1 of nine, and both numbers are right. The software therefore computes this from the pay period that contains the 12th rather than from the number of people appearing in the quarter's wage detail - and it says which date it used, so the answer can be checked.
+
+Source: https://www.irs.gov/instructions/i941
+
+IRS_GUIDANCE
+IRS Instructions for Form 941 (2026), line 2 (Wages, Tips, and Other Compensation)
+Enter amounts on line 2 that would also be included in box 1 of your employees' Forms W-2. See Box 1—Wages, tips, other compensation in the General Instructions for Forms W-2 and W-3 for details.
+
+What that means here: Line 2 is tied by definition to W-2 box 1, which is why the four quarterly 941s and the January W-2s have to agree - and why the IRS compares them. It also explains a difference that worries people the first time they see it: line 2 and line 5a are allowed to be different numbers, because box 1 excludes things like 401(k) deferrals that Social Security still taxes. For Greenway in Q2 2026 they happen to be identical, because there is nothing in the pay that is treated differently by the two definitions. The software does not assume they are always identical.
+
+Source: https://www.irs.gov/instructions/i941
+
+IRS_GUIDANCE
+IRS Instructions for Form 941 (2026), line 5a (Taxable social security wages)
+Enter the total wages, sick pay, and taxable fringe benefits subject to social security tax you paid to your employees during the quarter. ... Enter the amount before payroll deductions. Don't include tips on this line. ... For 2026, the rate of social security tax on taxable wages is 6.2% (0.062) each for the employer and employee. Stop paying social security tax on and entering an employee's wages on line 5a when the employee's taxable wages and tips reach $184,500 for the year. However, continue to withhold income and Medicare taxes for the whole year on all wages and tips, even when the social security wage base limit of $184,500 has been reached. line 5a (column 1) x 0.124 line 5a (column 2)
+
+What that means here: Three things Michael should be able to say out loud. First, the 12.4% at the end means line 5a already contains BOTH halves - his and the employee's - so the 941 total is not the same as what came out of the paycheques. Second, the cap is per employee and per calendar year, which is why year-to-date wages are an input to a quarterly return and not just a report: the quarter in which somebody crosses $184,500 has a line 5a smaller than its line 2. Third, Medicare does not stop, ever. Nobody at Greenway is near $184,500, so the cap does not bite today - it is implemented and tested anyway, because the first year it matters is the year nobody is looking for it.
+
+Source: https://www.irs.gov/instructions/i941
+
+IRS_GUIDANCE
+IRS Instructions for Form 941 (2026), line 7 (Current quarter's adjustment for fractions of cents)
+Enter adjustments for fractions of cents (due to rounding) relating to the employee share of social security and Medicare taxes withheld. The employee share of amounts shown in column 2 of lines 5a–5d may differ slightly from amounts actually withheld from employees' pay due to the rounding of social security and Medicare taxes based on statutory rates. This adjustment may be a positive or a negative adjustment.
+
+What that means here: This is the IRS admitting in writing that the form will not foot, and telling you where to put the difference. Taxing each paycheque and rounding to the cent does not give the same answer as taxing the whole quarter in one multiplication, and the gap is a few cents. Greenway's filed Q2 2026 return shows -0.07 on this line. The software computes line 7 as a RESIDUAL - what was actually withheld minus what the rate says - rather than plugging it to make the form balance, and it refuses if the residual is bigger than rounding can explain. A plug that absorbs any difference would hide a genuine withholding error behind a line the IRS expects to be small, which is the one place on this form where a wrong number looks completely normal.
+
+Source: https://www.irs.gov/instructions/i941
+
+STATUTE
+26 U.S.C. §3101(a), (b)(1), (b)(2)
+(a) Old-age, survivors, and disability insurance — In addition to other taxes, there is hereby imposed on the income of every individual a tax equal to 6.2 percent of the wages (as defined in section 3121(a)) received by the individual with respect to employment (as defined in section 3121(b)). (b) Hospital insurance (1) In general — ... a tax equal to 1.45 percent of the wages ... (2) Additional tax — ... a tax equal to 0.9 percent of wages which are received with respect to employment ... and which are in excess of— (A) in the case of a joint return, $250,000, (B) in the case of a married taxpayer (as defined in section 7703) filing a separate return, 1/2 of the dollar amount determined under subparagraph (A), and (C) in any other case, $200,000.
+
+What that means here: The employee's side of FICA: 6.2% for Social Security, 1.45% for Medicare, plus an extra 0.9% Medicare surtax on high earners. Note there are THREE thresholds for that surtax — $250,000, $125,000, and $200,000 — depending on how the person files, not one flat number. And note what is missing: there is no employer match on the extra 0.9%. That one is the employee's alone.
+
+Source: https://www.law.cornell.edu/uscode/text/26/3101
+
+STATUTE
+26 U.S.C. §3111(a), (b)
+(a) ... there is hereby imposed on every employer an excise tax, with respect to having individuals in his employ, equal to 6.2 percent of the wages (as defined in section 3121(a)) paid by the employer with respect to employment (as defined in section 3121(b)). (b) ... equal to 1.45 percent of the wages ...
+
+What that means here: Your side of FICA, and it is a real cost of employing someone that never shows on their paystub: another 6.2% and another 1.45% out of your pocket. Compare this section to section 3101 and you will see it stops there — Congress gave the employer no matching obligation for the extra 0.9% Medicare surtax.
+
+Source: https://www.law.cornell.edu/uscode/text/26/3111
+
+STATE_MANUAL
+Social Security Administration, Contribution and Benefit Base (2026)
+For earnings in 2026, this base is $184,500. The OASDI tax rate for wages paid in 2026 is set by statute at 6.2 percent for employees and employers, each. Thus, an individual with wages equal to or larger than $184,500 would contribute $11,439.00 to the OASDI program in 2026, and his or her employer would contribute the same amount. ... After 1993, there has been no limitation on HI-taxable earnings. Tax rates under the HI program are 1.45 percent for employees and employers, each.
+
+What that means here: Social Security stops at $184,500 of wages in 2026. Medicare never stops — there is no ceiling on it at all. SSA also does us a favor here by publishing the answer: the most any one employee can pay into Social Security in 2026 is $11,439.00. We use that as a test the software has to pass, so if anyone ever fat-fingers the rate the tests fail immediately instead of quietly underpaying.
+
+Source: https://www.ssa.gov/oact/cola/cbb.html
+
+STATE_MANUAL
+WA Cares Fund, Employer Information — Calculating Premiums
+The premium is 0.58% of an employee's gross wages, so: Gross wages x .0058 = total premium for employee. Note that unlike Paid Leave, premium contributions are not capped at the taxable maximum for social security. ... You won't pay any share of these contributions for your employees; you may, however, elect to pay some or all of your employees' share on their behalf.
+
+What that means here: This is the one that catches everybody. Paid Leave and WA Cares are reported on the SAME quarterly form to the SAME agency — but Paid Leave stops at $184,500 and WA Cares never stops. If a payroll system computes one 'Washington wage base' and reuses it, it is wrong, and it will only be wrong for your highest-paid people, which is the hardest place to notice it.
+
+Source: https://wacaresfund.wa.gov/employers
+
+IRS_GUIDANCE
+IRS Pub. 15 (2026), section 11, 'Lookback period'
+If you're a Form 941 filer, your deposit schedule for a calendar year is determined from the total taxes reported on Forms 941, line 12, in a 4-quarter lookback period. The lookback period begins July 1 and ends June 30 as shown next in Table 1. If you reported $50,000 or less of taxes for the lookback period, you're a monthly schedule depositor; if you reported more than $50,000, you're a semiweekly schedule depositor.
+
+What that means here: Read the dates carefully, because they are the part everyone gets wrong: the lookback period is NOT last year. For calendar year 2027 it runs July 1, 2025 through June 30, 2026 - it ends eighteen months before the payroll it governs. That is deliberate on the IRS's part, so you always know your schedule before the year starts. Practically, it means Greenway's 2027 schedule was already locked in by the middle of 2026 and cannot be changed by anything that happens in 2027. It also means the number that matters is line 12 as ORIGINALLY FILED on four specific 941s, not your ledger, not your accruals, and not a corrected figure.
+
+Source: https://www.irs.gov/publications/p15
+
+IRS_GUIDANCE
+IRS Pub. 15 (2026), section 11, 'Semiweekly Deposit Schedule' (Caution)
+Semiweekly schedule depositors must complete Schedule B (Form 941), Report of Tax Liability for Semiweekly Schedule Depositors, and submit it with Form 941.
+
+What that means here: Two things follow. First, it is evidence: Greenway's Q2 2026 Form 941 came with a populated Schedule B, and only semiweekly depositors file one - so the existing filings already say which schedule Michael is on, independently of any arithmetic. Second, it is a duty books-28 inherits: a semiweekly 941 is incomplete without Schedule B, and Schedule B is a day-by-day liability record, which means the daily liability has to be captured as payroll is run rather than reconstructed from a quarterly total at filing time.
+
+Source: https://www.irs.gov/publications/p15
+
+IRS_GUIDANCE
+IRS Pub. 15 (2026), section 11, 'Semiweekly deposit period spanning 2 quarters'
+If you have more than 1 pay date during a semiweekly period and the pay dates fall in different calendar quarters, you'll need to make separate deposits for the separate liabilities.
+
+What that means here: The one due date can still require two separate deposits, because each 941 covers one quarter and money cannot be reported on two returns at once. The IRS's example is a Wednesday September 30 payday and a Friday October 2 payday: both deposits are due Wednesday October 7, but they must go separately, tagged to Q3 and Q4. Greenway's biweekly Friday cadence makes this rare, but 'rare' and 'never' are different, and this is the kind of edge that produces a mismatched 941 nobody can explain a year later.
+
+Source: https://www.irs.gov/publications/p15
+
+STATUTE
+26 U.S.C. § 6651(a)(1)
+(a) Addition to the tax. In case of failure— (1) to file any return required under authority of subchapter A of chapter 61 ... on the date prescribed therefor (determined with regard to any extension of time for filing), unless it is shown that such failure is due to reasonable cause and not due to willful neglect, there shall be added to the amount required to be shown as tax on such return 5 percent of the amount of such tax if the failure is for not more than 1 month, with an additional 5 percent for each additional month or fraction thereof during which such failure continues, not exceeding 25 percent in the aggregate;
+
+What that means here: Failing to FILE federally is 5% a month up to a 25% ceiling — and note this one is written as 'an additional 5 percent for each additional month', which is genuinely incremental, unlike the Washington statutes that quote running totals. Three different structures for the same idea in one problem domain is exactly how a copy-pasted penalty calculation ends up wrong, so each is implemented separately and tested against its own words.
+
+Source: https://www.law.cornell.edu/uscode/text/26/6651
+
+STATUTE
+26 U.S.C. § 6656(a), (b)(1)
+(a) Underpayment of deposits. In the case of any failure by any person to deposit (as required by this title or by regulations of the Secretary under this title) on the date prescribed therefor any amount of tax imposed by this title in such government depository as is authorized under section 6302(c) to receive such deposit, unless it is shown that such failure is due to reasonable cause and not due to willful neglect, there shall be imposed upon such person a penalty equal to the applicable percentage of the amount of the underpayment. (b) Definitions. For purposes of subsection (a)— (1) Applicable percentage. (A) In general. Except as provided in subparagraph (B), the term “applicable percentage” means— (i) 2 percent if the failure is for not more than 5 days, (ii) 5 percent if the failure is for more than 5 days but not more than 15 days, and (iii) 10 percent if the failure is for more than 15 days.
+
+What that means here: The IRS counts DAYS, not months, and Washington counts months. A deposit six days late is 5% federally while the State is still in its first month; sixteen days late is already the full 10% federally. Because the two clocks disagree, this system computes them with separate code and never reuses one schedule for the other. The 15% tier is what happens after the IRS has sent a notice and you still have not paid. 'Reasonable cause and not willful neglect' is a real defence but it has to be argued, so the practical answer is to deposit on time.
+
+Source: https://www.law.cornell.edu/uscode/text/26/6656
+
+STATUTE
+26 U.S.C. §7501(a)
+Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States.
+
+What that means here: The moment you withhold money from someone's paycheck, the law says you are holding it in trust. It is not revenue, it is not working capital, and it is not yours to borrow from when things get tight. In a cash business that distinction is easy to lose sight of, which is exactly why the ledger enforces it instead of trusting anyone to remember.
+
+Source: https://www.law.cornell.edu/uscode/text/26/7501
+
+Related screens: Pay Run · Year-to-Date Totals · Company Information

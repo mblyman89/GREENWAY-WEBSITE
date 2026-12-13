@@ -1,0 +1,91 @@
+Reports›Gross Sales vs Discounts & Loyalty
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+SALES REPORTS
+Sales summary
+Discounts & loyalty
+By category
+Tax owed
+SHOW BY
+Day
+Month
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Gross Sales vs Discounts & Loyalty
+
+Dec 1 – Dec 31, 2026
+
+How much shelf price you gave away — through register discounts and loyalty rewards.
+
+SHELF PRICE
+
+$123,136.02
+
+What the items were marked at, tax included.
+
+REGISTER DISCOUNTS
+
+$19,596.06
+
+1,223 of 1,946 orders · 15.9% of shelf
+
+LOYALTY REWARDS
+
+$4,200.83
+
+193 orders used a reward · 3.4% of shelf
+
+TOTAL GIVEN AWAY
+
+$23,796.89
+
+19.3% of shelf price
+
+EVERY $100 OF SHELF PRICE
+
+Customers paid
+$80.67
+Register discounts
+$15.91
+Loyalty rewards
+$3.41
+DAY	SHELF PRICE	DISCOUNTS	LOYALTY	GIVEN AWAY	% OFF		CUSTOMERS PAID
+Tue, Dec 1	$9,910.00	$850.85	$825.80	$1,676.65	16.9%	
+	$8,233.35
+Wed, Dec 2	$6,561.00	$799.80	$245.95	$1,045.75	15.9%	
+	$5,515.25
+Thu, Dec 3	$7,996.00	$567.60	$638.50	$1,206.10	15.1%	
+	$6,789.90
+Fri, Dec 4	$10,185.00	$1,311.40	$359.30	$1,670.70	16.4%	
+	$8,514.30
+Sat, Dec 5	$10,154.00	$2,392.69	$22.38	$2,415.07	23.8%	
+	$7,738.93
+Sun, Dec 6	$17,481.00	$4,435.50	$149.75	$4,585.25	26.2%	
+	$12,895.75
+Mon, Dec 7	$7,864.00	$816.25	$313.05	$1,129.30	14.4%	
+	$6,734.70
+Tue, Dec 8	$6,346.00	$664.70	$322.70	$987.40	15.6%	
+	$5,358.60
+Wed, Dec 9	$7,800.00	$1,151.00	$327.95	$1,478.95	19.0%	
+	$6,321.05
+Thu, Dec 10	$8,697.01	$740.08	$503.25	$1,243.33	14.3%	
+	$7,453.68
+Fri, Dec 11	$12,155.01	$1,602.00	$324.25	$1,926.25	15.8%	
+	$10,228.76
+Sat, Dec 12	$10,138.00	$2,205.01	$139.20	$2,344.21	23.1%	
+	$7,793.79
+Sun, Dec 13	$7,849.00	$2,059.18	$28.75	$2,087.93	26.6%	
+	$5,761.07
+Total	$123,136.02	$19,596.06	$4,200.83	$23,796.89	19.3%		$99,339.13
+
+Shelf price = customers paid + discounts + loyalty. “Register discounts” are price changes made at the register (deals, staff and manager discounts); “Loyalty rewards” are points and codes customers redeemed. Prices include tax. For the money that reached the books, see the Sales Summary.

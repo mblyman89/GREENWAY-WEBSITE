@@ -1,0 +1,132 @@
+Year-to-date wages & withholding
+
+Where every current employee stands for 2026. This is not a report printed after the fact — these totals are read by the next pay run to decide whether the Social Security wage cap has been reached, so the column that matters most is how much room is left, not how much has been paid.
+
+Where everybody stands for 2026
+
+Wages and tax withheld so far this calendar year, per employee, and how much room is left before Social Security withholding stops.
+
+NOBODY AT THE CEILING YET
+EMPLOYEE	SOCIAL SECURITY WAGES	MEDICARE WAGES	ROOM LEFT	FED. TAX WITHHELD	STATUS
+Bailey Benoit	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Daylin Cole	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Isana Solis	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Larry Dee	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Luke Meier	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Raelene Taitague	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Stephen Benoit	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+Zachary Smith	$0.00	$0.00	$184,500.00	$0.00	NOT PAID THIS YEAR
+What this page is not showing you
+8 active employees have no figures for 2026 at all. That is different from having zero - it means no pay run has touched them this year. Worth a look if you expected otherwise.
+Before any W-2 leaves this building
+
+Six checks, in order. Each one is only meaningful after the one above it has passed - checking a wage base against a figure that has drifted tells you about the drift, not about the wage base.
+
+1
+The year-to-date totals agree with the pay run lines they came from
+STOPS THE W-2
+
+Every figure on the accumulator is recomputed by adding up the pay run lines for that employee and year, and the two are compared field by field.
+
+If it fails: The report names each figure that disagrees, with the stored number, the recomputed number and the difference. Understand the difference before rebuilding - a rebuild makes the numbers agree but destroys the only evidence of what went wrong.
+
+2
+No employee's Social Security wages exceed the annual wage base
+STOPS THE W-2
+
+Each employee's year-to-date Social Security wages are compared against the wage base for that year - $184,500 for 2026.
+
+If it fails: The ceiling was missed on at least one pay run. Both the employee's withholding and the employer's match will be overstated, and the over-withheld amount has to be refunded to the employee before the W-2 is issued.
+
+3
+No employee's Medicare wages are below their Social Security wages
+STOPS THE W-2
+
+Box 5 is compared against box 3 for every employee. Medicare must be greater than or equal.
+
+If it fails: The SSA will reject the wage report. The usual cause is the wage base ceiling having been applied to Medicare, which has no ceiling.
+
+4
+No employee shows Social Security or Medicare tax with no wages behind it
+STOPS THE W-2
+
+For every employee: if Social Security tax is above zero, Social Security wages must be too, and the same pairing for Medicare.
+
+If it fails: Another automatic SSA rejection. It usually means a manual adjustment was made to a tax figure without the corresponding wage figure.
+
+5
+No employer match was booked against Additional Medicare tax
+WORTH CONFIRMING
+
+The employer's Medicare cost is compared against 1.45% of Medicare wages. It must not include any part of the 0.9% Additional Medicare withheld from employees.
+
+If it fails: Payroll tax expense and the 941 liability are both overstated. At Greenway's wage levels the Additional Medicare figure is expected to be zero for everyone, so any amount here deserves confirming before it is accepted.
+
+6
+The W-2 totals agree with the four quarterly 941s added together
+STOPS THE W-2
+
+Total federal withholding, Social Security wages and tax, and Medicare wages and tax across all employees are compared against the sum of the four Forms 941 filed during the year.
+
+If it fails: The IRS compares these itself and issues a notice when they disagree, whether or not the underlying money was right. Do not adjust the W-2 totals to force agreement - if a 941 was wrong, it is amended.
+
+The one idea this whole table exists to protect: a ceiling you cannot see is a ceiling you cannot stop at
+
+Social Security tax is charged on the first $184,500 an employee earns in 2026 and on nothing above that. Medicare is charged on every dollar with no ceiling at all. To apply the first rule, payroll has to know what the employee has ALREADY been paid this year - and a single pay run, looked at on its own, has no way of knowing that.
+
+The withholding engine has always known how to stop at the wage base. It could not, because nothing told it where the employee stood. Before this table, every run started the year over from zero. For a Greenway employee that produces the right answer all year and would keep producing it - which is exactly why the gap survived so long unnoticed - but the same code path is the one that will be wrong the first time a shareholder-employee salary or a bonus pushes somebody past the base.
+
+One salary, two different wage figures on the same W-2, and both are right
+
+The IRS gives the worked example directly: an employee paid $199,750 in 2026 has box 3 (social security wages) of 184500.00 and box 5 (Medicare wages and tips) of 199750.00. Box 3 stopped at the ceiling. Box 5 never stops.
+
+For every employee below the wage base those two boxes are identical, which quietly teaches everyone that they should match. The first time they do not, the instinct is to 'fix' it. That instinct produces the exact condition the SSA rejects. This example is run as a test against the engine, accumulating over 26 biweekly periods, so the software cannot forget it.
+
+The authority behind this
+
+The exact words behind the ceiling on this page, quoted verbatim from the IRS's own instructions and checked against the mirrored source on every commit.
+
+PERSUASIVE ONLY
+IRS GUIDANCE
+IRS Instructions for Forms W-2 and W-3 (2026), Box 3—Social security wages
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+The total of boxes 3 and 7 cannot exceed $184,500 (2026 maximum social security wage base).
+— IRS Instructions for Forms W-2 and W-3 (2026), Box 3—Social security wages
+
+WHAT THIS MEANS FOR YOU
+
+Social Security stops once an employee has been paid $184,500 in a calendar year. Nobody at Greenway is likely to reach it soon, but the rule is not optional and the system must be able to stop - and the only way to know you have reached an annual figure is to remember what you already paid. This is the single number that made year-to-date storage the first job in the queue rather than the fourth.
+
+Source: https://www.irs.gov/pub/irs-pdf/iw2w3.pdf
+
+PERSUASIVE ONLY
+IRS GUIDANCE
+IRS Instructions for Forms W-2 and W-3 (2026), Box 5—Medicare wages and tips
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Box 5—Medicare wages and tips. The wages and tips subject to Medicare tax are the same as those subject to social security tax (boxes 3 and 7) except that there is no wage base limit for Medicare tax. Enter the total Medicare wages and tips in box 5.
+— IRS Instructions for Forms W-2 and W-3 (2026), Box 5—Medicare wages and tips
+
+WHAT THIS MEANS FOR YOU
+
+Medicare never stops. Social Security does. If the system kept a single running total called 'wages' it would be right for one of these and wrong for the other from the moment an employee crossed the wage base - so it keeps them apart, permanently, in separate columns.
+
+Source: https://www.irs.gov/pub/irs-pdf/iw2w3.pdf
+
+PERSUASIVE ONLY
+IRS GUIDANCE
+IRS Instructions for Forms W-2 and W-3 (2026), Example of how to report social security and Medicare wages
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Medicare wages. You paid your employee $199,750 in wages. Enter in box 3 (social security wages) 184500.00, but enter in box 5 (Medicare wages and tips) 199750.00. There is no limit on the amount reported in box 5. If the amount of wages paid was $184,500 or less, the amounts entered in boxes 3 and 5 will be the same.
+— IRS Instructions for Forms W-2 and W-3 (2026), Example of how to report social security and Medicare wages
+
+WHAT THIS MEANS FOR YOU
+
+This is the test the accumulator has to pass, in the IRS's own numbers. Pay somebody $199,750 across a year and box 3 must read 184,500 while box 5 reads 199,750. Our engine is run against exactly this example, so if it ever drifts the suite says so in seconds rather than the SSA saying so in February.
+
+Source: https://www.irs.gov/pub/irs-pdf/iw2w3.pdf

@@ -1,0 +1,90 @@
+← Back to payroll setup
+DSHS 18-463 (Rev. 04/2023) — Washington New Hire Report
+
+Washington requires a report on every new hire within 20 days of the date they start. This is that report, drawn the way DSHS prints it, from the records already in your books. Nothing on this page can be typed into — if something is wrong, it is wrong in the employee record, and that is where it gets fixed. RCW 26.23.040
+
+Showing hires from the last 90 days. That window is ours, not a DSHS rule — it is long enough that a hire which is already late still appears instead of quietly dropping off the screen. Show me the blank form instead
+
+This report is blank because nobody has been hired in the window you are looking at — not because anything is wrong. It is the real layout, with every box in the place DSHS prints it, so you can see what will be reported before there is anything to report. Washington wants a report within twenty days of a hire; with no hires, there is nothing due and nothing to mail.
+🖨 PRINT / SAVE AS PDF
+
+Prints DSHS 18-463 (Rev. 04/2023) — Washington New Hire Report at actual size on Letter paper, with the highlighting and the lesson overlay left off — so what comes out is the form, not a screenshot of an app.
+
+This is a blank specimen. It carries no employee's details and must not be mailed as a return.
+
+DSHS 18-463 (Rev. 04/2023) — Washington New Hire Report
+
+12 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+E1
+
+EMPLOYER NAME AND ADDRESS
+
+not computed yet
+
+E2
+
+EMPLOYER FEDERAL ID NUMBER (FEIN)
+
+not computed yet
+
+LAST NAME
+
+EMPLOYEE LAST NAME
+
+not computed yet
+
+FIRST NAME
+
+EMPLOYEE FIRST NAME
+
+not computed yet
+
+MIDDLE NAME
+
+EMPLOYEE MIDDLE NAME
+
+not computed yet
+
+ADDRESS
+
+EMPLOYEE ADDRESS
+
+not computed yet
+
+CITY
+
+EMPLOYEE CITY
+
+not computed yet
+
+STATE
+
+EMPLOYEE STATE
+
+not computed yet
+
+ZIP CODE
+
+EMPLOYEE ZIP CODE
+
+not computed yet
+
+SOCIAL SECURITY NUMBER
+
+EMPLOYEE SOCIAL SECURITY NUMBER
+
+not computed yet
+
+BIRTH DATE
+
+EMPLOYEE BIRTH DATE
+
+not computed yet
+
+DATE OF HIRE
+
+EMPLOYEE DATE OF HIRE
+
+not computed yet

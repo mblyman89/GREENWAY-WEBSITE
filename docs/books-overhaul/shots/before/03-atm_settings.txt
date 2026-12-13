@@ -1,0 +1,43 @@
+Dashboard
+/
+Admin
+/
+ATM
+/
+Settings
+ATM settings
+
+The daily fill amount: the cash the ATM should start every day with. Owner only.
+
+i
+How the daily fill amount is used
+Show
+DAILY FILL AMOUNT
+
+$6,000.00
+
+ATM HG26499. 300 x $20.
+
+NEW AMOUNT ($, WHOLE $20S)
+NOTE (OPTIONAL, GOES IN THE SECURITY LOG)
+Save
+
+Leave the amount blank and save to clear it. The ATM takes $20 bills only, so any other amount is refused, never rounded.
+
+WHAT THE DEPOSIT BAGS PAGE SAYS RIGHT NOW
+
+The ATM needs $3,780.00 (189 x $20) to start the day at $6,000.00. Check it first: the reading is old.
+
+The ATM had $0.00 at the last reading (8 h ago). Already taken for the ATM since that reading: $2,220.00 ($1,320.00 till drop by Bailey Benoit; $900.00 till drop by Bailey Benoit), counted as loaded. $6,000.00 − $2,220.00 = $3,780.00, rounded down to whole $20s. Take them out with “Take $20s out of this deposit for the ATM” below, with a witness.
+
+From the last stored PAI reading. The morning employee presses “Cash in the ATM” on Deposit bags for a live one.
+
+CHANGE HISTORY
+
+No changes recorded on this page yet.
+
+Also in the Security Log. It cannot be edited.
+
+OTHER ATM RULES
+
+Register ATM drops ON · terminal HG26499 · witness recommended · max 250 x $20 per load · match window 120 min. Change on ATM Drops

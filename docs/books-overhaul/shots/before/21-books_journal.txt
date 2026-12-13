@@ -1,0 +1,654 @@
+General journal
+OWNER ONLY
+
+For the handful of things that don't come in on their own — a cash purchase, a correction, an oddity. Sales, purchases, payroll, excise and bank activity are drafted for you automatically; you shouldn't need this page often.
+
+Everything you save here is a draft. Nothing reaches the ledger until you post it, and nothing is ever posted on your behalf without you seeing it first.
+
+General ledger →
+Trial balance →
+Chart of accounts →
+Which set of books
+Greenway Marijuana (the store)
+ATM
+Landholding
+Personal
+Date of the entry
+What was this? Write it as you'd explain it out loud.
+
+This is the first thing you'll read in three years, and the first thing an auditor reads. It's also how the system works out what the entry really is.
+
+Journal entry lines
+ACCOUNT	DEBIT	CREDIT	COST CLASS	NOTE	
+REMOVE
+
+
+Account for line 1
+Choose an account…
+10000 — Cash & Cash Equivalents
+10100 — Cash on Hand — Vault
+10110 — Cash on Hand — Tills
+10200 — Bank — Operating
+10300 — Bank — ATM Vault Account
+10400 — Undeposited Funds
+10900 — Cash — Clearing / In Transit
+12000 — Other Current Assets
+12100 — Employee Advances Receivable
+12200 — Prepaid Expenses
+12300 — Excise Tax Receivable / Overpayment
+20000 — Inventory — Cannabis (control)
+20010 — Inventory — Flower
+20020 — Inventory — Popcorn Bud
+20030 — Inventory — Infused Flower
+20040 — Inventory — Trim
+20050 — Inventory — Preroll
+20060 — Inventory — Preroll Pack
+20070 — Inventory — Blunt
+20080 — Inventory — Infused Preroll
+20090 — Inventory — Infused Preroll Pack
+20100 — Inventory — Infused Blunt
+20120 — Inventory — Cartridge
+20130 — Inventory — Disposable Cartridge
+20140 — Inventory — Concentrate
+20150 — Inventory — RSO
+20160 — Inventory — Edible (Solid)
+20170 — Inventory — Edible (Liquid)
+20180 — Inventory — Tincture
+20190 — Inventory — Topical
+20200 — Inventory — Accessories
+20210 — Inventory — Paraphernalia
+20220 — Inventory — Greenway Merch
+20800 — Inventory — In Transit
+20810 — Inventory Shrink / Waste Reserve
+20890 — Inventory — UNCLASSIFIED (quarantine)
+21000 — Property, Plant & Equipment
+21100 — Land
+21200 — Land Improvements
+21300 — Buildings
+21400 — Building Improvements
+21500 — Leasehold Improvements
+21600 — Furniture, Fixtures & Equipment
+21700 — Vehicles
+21800 — Construction in Progress
+21900 — Accumulated Depreciation
+30000 — Accounts Payable
+31000 — Accrued Payroll
+31100 — Payroll Taxes Payable — Employee Withheld
+31200 — Payroll Taxes Payable — Employer
+31300 — Garnishments & Child Support Payable
+32000 — Cannabis Excise Tax Payable (37%) — TRUST
+32100 — Retail Sales Tax Payable — TRUST
+32200 — B&O Tax Payable
+33000 — Credit Cards Payable
+34000 — Notes & Loans Payable
+35000 — Accrued Liabilities
+36000 — Due To / From Related Entity
+40000 — Owner Equity
+40100 — Common Stock / Members Capital
+40200 — Additional Paid-In Capital
+40300 — Retained Earnings
+40400 — Opening Balance Equity
+41000 — Shareholder Distributions
+41100 — Shareholder Contributions
+50000 — Sales — Cannabis
+50010 — Sales — Flower
+50020 — Sales — Popcorn Bud
+50030 — Sales — Infused Flower
+50040 — Sales — Trim
+50050 — Sales — Preroll
+50060 — Sales — Preroll Pack
+50070 — Sales — Blunt
+50080 — Sales — Infused Preroll
+50090 — Sales — Infused Preroll Pack
+50100 — Sales — Infused Blunt
+50120 — Sales — Cartridge
+50130 — Sales — Disposable Cartridge
+50140 — Sales — Concentrate
+50150 — Sales — RSO
+50160 — Sales — Edible (Solid)
+50170 — Sales — Edible (Liquid)
+50180 — Sales — Tincture
+50190 — Sales — Topical
+50200 — Sales — Accessories
+50210 — Sales — Paraphernalia
+50220 — Sales — Greenway Merch
+50900 — Discounts & Comps
+50910 — Returns & Refunds
+50920 — Cash Over / (Short)
+60000 — COGS — Cannabis
+60010 — COGS — Flower
+60020 — COGS — Popcorn Bud
+60030 — COGS — Infused Flower
+60040 — COGS — Trim
+60050 — COGS — Preroll
+60060 — COGS — Preroll Pack
+60070 — COGS — Blunt
+60080 — COGS — Infused Preroll
+60090 — COGS — Infused Preroll Pack
+60100 — COGS — Infused Blunt
+60120 — COGS — Cartridge
+60130 — COGS — Disposable Cartridge
+60140 — COGS — Concentrate
+60150 — COGS — RSO
+60160 — COGS — Edible (Solid)
+60170 — COGS — Edible (Liquid)
+60180 — COGS — Tincture
+60190 — COGS — Topical
+60200 — COGS — Accessories
+60210 — COGS — Paraphernalia
+60220 — COGS — Greenway Merch
+60800 — Freight-In / Inbound Delivery
+60810 — Inventory Shrink & Destruction
+60900 — Purchase Discounts Received
+61000 — Payroll — Inventory Handling (allocable)
+70000 — Occupancy
+70010 — Rent
+70020 — Utilities
+70030 — Repairs & Maintenance
+70040 — Property Tax
+70050 — Security & Alarm
+70060 — Janitorial & Waste Removal
+71000 — Personnel
+71010 — Wages & Salaries
+71020 — Overtime
+71030 — Paid Sick & Leave
+71040 — Employer Payroll Taxes
+71050 — L&I / Workers Compensation
+71060 — PFML & WA Cares
+71070 — Employee Benefits & Insurance
+71080 — Payroll Service Fees
+72000 — Selling & Marketing
+72010 — Advertising & Promotion
+72020 — Menu & Website Listings
+72030 — Customer Loyalty & Comps
+73000 — Technology
+73010 — Software Subscriptions
+73020 — POS & Traceability Systems
+73030 — Hardware & Equipment
+73040 — Internet & Telephone
+74000 — Professional Services
+74010 — Accounting & Bookkeeping
+74020 — Legal
+74030 — Consulting & Advisory
+75000 — Compliance & Licensing
+75010 — Licences & Permits
+75020 — Product Testing
+75030 — Background Checks & Fingerprinting
+75040 — B&O Tax Expense
+75050 — Regulatory Fines & Penalties
+76000 — Office & Administration
+76010 — Office Supplies
+76020 — Packaging & Store Supplies
+76030 — Postage & Shipping (outbound)
+76040 — Bank Fees
+76050 — Merchant & Payment Processing Fees
+76060 — Insurance
+76070 — Dues & Subscriptions
+77000 — Vehicle & Travel
+77010 — Fuel
+77020 — Vehicle Maintenance & Repair
+77030 — Travel
+77040 — Meals
+78000 — Depreciation & Amortization
+78010 — Depreciation Expense
+78020 — Amortization Expense
+80000 — Other Income
+80010 — Interest Income
+80020 — Dividend Income
+80030 — Realized Investment Gain / (Loss)
+80040 — Unrealized Investment Gain / (Loss)
+80050 — Gain / (Loss) on Asset Disposal
+85000 — Other Expense
+85010 — Interest Expense
+85020 — Theft & Casualty Loss
+85030 — Bad Debt Expense
+	
+Debit for line 1
+	
+Credit for line 1
+	
+Cost class for line 1
+(not set)
+cogs_direct
+cogs_allocable
+nondeductible_280e
+separate_business
+personal
+none
+	
+Note for line 1
+	✕
+
+Account for line 2
+Choose an account…
+10000 — Cash & Cash Equivalents
+10100 — Cash on Hand — Vault
+10110 — Cash on Hand — Tills
+10200 — Bank — Operating
+10300 — Bank — ATM Vault Account
+10400 — Undeposited Funds
+10900 — Cash — Clearing / In Transit
+12000 — Other Current Assets
+12100 — Employee Advances Receivable
+12200 — Prepaid Expenses
+12300 — Excise Tax Receivable / Overpayment
+20000 — Inventory — Cannabis (control)
+20010 — Inventory — Flower
+20020 — Inventory — Popcorn Bud
+20030 — Inventory — Infused Flower
+20040 — Inventory — Trim
+20050 — Inventory — Preroll
+20060 — Inventory — Preroll Pack
+20070 — Inventory — Blunt
+20080 — Inventory — Infused Preroll
+20090 — Inventory — Infused Preroll Pack
+20100 — Inventory — Infused Blunt
+20120 — Inventory — Cartridge
+20130 — Inventory — Disposable Cartridge
+20140 — Inventory — Concentrate
+20150 — Inventory — RSO
+20160 — Inventory — Edible (Solid)
+20170 — Inventory — Edible (Liquid)
+20180 — Inventory — Tincture
+20190 — Inventory — Topical
+20200 — Inventory — Accessories
+20210 — Inventory — Paraphernalia
+20220 — Inventory — Greenway Merch
+20800 — Inventory — In Transit
+20810 — Inventory Shrink / Waste Reserve
+20890 — Inventory — UNCLASSIFIED (quarantine)
+21000 — Property, Plant & Equipment
+21100 — Land
+21200 — Land Improvements
+21300 — Buildings
+21400 — Building Improvements
+21500 — Leasehold Improvements
+21600 — Furniture, Fixtures & Equipment
+21700 — Vehicles
+21800 — Construction in Progress
+21900 — Accumulated Depreciation
+30000 — Accounts Payable
+31000 — Accrued Payroll
+31100 — Payroll Taxes Payable — Employee Withheld
+31200 — Payroll Taxes Payable — Employer
+31300 — Garnishments & Child Support Payable
+32000 — Cannabis Excise Tax Payable (37%) — TRUST
+32100 — Retail Sales Tax Payable — TRUST
+32200 — B&O Tax Payable
+33000 — Credit Cards Payable
+34000 — Notes & Loans Payable
+35000 — Accrued Liabilities
+36000 — Due To / From Related Entity
+40000 — Owner Equity
+40100 — Common Stock / Members Capital
+40200 — Additional Paid-In Capital
+40300 — Retained Earnings
+40400 — Opening Balance Equity
+41000 — Shareholder Distributions
+41100 — Shareholder Contributions
+50000 — Sales — Cannabis
+50010 — Sales — Flower
+50020 — Sales — Popcorn Bud
+50030 — Sales — Infused Flower
+50040 — Sales — Trim
+50050 — Sales — Preroll
+50060 — Sales — Preroll Pack
+50070 — Sales — Blunt
+50080 — Sales — Infused Preroll
+50090 — Sales — Infused Preroll Pack
+50100 — Sales — Infused Blunt
+50120 — Sales — Cartridge
+50130 — Sales — Disposable Cartridge
+50140 — Sales — Concentrate
+50150 — Sales — RSO
+50160 — Sales — Edible (Solid)
+50170 — Sales — Edible (Liquid)
+50180 — Sales — Tincture
+50190 — Sales — Topical
+50200 — Sales — Accessories
+50210 — Sales — Paraphernalia
+50220 — Sales — Greenway Merch
+50900 — Discounts & Comps
+50910 — Returns & Refunds
+50920 — Cash Over / (Short)
+60000 — COGS — Cannabis
+60010 — COGS — Flower
+60020 — COGS — Popcorn Bud
+60030 — COGS — Infused Flower
+60040 — COGS — Trim
+60050 — COGS — Preroll
+60060 — COGS — Preroll Pack
+60070 — COGS — Blunt
+60080 — COGS — Infused Preroll
+60090 — COGS — Infused Preroll Pack
+60100 — COGS — Infused Blunt
+60120 — COGS — Cartridge
+60130 — COGS — Disposable Cartridge
+60140 — COGS — Concentrate
+60150 — COGS — RSO
+60160 — COGS — Edible (Solid)
+60170 — COGS — Edible (Liquid)
+60180 — COGS — Tincture
+60190 — COGS — Topical
+60200 — COGS — Accessories
+60210 — COGS — Paraphernalia
+60220 — COGS — Greenway Merch
+60800 — Freight-In / Inbound Delivery
+60810 — Inventory Shrink & Destruction
+60900 — Purchase Discounts Received
+61000 — Payroll — Inventory Handling (allocable)
+70000 — Occupancy
+70010 — Rent
+70020 — Utilities
+70030 — Repairs & Maintenance
+70040 — Property Tax
+70050 — Security & Alarm
+70060 — Janitorial & Waste Removal
+71000 — Personnel
+71010 — Wages & Salaries
+71020 — Overtime
+71030 — Paid Sick & Leave
+71040 — Employer Payroll Taxes
+71050 — L&I / Workers Compensation
+71060 — PFML & WA Cares
+71070 — Employee Benefits & Insurance
+71080 — Payroll Service Fees
+72000 — Selling & Marketing
+72010 — Advertising & Promotion
+72020 — Menu & Website Listings
+72030 — Customer Loyalty & Comps
+73000 — Technology
+73010 — Software Subscriptions
+73020 — POS & Traceability Systems
+73030 — Hardware & Equipment
+73040 — Internet & Telephone
+74000 — Professional Services
+74010 — Accounting & Bookkeeping
+74020 — Legal
+74030 — Consulting & Advisory
+75000 — Compliance & Licensing
+75010 — Licences & Permits
+75020 — Product Testing
+75030 — Background Checks & Fingerprinting
+75040 — B&O Tax Expense
+75050 — Regulatory Fines & Penalties
+76000 — Office & Administration
+76010 — Office Supplies
+76020 — Packaging & Store Supplies
+76030 — Postage & Shipping (outbound)
+76040 — Bank Fees
+76050 — Merchant & Payment Processing Fees
+76060 — Insurance
+76070 — Dues & Subscriptions
+77000 — Vehicle & Travel
+77010 — Fuel
+77020 — Vehicle Maintenance & Repair
+77030 — Travel
+77040 — Meals
+78000 — Depreciation & Amortization
+78010 — Depreciation Expense
+78020 — Amortization Expense
+80000 — Other Income
+80010 — Interest Income
+80020 — Dividend Income
+80030 — Realized Investment Gain / (Loss)
+80040 — Unrealized Investment Gain / (Loss)
+80050 — Gain / (Loss) on Asset Disposal
+85000 — Other Expense
+85010 — Interest Expense
+85020 — Theft & Casualty Loss
+85030 — Bad Debt Expense
+	
+Debit for line 2
+	
+Credit for line 2
+	
+Cost class for line 2
+(not set)
+cogs_direct
+cogs_allocable
+nondeductible_280e
+separate_business
+personal
+none
+	
+Note for line 2
+	✕
+Totals	$0.00	$0.00	Balanced.
++ Add a line
+Check this entry
+Save as draft
+Check the entry first — the review has to run before anything is saved.
+How to write an entry, in the order a CPA does it
+
+Notice that choosing accounts comes third, not first. Most people start by hunting for an account, which is how money ends up wherever the search box happened to land.
+
+1
+Find the piece of paper first — the receipt, the invoice, the statement, the photo of the receipt.
+−
+
+Why here: The entry is a description of something that happened. Without the document you are describing a memory, and memories are not records. Everything else in this sequence depends on having it.
+
+If you skip it: You end up entering what you THINK happened. Three years later there is a number in your books with nothing behind it, and the burden of proving it is real is yours, not the IRS's.
+
+Where this comes from: 26 U.S.C. §6001; 26 C.F.R. §1.6001-1(a), (e)
+
+2
+Say which entity it belongs to: Greenway, the ATM, the land, or you personally.
++
+3
+Decide what actually changed: what came in, what went out, what was owed or paid.
++
+4
+Enter the amounts in cents, debits and credits, and let them balance on their own.
++
+5
+Write the memo as if you will read it in three years having forgotten everything.
++
+6
+Read the pushback before you post. Answer it in the memo rather than dismissing it.
++
+7
+Post it. Then leave it alone — correct with a NEW entry, never by editing the old one.
++
+What that screen checks, and what it can't
+
+The screen looks at how familiar the accounts are to you (fewer than 4 hand-written entries counts as unfamiliar), whether the date lands on a period end, whether the memo is long enough to be an explanation (under 15 characters is a label, not an explanation), and whether the amounts are suspiciously tidy.
+
+Two of the five things auditors look for cannot happen here at all. They are listed rather than quietly omitted, because a check you believe is running when it isn't is worse than one you know is missing:
+
+(b) “made by individuals who typically do not make journal entries”
+
+You are the only person with access to the books, so there is no 'unusual author' to detect. If that ever changes, this is the first check to add.
+
+(d) “made either before or during the preparation of the financial statements that do not have account numbers”
+
+Impossible here by design: every line must reference a real account from the chart of accounts, so an entry without account numbers cannot be written in the first place.
+
+The actual words, so you never have to take mine for it
+
+Everything above is built on these. They are quoted exactly as written so you can read the source yourself rather than trusting a summary of it.
+
+BINDING LAW
+STATUTE
+26 U.S.C. §6001
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Every person liable for any tax imposed by this title, or for the collection thereof, shall keep such records, render such statements, make such returns, and comply with such rules and regulations as the Secretary may from time to time prescribe.
+— 26 U.S.C. §6001
+
+WHAT THIS MEANS FOR YOU
+
+The burden is on YOU to prove the number, not on the IRS to disprove it. This is why the engine will not let a bill post without an invoice number and a vendor: an unsupported COGS figure is a figure you lose on examination even when it is true.
+
+Source: 26 U.S.C. §6001; see also 26 C.F.R. §1.6001-1.
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.6001-1(a), (e)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+...shall keep such permanent books of account or records, including inventories, as are sufficient to establish the amount of gross income, deductions, credits, or other matters required to be shown by such person in any return of such tax or information. ... The books or records required by this section shall be kept at all times available for inspection by authorized internal revenue officers or employees, and shall be retained so long as the contents thereof may become material in the administration of any internal revenue law.
+— 26 C.F.R. §1.6001-1(a), (e)
+
+WHAT THIS MEANS FOR YOU
+
+The burden is yours. Nobody has to prove your books are wrong; you have to be able to establish they are right. A reconciled bank account is the cheapest, most persuasive evidence of that you will ever produce.
+
+Source: 26 C.F.R. §1.6001-1. https://www.law.cornell.edu/cfr/text/26/1.6001-1
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(d)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+No trade or business will be considered separate and distinct for purposes of this paragraph unless a complete and separable set of books and records is kept for such trade or business.
+— 26 C.F.R. §1.446-1(d)(2)
+
+WHAT THIS MEANS FOR YOU
+
+This is the legal foundation of the four separate entities in this system — Greenway, the ATM, the land, and you personally. Keeping them apart is not tidiness; it is the CONDITION for treating them as separate businesses at all. CHAMP won on exactly this ground. If the books ever bleed together, the argument that the non-cannabis activities are separate goes away, and §280E reaches further than it should.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+BINDING INTERPRETATION
+COURT DECISION
+Californians Helping to Alleviate Med. Problems, Inc. v. Comm'r, 128 T.C. 173 (2007)
+
+Binding interpretation. A court or the accounting rulebook has settled it.
+
+Section 280E and its legislative history express a congressional intent to disallow deductions attributable to a trade or business of trafficking in controlled substances.
+— Californians Helping to Alleviate Med. Problems, Inc. v. Comm'r, 128 T.C. 173 (2007)
+
+WHAT THIS MEANS FOR YOU
+
+CHAMP is the good news case: the court let the taxpayer split ONE business into TWO, and deduct the expenses of the non-cannabis one. That is precisely why your ATM operation and the Geiger rental are kept in separate entities with their own books. Real separation is worth real money.
+
+Source: 128 T.C. 173, 181-86 (2007).
+
+BINDING LAW
+STATUTE
+26 U.S.C. §280E
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+No deduction or credit shall be allowed for any amount paid or incurred during the taxable year in carrying on any trade or business if such trade or business (or the activities which comprise such trade or business) consists of trafficking in controlled substances (within the meaning of schedule I and II of the Controlled Substances Act) which is prohibited by Federal law or the law of any State in which such trade or business is conducted.
+— 26 U.S.C. §280E
+
+WHAT THIS MEANS FOR YOU
+
+This is the whole problem in one sentence. Read it closely: it kills DEDUCTIONS and CREDITS. It says nothing about cost of goods sold — and that silence is the only room you have to work in.
+
+Source: 26 U.S.C. §280E (Tax Equity and Fiscal Responsibility Act of 1982, Pub. L. No. 97-248, §351).
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(a)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+It is recognized that no uniform method of accounting can be prescribed for all taxpayers. Each taxpayer shall adopt such forms and systems as are, in his judgment, best suited to his needs. However, no method of accounting is acceptable unless, in the opinion of the Commissioner, it clearly reflects income.
+— 26 C.F.R. §1.446-1(a)(2)
+
+WHAT THIS MEANS FOR YOU
+
+The first two sentences are the freedom: you may keep your books the way that suits you, and nobody can force a particular format on you. The third sentence is the leash, and it is the whole ballgame — 'clearly reflects income,' judged by the Commissioner, not by you. A trial balance that ties but is missing a month of cash sales does not clearly reflect income no matter how neat it looks.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+PERSUASIVE ONLY
+STATE MANUAL
+WA State Auditor's Office, BARS Manual §3.1.9.15(5)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+After adjusting for reconciling items, there should be no further differences between bank statements and accounting records.
+— WA State Auditor's Office, BARS Manual §3.1.9.15(5)
+
+WHAT THIS MEANS FOR YOU
+
+'No further differences' means zero, reached by explaining every item — not zero reached by writing a number into an account until the page balances. That second thing has a name in this system: a plug. It is the $4,624,697.31 entry in the old books, and it is why this engine will not let a difference be adjusted away.
+
+Source: Washington State Auditor's Office, Budgeting, Accounting and Reporting System (BARS) Manual, §3.1.9.15 Reconciliations. https://sao.wa.gov/bars-annual-filing/bars-cash-manual/
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.61 (The characteristics of fraudulent entries or adjustments)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Inappropriate journal entries and other adjustments often have certain unique identifying characteristics. Such characteristics may include entries (a) made to unrelated, unusual, or seldom-used accounts, (b) made by individuals who typically do not make journal entries, (c) recorded at the end of the period or as post-closing entries that have little or no explanation or description, (d) made either before or during the preparation of the financial statements that do not have account numbers, or (e) containing round numbers or a consistent ending number.
+— PCAOB AS 2401.61 (The characteristics of fraudulent entries or adjustments)
+
+WHAT THIS MEANS FOR YOU
+
+This is the single most useful paragraph in this whole application, because it is the checklist an examiner runs against your journal. We run it FIRST, on your own entry, before you post — so anything that would get flagged gets flagged here, by us, while it is still fixable and while you still remember what it was. Nothing on this list is illegal. Every item on it is a question you should be able to answer.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.6662-3(b)(1)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+The term negligence includes any failure to make a reasonable attempt to comply with the provisions of the internal revenue laws or to exercise ordinary and reasonable care in the preparation of a tax return. "Negligence" also includes any failure by the taxpayer to keep adequate books and records or to substantiate items properly.
+— 26 C.F.R. §1.6662-3(b)(1)
+
+WHAT THIS MEANS FOR YOU
+
+Read the second sentence slowly, because it is the reason this whole project exists. Bad books are not merely inconvenient — bad books ARE negligence, by definition, in the regulation itself. You do not have to understate a penny of income to be penalised; failing to keep adequate records is independently enough.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.6662-3
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.58 (Consideration of Fraud in a Financial Statement Audit)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Material misstatements of financial statements due to fraud often involve the manipulation of the financial reporting process by (a) recording inappropriate or unauthorized journal entries throughout the year or at period end, or (b) making adjustments to amounts reported in the financial statements that are not reflected in formal journal entries, such as through consolidating adjustments, report combinations, and reclassifications.
+— PCAOB AS 2401.58 (Consideration of Fraud in a Financial Statement Audit)
+
+WHAT THIS MEANS FOR YOU
+
+Read that first clause again: the manual journal entry is the number one place financial statement fraud lives. Not the sales system, not the bank feed — the hand-keyed entry. That is exactly the page you are standing on. It is not an accusation; it is the reason this screen pushes back and the reason every entry keeps who, when, and why forever.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(e)(2)(ii)(b)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+A change in method of accounting does not include correction of mathematical or posting errors, or errors in the computation of tax liability (such as errors in computation of the foreign tax credit, net operating loss, percentage depletion, or investment credit).
+— 26 C.F.R. §1.446-1(e)(2)(ii)(b)
+
+WHAT THIS MEANS FOR YOU
+
+Genuinely good news, and worth knowing before you panic about a mistake. Fixing a posting error is NOT a change of accounting method, so it does not need IRS consent and does not need a Form 3115. You correct it, you document what you corrected and why, and you move on. Correcting an error is ordinary bookkeeping. Hiding one is the thing that turns a mistake into a problem.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+BINDING LAW
+WASHINGTON RULE
+WAC 314-55-087(2), (2)(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+If the cannabis licensee keeps records within an automated data processing (ADP) and/or point-of-sale (POS) system, the system must include a method for producing legible records that will provide the same information required of that type of record within this section. The ADP and/or POS system is acceptable if it complies with the following guidelines: (a) Provides an audit trail so that details (invoices and vouchers) underlying the summary accounting data may be identified and made available upon request.
+— WAC 314-55-087(2), (2)(a)
+
+WHAT THIS MEANS FOR YOU
+
+Washington wrote down what a computerised set of books has to do, and this system is that system. 'Details underlying the summary accounting data' is precisely what drilling from a trial balance line into the ledger and then into the source entry gives you. It is a state-law requirement, not a convenience feature — which is why every total on screen stays clickable all the way down.
+
+Source: WAC 314-55-087 (current text WSR 24-19-040, filed 9/11/24, effective 10/12/24). https://app.leg.wa.gov/wac/default.aspx?cite=314-55-087

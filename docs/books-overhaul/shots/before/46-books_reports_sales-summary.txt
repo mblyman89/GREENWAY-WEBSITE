@@ -1,0 +1,90 @@
+Reports›Sales Summary
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+SALES REPORTS
+Sales summary
+Discounts & loyalty
+By category
+Tax owed
+SHOW BY
+Day
+Month
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Sales Summary
+
+Dec 1 – Dec 31, 2026
+
+What you sold, what customers paid, and how much of that is tax you hold for the state.
+
+CUSTOMERS PAID
+
+$99,339.13
+
+Everything that went into the tills, tax included.
+
+TAXES COLLECTED
+
+$31,283.62
+
+Excise + sales tax. Not yours — it goes to the state.
+
+YOUR SALES
+
+$68,055.51
+
+What you keep before cost of goods.
+
+ORDERS
+
+1,946
+
+Average order $51.05 paid
+
+HOW A SALE BREAKS DOWN
+
+Shelf price
+$123,136.02
+Discounts
+($19,596.06)
+Loyalty
+($4,200.83)
+Customers paid
+$99,339.13
+Excise tax (37%)
+($24,955.19)
+Sales tax
+($6,328.43)
+Your sales
+$68,055.51
+
+Discounts and loyalty took 19.3% off shelf price. Washington register prices include tax, so the taxes come out of what customers paid.
+
+DAY	ORDERS	SHELF PRICE	DISCOUNTS	LOYALTY	CUSTOMERS PAID	EXCISE TAX	SALES TAX	YOUR SALES
+Tue, Dec 1	145	$9,910.00	($850.85)	($825.80)	$8,233.35	$2,078.25	$523.77	$5,631.33
+Wed, Dec 2	124	$6,561.00	($799.80)	($245.95)	$5,515.25	$1,390.23	$350.93	$3,774.09
+Thu, Dec 3	133	$7,996.00	($567.60)	($638.50)	$6,789.90	$1,716.59	$431.68	$4,641.63
+Fri, Dec 4	188	$10,185.00	($1,311.40)	($359.30)	$8,514.30	$2,151.46	$541.36	$5,821.48
+Sat, Dec 5	176	$10,154.00	($2,392.69)	($22.38)	$7,738.93	$1,949.65	$492.40	$5,296.88
+Sun, Dec 6	210	$17,481.00	($4,435.50)	($149.75)	$12,895.75	$3,236.22	$821.86	$8,837.67
+Mon, Dec 7	119	$7,864.00	($816.25)	($313.05)	$6,734.70	$1,698.40	$428.47	$4,607.83
+Tue, Dec 8	128	$6,346.00	($664.70)	($322.70)	$5,358.60	$1,354.45	$340.75	$3,663.40
+Wed, Dec 9	129	$7,800.00	($1,151.00)	($327.95)	$6,321.05	$1,565.84	$404.58	$4,350.63
+Thu, Dec 10	139	$8,697.01	($740.08)	($503.25)	$7,453.68	$1,876.76	$474.42	$5,102.50
+Fri, Dec 11	189	$12,155.01	($1,602.00)	($324.25)	$10,228.76	$2,576.22	$651.09	$7,001.45
+Sat, Dec 12	164	$10,138.00	($2,205.01)	($139.20)	$7,793.79	$1,909.22	$500.51	$5,384.06
+Sun, Dec 13	102	$7,849.00	($2,059.18)	($28.75)	$5,761.07	$1,451.90	$366.61	$3,942.56
+Total	1,946	$123,136.02	($19,596.06)	($4,200.83)	$99,339.13	$24,955.19	$6,328.43	$68,055.51
+✓ Ties to the books. Customers paid $99,339.13 = your sales $68,055.51 + taxes $31,283.62, on every row. The Profit & Loss also counts Cash Over / (Short) ($1.90) (not from the register), so its Sales total is $68,053.61.
+
+Shelf price and discounts come from the register's own receipt totals; every other column comes from the posted books. Click an amount in “Customers paid” to see the till entries for that day.

@@ -1,0 +1,359 @@
+Reports›Vendor Ledger
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+VENDOR HISTORY
+Purchase history
+Vendor ledger
+Payment history
+What you still owe →
+VENDOR
+Every vendor (47)
+1937 FARMS
+2K Gardens
+Alpha Crux, llc
+BACONS BUDS
+BELLEVUE CANNABIS COMPANY
+Botanica Seattle
+BOTANICAL ARTS - 431389
+Canna Pacific
+Canna Processing
+Clarity Farms
+CONSCIOUS CANNABIS Proc
+DG Partners LLC
+DILUVIAN FARMS, LLC
+Dope Synergy LLC
+Downtown Cannabis Company
+Edgemont Group dba Sungrown
+EVERGREEN HERBAL
+EVERIGREENE
+FIRE BROS - 436479
+FIRETREE LLC
+Free Rain Farms
+Gasworks
+Green Adventures
+GREEN LABS
+Green Revolution
+Harmony Farms – 447685
+HEAVENLY BUDS
+HIGH END FARMS
+JMS. CONSULTANTS
+Khush Kush
+LEGAL BEVERAGES
+LIFTED CANNABIS
+NALLEY VALLEY PARTNERS LLC
+NCMX, LLC
+Northwest Distributing LLC DBA 2727
+O YEAH TWO LLC
+PASTIME BRANDS LLC
+Perma
+PINNACLE GREEN
+Potential Energy - Joint Ventures
+Seattle Bubble Works
+Seattles Private Reserve
+TODDCO INC
+TRANSLUCENCY LLC
+Two Heads Co LLC - 412851
+Walden Cannabis
+WAMSTERDAM FARMS
+Show
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Vendor Ledger
+
+Dec 1 – Dec 31, 2026
+
+Vendor by vendor: what you owed at the start, every bill and payment, and what you owe at the end.
+
+OWED AT THE START
+
+$105,700.15
+
+On Dec 1, 2026
+
++ NEW BILLS
+
+$38,064.61
+
+− PAYMENTS
+
+$0.00
+
+No vendor payments entered yet
+
+= OWED AT THE END
+
+$143,764.76
+
+On Dec 31, 2026
+
+1937 FARMS
+Owed $2,345.76
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,345.76
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,345.76
+2K Gardens
+Owed $6,003.25
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,494.50
+Dec 3, 2026	BILL	GF43670900004346	$2,508.75	—	$6,003.25
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,508.75	—	$6,003.25
+Alpha Crux, llc
+Owed $3,742.60
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,742.60
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,742.60
+BACONS BUDS
+Owed $4,347.65
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$4,347.65
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$4,347.65
+BELLEVUE CANNABIS COMPANY
+Owed $3,137.15
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 9, 2026	BILL	01M98TRARM30MRW9	$3,137.15	—	$3,137.15
+Dec 31, 2026	Owed at the end · bills and payments this period	$3,137.15	—	$3,137.15
+Botanica Seattle
+Owed $1,732.80
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,732.80
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,732.80
+BOTANICAL ARTS - 431389
+Owed $6,468.77
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,714.41
+Dec 4, 2026	BILL	20195603591400697	$2,754.36	—	$6,468.77
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,754.36	—	$6,468.77
+Canna Pacific
+Owed $4,258.95
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$4,258.95
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$4,258.95
+Canna Processing
+Owed $747.40
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$747.40
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$747.40
+Clarity Farms
+Owed $7,359.40
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$5,089.40
+Dec 4, 2026	BILL	GF41969000021593	$2,270.00	—	$7,359.40
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,270.00	—	$7,359.40
+CONSCIOUS CANNABIS Proc
+Owed $3,415.95
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,415.95
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,415.95
+DG Partners LLC
+Owed $3,194.40
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,194.40
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,194.40
+DILUVIAN FARMS, LLC
+Owed $1,860.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,860.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,860.00
+Dope Synergy LLC
+Owed $4,086.26
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$4,086.26
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$4,086.26
+Downtown Cannabis Company
+Owed $3,627.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,627.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,627.00
+Edgemont Group dba Sungrown
+Owed $1,996.70
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 10, 2026	BILL	12075715751234548	$486.00	—	$486.00
+Dec 10, 2026	BILL	12075723314133709	$1,510.70	—	$1,996.70
+Dec 31, 2026	Owed at the end · bills and payments this period	$1,996.70	—	$1,996.70
+EVERGREEN HERBAL
+Owed $3,856.32
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,686.24
+Dec 9, 2026	BILL	M07825653309	$2,170.08	—	$3,856.32
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,170.08	—	$3,856.32
+EVERIGREENE
+Owed $2,394.95
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,394.95
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,394.95
+FIRE BROS - 436479
+Owed $7,449.25
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$7,449.25
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$7,449.25
+FIRETREE LLC
+Owed $3,081.28
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,081.28
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,081.28
+Free Rain Farms
+Owed $1,896.30
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,896.30
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,896.30
+Gasworks
+Owed $2,406.60
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 3, 2026	BILL	21055647048735331	$2,406.60	—	$2,406.60
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,406.60	—	$2,406.60
+Green Adventures
+Owed $2,037.90
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,037.90
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,037.90
+GREEN LABS
+Owed $2,656.37
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,656.37
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,656.37
+Green Revolution
+Owed $2,800.95
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,800.95
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,800.95
+Harmony Farms – 447685
+Owed $2,979.53
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,979.53
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,979.53
+HEAVENLY BUDS
+Owed $6,739.82
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,852.18
+Dec 7, 2026	BILL	21575678966752680	$2,887.64	—	$6,739.82
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,887.64	—	$6,739.82
+HIGH END FARMS
+Owed $3,114.50
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 9, 2026	BILL	01M9B8PVRNTBCYV2	$3,114.50	—	$3,114.50
+Dec 31, 2026	Owed at the end · bills and payments this period	$3,114.50	—	$3,114.50
+JMS. CONSULTANTS
+Owed $982.50
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 10, 2026	BILL	17265705910548371	$982.50	—	$982.50
+Dec 31, 2026	Owed at the end · bills and payments this period	$982.50	—	$982.50
+Khush Kush
+Owed $1,580.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,580.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,580.00
+LEGAL BEVERAGES
+Owed $376.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$376.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$376.00
+LIFTED CANNABIS
+Owed $8,136.13
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$4,951.32
+Dec 7, 2026	BILL	16205681721908535	$3,184.81	—	$8,136.13
+Dec 31, 2026	Owed at the end · bills and payments this period	$3,184.81	—	$8,136.13
+NALLEY VALLEY PARTNERS LLC
+Owed $3,198.90
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$3,198.90
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$3,198.90
+NCMX, LLC
+Owed $3,839.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,624.00
+Dec 5, 2026	BILL	62785673133716074	$2,215.00	—	$3,839.00
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,215.00	—	$3,839.00
+Northwest Distributing LLC DBA 2727
+Owed $1,500.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,500.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,500.00
+O YEAH TWO LLC
+Owed $2,550.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,350.00
+Dec 4, 2026	BILL	GF41720100006337	$1,200.00	—	$2,550.00
+Dec 31, 2026	Owed at the end · bills and payments this period	$1,200.00	—	$2,550.00
+PASTIME BRANDS LLC
+Owed $1,777.78
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,777.78
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,777.78
+Perma
+Owed $500.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$500.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$500.00
+PINNACLE GREEN
+Owed $1,812.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,812.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,812.00
+Potential Energy - Joint Ventures
+Owed $1,625.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,625.00
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$1,625.00
+Seattle Bubble Works
+Owed $2,456.00
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$1,709.00
+Dec 10, 2026	BILL	GF42868600013319	$747.00	—	$2,456.00
+Dec 31, 2026	Owed at the end · bills and payments this period	$747.00	—	$2,456.00
+Seattles Private Reserve
+Owed $2,086.20
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 10, 2026	BILL	11805713931895067	$2,086.20	—	$2,086.20
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,086.20	—	$2,086.20
+TODDCO INC
+Owed $517.20
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$517.20
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$517.20
+TRANSLUCENCY LLC
+Owed $1,457.82
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 12, 2026	BILL	20365739890218382	$1,457.82	—	$1,457.82
+Dec 31, 2026	Owed at the end · bills and payments this period	$1,457.82	—	$1,457.82
+Two Heads Co LLC - 412851
+Owed $2,093.80
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$2,093.80
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$2,093.80
+Walden Cannabis
+Owed $4,593.12
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$4,593.12
+Dec 31, 2026	Owed at the end · bills and payments this period	—	—	$4,593.12
+WAMSTERDAM FARMS
+Owed $2,945.50
+DATE	TYPE	INVOICE / MANIFEST	BILL	PAYMENT	BALANCE
+Dec 1, 2026	Owed at the start	$0.00
+Dec 4, 2026	BILL	GF41639200015710	$2,945.50	—	$2,945.50
+Dec 31, 2026	Owed at the end · bills and payments this period	$2,945.50	—	$2,945.50
+Total · 47 vendors
+Start $105,700.15
++ Bills $38,064.61
+− Paid $0.00
+= Owed $143,764.76
+✓ Ties to the books. Accounts Payable (30000) on the books on Dec 31, 2026: $143,764.76 · owed at the end in this report: $143,764.76.
+
+A bill is the accepted delivery manifest. When you record a check to a vendor it shows here as a payment and the balance drops. Click any amount to see the full entry.
