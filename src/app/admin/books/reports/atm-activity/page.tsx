@@ -124,18 +124,19 @@ export default async function AtmActivityPage({ searchParams }: { searchParams: 
               <p className="font-semibold text-white">How ATM days get into the books</p>
               <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-xs text-white/65">
                 <li>
-                  Open{" "}
+                  Every morning, after the PAI sync, each settled day since the cut-over posts itself
+                  using the ATM-SETTLE template you approved. To do it right now, open{" "}
                   <Link href="/admin/atm?tab=transactions" className="text-[var(--admin-gold)] underline">
                     ATM → Transactions &amp; Fees
                   </Link>{" "}
-                  and press <em>File these days into the books</em>. Each day becomes one draft entry for the ATM business.
+                  and press <em>Book settled days now</em>.
                 </li>
                 <li>
-                  Approve the drafts on{" "}
+                  A day larger than $25,000, or one that does not match what PAI reported, waits on{" "}
                   <Link href="/admin/books/drafts" className="text-[var(--admin-gold)] underline">
                     Drafts waiting
-                  </Link>
-                  . A person approves ATM entries because the machine&apos;s cash is checked against a physical count.
+                  </Link>{" "}
+                  for you to approve.
                 </li>
                 <li>Come back here: the day turns green and the surcharge ties to 51000.</li>
               </ol>

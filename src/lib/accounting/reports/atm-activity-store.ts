@@ -99,7 +99,9 @@ export async function loadAtmActivity(from: string, to: string): Promise<AtmActi
           .from("gl_journals")
           .select("id, source_ref, status, journal_no")
           .eq("entity_id", entityId)
-          .eq("source_kind", "atm")
+          // ATM-AP: settled days post as 'bank' (ATM-SETTLE); any older drafts were 'atm'.
+          .in("source_kind", ["atm", "bank"])
+          .like("source_ref", "atm-settle:%")
           .gte("journal_date", from)
           .lte("journal_date", to)
           .order("id", { ascending: true })
