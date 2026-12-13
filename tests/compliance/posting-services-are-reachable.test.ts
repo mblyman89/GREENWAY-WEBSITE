@@ -327,7 +327,7 @@ describe("the ATM settlement door specifically (D-40)", () => {
   it("the panel shows refusals before successes and sends the owner to approvals", () => {
     const src = readFileSync(PANEL, "utf8");
     const refused = src.indexOf("Not filed \u2014 these need you");
-    const filed = src.indexOf("Filed as drafts");
+    const filed = src.indexOf("Booked\n");
     expect(refused).toBeGreaterThan(-1);
     expect(filed).toBeGreaterThan(-1);
     expect(refused).toBeLessThan(filed);
