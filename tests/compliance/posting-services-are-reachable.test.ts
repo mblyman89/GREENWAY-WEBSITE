@@ -267,25 +267,29 @@ describe("the ATM settlement door specifically (D-40)", () => {
 
   it("the service submits through the ledger door, not by writing rows itself", () => {
     const src = readFileSync(SERVICE, "utf8");
-    expect(/\bawait submitJournal\(/.test(src)).toBe(true);
+    // ATM-AP: the ledger door is submitJournal, handed to submitTemplated.
+    expect(/\bawait submitTemplated\(\s*submitJournal,/.test(src)).toBe(true);
     // A direct table write would bypass every check in migration 0172.
     expect(src).not.toContain('.from("gl_journals")');
     expect(src).not.toContain('.from("gl_journal_lines")');
   });
 
-  it("posts as sourceKind 'atm', because 10300 is a control account", () => {
+  it("posts as sourceKind 'bank' (never 'manual'), because 10300 is a control account", () => {
     // 0172 check (6) refuses a 'manual' journal touching a control account. The
     // constant is read from the core rather than retyped, so the two cannot
     // drift into different answers.
     const src = readFileSync(SERVICE, "utf8");
-    expect(src).toContain("sourceKind: ATM_SOURCE_KIND");
+    expect(src).toContain("sourceKind: ATM_SETTLEMENT_SOURCE_KIND");
     expect(src).toContain('from "@/lib/atm/atm-posting-core"');
   });
 
-  it("never auto-posts, so every settled day lands as a draft for review", () => {
-    // Every proposal carries postable:false — a person reconciles the ATM
-    // against a physical count. Creating the draft is the ask; posting is not.
-    expect(readFileSync(SERVICE, "utf8")).not.toContain("autoPost: true");
+  it("ATM-AP: auto-posts ONLY through the owner-approved ATM-SETTLE template, with draft fallback", () => {
+    // Owner, 2026-12-13: "ATM revenue and activities are fine to be auto posted".
+    const src = readFileSync(SERVICE, "utf8");
+    expect(src).toContain("ATM_SETTLEMENT_TEMPLATE");
+    // The single autoPost: true sits inside the submitTemplated call.
+    expect(src.split("autoPost: true").length - 1).toBe(1);
+    expect(src.indexOf("autoPost: true")).toBeGreaterThan(src.indexOf("await submitTemplated("));
   });
 
   it("invents no account codes of its own", () => {
