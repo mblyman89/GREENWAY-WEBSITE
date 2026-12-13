@@ -323,6 +323,16 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
        */
       "/admin/books/form-940/sheet",
       /*
+       * P5 (bible 16 §16.6): the P&L by Month, P&L Comparison and 280E Summary
+       * reports. Exempt from the MENU on purpose -- they open from the Reports
+       * Center (/admin/books/reports, which IS in the menu), the way QuickBooks
+       * and Sage keep individual reports inside one Reports screen instead of
+       * crowding the sidebar. p5-pl-reports.test.ts asserts the catalog links.
+       */
+      "/admin/books/reports/pl-by-month",
+      "/admin/books/reports/pl-compare",
+      "/admin/books/reports/280e-summary",
+      /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just
        * the forms" door in the header of /admin/books/wa-quarterly, which IS in
