@@ -84,12 +84,14 @@ export default async function SalesByCategoryPage({ searchParams }: { searchPara
                         )}
                       </td>
                       <td className="px-3 py-1.5 print:hidden">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded-full bg-white/[0.05]">
-                            <div className="h-2 rounded-full bg-[var(--admin-gold)]/80" style={{ width: `${r.shareTenths / 10}%` }} />
+                        {r.isAdjustment ? null : (
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 flex-1 rounded-full bg-white/[0.05]">
+                              <div className="h-2 rounded-full bg-[var(--admin-gold)]/80" style={{ width: `${r.shareTenths / 10}%` }} />
+                            </div>
+                            <span className="w-11 text-right text-[11px] tabular-nums text-white/55">{pctText(r.shareTenths)}</span>
                           </div>
-                          <span className="w-11 text-right text-[11px] tabular-nums text-white/55">{r.isAdjustment ? "—" : pctText(r.shareTenths)}</span>
-                        </div>
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-1.5 text-right text-white/70">
                         {r.cogsCode ? (
