@@ -64,11 +64,23 @@ export default async function PaymentHistoryPage({ searchParams }: { searchParam
               cents={p.totals.waitingCents}
               hint={p.totals.waitingCount ? `${p.totals.waitingCount} waiting${p.totals.checksWaiting ? ` · ${p.totals.checksWaiting} ${p.totals.checksWaiting === 1 ? "check" : "checks"} not cashed yet` : ""}` : "Nothing outstanding"}
             />
-            <StatCard
-              label="Paid from"
-              value={p.byFrom.length ? <span className="text-base">{p.byFrom.map((f) => f.name).join(" · ")}</span> : "—"}
-              hint={p.byFrom.length ? p.byFrom.map((f) => `${f.code}: ${formatCents(f.amountCents)}`).join(" · ") : undefined}
-            />
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 print:border-black/20">
+              <p className="text-xs uppercase tracking-wide text-white/50 print:text-black">Paid from</p>
+              {p.byFrom.length ? (
+                <ul className="mt-1.5 space-y-0.5 text-xs">
+                  {p.byFrom.map((f) => (
+                    <li key={f.code} className="flex justify-between gap-2">
+                      <span className="truncate text-white/75" title={`${f.code} · ${f.count} ${f.count === 1 ? "payment" : "payments"}`}>
+                        {f.name}
+                      </span>
+                      <span className="tabular-nums text-white print:text-black">{formatCents(f.amountCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xl font-bold text-white/40">—</p>
+              )}
+            </div>
           </div>
 
           {!p.factsRead ? (
@@ -83,7 +95,7 @@ export default async function PaymentHistoryPage({ searchParams }: { searchParam
               {[
                 { id: null, label: `All (${p.totals.count})` },
                 { id: "waiting", label: `Waiting for the bank (${p.totals.waitingCount})` },
-                { id: "cleared", label: "Cleared" },
+                { id: "cleared", label: `Cleared (${p.rows.filter((r) => r.status === "cleared" || r.status === "bank_feed").length})` },
               ].map((f) => (
                 <Link
                   key={f.label}
