@@ -11,7 +11,7 @@ import Link from "next/link";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
 import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
-import { buildCashFlow, type CfRow } from "@/lib/accounting/reports/cash-flow-core";
+import { buildCashFlow, cashFlowStory, type CfRow } from "@/lib/accounting/reports/cash-flow-core";
 import { loadCashFlowSource } from "@/lib/accounting/reports/cash-flow-store";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
 import { ReportFrame, ReportProblems } from "@/components/admin/books/ReportFrame";
@@ -89,6 +89,11 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
               <p className="mt-1 text-xs text-white/50">Should match what you counted</p>
             </div>
           </div>
+
+          <p className="mb-6 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm leading-relaxed text-white/85 print:border-black/20 print:text-black">
+            <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-[var(--admin-gold)] print:text-black">In short</span>
+            {cashFlowStory(r)}
+          </p>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm text-white print:text-black">

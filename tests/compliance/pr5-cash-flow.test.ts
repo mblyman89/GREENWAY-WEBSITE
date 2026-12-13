@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
-import { buildCashFlow, cashFlowBucket, cashFlowToCsv, type CfAccountFact, type CfLine } from "@/lib/accounting/reports/cash-flow-core";
+import { buildCashFlow, cashFlowBucket, cashFlowStory, cashFlowToCsv, type CfAccountFact, type CfLine } from "@/lib/accounting/reports/cash-flow-core";
 import { REPORT_CATALOG } from "@/lib/accounting/reports/report-catalog";
 
 const accounts: CfAccountFact[] = [
@@ -107,6 +107,15 @@ describe("the statement", () => {
   });
   it("cash accounts listed for the proof box", () => {
     expect(r.cashAccounts.map((c) => c.code)).toEqual(["10100", "10110"]);
+  });
+});
+
+describe("the one-sentence story", () => {
+  it("names profit, the cash change, and the two biggest reasons", () => {
+    const s = cashFlowStory(r);
+    expect(s).toMatch(/^You made \$190\.00 profit, and your cash went up by \$185\.00\./);
+    expect(s).toContain("bills not yet paid (+$600.00)");
+    expect(s).toContain("buying more inventory (−$500.00)");
   });
 });
 

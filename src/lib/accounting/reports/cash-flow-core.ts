@@ -242,3 +242,41 @@ export function cashFlowToCsv(r: CashFlowReport, periodLabel: string): string {
   rows.push(["Difference (should be 0.00)", dollars(r.differenceCents)]);
   return rows.map((x) => x.map(cell).join(",")).join("\r\n") + "\r\n";
 }
+
+// ---------------------------------------------------------------------------
+// THE STORY IN ONE SENTENCE — why cash differs from profit, for a novice.
+// ---------------------------------------------------------------------------
+
+function plainDollars(c: number): string {
+  const a = Math.abs(c);
+  return `$${Math.floor(a / 100).toLocaleString("en-US")}.${String(a % 100).padStart(2, "0")}`;
+}
+
+/** Short names for the biggest movers, used in the summary sentence. */
+const SHORT: Record<string, { in: string; out: string }> = {
+  inventory: { in: "selling down inventory", out: "buying more inventory" },
+  ap: { in: "bills not yet paid", out: "paying down bills" },
+  excise: { in: "excise tax collected but not yet paid to the state", out: "paying excise tax owed from before" },
+  salestax: { in: "sales tax collected but not yet paid to the state", out: "paying sales tax owed from before" },
+  depreciation: { in: "depreciation (a paper cost)", out: "depreciation" },
+};
+
+export function cashFlowStory(r: CashFlowReport): string {
+  const profit = r.netIncomeCents;
+  const change = r.netChangeCents;
+  const movers = r.sections
+    .flatMap((s) => s.rows.map((x) => ({ ...x, section: s.key })))
+    .filter((x) => x.key !== "net_income" && x.cents !== 0)
+    .sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))
+    .slice(0, 2);
+  const head = `You made ${profit < 0 ? "a loss of " : ""}${plainDollars(profit)}${profit < 0 ? "" : " profit"}, and your cash went ${change >= 0 ? "up" : "down"} by ${plainDollars(change)}.`;
+  if (movers.length === 0 || Math.abs(change - profit) < 100) return head;
+  const why = movers
+    .map((m) => {
+      const s = SHORT[m.key];
+      const what = s ? (m.cents > 0 ? s.in : s.out) : m.label.toLowerCase();
+      return `${what} (${m.cents > 0 ? "+" : "−"}${plainDollars(m.cents)})`;
+    })
+    .join(" and ");
+  return `${head} The biggest reasons for the difference: ${why}.`;
+}
