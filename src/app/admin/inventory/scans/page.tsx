@@ -23,6 +23,8 @@ import { Button } from "@/components/admin/ui";
 import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
 import { readDuplicateBarcodes, readScansForDay } from "@/lib/pos/scan-log-store";
 import { SCAN_RESULT_LABEL, summarizeFailedScans } from "@/lib/pos/scan-log-core";
+import { readLotCountCheck } from "@/lib/inventory/lot-count-check-store";
+import { fixLotStatusesAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +34,10 @@ const TH = "px-2 py-1 text-left text-xs font-bold uppercase tracking-wider text-
 const TD = "px-2 py-1 align-top text-sm text-[var(--admin-text)]";
 const ALL_PAGE = 200;
 
-type Tab = "failed" | "duplicates" | "all";
+type Tab = "failed" | "duplicates" | "all" | "lotcheck";
 
 function parseTab(v: string | undefined): Tab {
-  return v === "duplicates" || v === "all" ? v : "failed";
+  return v === "duplicates" || v === "all" || v === "lotcheck" ? v : "failed";
 }
 
 function parseDay(v: string | undefined): string {
@@ -215,7 +217,82 @@ async function AllTab({ day, page }: { day: string; page: number }) {
   );
 }
 
-export default async function RegisterScansPage({ searchParams }: { searchParams: Promise<{ tab?: string; day?: string; page?: string }> }) {
+const LOT_CHECK_SHOWN = 300;
+
+async function LotCheckTab({ fixed, error }: { fixed: string | undefined; error: string | undefined }) {
+  const read = await readLotCountCheck();
+  if (!read.ok) return <div className={CARD} data-testid="scans-error">{read.error}</div>;
+  const { rows, counts, lotsChecked } = read.summary;
+  const shown = rows.slice(0, LOT_CHECK_SHOWN);
+  return (
+    <div className={CARD} data-testid="scans-lotcheck">
+      <h2 className={H2}>Lot count check ({lotsChecked} lots)</h2>
+      <p className="mb-3 text-sm text-[var(--admin-text-muted)]">
+        A lot marked Sold out that still has units never comes up when its barcode is scanned, and a lot marked Active with nothing left
+        is offered to the cashier and then refused. Fix statuses makes Active / Sold out follow the quantity on every lot listed as a
+        status mismatch. It never changes a quantity, and every change is in the Security Log. A quantity that is wrong needs a count.
+        {read.partial ? " The list may be incomplete (a read stopped early). Refresh to try again." : ""}
+        {read.ledgerRead ? "" : " Counts could not be read, so lots never counted are not listed this time."}
+      </p>
+      {fixed !== undefined ? (
+        <p className="mb-3 text-sm font-bold text-[var(--admin-text)]" data-testid="lotcheck-fixed">
+          {fixed === "0" ? "Nothing needed fixing." : `${fixed} lot status${fixed === "1" ? "" : "es"} fixed.`}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="mb-3 text-sm font-bold text-red-600" data-testid="lotcheck-error">
+          Nothing was fixed: {error}
+        </p>
+      ) : null}
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-[var(--admin-text)]">
+        <span>Status mismatches: <strong>{counts.status_mismatch}</strong></span>
+        <span>Never counted: <strong>{counts.never_counted}</strong></span>
+        {counts.status_mismatch > 0 ? (
+          <form action={fixLotStatusesAction} className="ml-auto">
+            <Button type="submit" variant="primary" size="sm" data-testid="lotcheck-fix-button">
+              Fix statuses ({counts.status_mismatch})
+            </Button>
+          </form>
+        ) : null}
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-[var(--admin-text)]">Every lot&apos;s status matches its quantity.</p>
+      ) : (
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={TH}>Problem</th>
+              <th className={TH}>Product</th>
+              <th className={TH}>Lot</th>
+              <th className={TH}>What we see</th>
+              <th className={TH}>Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={`${r.kind}:${r.lotId}`}>
+                <td className={TD}>{r.kind === "status_mismatch" ? "Status" : r.kind === "never_counted" ? "Never counted" : "Records"}</td>
+                <td className={TD}>{r.productName ?? "(no name)"}</td>
+                <td className={`${TD} font-mono`}>
+                  <Link className="underline" href={`/admin/inventory/${r.lotId}`}>
+                    {r.lotCode ?? "open lot"}
+                  </Link>
+                </td>
+                <td className={TD}>{r.detail}</td>
+                <td className={TD}>{r.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {rows.length > shown.length ? (
+        <p className="mt-2 text-xs text-[var(--admin-text-muted)]">Showing the first {shown.length} of {rows.length}; status problems first.</p>
+      ) : null}
+    </div>
+  );
+}
+
+export default async function RegisterScansPage({ searchParams }: { searchParams: Promise<{ tab?: string; day?: string; page?: string; fixed?: string; error?: string }> }) {
   await requirePermission("inventory.manage");
   const sp = await searchParams;
   const tab = parseTab(sp.tab);
@@ -225,6 +302,7 @@ export default async function RegisterScansPage({ searchParams }: { searchParams
     { id: "failed", label: "Failed" },
     { id: "duplicates", label: "Duplicates" },
     { id: "all", label: "All scans" },
+    { id: "lotcheck", label: "Lot check" },
   ];
   return (
     <div className="space-y-5">
@@ -239,7 +317,7 @@ export default async function RegisterScansPage({ searchParams }: { searchParams
             {t.label}
           </Button>
         ))}
-        {tab !== "duplicates" ? (
+        {tab === "failed" || tab === "all" ? (
           <form className="ml-auto flex items-center gap-2" action="/admin/inventory/scans">
             <input type="hidden" name="tab" value={tab} />
             <Button href={href(tab, addPacificDays(day, -1))} variant="neutral" size="sm">
@@ -258,7 +336,15 @@ export default async function RegisterScansPage({ searchParams }: { searchParams
         ) : null}
       </div>
       <Suspense fallback={<div className={CARD}>Loading scans...</div>}>
-        {tab === "failed" ? <FailedTab day={day} /> : tab === "duplicates" ? <DuplicatesTab /> : <AllTab day={day} page={page} />}
+        {tab === "failed" ? (
+          <FailedTab day={day} />
+        ) : tab === "duplicates" ? (
+          <DuplicatesTab />
+        ) : tab === "lotcheck" ? (
+          <LotCheckTab fixed={sp.fixed} error={sp.error} />
+        ) : (
+          <AllTab day={day} page={page} />
+        )}
       </Suspense>
     </div>
   );
