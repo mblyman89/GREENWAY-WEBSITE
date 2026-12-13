@@ -107,7 +107,8 @@ describe("ATM settlements become drafts (D-40)", () => {
     expect(sent.lines.every((l) => (l.description ?? "").length > 0)).toBe(true);
     // The entry must balance to the cent.
     expect(sent.lines.reduce((s, l) => s + l.amountCents, 0)).toBe(0);
-    expect(sent.sourceKind).toBe("atm");
+    // ATM-AP: a settled day is bank money into 10300, posted as 'bank'.
+    expect(sent.sourceKind).toBe("bank");
     expect(sent.sourceRef).toBe("atm-settle:HG26499:2026-08-14");
   });
 
@@ -171,8 +172,8 @@ describe("ATM settlements become drafts (D-40)", () => {
       journalNo: null,
       status: null,
       outcome: null,
-      code: "GL_PERIOD_CLOSED",
-      message: "That accounting period is closed.",
+      code: "GL_POST_CONFLICT",
+      message: "That day was already recorded with different amounts.",
     });
 
     const run = await postAtmSettlementProposals([buildAtmSettlementProposal(GOOD)]);
@@ -181,8 +182,8 @@ describe("ATM settlements become drafts (D-40)", () => {
     expect(run.refused).toBe(1);
     expect(o.kind).toBe("refused");
     if (o.kind === "refused") {
-      expect(o.code).toBe("GL_PERIOD_CLOSED");
-      expect(o.message).toBe("That accounting period is closed.");
+      expect(o.code).toBe("GL_POST_CONFLICT");
+      expect(o.message).toBe("That day was already recorded with different amounts.");
     }
   });
 
@@ -210,5 +211,48 @@ describe("ATM settlements become drafts (D-40)", () => {
       expect(o.code).toBe("CORE");
       expect(o.message).toMatch(/fewer than two lines/i);
     }
+  });
+});
+
+describe("ATM-AP: settled days post against the owner-approved ATM-SETTLE template", () => {
+  type Sent = { autoPost?: boolean; templateCode?: string | null; expectedCents?: number | null; sourceKind: string };
+
+  it("asks to auto-post against ATM-SETTLE, expecting exactly what PAI reported", async () => {
+    vi.mocked(submitJournal).mockClear();
+    await postAtmSettlementProposals([buildAtmSettlementProposal(GOOD)]);
+    const sent = vi.mocked(submitJournal).mock.calls[0]?.[0] as Sent;
+    expect(sent.autoPost).toBe(true);
+    expect(sent.templateCode).toBe("ATM-SETTLE");
+    expect(sent.sourceKind).toBe("bank");
+    // surcharge + dispensed: the zero-tolerance figure the database re-checks.
+    expect(sent.expectedCents).toBe(34_500 + 1_240_000);
+  });
+
+  it("counts a day the ledger posted as posted", async () => {
+    vi.mocked(submitJournal).mockResolvedValueOnce({
+      ok: true, journalId: "j-9", journalNo: 9, status: "posted", outcome: "created",
+      code: "GL_POSTED", message: "Posted.",
+    });
+    const run = await postAtmSettlementProposals([buildAtmSettlementProposal(GOOD)]);
+    expect(run.posted).toBe(1);
+    expect(run.recorded).toBe(1);
+    const o = run.outcomes[0];
+    expect(o.kind === "recorded" && o.posted).toBe(true);
+  });
+
+  it("a day the template declines (over the ceiling) is filed again as a plain draft, never lost", async () => {
+    vi.mocked(submitJournal).mockClear();
+    vi.mocked(submitJournal).mockResolvedValueOnce({
+      ok: false, journalId: null, journalNo: null, status: null, outcome: null,
+      code: "GL_AUTOPOST_OVER_LIMIT", message: "Over the ceiling.",
+    });
+    const run = await postAtmSettlementProposals([buildAtmSettlementProposal(GOOD)]);
+    const calls = vi.mocked(submitJournal).mock.calls.map((c) => c[0] as Sent);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].autoPost).toBe(false);
+    expect(calls[1].templateCode).toBeNull();
+    expect(run.recorded).toBe(1);
+    expect(run.posted).toBe(0);
+    expect(run.refused).toBe(0);
   });
 });
