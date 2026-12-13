@@ -49,9 +49,9 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
     blurb: "Bills, vendors and when they are due.",
     reports: [
       { id: "unbilled", title: "Received, not yet billed", question: "Which manifests have no bill yet?", href: "/admin/books/purchases", status: "ready", usesPeriod: false },
-      { id: "ap_aging", title: "A/P Aging Summary", question: "How old are our unpaid bills?", href: null, status: "planned", when: "vendor reports slice", usesPeriod: false },
-      { id: "unpaid_bills", title: "Unpaid Bills", question: "What is still open, bill by bill?", href: null, status: "planned", when: "vendor reports slice", usesPeriod: false },
-      { id: "vendor_balance", title: "Vendor Balance", question: "How much do we owe each vendor?", href: null, status: "planned", when: "vendor reports slice", usesPeriod: false },
+      { id: "ap_aging", title: "A/P Aging Summary", question: "How old are our unpaid bills?", href: "/admin/books/reports/ap-aging", status: "ready", usesPeriod: false },
+      { id: "unpaid_bills", title: "Unpaid Bills", question: "What is still open, bill by bill?", href: "/admin/books/reports/unpaid-bills", status: "ready", usesPeriod: false },
+      { id: "vendor_balance", title: "Vendor Balance", question: "How much do we owe each vendor?", href: "/admin/books/reports/vendor-balance", status: "ready", usesPeriod: true },
     ],
   },
   {

@@ -1,12 +1,12 @@
 /**
- * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow&from&to[&compare=prior_year]
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance&from&to[&compare=prior_year]
  *
  * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
  * CSV + print). Builds exactly the same figures as the screens. No writes.
  */
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
-import { resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
+import { resolveAsOf, resolvePeriod, formatPeriodLabel } from "@/lib/accounting/reports/report-period-core";
 import {
   build280eSummary,
   buildPlColumns,
@@ -20,6 +20,8 @@ import {
 import { loadPlSource } from "@/lib/accounting/reports/pl-columns-store";
 import { buildCashFlow, cashFlowToCsv } from "@/lib/accounting/reports/cash-flow-core";
 import { loadCashFlowSource } from "@/lib/accounting/reports/cash-flow-store";
+import { agingToCsv, buildOpenBills, unpaidBillsToCsv, vendorBalances, vendorBalanceToCsv } from "@/lib/accounting/reports/ap-core";
+import { loadApLines } from "@/lib/accounting/reports/ap-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -88,6 +90,23 @@ export async function GET(request: Request) {
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const r = buildCashFlow({ lines: src.lines, accounts: src.accounts, from: period.from, to: period.to });
     return csvResponse(cashFlowToCsv(r, label), `cash-flow_${stamp}.csv`);
+  }
+
+  if (report === "ap_aging" || report === "unpaid_bills") {
+    const asOf = resolveAsOf(pacificToday(), sp).to;
+    const src = await loadApLines(entity, asOf);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const r = buildOpenBills(src.lines, asOf);
+    const asOfLabel = `As of ${formatPeriodLabel(asOf, asOf).split(" – ")[1]}`;
+    return report === "ap_aging"
+      ? csvResponse(agingToCsv(r, asOfLabel), `ap-aging_${asOf}.csv`)
+      : csvResponse(unpaidBillsToCsv(r, asOfLabel), `unpaid-bills_${asOf}.csv`);
+  }
+
+  if (report === "vendor_balance") {
+    const src = await loadApLines(entity, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    return csvResponse(vendorBalanceToCsv(vendorBalances(src.lines, period.from, period.to), label), `vendor-balance_${stamp}.csv`);
   }
 
   return new Response("Unknown report.", { status: 400 });

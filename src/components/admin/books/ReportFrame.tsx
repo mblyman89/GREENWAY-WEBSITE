@@ -22,6 +22,7 @@ export function ReportFrame({
   extraParams,
   csvHref,
   controls,
+  asOfOnly,
   children,
 }: {
   title: string;
@@ -35,6 +36,11 @@ export function ReportFrame({
   csvHref?: string;
   /** Optional extra toolbar (e.g. comparison picker). */
   controls?: React.ReactNode;
+  /**
+   * "As of" reports (A/P aging, unpaid bills): one date, no period pills.
+   * The page reads `sp.to` as the as-of date.
+   */
+  asOfOnly?: boolean;
   children: React.ReactNode;
 }) {
   const keep = extraParams ?? {};
@@ -51,6 +57,22 @@ export function ReportFrame({
       </nav>
 
       <section className="rounded-xl border border-white/10 bg-white/[0.02] p-3 print:hidden">
+        {asOfOnly ? (
+          <form method="get" action={basePath} className="flex flex-wrap items-center gap-2 text-xs text-white/55">
+            {Object.entries(keep).map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+            <span className="mr-1 font-medium uppercase tracking-wide text-white/45">As of</span>
+            <input type="hidden" name="period" value="custom" />
+            <input type="date" name="to" defaultValue={period.to} aria-label="As of" className="rounded-md border border-white/15 bg-black/30 px-2 py-1 text-white" />
+            <button type="submit" className="rounded-md border border-white/20 px-2.5 py-1 text-white/80 hover:bg-white/5">
+              Apply
+            </button>
+            <Link href={basePath} className="rounded-full border border-white/15 px-3 py-1 text-white/60 hover:text-white">
+              Today
+            </Link>
+          </form>
+        ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs font-medium uppercase tracking-wide text-white/45">Report period</span>
           {PERIOD_PRESETS.filter((p) => p !== "custom").map((p) => (
@@ -80,6 +102,7 @@ export function ReportFrame({
             </button>
           </form>
         </div>
+        )}
         {controls ? <div className="mt-3 border-t border-white/10 pt-3">{controls}</div> : null}
       </section>
 
@@ -96,13 +119,18 @@ export function ReportFrame({
         <header className="mb-5 text-center">
           <p className="text-xs uppercase tracking-[0.18em] text-white/50 print:text-black/60">Greenway Marijuana</p>
           <h1 className="mt-1 text-xl font-semibold text-white print:text-black">{title}</h1>
-          <p className="text-sm text-white/70 print:text-black/70">{period.label}</p>
+          <p className="text-sm text-white/70 print:text-black/70">{asOfOnly ? `As of ${formatAsOf(period.to)}` : period.label}</p>
           <p className="mt-1 text-xs text-white/45 print:hidden">{subtitle}</p>
         </header>
         {children}
       </article>
     </div>
   );
+}
+
+function formatAsOf(d: string): string {
+  const m = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return `${m[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
 }
 
 /** A calm notice that the report does not tie or is incomplete (anti-drift 16.9). */
