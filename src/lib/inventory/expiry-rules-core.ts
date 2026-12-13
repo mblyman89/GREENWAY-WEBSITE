@@ -164,6 +164,62 @@ export function intakeExpirySource(expiresOn: string | null | undefined): "manif
 }
 
 /**
+ * register-scan-fixes (C): may a WCIA `coa_expire_date` be used as the lot's
+ * product expiry? 774 of 774 "manifest" expiries were the COA expire date,
+ * and 41 of them were on or before the day the lot arrived (16 Evergreen lots
+ * had expire == COA release). The nightly expired-quarantine cron then moved
+ * good stock to Quarantine. What the WCIA field means is recorded as U-90 in
+ * docs/ccrs-bible/12-unverified-register.md (most likely the COA's own
+ * validity date, not a best-by date).
+ *
+ * The date is REFUSED (left blank, so the owner's expiration rules fill it)
+ * when it is:
+ *  - on or before the COA release date (a COA cannot expire the day it is issued), or
+ *  - on or before the transfer / received date (nobody ships expired stock).
+ * Otherwise it is kept as today. The warning is shown on the intake review.
+ */
+export function coaExpiryForIntake(input: {
+  coaExpire: string | null | undefined;
+  coaRelease: string | null | undefined;
+  arrivedOn: string | null | undefined;
+}): { expiresOn: string | null; warning: string | null } {
+  const exp = ymdOrNull(input.coaExpire);
+  if (!exp) return { expiresOn: null, warning: null };
+  const rel = ymdOrNull(input.coaRelease);
+  if (rel && exp <= rel) {
+    return {
+      expiresOn: null,
+      warning: `COA expire date ${exp} is not after its release date ${rel}; not used as the product expiry (the expiration rules will set it).`,
+    };
+  }
+  const arr = ymdOrNull(input.arrivedOn);
+  if (arr && exp <= arr) {
+    return {
+      expiresOn: null,
+      warning: `COA expire date ${exp} is on or before the transfer date ${arr}; not used as the product expiry (the expiration rules will set it).`,
+    };
+  }
+  return { expiresOn: exp, warning: null };
+}
+
+/**
+ * register-scan-fixes (C): the nightly expired-quarantine cron must not act on
+ * a document expiry that is on or before the day the lot arrived: that date
+ * is the false COA date above, not a real expiry. True = suspicious, skip.
+ */
+export function isSuspiciousDocumentExpiry(input: {
+  expiresOn: string | null | undefined;
+  expiresOnSource: string | null | undefined;
+  receivedOn: string | null | undefined;
+}): boolean {
+  const exp = ymdOrNull(input.expiresOn);
+  const rec = ymdOrNull(input.receivedOn);
+  if (!exp || !rec) return false;
+  if (input.expiresOnSource !== "manifest") return false;
+  return exp <= rec;
+}
+
+/**
  * True when a write failed only because the database still has the
  * pre-0253 source CHECK (pos_import | coa | owner_entered): 23514 naming
  * inventory_lots_expires_on_source_chk. The caller retries without the
@@ -1192,6 +1248,21 @@ export function __runExpiryRulesCoreTests(): { passed: number; failed: number } 
   // Intake provenance.
   ok(intakeExpirySource("2027-01-01") === "manifest", "intake date -> manifest");
   ok(intakeExpirySource(null) === null && intakeExpirySource("garbage") === null, "no intake date -> null source");
+
+  // register-scan-fixes (C): false COA expiry dates.
+  const evergreen = coaExpiryForIntake({ coaExpire: "2026-09-10", coaRelease: "2026-09-10", arrivedOn: "2026-12-09" });
+  ok(evergreen.expiresOn === null && !!evergreen.warning?.includes("release"), "C: COA expire == release -> refused, warned");
+  const past = coaExpiryForIntake({ coaExpire: "2026-11-01", coaRelease: "2026-05-01", arrivedOn: "2026-12-09" });
+  ok(past.expiresOn === null && !!past.warning?.includes("transfer date"), "C: COA expire before arrival -> refused, warned");
+  ok(coaExpiryForIntake({ coaExpire: "2026-12-09", coaRelease: null, arrivedOn: "2026-12-09" }).expiresOn === null, "C: expiring the day it arrives -> refused");
+  const good = coaExpiryForIntake({ coaExpire: "2027-09-10", coaRelease: "2026-09-10", arrivedOn: "2026-12-09" });
+  ok(good.expiresOn === "2027-09-10" && good.warning === null, "C: a plausible future COA expiry is kept as before");
+  ok(coaExpiryForIntake({ coaExpire: "2027-01-01", coaRelease: null, arrivedOn: null }).expiresOn === "2027-01-01", "C: no dates to compare -> kept as before");
+  ok(coaExpiryForIntake({ coaExpire: null, coaRelease: "2026-01-01", arrivedOn: null }).expiresOn === null, "C: no COA expiry -> nothing");
+  ok(isSuspiciousDocumentExpiry({ expiresOn: "2026-11-01", expiresOnSource: "manifest", receivedOn: "2026-12-09" }), "C: cron skips a manifest expiry before received");
+  ok(!isSuspiciousDocumentExpiry({ expiresOn: "2026-11-01", expiresOnSource: "owner_entered", receivedOn: "2026-12-09" }), "C: an owner-entered date is always trusted");
+  ok(!isSuspiciousDocumentExpiry({ expiresOn: "2026-12-20", expiresOnSource: "manifest", receivedOn: "2026-12-09" }), "C: a manifest expiry after received is real");
+  ok(!isSuspiciousDocumentExpiry({ expiresOn: "2026-11-01", expiresOnSource: "manifest", receivedOn: null }), "C: no received date -> not suspicious (unchanged behaviour)");
   ok(isExpirySourceCheckViolation({ code: "23514", message: 'new row violates check constraint "inventory_lots_expires_on_source_chk"' }), "pre-0253 check detected");
   ok(!isExpirySourceCheckViolation({ code: "23514", message: "inventory_lots_received_on_sane_chk" }), "other check not matched");
   ok(!isExpirySourceCheckViolation({ code: "23505", message: "inventory_lots_expires_on_source_chk" }), "other code not matched");

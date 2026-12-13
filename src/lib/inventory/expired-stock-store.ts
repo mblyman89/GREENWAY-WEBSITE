@@ -24,6 +24,7 @@ import { recordAudit } from "@/lib/auth/audit";
 import {
   buildExpiredKeyIndex,
   planExpiredQuarantine,
+  suspiciousExpiryLots,
   EXPIRED_QUARANTINE_AUDIT_ACTION,
   EXPIRED_QUARANTINE_REASON,
   type ExpiredKeyIndex,
@@ -41,9 +42,11 @@ type Row = {
   category: string | null;
   inventory_type: string | null;
   is_sample: boolean | null;
+  received_on?: string | null;
+  expires_on_source?: string | null;
 };
 
-const COLS = "id, pos_product_key, product_name, status, expires_on, on_hand_qty, category, inventory_type, is_sample";
+const COLS = "id, pos_product_key, product_name, status, expires_on, on_hand_qty, category, inventory_type, is_sample, received_on, expires_on_source";
 const MAX_ROWS = 50_000;
 
 export type ExpiredLotRead = { ok: true; lots: ExpiryLot[] } | { ok: false; error: string };
@@ -88,6 +91,8 @@ export async function readExpiredActiveLots(today: string): Promise<ExpiredLotRe
         category: r.category,
         inventoryType: r.inventory_type,
         isSample: r.is_sample,
+        receivedOn: r.received_on ?? null,
+        expiresOnSource: r.expires_on_source ?? null,
       })),
     };
   } catch (e) {
@@ -110,6 +115,8 @@ export type ExpiredQuarantineResult = {
   considered: number;
   quarantined: { id: string; productName: string | null; expiresOn: string | null }[];
   skipped: number;
+  /** register-scan-fixes (C): Active hard-block lots NOT quarantined because their expiry looks false (manifest date on/before received). */
+  suspicious?: { id: string; productName: string | null; expiresOn: string | null; receivedOn: string | null }[];
   error?: string;
 };
 
@@ -149,5 +156,11 @@ export async function quarantineExpiredHardBlockLots(today: string): Promise<Exp
       },
     });
   }
-  return { ok: true, considered: plan.length, quarantined, skipped };
+  const suspicious = suspiciousExpiryLots(read.lots, today).map((l) => ({
+    id: l.id,
+    productName: l.productName,
+    expiresOn: l.expiresOn,
+    receivedOn: l.receivedOn ?? null,
+  }));
+  return { ok: true, considered: plan.length, quarantined, skipped, suspicious };
 }

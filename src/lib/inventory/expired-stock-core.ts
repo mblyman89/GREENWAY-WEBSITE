@@ -42,6 +42,7 @@
  * releases the fresh stock at once.
  */
 import { resolveLedgerCategory } from "@/lib/accounting/ledger-category-map-core";
+import { isSuspiciousDocumentExpiry } from "@/lib/inventory/expiry-rules-core";
 
 export const EXPIRED_HARD_BLOCK_CCRS_TYPES: readonly string[] = [
   "Solid Edible",
@@ -94,6 +95,9 @@ export type ExpiryLot = {
   /** inventory_lots.inventory_type (CCRS type). */
   inventoryType: string | null;
   isSample?: boolean | null;
+  /** register-scan-fixes (C): inventory_lots.received_on / expires_on_source (cron guard). */
+  receivedOn?: string | null;
+  expiresOnSource?: string | null;
 };
 
 export type ExpiryKind = "block" | "warn";
@@ -252,14 +256,33 @@ export function expiredWarningNote(v: ExpiredLineVerdict, how: "register" | "bac
   return `Expired stock sold with a warning: ${list(v.warned)}. ${who} (owner decision D36)`;
 }
 
-/** Lots the nightly job moves to Quarantine: Active, expired, hard-block kind. */
+/**
+ * Lots the nightly job moves to Quarantine: Active, expired, hard-block kind.
+ * register-scan-fixes (C): never a lot whose "manifest" expiry is on or
+ * before the day it arrived (a false WCIA COA date, see
+ * isSuspiciousDocumentExpiry); those are listed by suspiciousExpiryLots for a
+ * warning instead.
+ */
 export function planExpiredQuarantine(lots: readonly ExpiryLot[], today: string): ExpiryLot[] {
   return (Array.isArray(lots) ? lots : []).filter(
     (l) =>
       !!l &&
       l.status === "active" &&
       isExpiredOn(l.expiresOn, today) &&
-      expiryKindFor(l) === "block",
+      expiryKindFor(l) === "block" &&
+      !isSuspiciousDocumentExpiry({ expiresOn: l.expiresOn, expiresOnSource: l.expiresOnSource, receivedOn: l.receivedOn }),
+  );
+}
+
+/** register-scan-fixes (C): the Active hard-block lots the cron skipped because the expiry looks false. */
+export function suspiciousExpiryLots(lots: readonly ExpiryLot[], today: string): ExpiryLot[] {
+  return (Array.isArray(lots) ? lots : []).filter(
+    (l) =>
+      !!l &&
+      l.status === "active" &&
+      isExpiredOn(l.expiresOn, today) &&
+      expiryKindFor(l) === "block" &&
+      isSuspiciousDocumentExpiry({ expiresOn: l.expiresOn, expiresOnSource: l.expiresOnSource, receivedOn: l.receivedOn }),
   );
 }
 
@@ -377,5 +400,14 @@ export function __runExpiredStockCoreTests(): { passed: number; failed: number }
   );
   ok(plan.map((p) => p.id).join() === "p1,p2,p6", "nightly plan: active expired hard-block lots only (empty ones too)");
   ok(usDate("2026-07-01") === "07/01/2026", "US date");
+
+  // register-scan-fixes (C): a manifest expiry on/before the received day is a false COA date.
+  const evergreen = [
+    lot({ id: "e1", inventoryType: "Solid Edible", expiresOn: "2026-06-01", expiresOnSource: "manifest", receivedOn: "2026-07-05" }),
+    lot({ id: "e2", inventoryType: "Solid Edible", expiresOn: "2026-07-01", expiresOnSource: "manifest", receivedOn: "2026-05-01" }),
+    lot({ id: "e3", inventoryType: "Solid Edible", expiresOn: "2026-06-01", expiresOnSource: "owner_entered", receivedOn: "2026-07-05" }),
+  ];
+  ok(planExpiredQuarantine(evergreen, T).map((p) => p.id).join() === "e2,e3", "C: cron skips a manifest expiry before received; real and owner dates still act");
+  ok(suspiciousExpiryLots(evergreen, T).map((p) => p.id).join() === "e1", "C: the skipped lot is reported for a warning");
   return { passed, failed };
 }
