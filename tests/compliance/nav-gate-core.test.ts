@@ -338,6 +338,12 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/ap-aging",
       "/admin/books/reports/unpaid-bills",
       "/admin/books/reports/vendor-balance",
+      // PR-7: sales, tax and receivables reports, same reason (Reports Center + their own tabs).
+      "/admin/books/reports/sales-summary",
+      "/admin/books/reports/discounts",
+      "/admin/books/reports/sales-by-category",
+      "/admin/books/reports/tax-liability",
+      "/admin/books/reports/receivables",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just

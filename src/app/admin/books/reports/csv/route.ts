@@ -22,6 +22,19 @@ import { buildCashFlow, cashFlowToCsv } from "@/lib/accounting/reports/cash-flow
 import { loadCashFlowSource } from "@/lib/accounting/reports/cash-flow-store";
 import { agingToCsv, buildOpenBills, unpaidBillsToCsv, vendorBalances, vendorBalanceToCsv } from "@/lib/accounting/reports/ap-core";
 import { loadApLines } from "@/lib/accounting/reports/ap-store";
+import {
+  buildReceivablesAging,
+  buildSalesByCategory,
+  buildSalesSummary,
+  buildTaxLiability,
+  receivablesToCsv,
+  RECEIVABLE_ACCOUNTS,
+  salesByCategoryToCsv,
+  salesSummaryToCsv,
+  TAX_ACCOUNTS,
+  taxLiabilityToCsv,
+} from "@/lib/accounting/reports/sales-core";
+import { loadBalanceLines, loadSalesSource } from "@/lib/accounting/reports/sales-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -107,6 +120,31 @@ export async function GET(request: Request) {
     const src = await loadApLines(entity, period.to);
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     return csvResponse(vendorBalanceToCsv(vendorBalances(src.lines, period.from, period.to), label), `vendor-balance_${stamp}.csv`);
+  }
+
+  if (report === "sales_summary" || report === "discounts" || report === "sales_by_category") {
+    const src = await loadSalesSource(entity, period.from, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    if (report === "sales_by_category") {
+      return csvResponse(salesByCategoryToCsv(buildSalesByCategory(src.lines, period.from, period.to), label), `sales-by-category_${stamp}.csv`);
+    }
+    const groupBy = sp.by === "day" || sp.by === "month" ? sp.by : undefined;
+    const s = buildSalesSummary({ lines: src.lines, orders: src.orders, from: period.from, to: period.to, groupBy });
+    return csvResponse(salesSummaryToCsv(s, label), `${report === "discounts" ? "discounts" : "sales-summary"}_${stamp}.csv`);
+  }
+
+  if (report === "tax_liability") {
+    const src = await loadBalanceLines(entity, TAX_ACCOUNTS.map((a) => a.code), period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    return csvResponse(taxLiabilityToCsv(buildTaxLiability(src.lines, period.from, period.to), label), `tax-liability_${stamp}.csv`);
+  }
+
+  if (report === "receivables") {
+    const asOf = resolveAsOf(pacificToday(), sp).to;
+    const src = await loadBalanceLines(entity, RECEIVABLE_ACCOUNTS.map((a) => a.code), asOf);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const asOfLabel = `As of ${formatPeriodLabel(asOf, asOf).split(" – ")[1]}`;
+    return csvResponse(receivablesToCsv(buildReceivablesAging(src.lines, asOf), asOfLabel), `receivables_${asOf}.csv`);
   }
 
   return new Response("Unknown report.", { status: 400 });
