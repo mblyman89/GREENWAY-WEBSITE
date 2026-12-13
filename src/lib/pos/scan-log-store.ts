@@ -93,3 +93,17 @@ export async function readDuplicateBarcodes(): Promise<DuplicateRead> {
   if (firstError && rows.length === 0) return { ok: false, error: firstError };
   return { ok: true, groups: groupDuplicateBarcodes(rows), partial: !verdict.complete };
 }
+
+/**
+ * Retention (rule 18): keep 180 days of register scans. Called once a night by
+ * /api/cron/platform-health. Idempotent (rule 12): the function deletes at
+ * most 20,000 old rows per call and never touches the last 90 days. The DB
+ * error is read and returned, never thrown into the health check.
+ */
+export async function pruneScanEvents(keepDays = 180): Promise<{ ok: true; deleted: number } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "Supabase is not configured." };
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin.rpc("pos_scan_events_prune", { p_keep_days: keepDays });
+  if (error) return { ok: false, error: explainScanLogDbError(error) };
+  return { ok: true, deleted: Number(data ?? 0) };
+}
