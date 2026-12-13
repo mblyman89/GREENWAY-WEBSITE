@@ -1,5 +1,5 @@
 /**
- * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e&from&to[&compare=prior_year]
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow&from&to[&compare=prior_year]
  *
  * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
  * CSV + print). Builds exactly the same figures as the screens. No writes.
@@ -18,6 +18,8 @@ import {
   s280eToCsv,
 } from "@/lib/accounting/reports/pl-columns-core";
 import { loadPlSource } from "@/lib/accounting/reports/pl-columns-store";
+import { buildCashFlow, cashFlowToCsv } from "@/lib/accounting/reports/cash-flow-core";
+import { loadCashFlowSource } from "@/lib/accounting/reports/cash-flow-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -79,6 +81,13 @@ export async function GET(request: Request) {
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const pl = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: [{ key: "p", label: "Period", from: period.from, to: period.to }], totalSpan: { from: period.from, to: period.to } });
     return csvResponse(s280eToCsv(build280eSummary(pl, src.accounts), label), `280e-summary_${stamp}.csv`);
+  }
+
+  if (report === "cash_flow") {
+    const src = await loadCashFlowSource(entity, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    const r = buildCashFlow({ lines: src.lines, accounts: src.accounts, from: period.from, to: period.to });
+    return csvResponse(cashFlowToCsv(r, label), `cash-flow_${stamp}.csv`);
   }
 
   return new Response("Unknown report.", { status: 400 });

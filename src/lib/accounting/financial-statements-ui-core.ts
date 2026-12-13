@@ -480,6 +480,8 @@ export type FsStatementCard = {
   /** One sentence saying where this stands. */
   status: string;
   blockers: readonly StatementBlocker[];
+  /** Where the full statement opens, when it lives on its own report page. */
+  href?: string;
 };
 
 export function readinessTone(r: FsReadiness): FsTone {
@@ -511,6 +513,9 @@ export const STATEMENT_TITLES: Readonly<Record<FsStatementId, string>> = {
   equity: "Statement of equity, basis and AAA",
 };
 
+/** PR-5: the Statement of Cash Flows report page. */
+export const CASH_FLOW_REPORT_HREF = "/admin/books/reports/cash-flow";
+
 export function statementCards(
   incomeResult: StatementResult<IncomeStatement> | null,
   balanceResult: StatementResult<BalanceSheet> | null,
@@ -536,6 +541,11 @@ export function statementCards(
     } else if (result !== null && result.ok) {
       readiness = "ready";
       status = "Produced from the ledger, and it ties.";
+    } else if (id === "cash_flow") {
+      // PR-5: the split is computed by reports/cash-flow-core.ts and the
+      // statement opens on its own page, with its proof against the cash accounts.
+      readiness = "ready";
+      status = "Opens as its own report, with a proof against your cash accounts.";
     } else {
       readiness = "blocked";
       status = "Nothing has been produced for this period yet.";
@@ -549,6 +559,7 @@ export function statementCards(
       tone: readinessTone(readiness),
       status,
       blockers: mine,
+      ...(id === "cash_flow" && readiness === "ready" ? { href: CASH_FLOW_REPORT_HREF } : {}),
     };
   };
 
