@@ -314,6 +314,18 @@ export const POS_STORAGE_KEYS: readonly PosStorageKeySpec[] = [
     degradesOnCorruption: true,
   },
   {
+    // register-scan-fixes A (owner: "logging failed/ all scans so we know when
+    // one failed or is not in the system"): scans waiting to be sent to the
+    // back-office scan log. Codes and product names only, no customer data.
+    // Bounded (500, oldest dropped); losing it loses only diagnostics.
+    key: "gw-pos-scan-log",
+    what: "Register scans waiting to be sent to the back-office scan log (codes and product names only).",
+    durability: "convenience",
+    sensitivity: "business",
+    tier: "encrypted-db",
+    degradesOnCorruption: true,
+  },
+  {
     key: "gw-pos-star-printer-model",
     what: "The model name of this iPad's paired receipt printer, shown on the setup screen.",
     durability: "convenience",
@@ -678,7 +690,7 @@ export function __runPosStorageCoreTests(): { passed: number; failed: number } {
 
   // ---- registry integrity -------------------------------------------------
   {
-    ok(POS_STORAGE_KEYS.length === 20, "the registry covers all twenty keys the register uses today (D170 added gw-pos-lot-details, gw-pos-outbox, gw-pos-member-book, gw-pos-fix-index, gw-pos-pickup-book, gw-pos-day-tally and gw-pos-sale-book)");
+    ok(POS_STORAGE_KEYS.length === 21, "the registry covers all twenty-one keys the register uses today (D170 added gw-pos-lot-details, gw-pos-outbox, gw-pos-member-book, gw-pos-fix-index, gw-pos-pickup-book, gw-pos-day-tally and gw-pos-sale-book; register-scan-fixes A added gw-pos-scan-log)");
     ok(
       POS_STORAGE_KEYS.some((s) => s.key === "gw-pos-star-printer"),
       "the paired receipt printer is registered, so the pairing can actually persist",
