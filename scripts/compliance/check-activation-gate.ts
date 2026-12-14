@@ -137,6 +137,8 @@ if (!intakeStore.includes("evaluateLotBatchActivation")) {
 //    after it has recorded the destruction event (the disposition record).
 const REVIEWED_NONLITERAL: Record<string, string> = {
   "src/lib/inventory/store.ts": "updateLotStatus (gated by lot-lifecycle-core)",
+  "src/lib/inventory/lot-count-check-store.ts":
+    "syncLotStatuses (Active<->Sold out only, compare-and-set, same rule as apply_lot_delta)",
 };
 const DESTROYED_WRITERS = new Set(["src/lib/inventory/disposition.ts"]);
 function lotStatusWrites(): { file: string; line: number; value: string | null }[] {

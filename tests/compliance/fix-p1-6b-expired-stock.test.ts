@@ -65,7 +65,7 @@ describe("G-24 core: which expired lots are hard-blocked (D36, D44)", () => {
   it("self-tests pass", () => {
     const r = __runExpiredStockCoreTests();
     expect(r.failed).toBe(0);
-    expect(r.passed).toBe(38);
+    expect(r.passed).toBe(40); // register-scan-fixes C: +2 (COA release after arrival not trusted)
   });
 
   it.each([
