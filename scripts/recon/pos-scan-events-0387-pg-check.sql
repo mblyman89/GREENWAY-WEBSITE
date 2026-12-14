@@ -48,10 +48,10 @@ begin
   -- retention: old rows go, recent rows stay, never fewer than 90 days kept
   insert into public.pos_scan_events (client_event_id, scanned_at, screen, source, raw_code, code, result)
     values (gen_random_uuid(), now() - interval '200 days', 'sale', 'wedge', 'old1234', 'old1234', 'added'),
-           (gen_random_uuid(), now() - interval '100 days', 'sale', 'wedge', 'mid1234', 'mid1234', 'added');
+           (gen_random_uuid(), now() - interval '60 days', 'sale', 'wedge', 'mid1234', 'mid1234', 'added');
   n := public.pos_scan_events_prune(30);
   assert n = 1, 'keep_days below 90 is raised to 90: only the 200-day row goes (got ' || n || ')';
-  assert (select count(*) from public.pos_scan_events where code = 'mid1234') = 1, 'the 100-day row stays';
+  assert (select count(*) from public.pos_scan_events where code = 'mid1234') = 1, 'the 60-day row stays (30 was raised to 90)';
   n := public.pos_scan_events_prune();
   assert n = 0, 'default 180 days: nothing else to prune';
   raise notice 'POS SCAN EVENTS 0387 CHECK PASSED';
