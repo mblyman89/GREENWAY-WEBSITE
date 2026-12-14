@@ -179,6 +179,8 @@ describe("the key registry matches the code that actually runs", () => {
         "gw-pos-pickup-book",
         "gw-pos-queue",
         "gw-pos-sale-book",
+        // register-scan-fixes A: device scan log (failed/duplicate scans, uploaded to pos_scan_events).
+        "gw-pos-scan-log",
         "gw-pos-seq",
         "gw-pos-star-printer",
         "gw-pos-star-printer-model",
