@@ -6,6 +6,7 @@
  * variance at reconcile. (The old next-morning "verify till" step was retired
  * in Fix Phase 6, owner D83: the deposit bag's morning recount is the verify.)
  */
+import { isOwnerEmployeeId } from "@/lib/staffing/store";
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -296,7 +297,7 @@ export async function closeDrawerBlind(opts: {
 }): Promise<{ ok: boolean; error?: string; countRowWarnings?: string[] }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not configured." };
   if (opts.second) {
-    const who = checkSecondCounter(opts.employeeId, opts.second.employeeId);
+    const who = checkSecondCounter(opts.employeeId, opts.second.employeeId, await isOwnerEmployeeId(opts.second.employeeId));
     if (!who.ok) return { ok: false, error: who.error };
   }
   const admin = createSupabaseAdminClient();
@@ -418,7 +419,7 @@ export async function recordSecondCount(opts: {
           : "This drawer is already reconciled. Nothing was changed.",
     };
   }
-  const who = checkSecondCounter(session.closed_by, opts.employeeId);
+  const who = checkSecondCounter(session.closed_by, opts.employeeId, await isOwnerEmployeeId(opts.employeeId));
   if (!who.ok) return { ok: false, error: who.error };
   const secondMinor = denomTotalMinor(opts.denoms);
   const admin = createSupabaseAdminClient();

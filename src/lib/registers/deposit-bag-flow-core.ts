@@ -247,13 +247,15 @@ export function checkMorningRecount(input: {
   nightCounterId: string | null;
   recounterId: string | null | undefined;
   countMinor: number;
+  /** Owner master PIN: the owner may recount his own night count. */
+  ownerOverride?: boolean;
 }): Ok<Record<never, never>> | Refused {
   if (input.sealed) return { ok: false, error: "This bag is already sealed. A sealed bag cannot be recounted in the app; tell the owner (SOP-03 §6)." };
   if (input.status !== "undeclared" && input.status !== "counted") {
     return { ok: false, error: `This bag is "${input.status}", so it cannot be recounted.` };
   }
   if (!input.recounterId) return { ok: false, error: "Enter the PIN of the employee doing the morning recount. Nothing was saved." };
-  if (input.nightCounterId && input.nightCounterId === input.recounterId) return { ok: false, error: RECOUNT_SAME_PERSON_ERROR };
+  if (input.nightCounterId && input.nightCounterId === input.recounterId && !input.ownerOverride) return { ok: false, error: RECOUNT_SAME_PERSON_ERROR };
   const bad = validateBagAmount(input.countMinor);
   if (bad) return { ok: false, error: `${bad.message} Nothing was saved.` };
   return { ok: true };
