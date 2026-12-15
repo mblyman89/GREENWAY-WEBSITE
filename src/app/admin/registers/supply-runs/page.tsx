@@ -52,11 +52,11 @@ function Panel({ title, children, className = "" }: { title: string; children: R
   );
 }
 
-function PinField({ name, label }: { name: string; label: string }) {
+function PinField({ name, label, optional = false }: { name: string; label: string; optional?: boolean }) {
   return (
     <label className="block text-xs text-[var(--admin-text-muted)]">
       {label}
-      <Input name={name} type="password" inputMode="numeric" pattern="[0-9]*" minLength={4} maxLength={6} autoComplete="off" required placeholder="PIN" />
+      <Input name={name} type="password" inputMode="numeric" pattern="[0-9]*" minLength={4} maxLength={6} autoComplete="off" required={!optional} placeholder="PIN" />
     </label>
   );
 }
@@ -175,7 +175,7 @@ export default async function SupplyRunsPage({
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <PinField name="taker_pin" label="PIN of the person taking the cash" />
-              <PinField name="approver_pin" label="Manager or lead PIN (approves; not the taker)" />
+              <PinField name="approver_pin" label="Manager or lead PIN (approves; not the taker; the owner may leave this empty)" optional />
               <Button type="submit" variant="primary" size="sm">
                 Record cash out
               </Button>
