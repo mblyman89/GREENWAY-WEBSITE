@@ -97,7 +97,9 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
   // D241: the owner's swap dual-approval switch (read only for a swap).
   const swapApprovalRequired =
     (body as { action?: unknown } | null)?.action === "swap" ? (await getRegisterSwitches()).swapApprovalRequired : true;
-  const validated = validateTillRequest(body, { swapApprovalRequired });
+  // Owner master PIN: the "approver PIN required" refusal is deferred until we
+  // know whose PIN this is (re-applied below for everyone but the owner).
+  const validated = validateTillRequest(body, { swapApprovalRequired: false });
   if (!validated.ok) {
     return NextResponse.json({ error: validated.error }, { status: 400 });
   }
@@ -110,6 +112,14 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
   if (!employee) {
     await notePinFailure(throttleScope);
     return NextResponse.json({ error: "No active employee for that PIN." }, { status: 401 });
+  }
+  if (
+    till.action === "swap" &&
+    swapApprovalRequired &&
+    till.approverPin === "" &&
+    employee.is_owner !== true
+  ) {
+    return NextResponse.json({ error: "A manager or lead must approve the swap with their PIN." }, { status: 400 });
   }
   await notePinSuccess(throttleScope);
 
@@ -271,7 +281,8 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
           { status: 400 },
         );
       }
-      const w = atmWitnessCheck(atmSettings.witness, !!till.witnessPin);
+      // Owner master PIN: the owner's own PIN counts as the witness.
+      const w = atmWitnessCheck(atmSettings.witness, !!till.witnessPin || employee.is_owner === true);
       if (!w.allowed) return NextResponse.json({ error: w.message ?? "A witness PIN is required." }, { status: 400 });
     }
     let witnessedBy: string | null = null;
@@ -286,7 +297,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ error: "No active employee for the witness PIN." }, { status: 401 });
       }
       await notePinSuccess(throttleScope);
-      if (witness.id === employee.id) {
+      if (witness.id === employee.id && !witness.is_owner) {
         return NextResponse.json({ error: "A drop cannot witness itself — a second person must enter their PIN." }, { status: 400 });
       }
       witnessedBy = witness.id;
@@ -383,7 +394,10 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
     // A PIN that WAS typed is still checked in full.
     const approvalSkipped = !swapApprovalRequired && till.approverPin === "";
     let approver: Awaited<ReturnType<typeof getEmployeeByPin>> = null;
-    if (!approvalSkipped) {
+    // Owner master PIN: the owner's one PIN approves his own swap.
+    const ownerSelfApproves = employee.is_owner === true && till.approverPin === "";
+    if (ownerSelfApproves) approver = employee;
+    if (!approvalSkipped && !ownerSelfApproves) {
       if (!isValidPin(till.approverPin)) {
         return NextResponse.json({ error: "Approver PIN must be 4–6 digits." }, { status: 400 });
       }
@@ -399,7 +413,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
           { status: 403 },
         );
       }
-      if (approver.id === employee.id) {
+      if (approver.id === employee.id && !approver.is_owner) {
         return NextResponse.json(
           { error: "A swap cannot approve itself — a manager or lead must enter their PIN." },
           { status: 400 },
