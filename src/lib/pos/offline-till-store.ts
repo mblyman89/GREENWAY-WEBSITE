@@ -9,6 +9,7 @@
  * Anything the server cannot honor is returned as an exception reason for a
  * manager; nothing is silently dropped.
  */
+import { ownerStaffIds } from "@/lib/staffing/store";
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAudit } from "@/lib/auth/audit";
@@ -43,9 +44,10 @@ export async function applyOfflineTill(admin: Admin, envelope: PosEventEnvelope)
   const { data: empData } = await admin.from("employees").select("id, full_name, staff_id, job_role, active").in("id", ids);
   const emps = new Map(((empData as EmpRow[] | null) ?? []).map((e) => [e.id, e]));
   const people: Record<string, TillPinPerson> = {};
+  const owners = await ownerStaffIds(); // Owner master PIN: owner counts as an approver.
   for (const id of ids) {
     const e = emps.get(id);
-    people[id] = e ? { active: e.active === true, jobRole: e.job_role } : null;
+    people[id] = e ? { active: e.active === true, jobRole: e.staff_id && owners.has(e.staff_id) ? "manager" : e.job_role } : null;
   }
   const policy = await getOfflinePolicy();
   const verdict = judgeTillPins({ payload: p, people, currentKeyId: offlineKeyId(policy.epoch) });
