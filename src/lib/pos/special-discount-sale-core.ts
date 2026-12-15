@@ -257,8 +257,10 @@ export function checkSpecialDiscountAtRegister(args: {
   companyName?: string | null;
   militaryIdChecked?: boolean;
   customerId?: string | null;
+  approverIsOwner?: boolean;
 }): string | null {
   return validateSpecialDiscountUse({
+    approverIsOwner: args.approverIsOwner,
     kind: args.kind,
     cashierEmployeeId: args.cashierEmployeeId,
     registerId: args.registerId,

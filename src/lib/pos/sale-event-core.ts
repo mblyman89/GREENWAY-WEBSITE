@@ -767,7 +767,8 @@ export function validateSalePayload(p: Partial<PosSalePayload>): SalePayloadChec
         if (
           isUuid(sd.beneficiaryEmployeeId) &&
           isUuid(sd.approvedByEmployeeId) &&
-          sd.beneficiaryEmployeeId === sd.approvedByEmployeeId
+          sd.beneficiaryEmployeeId === sd.approvedByEmployeeId &&
+          (sd as { approverIsOwner?: boolean }).approverIsOwner !== true
         ) {
           errors.push("Employee discount: the approving employee must be someone OTHER than the buyer.");
         }

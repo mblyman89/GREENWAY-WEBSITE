@@ -105,13 +105,13 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
       );
     }
     return NextResponse.json({
-      employee: { id: employee.id, fullName: employee.full_name },
+      employee: { id: employee.id, fullName: employee.full_name, isOwner: employee.is_owner === true },
       friendsFamily: { usedLast30d: used, cap },
     });
   }
 
   return NextResponse.json({
-    employee: { id: employee.id, fullName: employee.full_name },
+    employee: { id: employee.id, fullName: employee.full_name, isOwner: employee.is_owner === true },
   });
 }
 

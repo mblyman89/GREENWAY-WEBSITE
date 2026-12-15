@@ -128,6 +128,8 @@ export type SpecialDiscountUseInput = {
   militaryIdChecked?: boolean;
   /** friends_family program: the guest's customer account (customers.id). */
   customerId?: string | null;
+  /** Owner master PIN: the approver/sponsor is the owner (may be cashier or buyer too). */
+  approverIsOwner?: boolean;
 };
 
 /**
@@ -147,7 +149,7 @@ export function validateSpecialDiscountUse(input: SpecialDiscountUseInput): stri
     case "employee": {
       if (!input.beneficiaryEmployeeId) return "Pick which employee is buying.";
       if (!input.approvedByEmployeeId) return "A second employee must approve with their PIN.";
-      if (input.approvedByEmployeeId === input.beneficiaryEmployeeId)
+      if (input.approvedByEmployeeId === input.beneficiaryEmployeeId && !input.approverIsOwner)
         return "The approving employee must be someone OTHER than the buyer.";
       if (
         input.beneficiaryActiveRegisterId &&
@@ -167,7 +169,7 @@ export function validateSpecialDiscountUse(input: SpecialDiscountUseInput): stri
       // (two people on every friends & family sale), every use on the ledger.
       if (!input.customerId) return "Friends & family needs the guest's customer account attached to the sale.";
       if (!input.approvedByEmployeeId) return "An employee must sponsor the guest with their PIN.";
-      if (input.approvedByEmployeeId === input.cashierEmployeeId)
+      if (input.approvedByEmployeeId === input.cashierEmployeeId && !input.approverIsOwner)
         return "The sponsoring employee must be someone OTHER than the cashier ringing the sale.";
       return null;
     }
