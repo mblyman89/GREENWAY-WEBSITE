@@ -62,7 +62,7 @@ async function personFromPin(pin: string, who: string): Promise<PinPerson> {
   }
   await notePinSuccess(SUPPLY_RUN_PIN_SCOPE);
   const e = emp as NonNullable<typeof emp>;
-  return { id: e.id, name: e.full_name, role: e.job_role };
+  return { id: e.id, name: e.full_name, role: e.job_role, isOwner: e.is_owner === true };
 }
 
 /* ── 1. Cash out (form 8.4 top half) ────────────────────────────────────── */
