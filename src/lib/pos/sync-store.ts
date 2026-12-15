@@ -914,6 +914,8 @@ async function processSale(
       companyName: sd.companyName ?? null,
       militaryIdChecked: sd.militaryIdChecked,
       customerId: sd.customerId ?? null,
+      // Owner master PIN: verified on the server, never trusted from the iPad.
+      approverIsOwner: await isOwnerEmployeeId(sd.approvedByEmployeeId ?? null),
     });
     if (ruleError) {
       return markException(admin, ledgerId, envelope.clientUuid, `Special discount refused: ${ruleError}`);
