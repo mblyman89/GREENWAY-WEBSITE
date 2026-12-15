@@ -12,6 +12,7 @@
  * row (return) and stops. A void of a sale the server never accepted cancels
  * cleanly (nothing moved server-side) and is noted on that sale's exception.
  */
+import { ownerStaffIds } from "@/lib/staffing/store";
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAudit } from "@/lib/auth/audit";
@@ -40,7 +41,7 @@ export async function applyOfflineReversal(admin: Admin, envelope: PosEventEnvel
     .maybeSingle<{ id: string; full_name: string; staff_id: string | null; job_role: string; active: boolean }>();
   if (!emp) return fail("the approving PIN belongs to an employee id the server does not know.");
   if (emp.active !== true) return fail(`${emp.full_name} is no longer an active employee.`);
-  if (!OFFLINE_APPROVER_ROLES.includes(emp.job_role)) return fail(`${emp.full_name} is not a manager or lead now.`);
+  if (!OFFLINE_APPROVER_ROLES.includes(emp.job_role) && !(emp.staff_id && (await ownerStaffIds()).has(emp.staff_id))) return fail(`${emp.full_name} is not a manager or lead now.`);
 
   // ── The sale behind it, as the server saw it ────────────────────────────
   const { data: saleRow } = await admin

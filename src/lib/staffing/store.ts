@@ -168,6 +168,14 @@ export async function isOwnerEmployee(emp: Pick<Employee, "staff_id"> | null | u
   return (data as { role?: string } | null)?.role === "owner";
 }
 
+/** Owner master PIN: the login ids (staff_profiles.id) whose role is owner. */
+export async function ownerStaffIds(): Promise<Set<string>> {
+  if (!isSupabaseServiceConfigured) return new Set();
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("staff_profiles").select("id").eq("role", "owner").limit(20);
+  return new Set(((data as { id: string }[] | null) ?? []).map((r) => r.id));
+}
+
 /** Owner master PIN: is this employee id the owner's employee row? */
 export async function isOwnerEmployeeId(id: string | null | undefined): Promise<boolean> {
   if (!id || !isSupabaseServiceConfigured) return false;

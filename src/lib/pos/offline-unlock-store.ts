@@ -25,6 +25,7 @@
  * is in use simply resets offline PINs everywhere (safe; each person re-arms
  * by unlocking once online).
  */
+import { ownerStaffIds } from "@/lib/staffing/store";
 import "server-only";
 
 import { createHmac } from "node:crypto";
@@ -196,6 +197,8 @@ export async function buildOfflineRoster(device: DeviceLike): Promise<RosterResu
   const onClock = punchErr ? null : new Set(((punches ?? []) as Array<{ employee_id: string }>).map((p) => p.employee_id));
 
   const employees: OfflineRosterEntry[] = [];
+  // Owner master PIN: the owner approves offline too.
+  const owners = policy.enabled ? await ownerStaffIds() : new Set<string>();
   if (policy.enabled) {
     for (const r of rows) {
       const stamp = pinStampFor(r.id, r.clock_pin);
@@ -216,7 +219,7 @@ export async function buildOfflineRoster(device: DeviceLike): Promise<RosterResu
         id: r.id,
         fullName: r.full_name,
         jobRole: r.job_role,
-        canApprove: OFFLINE_APPROVER_ROLES.includes(r.job_role),
+        canApprove: OFFLINE_APPROVER_ROLES.includes(r.job_role) || (!!r.staff_id && owners.has(r.staff_id)),
         sawUsername: r.saw_username ?? null,
         pinStamp: stamp,
         ...(onClock ? { clockedIn: onClock.has(r.id) } : {}),
