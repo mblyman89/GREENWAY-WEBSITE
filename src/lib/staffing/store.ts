@@ -40,6 +40,14 @@ export type Employee = {
   saw_username: string | null;
   created_at: string;
   updated_at: string;
+  /**
+   * Owner master PIN. True only on rows returned by `getEmployeeByPin` when
+   * the employee is linked (staff_id) to a login whose role is `owner`. The
+   * owner's one PIN passes every PIN gate: manager/lead role checks, "a
+   * different person must approve" checks and "approver must be clocked in"
+   * checks. Never set from user input.
+   */
+  is_owner?: boolean;
 };
 
 /**
@@ -134,7 +142,7 @@ export async function getEmployeeByPin(pin: string): Promise<Employee | null> {
   for (const emp of candidates) {
     const stored = emp.clock_pin ?? "";
     if (isPinHash(stored)) {
-      if (verifyPin(pin, stored)) return emp;
+      if (verifyPin(pin, stored)) return withOwnerFlag(emp);
     } else if (stored === pin) {
       // Legacy plaintext match — upgrade to a hash on the spot (best-effort).
       await admin
@@ -142,10 +150,31 @@ export async function getEmployeeByPin(pin: string): Promise<Employee | null> {
         .update({ clock_pin: hashPin(pin) })
         .eq("id", emp.id)
         .then(() => {}, () => {});
-      return emp;
+      return withOwnerFlag(emp);
     }
   }
   return null;
+}
+
+/** Is this employee row linked to a login whose role is `owner`? */
+export async function isOwnerEmployee(emp: Pick<Employee, "staff_id"> | null | undefined): Promise<boolean> {
+  if (!emp?.staff_id || !isSupabaseServiceConfigured) return false;
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("staff_profiles")
+    .select("role")
+    .eq("id", emp.staff_id)
+    .maybeSingle();
+  return (data as { role?: string } | null)?.role === "owner";
+}
+
+/**
+ * Owner master PIN: flag the owner and lift him to the approver role, so his
+ * one PIN passes every manager/lead gate without each caller knowing about it.
+ */
+async function withOwnerFlag(emp: Employee): Promise<Employee> {
+  if (!(await isOwnerEmployee(emp))) return emp;
+  return { ...emp, is_owner: true, job_role: "manager" };
 }
 
 /**
