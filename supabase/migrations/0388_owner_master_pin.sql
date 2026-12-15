@@ -49,10 +49,15 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_a text;
+  v_b text;
 begin
-  if new.second_counted_by is not null and new.closed_by is not null
-     and new.second_counted_by = new.closed_by
-     and not public.employee_is_owner(new.closed_by) then
+  -- Read through jsonb so a later rollback that drops a column never breaks this trigger.
+  v_a := to_jsonb(new) ->> 'second_counted_by';
+  v_b := to_jsonb(new) ->> 'closed_by';
+  if v_a is not null and v_b is not null and v_a = v_b
+     and not public.employee_is_owner(v_b::uuid) then
     raise exception 'The second count must be done by a different employee from the closer.'
       using errcode = '23514';
   end if;
@@ -73,10 +78,15 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_a text;
+  v_b text;
 begin
-  if new.taken_by is not null and new.approved_by is not null
-     and new.taken_by = new.approved_by
-     and not public.employee_is_owner(new.approved_by) then
+  -- Read through jsonb so a later rollback that drops a column never breaks this trigger.
+  v_a := to_jsonb(new) ->> 'taken_by';
+  v_b := to_jsonb(new) ->> 'approved_by';
+  if v_a is not null and v_b is not null and v_a = v_b
+     and not public.employee_is_owner(v_b::uuid) then
     raise exception 'The person taking the cash cannot approve their own supply run.'
       using errcode = '23514';
   end if;
@@ -97,10 +107,15 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_a text;
+  v_b text;
 begin
-  if new.atm_pull_witnessed_by is not null and new.atm_pulled_by is not null
-     and new.atm_pull_witnessed_by = new.atm_pulled_by
-     and not public.employee_is_owner(new.atm_pulled_by) then
+  -- Read through jsonb so a later rollback that drops a column never breaks this trigger.
+  v_a := to_jsonb(new) ->> 'atm_pull_witnessed_by';
+  v_b := to_jsonb(new) ->> 'atm_pulled_by';
+  if v_a is not null and v_b is not null and v_a = v_b
+     and not public.employee_is_owner(v_b::uuid) then
     raise exception 'The witness must be a different employee from the person building the bag.'
       using errcode = '23514';
   end if;
