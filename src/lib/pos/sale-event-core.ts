@@ -441,7 +441,11 @@ export const POS_DISPLAY_NAME_MAX_LEN = 40;
 
 export type SalePayloadCheck = { ok: true } | { ok: false; errors: string[] };
 
-export function validateSalePayload(p: Partial<PosSalePayload>): SalePayloadCheck {
+export function validateSalePayload(
+  p: Partial<PosSalePayload>,
+  /** Owner master PIN: set by the SERVER after checking the approver is the owner. */
+  opts: { approverIsOwner?: boolean } = {},
+): SalePayloadCheck {
   const errors: string[] = [];
   if (!Array.isArray(p.lines) || p.lines.length === 0) {
     errors.push("A sale must contain at least one line.");
@@ -768,7 +772,7 @@ export function validateSalePayload(p: Partial<PosSalePayload>): SalePayloadChec
           isUuid(sd.beneficiaryEmployeeId) &&
           isUuid(sd.approvedByEmployeeId) &&
           sd.beneficiaryEmployeeId === sd.approvedByEmployeeId &&
-          (sd as { approverIsOwner?: boolean }).approverIsOwner !== true
+          opts.approverIsOwner !== true
         ) {
           errors.push("Employee discount: the approving employee must be someone OTHER than the buyer.");
         }

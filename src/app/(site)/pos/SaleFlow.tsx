@@ -267,7 +267,7 @@ export type WitnessFn = (
 ) => Promise<
   | {
       ok: true;
-      employee: { id: string; fullName: string };
+      employee: { id: string; fullName: string; isOwner?: boolean };
       friendsFamily?: { usedLast30d: number | null; cap: number | null };
     }
   | { ok: false; error: string }
@@ -5619,7 +5619,7 @@ function DiscountAdjustModal({
         setPin("");
         return;
       }
-      if (res.employee.id === cashierEmployeeId) {
+      if (res.employee.id === cashierEmployeeId && !res.employee.isOwner) {
         setError("That's your own PIN — a second employee on duty must approve.");
         setPin("");
         return;
@@ -5994,8 +5994,11 @@ function SpecialDiscountPanel({
     kind: SpecialDiscountKind,
     percentBps: number,
     facts: Partial<AppliedSpecialDiscount>,
+    /** Owner master PIN (from the server's witness answer). */
+    approverIsOwner = false,
   ): string | null => {
     const gate = checkSpecialDiscountAtRegister({
+      approverIsOwner,
       kind,
       cashierEmployeeId: employeeId ?? "",
       registerId: registerId ?? "",
@@ -6065,7 +6068,7 @@ function SpecialDiscountPanel({
 
   const verifyPin = async (
     opts?: { friendsFamilyCustomerId?: string },
-  ): Promise<{ id: string; fullName: string; ffUsed?: number | null; ffCap?: number | null } | null> => {
+  ): Promise<{ id: string; fullName: string; isOwner?: boolean; ffUsed?: number | null; ffCap?: number | null } | null> => {
     if (!onWitness) {
       setError("PIN checks need the register shell — restart the app.");
       return null;
@@ -6139,7 +6142,7 @@ function SpecialDiscountPanel({
                   onClick={() => {
                     void verifyPin({ friendsFamilyCustomerId: member.customerId }).then((sponsor) => {
                       if (!sponsor) return;
-                      if (employeeId && sponsor.id === employeeId) {
+                      if (employeeId && sponsor.id === employeeId && !sponsor.isOwner) {
                         setError("The sponsor must be someone OTHER than the cashier ringing this sale.");
                         return;
                       }
@@ -6152,6 +6155,7 @@ function SpecialDiscountPanel({
                           customerId: member.customerId,
                           customerLabel: member.label,
                         },
+                        sponsor.isOwner === true,
                       );
                       if (err) setError(err);
                     });
@@ -6237,6 +6241,22 @@ function SpecialDiscountPanel({
                   onClick={() => {
                     void verifyPin().then((emp) => {
                       if (!emp) return;
+                      // Owner master PIN: the owner's one PIN is buyer AND witness.
+                      if (emp.isOwner) {
+                        const err = applyProgram(
+                          "employee",
+                          programs.find((p) => p.kind === "employee")!.percentBps,
+                          {
+                            beneficiaryEmployeeId: emp.id,
+                            beneficiaryName: emp.fullName,
+                            approvedByEmployeeId: emp.id,
+                            approvedByName: emp.fullName,
+                          },
+                          true,
+                        );
+                        if (err) setError(err);
+                        return;
+                      }
                       if (employeeId && emp.id === employeeId) {
                         setError(
                           "That's the cashier logged into THIS register — employees buy on a register they're not logged into.",
@@ -6273,7 +6293,7 @@ function SpecialDiscountPanel({
                   onClick={() => {
                     void verifyPin().then((witness) => {
                       if (!witness) return;
-                      if (witness.id === buyer.id) {
+                      if (witness.id === buyer.id && !witness.isOwner) {
                         setError("The witness must be someone OTHER than the buyer.");
                         return;
                       }
@@ -6286,6 +6306,7 @@ function SpecialDiscountPanel({
                           approvedByEmployeeId: witness.id,
                           approvedByName: witness.fullName,
                         },
+                        witness.isOwner === true,
                       );
                       if (err) setError(err);
                     });

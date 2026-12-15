@@ -565,7 +565,9 @@ async function processSale(
   replay: ReplayOptions = {},
 ): Promise<PosSyncAck> {
   const payload = envelope.payload as Partial<PosSalePayload>;
-  const check = validateSalePayload(payload);
+  const check = validateSalePayload(payload, {
+    approverIsOwner: await isOwnerEmployeeId(payload.specialDiscount?.approvedByEmployeeId ?? null),
+  });
   if (!check.ok) {
     return markException(admin, ledgerId, envelope.clientUuid, `Invalid sale payload: ${check.errors.join(" ")}`);
   }
