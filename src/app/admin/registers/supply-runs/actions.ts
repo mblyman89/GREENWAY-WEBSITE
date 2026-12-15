@@ -70,7 +70,11 @@ async function personFromPin(pin: string, who: string): Promise<PinPerson> {
 export async function cashOutAction(formData: FormData): Promise<void> {
   const session = await requirePermission("orders.manage");
   const taker = await personFromPin(str(formData, "taker_pin"), "the employee taking the cash");
-  const approver = await personFromPin(str(formData, "approver_pin"), "the manager or lead approving it");
+  // Owner master PIN: the owner taking the cash approves it himself; one PIN.
+  const approverPin = str(formData, "approver_pin");
+  const approver = taker.isOwner && (approverPin === "" || approverPin === str(formData, "taker_pin"))
+    ? taker
+    : await personFromPin(approverPin, "the manager or lead approving it");
   const chk = checkCashOut({ amountRaw: str(formData, "amount"), reason: str(formData, "reason"), taker, approver });
   if (!chk.ok) {
     await recordAudit({

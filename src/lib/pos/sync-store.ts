@@ -30,6 +30,7 @@ import { ncIdFromKey, ncProductKey } from "@/lib/noncannabis/pos-catalog-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { verifyPin } from "@/lib/security/pin-hash";
+import { isOwnerEmployeeId } from "@/lib/staffing/store";
 import { recordAudit } from "@/lib/auth/audit";
 import { runCompletionGate } from "@/lib/orders/completion-gate";
 import { setOrderStatus, getOrder } from "@/lib/orders/orders-store";
@@ -573,8 +574,10 @@ async function processSale(
   // Register round S4 — two-person discount adjust: the approver can NEVER be
   // the cashier ringing the sale (owner: "If employee a wants to override on
   // their register, the pin used needs to be employee b").
+  // Owner master PIN: the owner may approve his own discount adjust.
+  const sellerIsOwner = await isOwnerEmployeeId(envelope.employeeId);
   for (const l of sale.lines) {
-    if (l.override?.kind === "discount_adjust" && l.override.approvedByEmployeeId === envelope.employeeId) {
+    if (l.override?.kind === "discount_adjust" && l.override.approvedByEmployeeId === envelope.employeeId && !sellerIsOwner) {
       return markException(
         admin,
         ledgerId,
