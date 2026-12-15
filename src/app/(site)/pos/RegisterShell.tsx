@@ -8415,9 +8415,10 @@ function TillModal({
     (mode === "open"
       ? countedMinor > 0
       : mode === "drop"
-        ? amountMinor !== null && (atmWitness === null || atmWitness.allowed)
+        ? // Owner master PIN: a missing witness is judged by the server (the owner's PIN alone passes).
+          amountMinor !== null && (atmWitness === null || atmWitness.allowed || witnessPin === "")
         : mode === "swap"
-          ? amountMinor !== null && swapOutMinor === swapInMinor && (!swapNeedsApprover || approverPin.length >= 4)
+          ? amountMinor !== null && swapOutMinor === swapInMinor && (!swapNeedsApprover || approverPin.length >= 4 || approverPin === "")
           : tipsValid && (countedMinor > 0 || confirmEmpty));
 
   const TITLES = {
@@ -8686,7 +8687,8 @@ function TillModal({
                 action: "swap",
                 pin,
                 amountMinor,
-                ...(swapNeedsApprover ? { approverPin } : {}),
+                // Owner master PIN: an empty approver box is sent empty; only the owner's own PIN passes it.
+                ...(swapNeedsApprover && approverPin ? { approverPin } : {}),
                 inDenoms: swapIn,
                 outDenoms: swapOut,
                 ...(notes.trim() ? { notes: notes.trim() } : {}),

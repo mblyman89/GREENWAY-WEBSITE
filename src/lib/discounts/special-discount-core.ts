@@ -153,7 +153,8 @@ export function validateSpecialDiscountUse(input: SpecialDiscountUseInput): stri
         return "The approving employee must be someone OTHER than the buyer.";
       if (
         input.beneficiaryActiveRegisterId &&
-        input.beneficiaryActiveRegisterId === input.registerId
+        input.beneficiaryActiveRegisterId === input.registerId &&
+        !input.approverIsOwner
       )
         return "An employee can't buy on the register they're logged into — ring it on another register.";
       return null;
