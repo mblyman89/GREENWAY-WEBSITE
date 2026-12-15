@@ -115,7 +115,7 @@ export function parseCashMinor(raw: string | null | undefined): number | null {
   return Number(whole) * 100 + Number((frac + "00").slice(0, 2));
 }
 
-export type PinPerson = { id: string; name: string; role: string };
+export type PinPerson = { id: string; name: string; role: string; /** Owner master PIN. */ isOwner?: boolean };
 
 export type CashOutInput = {
   amountRaw: string;
@@ -154,7 +154,7 @@ export function checkCashOut(input: CashOutInput): { ok: true; run: CashOut } | 
       error: `${input.approver.name} is not a manager or lead. Cash out of the master till needs a manager or lead to approve it. Nothing was saved.`,
     };
   }
-  if (input.approver.id === input.taker.id) {
+  if (input.approver.id === input.taker.id && !input.approver.isOwner) {
     return {
       ok: false,
       error: "The person taking the cash cannot approve their own supply run. A different manager or lead must enter their PIN. Nothing was saved.",
@@ -222,7 +222,7 @@ export function checkSettle(input: SettleInput): { ok: true; settle: Settle } | 
     }
     expenseAccount = acct.code;
   }
-  if (input.takerId !== null && input.receiver.id === input.takerId) {
+  if (input.takerId !== null && input.receiver.id === input.takerId && !input.receiver.isOwner) {
     return {
       ok: false,
       error: "The person who took the cash cannot also receive it back. A different employee counts the change and enters their PIN (form 8.4: taker and receiver). Nothing was saved.",

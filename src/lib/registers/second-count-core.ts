@@ -39,10 +39,15 @@ export type SecondCountCheck = { ok: true } | { ok: false; error: string };
  * `closerId` null means nobody was named as the closer; the second count
  * cannot be checked against nobody, so that is refused too.
  */
-export function checkSecondCounter(closerId: string | null | undefined, secondId: string | null | undefined): SecondCountCheck {
+export function checkSecondCounter(
+  closerId: string | null | undefined,
+  secondId: string | null | undefined,
+  /** Owner master PIN: the owner may be both closer and second counter. */
+  ownerOverride = false,
+): SecondCountCheck {
   if (!closerId) return { ok: false, error: CLOSER_REQUIRED_ERROR };
   if (!secondId) return { ok: false, error: "The second employee's PIN did not match an active employee." };
-  if (closerId === secondId) return { ok: false, error: SAME_PERSON_ERROR };
+  if (closerId === secondId && !ownerOverride) return { ok: false, error: SAME_PERSON_ERROR };
   return { ok: true };
 }
 

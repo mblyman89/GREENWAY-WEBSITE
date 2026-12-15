@@ -168,6 +168,14 @@ export async function isOwnerEmployee(emp: Pick<Employee, "staff_id"> | null | u
   return (data as { role?: string } | null)?.role === "owner";
 }
 
+/** Owner master PIN: is this employee id the owner's employee row? */
+export async function isOwnerEmployeeId(id: string | null | undefined): Promise<boolean> {
+  if (!id || !isSupabaseServiceConfigured) return false;
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("employees").select("staff_id").eq("id", id).maybeSingle();
+  return isOwnerEmployee(data as { staff_id: string | null } | null);
+}
+
 /**
  * Owner master PIN: flag the owner and lift him to the approver role, so his
  * one PIN passes every manager/lead gate without each caller knowing about it.

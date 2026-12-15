@@ -155,6 +155,8 @@ export function parseBagAtmPull(input: {
   builderId: string;
   witnessId: string | null;
   witnessPolicy: "required" | "recommended" | "off";
+  /** Owner master PIN: the owner's own PIN is the witness too. */
+  ownerOverride?: boolean;
   reading: AtmReading | null;
   fillToCents: number | null;
   reason: string;
@@ -193,10 +195,10 @@ export function parseBagAtmPull(input: {
     };
   }
   const witness = input.witnessId && input.witnessId.trim() ? input.witnessId.trim() : null;
-  if (witness !== null && witness === input.builderId) {
+  if (witness !== null && witness === input.builderId && !input.ownerOverride) {
     return { ok: false, code: "WITNESS_SAME", error: "The witness must be a different employee from the person building the bag. Nothing was saved." };
   }
-  if (witness === null && input.witnessPolicy === "required") {
+  if (witness === null && input.witnessPolicy === "required" && !input.ownerOverride) {
     return { ok: false, code: "WITNESS_REQUIRED", error: "Taking $20s out for the ATM needs a second employee's PIN as witness (owner setting). Nothing was saved." };
   }
 

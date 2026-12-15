@@ -168,7 +168,7 @@ export async function closeDrawerAction(formData: FormData): Promise<void> {
     }
     await notePinSuccess(BACKOFFICE_TILL_THROTTLE_SCOPE);
     secondEmp = second as NonNullable<typeof second>;
-    const who = checkSecondCounter(employeeId, secondEmp.id);
+    const who = checkSecondCounter(employeeId, secondEmp.id, second?.is_owner === true);
     if (!who.ok) fail(who.error);
     secondDenoms = parseDenoms((k) => formData.get(`second_${k}`) as string | null);
   }
