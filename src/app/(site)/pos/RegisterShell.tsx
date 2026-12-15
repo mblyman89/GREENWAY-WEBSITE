@@ -2566,7 +2566,7 @@ export function RegisterShell({
             if (res.status >= 500) return witnessOffline("server_error");
             const body = (await res.json().catch(() => null)) as
               | {
-                  employee?: { id: string; fullName: string };
+                  employee?: { id: string; fullName: string; isOwner?: boolean };
                   friendsFamily?: { usedLast30d: number | null; cap: number | null };
                   error?: string;
                 }
