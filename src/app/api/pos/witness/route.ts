@@ -69,7 +69,9 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
 
   // Register round S4 — two-person discount adjust: the approver must be a
   // DIFFERENT employee from the cashier AND currently clocked in (on duty).
-  if (secondPersonFor) {
+  // Owner master PIN: the owner's one PIN is enough on its own (no second
+  // person, no clock-in needed).
+  if (secondPersonFor && !employee.is_owner) {
     if (employee.id === secondPersonFor) {
       return NextResponse.json(
         { error: "That's your own PIN — a second employee on duty must approve." },
