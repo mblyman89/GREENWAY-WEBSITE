@@ -106,7 +106,8 @@ describe("Phase 2.2 server paths", () => {
   });
   it("owner D122: the back office records the second count, checked against the closer", () => {
     expect(STORE).toMatch(/export async function recordSecondCount/);
-    expect(STORE).toMatch(/checkSecondCounter\(session\.closed_by, opts\.employeeId\)/);
+    // Owner master PIN: the owner may be closer and second counter (third arg, server-verified).
+    expect(STORE).toMatch(/checkSecondCounter\(session\.closed_by, opts\.employeeId, await isOwnerEmployeeId\(opts\.employeeId\)\)/);
     expect(STORE).toMatch(/\.is\("second_count_minor", null\)/);
     expect(ACTIONS).toMatch(/export async function secondCountAction/);
     expect(ACTIONS).toMatch(/drawer\.second_counted/);

@@ -110,7 +110,9 @@ describe("D241 server enforcement", () => {
   });
   it("/api/pos/till reads the switch for a swap and records approvalNotRequired", () => {
     const src = read("src/app/api/pos/till/route.ts");
-    expect(src).toMatch(/validateTillRequest\(body, \{ swapApprovalRequired \}\)/);
+    // Owner master PIN: the approver-required refusal is deferred until the PIN is known (owner passes alone).
+    expect(src).toMatch(/validateTillRequest\(body, \{ swapApprovalRequired: false \}\)/);
+    expect(src).toMatch(/swapApprovalRequired &&\s+till\.approverPin === "" &&\s+employee\.is_owner !== true/);
     expect(src).toMatch(/const approvalSkipped = !swapApprovalRequired && till\.approverPin === ""/);
     expect(src).toMatch(/approvedBy: approver\?\.id \?\? null/);
     expect(src).toMatch(/approvalNotRequired: approvalSkipped/);
@@ -139,8 +141,9 @@ describe("D241 register screens", () => {
   });
   it("the swap screen hides the approver PIN only when approval is off", () => {
     expect(shell).toMatch(/const swapNeedsApprover = swapApprovalFromBundle \|\| approvalForced/);
-    expect(shell).toMatch(/\(!swapNeedsApprover \|\| approverPin\.length >= 4\)/);
-    expect(shell).toMatch(/\.\.\.\(swapNeedsApprover \? \{ approverPin \} : \{\}\)/);
+    // Owner master PIN: an empty approver box may be sent; the server accepts it only for the owner.
+    expect(shell).toMatch(/\(!swapNeedsApprover \|\| approverPin\.length >= 4 \|\| approverPin === ""\)/);
+    expect(shell).toMatch(/\.\.\.\(swapNeedsApprover && approverPin \? \{ approverPin \} : \{\}\)/);
     expect(shell).toMatch(/approvalOff: true as const/);
   });
 });

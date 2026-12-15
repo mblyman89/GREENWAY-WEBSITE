@@ -63,7 +63,7 @@ revoke all on function public.drawer_sessions_second_not_closer_fn() from public
 alter table public.drawer_sessions drop constraint if exists drawer_sessions_second_not_closer;
 drop trigger if exists drawer_sessions_second_not_closer_trg on public.drawer_sessions;
 create trigger drawer_sessions_second_not_closer_trg
-  before insert or update of second_counted_by, closed_by on public.drawer_sessions
+  before insert or update on public.drawer_sessions
   for each row execute function public.drawer_sessions_second_not_closer_fn();
 
 -- 2. Supply runs: taker <> approver, unless the owner.
@@ -87,7 +87,7 @@ revoke all on function public.supply_runs_two_people_fn() from public, anon, aut
 alter table public.supply_runs drop constraint if exists supply_runs_two_people;
 drop trigger if exists supply_runs_two_people_trg on public.supply_runs;
 create trigger supply_runs_two_people_trg
-  before insert or update of taken_by, approved_by on public.supply_runs
+  before insert or update on public.supply_runs
   for each row execute function public.supply_runs_two_people_fn();
 
 -- 3. Deposit bag ATM pull: witness <> puller, unless the owner.
@@ -111,5 +111,5 @@ revoke all on function public.deposit_bags_atm_pull_witness_fn() from public, an
 alter table public.deposit_bags drop constraint if exists deposit_bags_atm_pull_witness_other_person;
 drop trigger if exists deposit_bags_atm_pull_witness_trg on public.deposit_bags;
 create trigger deposit_bags_atm_pull_witness_trg
-  before insert or update of atm_pull_witnessed_by, atm_pulled_by on public.deposit_bags
+  before insert or update on public.deposit_bags
   for each row execute function public.deposit_bags_atm_pull_witness_fn();
