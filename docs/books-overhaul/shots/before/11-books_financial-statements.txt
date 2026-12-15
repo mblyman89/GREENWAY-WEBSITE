@@ -1,0 +1,314 @@
+Financial statements
+
+The four statements, built from your own ledger. Greenway (retail store).
+
+SET OF BOOKS
+
+Greenway (retail store)
+ATM business
+Landholding company
+Personal
+
+PERIOD
+
+From
+To
+Show
+
+Before you send this to anybody
+
+These are management accounts built from your own ledger. They are not audited, not reviewed and not compiled by an independent accountant, and nobody outside this business has checked them. Reg S-X, which several of the presentation rules here come from, governs companies filing with the SEC — it does not bind you. It is followed anyway because it is the clearest published statement of how not to be misleading, and a lender who knows what a real balance sheet looks like will recognise the layout.
+
+Income statement
+
+Did the business make money over this period — and how much of that will actually be taxed?
+
+READY
+
+Produced from the ledger, and it ties.
+
+Balance sheet
+
+What does the business own and owe at this exact moment?
+
+BLOCKED
+
+Waiting on one thing: which debts are long-term.
+
+Which debts are long-term
+
+Current versus long-term is a fact about WHEN money is due, and it cannot be read off an account number. Until it is stated, every liability shows as current — which makes the business look far tighter than it is, because the Wells Fargo balance appears as though all of it were payable this year.
+
+Where to get it: The Wells Fargo loan agreement: the amortisation schedule shows how much principal falls due within twelve months of the balance sheet date. That portion is current; the rest is not.
+
+Statement of cash flows
+
+Where did the cash actually go, and does it agree with what I counted?
+
+READY
+
+Opens as its own report, with a proof against your cash accounts.
+
+Open the statement →
+
+Statement of equity, basis and AAA
+
+What is my stake worth, and can I take money out without triggering a tax bill?
+
+BLOCKED
+
+Waiting on 3 things before this can be produced honestly.
+
+Whether the company has accumulated earnings and profits
+
+This single yes/no decides whether distributions are governed by §1368(b) or §1368(c), and those are materially different tax outcomes for you personally. Guessing 'probably not' would be the most expensive assumption in this system, so the engine refuses instead.
+
+Where to get it: Form 2553 (the S election) and the IRS acceptance letter CP261. If the company has been an S corporation since formation and never operated as a C corporation, the answer is no — but it needs to be the letter that says so, not a recollection.
+
+The accumulated adjustments account at the start of the year
+
+AAA is the running total that decides how much can come out tax-free. It is not the same as your stock basis and it is not retained earnings — §1368(e)(1)(A) removes the 'but not below zero' floor that basis has, so AAA can go negative while basis cannot.
+
+Where to get it: The prior year's Form 1120-S, Schedule M-2, ending balance in the AAA column. That figure carries forward and becomes this year's opening balance.
+
+Each shareholder's stock basis at the start of the year
+
+Basis is what makes a distribution tax-free. Once it reaches zero every further dollar taken out is a capital gain — tax owed in a year the money is already spent. §280E expenses burn basis down even in a profitable year, which is why this matters more here than at an ordinary business.
+
+Where to get it: Each shareholder's own basis schedule, now Form 7203. It is a personal record rather than a company one, which is exactly why it is so often missing.
+
+Income statement
+
+For the period 2026-01-01 to 2026-12-31. Read it from the §280E wall outwards, not from the top down.
+
+Gross sales	$234,378.00
+Net sales	$234,378.00
+Cost of goods sold	$135,721.34
+GROSS INCOME — the number §280E taxes	$98,656.66
+
+———— §280E WALL: EVERYTHING BELOW THIS LINE IS REAL MONEY YOU SPENT THAT YOU MAY NOT DEDUCT ————
+
+Everything above this line reduces the income you are taxed on. Nothing below it does.
+
+
+Operating expenses (disallowed by §280E)	$0.00
+Net income (book)	$98,656.66
+
+Spending §280E does not let you deduct: $0.00
+
+That is real money that left the business this period and reduced your tax bill by nothing at all. An ordinary retailer would have deducted every cent of it. This is the figure to keep in your head when you look at net income below — and the figure to quote when anyone asks why a cannabis shop needs bigger margins than a grocery.
+
+What these numbers say
+
+Gross margin
+
+42.09%
+
+Of every dollar of net sales, this much is left after paying for the product itself. For you this is not one metric among many — it is the ONLY part of your income statement that reduces the tax bill, because §280E allows cost of goods sold and denies everything else.
+
+Good looks like: A Washington retailer buying at wholesale usually lands between 40% and 50%. Below 35% and either purchasing has slipped or shrinkage is being absorbed into cost quietly.
+
+Spending §280E disallows
+
+0.00%
+
+Of every dollar of net sales, this much was spent below the wall — rent, wages that are not inventoriable, marketing, insurance, professional fees. Real money, out of the door, with no deduction attached. At an ordinary business this figure does not exist.
+
+Good looks like: Every point you move from below the wall to above it — legitimately, with documentation — is worth roughly forty cents on the dollar. Below 25% of net sales is tight operating; above 35% and the tax on money you did not keep starts to hurt.
+
+Operating expenses to sales
+
+0.00%
+
+What it costs to keep the doors open, as a share of sales. Read this next to the line above it: the two are nearly the same money seen from two angles, one asking 'is it affordable' and the other asking 'is it deductible'.
+
+Good looks like: Stable is more important than low. A ratio that moves more than a few points month to month usually means something was posted to the wrong period rather than that costs changed.
+
+Net margin (book)
+
+42.09%
+
+What the books say you kept. Listed LAST on purpose. This is the number every owner looks at first and it is the least useful one you have, because it is computed after deductions the IRS will not allow. You can show a loss here and still owe substantial federal tax.
+
+Good looks like: Judge it against gross margin, never on its own. If net margin is falling while gross margin holds, the problem is below the wall — and below the wall is where a dollar saved is worth the most, because it was never going to be deductible anyway.
+
+How to read this one — 3 steps
+Balance sheet
+
+As of 2026-12-31. An instant, not a period — this is a photograph taken at close of business on that one day.
+
+CURRENT ASSETS
+Cash on Hand — Vault	$185,740.12
+Cash on Hand — Tills	$156,754.68
+Inventory — Flower	$12,512.47
+Inventory — Popcorn Bud	($792.88)
+Inventory — Infused Flower	$8,047.44
+Inventory — Trim	$1,579.50
+Inventory — Preroll	($2,397.88)
+Inventory — Preroll Pack	$143.66
+Inventory — Blunt	$228.00
+Inventory — Infused Preroll	($2,580.36)
+Inventory — Infused Preroll Pack	($2,204.72)
+Inventory — Infused Blunt	($192.64)
+Inventory — Cartridge	($9,848.41)
+Inventory — Disposable Cartridge	$2,794.22
+Inventory — Concentrate	$437.64
+Inventory — RSO	$240.00
+Inventory — Edible (Solid)	$1,373.84
+Inventory — Edible (Liquid)	($1,841.60)
+Inventory — Tincture	$1,816.00
+Inventory — Topical	($650.86)
+Inventory — Accessories	($620.00)
+Total current assets	$350,538.22
+NON-CURRENT ASSETS
+Total non-current assets	$0.00
+CURRENT LIABILITIES
+Accounts Payable	$143,764.76
+Cannabis Excise Tax Payable (37%) — TRUST	$86,326.63
+Retail Sales Tax Payable — TRUST	$21,790.17
+Total current liabilities	$251,881.56
+NON-CURRENT LIABILITIES
+Total non-current liabilities	$0.00
+STOCKHOLDERS' EQUITY
+Total stockholders' equity	$0.00
+Total liabilities and equity	$350,538.22
+Total assets	$350,538.22
+
+Money held in trust, which is not yours: $108,116.80
+
+Under RCW 69.50.535(4) the 37% excise you collect belongs to the state from the moment the customer pays it. It sits inside current liabilities above, and it is sitting in your bank account right now, which is exactly why it gets spent by accident. When you read the current ratio below, remember that a chunk of the liabilities it counts is money you are merely holding.
+
+9 accounts sitting on the wrong side.
+
+Cash in credit, or inventory negative, is impossible in the real world — so it means the books are wrong rather than the business is. Look here before you read a single total, because every number on this page is built on these.
+
+20020 Inventory — Popcorn Bud, 20050 Inventory — Preroll, 20080 Inventory — Infused Preroll, 20090 Inventory — Infused Preroll Pack, 20100 Inventory — Infused Blunt, 20120 Inventory — Cartridge, 20170 Inventory — Edible (Liquid), 20190 Inventory — Topical, 20200 Inventory — Accessories
+
+What these numbers say
+
+Current ratio
+
+139.17%
+
+What you could pay with, against what falls due within the year. Shown as a percentage: 200% means you hold two dollars of short-term assets for every dollar of short-term debt.
+
+Good looks like: Above 150% is comfortable. Below 100% means the next twelve months of bills exceed everything you could turn into cash — which for a business that cannot borrow from a bank is the single most dangerous position on this page. Note that trust money you are HOLDING for the state sits in these liabilities: it is not yours, and this ratio is honest about that.
+
+Debt to assets
+
+71.86%
+
+How much of everything the business owns is really owed to somebody else — lenders, vendors, and the state.
+
+Good looks like: Below 50% is a business that owns itself. Above 70% and most of what is on the shelf has already been claimed by somebody. Remember that a chunk of it is excise and sales tax held in trust, which was never yours in the first place.
+
+How to read this one — 2 steps
+Learning to read these
+
+Everything below is here so these four pages become a tool you use rather than a report you file. Take them in order the first time.
+
+The income statement (profit and loss)
+Did the business make money over this period — and how much of that will actually be taxed?
+The balance sheet
+What does the business own and owe at this exact moment?
+The statement of cash flows
+Where did the cash actually go, and does it agree with what I counted?
+The statement of equity, stock basis and AAA
+What is my stake worth, and can I take money out without triggering a tax bill?
+Seven things that are true of all four
+
+These are the parts people get wrong for years without ever finding out.
+
+The four are one document, not four documents
+
+Net income on the income statement lands in equity on the balance sheet. The change in cash on the balance sheet is what the cash flow statement explains. The distributions on the equity statement are the financing outflow on the cash flow statement. Reading one alone is like reading one page of a contract — everything you need is there and the meaning is not. When two of them disagree, the disagreement IS the finding.
+
+A statement that balances is not a statement that is right
+
+Every journal individually sums to zero, so any subset of the ledger that contains whole journals will balance. A report can omit half your books and still print the word BALANCED. This has happened here: eighteen accounts, including the whole of payroll, once vanished from a report because of a four-letter typo in an entity code, and the report footed perfectly. Balancing is a necessary condition and nothing more.
+
+One period on its own is nearly worthless
+
+The entire diagnostic value of financial statements is in comparison — this month against last month, this year against last year. A number on its own has no scale. The first time you see gross margin at 43% it means nothing; the second time, when it was 47% last month, it means everything. Keep them, in order, and look at them together.
+
+Consistent beats precise
+
+If an item is classified one way in January and another way in February, the comparison between them is destroyed and no amount of accuracy in either month repairs it. Pick a treatment, write down why, and keep it. When it genuinely has to change, change it in both periods and say so.
+
+Never move an account to change an outcome
+
+The temptation on a §280E return is enormous, because moving a cost above the wall is worth roughly forty cents on the dollar. Harborside and Alterman both did it and both lost. The side an account sits on comes from a decision made in advance, in the chart of accounts, for a reason you wrote down. If an account is in the wrong place, fix the chart and record why — do not fix the report.
+
+A number without its context is not information
+
+FASB's own conceptual framework says notes are not a substitute for recognition — but the reverse matters more to you. Recognising a number without explaining it produces a figure nobody can act on. Why inventory jumped, what the loan balance actually is, which liabilities are trust money: none of that is visible in the totals, and all of it changes what the totals mean.
+
+These are management accounts and they carry no assurance
+
+Nobody independent has checked them. That is fine for running the business and it is not fine for handing to a lender as though it were an audit. If somebody outside needs assurance, that is a separate engagement with a separate report attached, and the difference is a legal one rather than a matter of presentation.
+
+One month, worked all the way through
+
+These figures are illustrative, not Greenway's actual results. They are shaped like a real month at a Washington retailer so the arithmetic is recognisable, and they are labelled here so nobody ever mistakes a teaching example for a set of books.
+
+Gross sales
+
+$200,000.00
+
+Already net of the 37% excise. Under RCW 69.50.535(4) that money is held in trust for the state and was never revenue, so it does not appear on this statement at all — it sits in current liabilities until it is paid over.
+
+Less: discounts and comps
+
+$8,000.00
+
+Contra-revenue. A discount reduces what you earned; it is not something you bought.
+
+Net sales
+
+$192,000.00
+
+What the customers actually paid you, after everything you gave back.
+
+Less: cost of goods sold
+
+$110,000.00
+
+The product itself. This is the ONLY thing on the whole statement that reduces your tax, because it is subtracted in arriving at gross income rather than deducted from it.
+
+GROSS INCOME — the number §280E taxes
+
+$82,000.00
+
+A gross margin of 42.71% of net sales — squarely in the healthy band for a Washington retailer. This is the figure the IRS starts from, and for you it is very nearly the figure it finishes at.
+
+Less: operating expenses (below the §280E wall)
+
+$78,000.00
+
+Rent, wages that are not inventoriable, insurance, professional fees, utilities. Every dollar real, every dollar spent, not one dollar deductible.
+
+Book net income
+
+$4,000.00
+
+What the books say you kept. It is not what you will be taxed on.
+
+Tax computed on GROSS income (§280E)
+
+$30,340.00
+
+37% of gross income, because the operating expenses are denied. This is the real bill.
+
+Tax if you were an ordinary retailer
+
+$1,480.00
+
+37% of book net income. The difference between these two lines is the cost of §280E.
+
+THE COST OF §280E, this month
+
+$28,860.00
+
+Extra tax paid purely because of what you sell. Note that it is larger than the book profit itself — which is precisely how a profitable-looking month becomes a cash problem.
+
+The books show $4,000.00 of profit, and §280E costs $28,860.00 in extra tax on top of what an ordinary retailer would pay. That is why net income is not the number to run this business on.

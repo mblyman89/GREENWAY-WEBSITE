@@ -1,0 +1,424 @@
+Bank matching & reconciliation
+OWNER ONLY
+
+This is the screen where money leaving your bank becomes an entry in your books. It is also the only place in the system where a mistake can balance perfectly and still be wrong, so it is the one worth understanding properly before you touch it.
+
+Match bank lines to posted entries
+
+Ties each bank line to the entry that explains it, so the reconciliation can prove every dollar. Auto-match only pairs entries these screens created from a specific bank line; the database refuses any pair whose amount or direction disagrees.
+
+Auto-match posted bank entries
+greenway
+atm
+landholding
+personal
+deposit_of_sales
+vendor_payment
+payroll_funding
+loan_payment
+own_transfer
+owner_draw
+owner_contribution
+bank_fee
+interest_income
+tax_payment
+atm_vault
+Match this line
+Undo match
+File bank & ATM charges as drafts
+
+Refreshing a bank or ATM connection brings the transactions in, but it does not decide what they are — that is this button. It reads the charges that have already settled, works out which expense account each one belongs to, and files each as a draft entry for you to approve. Anything it cannot classify with confidence is refused by name and listed below rather than guessed at.
+
+Account
+Choose an account…
+CITI COSTCO VISA CREDIT CARD ••1268
+CITI GREENWAY MASTER CREDIT CARD ••7977
+SOUND CU CHECKING ••5821 — no role assigned
+SOUND CU SAVINGS ••5822 — no role assigned
+Individual ••0489 — no role assigned
+Health Savings Account ••0663 — no role assigned
+Traditional IRA ••2298 — no role assigned
+HOME PROJECTS ...4841 ••4841 — no role assigned
+CASHBACK 0001 ••3557 — no role assigned
+Timberland Bank Business Checking Account ••6048
+Timberland Bank Business ATM Checking Account ••6228
+File charges as drafts
+
+This reads charges that have already settled and files each one as a draft. Nothing is posted to the ledger here. Drafts wait for you on the approvals screen.
+
+Clear store cash deposits against the sealed bags
+
+When a sealed deposit bag reaches the bank, the deposit shows up here as money in on your Main operating account. Pressing the button on that line tells the books the counted cash waiting in 10400 Undeposited Funds has arrived: 10200 goes up, 10400 comes down, and the entry names every business day it covered. Cash only reaches 10400 when a deposit bag is sealed in the system. Until the deposit bag screen is in place, nothing is sealed there, so a deposit is refused with “nothing is sitting in Undeposited Funds” rather than posted against cash the books never saw.
+
+2026-12-10
+TRANSFER FROM X6228 TO X6048
+$12,457.50
+Clear against bags
+2026-12-07
+TRANSFER FROM X6228 TO X6048
+$17,457.50
+Clear against bags
+2026-12-04
+TRANSFER FROM X6228 TO X6048
+$2,802.50
+Clear against bags
+2026-12-03
+TRANSFER FROM X6228 TO X6048
+$11,808.81
+Clear against bags
+2026-12-02
+GREENWAY MERCH PPD
+$40.02
+Clear against bags
+2026-11-30
+TRANSFER FROM X6228 TO X6048
+$15,642.50
+Clear against bags
+2026-11-27
+DEPOSIT/CREDIT
+$88,660.00
+Clear against bags
+2026-11-27
+TRANSFER FROM X6228 TO X6048
+$8,495.00
+Clear against bags
+2026-11-24
+TRANSFER FROM X6228 TO X6048
+$3,830.00
+Clear against bags
+2026-11-23
+TRANSFER FROM X6228 TO X6048
+$21,680.00
+Clear against bags
+2026-11-19
+TRANSFER FROM X6228 TO X6048
+$9,352.98
+Clear against bags
+2026-11-16
+TRANSFER FROM X6228 TO X6048
+$28,887.50
+Clear against bags
+2026-11-12
+TRANSFER FROM X6228 TO X6048
+$3,450.00
+Clear against bags
+2026-11-09
+TRANSFER FROM X6228 TO X6048
+$21,390.00
+Clear against bags
+2026-11-04
+TRANSFER FROM X6228 TO X6048
+$9,995.00
+Clear against bags
+2026-11-03
+DEPOSIT/CREDIT
+$51,900.00
+Clear against bags
+2026-11-02
+TRANSFER FROM X6228 TO X6048
+$17,228.01
+Clear against bags
+2026-10-30
+TRANSFER FROM X6228 TO X6048
+$4,665.00
+Clear against bags
+2026-10-29
+TRANSFER FROM X6228 TO X6048
+$8,905.00
+Clear against bags
+2026-10-27
+TRANSFER FROM X6228 TO X6048
+$3,522.50
+Clear against bags
+2026-10-26
+TRANSFER FROM X6228 TO X6048
+$20,037.50
+Clear against bags
+2026-10-22
+TRANSFER FROM X6228 TO X6048
+$4,372.50
+Clear against bags
+2026-10-21
+TRANSFER FROM X6228 TO X6048
+$4,607.50
+Clear against bags
+2026-10-20
+DEPOSIT/CREDIT
+$75,490.00
+Clear against bags
+2026-10-20
+TRANSFER FROM X6228 TO X6048
+$4,497.50
+Clear against bags
+2026-10-19
+TRANSFER FROM X6228 TO X6048
+$21,812.50
+Clear against bags
+2026-10-15
+TRANSFER FROM X6228 TO X6048
+$4,057.50
+Clear against bags
+2026-10-14
+TRANSFER FROM X6228 TO X6048
+$2,752.50
+Clear against bags
+
+Only press the button on a line that is store cash from sealed deposit bags. A transfer between your own accounts, an ATM settlement or money you put in yourself is not till cash and must not be cleared here. This posts straight to the ledger: 10200 Bank — Operating up, 10400 Undeposited Funds down, oldest business day first. Pressing twice writes nothing twice.
+
+The two things that can go wrong silently
+
+First: a backwards match still balances. Your bank feed and your ledger use exactly opposite signs for the same event. If that crossing is made in the wrong direction, both lines of the entry flip together — debits still equal credits, nothing turns red, no report complains. The books look immaculate and the tax return is wrong. This already happened once in the old books; it is in your history as backwards card signs.
+
+Second: “it ties” is not the same as “it is finished”. Suppose the bank took a $77 service charge and your books never heard of it. That fee is already inside the closing balance the bank sent you. When the reconciliation brings it across to compare like with like, it cancels itself out — so the difference comes to exactly zero while the expense is missing from your profit and loss entirely. A reconciliation that congratulates you here is worse than one that fails, because you would stop looking.
+
+What the system does about it. Exactly one function in this entire codebase is allowed to convert a bank amount into a ledger amount, and the database independently refuses any bank entry whose cash line disagrees with it. And this screen asks two separate questions — “does the arithmetic close?” and “is the month finished?” — and will not let you sign off on the first one alone.
+
+Which way does the money go?
+
+Drag the slider and watch the two sides disagree on purpose. Nothing here is illustrative — the ledger figure is produced by plaidToLedgerCashCents(), the single sanctioned crossing between the two conventions. If this picture is ever wrong, the posting engine is wrong in exactly the same way.
+
+The sign wall — why a backwards entry still balances
+
+Your bank feed and your ledger use exactly opposite conventions for the same event. This is not a quirk of this software; it is the difference between how a bank describes your account and how double-entry bookkeeping describes it. One crossing has to happen, and it has to happen in exactly one place.
+
+THE BANK FEED SAYS
++$250.00
+
+Positive means money LEFT your account. The bank is describing what it did to your balance.
+
+THE LEDGER RECORDS
+-$250.00
+
+Positive means DEBIT. A debit to cash means money arrived. So the same event carries the opposite sign.
+
+Money LEFT the bank → the cash account is CREDITED
+
+The one sentence worth memorising: money arriving in the bank debits the bank account; money leaving credits it.
+
+Drag to see both directions
+Why this is the most dangerous mistake in the whole system
+
+If the sign is flipped, both lines of the entry flip together. The journal still balances. Debits still equal credits. Nothing turns red, no report complains, and no screen anywhere shows a problem. The only symptom is a wrong tax return — found, if ever, by an examiner rather than by you. That is exactly how the backwards card signs got into the old books and stayed there.
+
+The books refuse a match whose direction disagrees with the bank, and the database refuses it a second time independently. A screen can be bypassed; a constraint cannot.
+
+Watch a perfect reconciliation hide a missing expense
+
+Press the button and watch the difference stay at zero either way. This is not a simulation of the bug — it is reconcile(), the real function, running on a real unrecorded fee. Two different questions, asked separately, because they have two different answers.
+
+“It ties” is not the same as “it’s finished”
+
+A reconciliation has two kinds of loose end, and treating them as one thing is how a whole year of bank charges goes unclaimed. They are not interchangeable:
+
+Timing difference — nothing to do
+
+A cheque you wrote that hasn’t been cashed. A deposit still in transit. Your books are already right; the bank simply hasn’t caught up. These clear themselves. Posting an entry for one would be wrong.
+
+Unrecorded item — an entry is required
+
+A bank fee. Interest. An NSF return. A forgotten auto-debit. Your books are wrong until you post it. These never clear themselves, because nothing is coming to clear them.
+
+Post the entry for the $77.00 bank fee
+The bank has already taken the fee in both cases. The only thing that changes is whether your books know about it.
+Difference
+$0.00
+Does the arithmetic close?
+Yes — it ties
+Is the month finished?
+No — work remains
+Look carefully: the difference is $0.00 and the month is still not finished.
+
+This is the trap, and it is worth understanding once so it never catches you. The fee is already inside the closing balance the bank reported. When the reconciliation adds it to your side to compare like with like, it cancels itself out — so the arithmetic closes perfectly while the expense is missing from your profit and loss entirely. Balancing and being finished are two different questions, so this screen asks them separately and will not let you sign off on the first one alone.
+
+The bank says you closed at $9,923.00. Your books say +$10,000.00.
+1 settled bank line(s) totalling -$77.00 have not been recorded in the books yet. These are NOT cheques waiting to clear — this is money that has already moved and has no entry against it: bank charges, card fees, interest, a returned payment, an automatic debit. Each one needs a journal entry before this month is finished.
+Be careful here: the arithmetic can still come out to zero while these are outstanding, because an unrecorded bank line sits on both sides of the comparison and cancels itself. Balancing is not the same as being complete. A year of unrecorded card fees left this way is a deduction you never claimed, on a return that overstates your income — you would be paying tax you do not owe.
+The arithmetic closes, but this month is NOT finished: 1 bank line(s) still need an entry. Post those first, then reconcile again. Do not sign this off yet.
+Bank statementfact - from the bank
++$9,923.00
+
+What the bank says you had at the close of the period. This is the fact.
+
+Your booksclaim - from your ledger
++$10,000.00
+
+What the ledger says. This is the claim.
+
+At the bank, not in the booksthe distance between them
+-$77.00
+
+1 settled bank line(s) with no entry yet. Money that has already moved. Each one needs a journal entry — these do NOT clear themselves.
+
+Unexplained (none)the distance between them
+$0.00
+
+The arithmetic closes, but this month is not finished — the bank lines above still need entries. Balancing is not the same as being complete.
+
+“Identifying transactions from the bank accounts need to be recorded in the accounting records. For example, some of these items could include interest earned, bank fees or charges, NSF checks, and unrecorded deposits ... Accounting records should be updated for all such transactions identified in the bank statements.”
+— Washington State Auditor's Office, BARS Manual §3.1.9.15(4)
+One mortgage payment, worth $1,203.00 more in the right company
+
+A $1,847.00 payment leaves the bank. It looks like one number and it is really three, and which company pays it decides whether the interest is deductible at all. Both tables below come out of buildLoanPaymentLines() — the same function that will post your real payments.
+
+PAID BY THE LANDHOLDING COMPANY
+
+Renting real estate is not trafficking in anything, so §280E does not reach it.
+
+Account	Amount	What it is
+85010	+$1,203.00	deductible in full — separate business under CHAMP
+34000	+$498.00	not an expense at all
+12200	+$146.00	not an expense at all
+10200	-$1,847.00	not an expense at all
+
+Three debits and one credit, summing to $0.00. The interest is deductible in full under §163(a).
+
+THE SAME PAYMENT, PAID BY THE STORE
+
+Identical money, identical split. The store is the trafficking business, so the deduction is denied.
+
+Account	Amount	What it is
+85010	+$1,203.00	real expense, deduction denied by §280E
+34000	+$498.00	not an expense at all
+12200	+$146.00	not an expense at all
+10200	-$1,847.00	not an expense at all
+
+Same three lines, same balance. Only the label on the interest changed — and that label is worth $1,203.00 of deduction a month.
+
+AND WHAT HAPPENS IF YOU JUST CALL THE WHOLE THING AN EXPENSE
+
+This is the honest mistake: $1,847.00 leaves the bank, the word “mortgage” sounds like an expense, and the whole amount gets coded to one account. It balances. It is also $644.00 of deduction you are not entitled to — every month — because principal is not an expense (it just reduces what you owe) and escrow is not an expense (it is still your money, sitting with the servicer). Over a year that is $7,728.00 of overstated deductions and the same amount of understated equity. The engine will not build that entry.
+
+Every way this screen will push back
+
+Michael asked for push-back that helps rather than push-back that just says no. Each of these is a real check running on deliberately broken input, so the first time you meet a given block is here — with the reason and the fix beside it — and not on a live entry late at night.
+
+Try to break it — every refusal, with the reason
+
+Nothing here posts anything. These are the real checks, running on deliberately broken input, so that the first time you meet a given block is here and not on a live entry late at night.
+
+A clean, correct match
+The sign is backwards
+The same bank line matched twice
+Money from the wrong set of books
+A loan payment as a single number
+A personal cost inside the business
+A date before the books begin
+A line nobody has identified yet
+
+A $250 supplier payment, same day, right entity, right direction. This is what a good match looks like — the engine says yes.
+
+Allowed — this match may post.
+Cash line this would post: -$250.00 (money out)
+What kind of event is this?
+
+This one field decides whether a dollar becomes income, an expense, a transfer, or nothing at all. Two of them are the classic silent errors and are called out rather than left in the list to be discovered the hard way.
+
+What kind of event is this?
+
+This is the field that decides everything downstream — whether a dollar becomes income, an expense, a transfer between your own pockets, or nothing at all. It is the one worth slowing down for.
+
+A deposit of sales
+
+Already on the books from the point of sale. The bank line is proof it landed — not a second sale.
+
+A payment to a vendor
+Payroll funding
+A loan payment
+
+Three things at once: interest (an expense), principal (not an expense) and escrow (still your money).
+
+A transfer between your own accounts
+
+Not income and not an expense — the same dollar in a different pocket. Record only one side and the deposit looks like revenue you never earned.
+
+An owner draw
+
+Money out to you personally. In an S corporation this changes your basis, so it is not merely a cosmetic label.
+
+An owner contribution
+A bank fee
+Interest earned
+A tax payment
+An ATM vault movement
+
+The ATM is a separate business. Its money must never be mixed into the shop's books.
+
+Not yet identified
+
+Deliberately not guessed. An unlabelled line you review is safer than a labelled one you trust.
+
+The thresholds, so nothing is a surprise
+
+These are read from the engine, not typed here, so this table cannot fall out of step with what the software actually does.
+
+CONFIDENT DATE WINDOW
+5 days between the entry and the bank date. Cards settle over a weekend; this is normal banking, not an error.
+REFUSED BEYOND
+30 days. Past a month apart, “probably the same event” becomes “two events that happen to share a number”.
+CURRENCY REPORT THRESHOLD
+$10,000.00 in cash. Your bank files the report, not you. A deposit over this is perfectly lawful and completely routine for a cash business.
+PATTERN WORTH A LOOK
+Repeated deposits within $1,000.00 below that threshold. The system shows you the pattern and never calls it structuring — because the offence is the purpose, and only you know that.
+NOTHING POSTS BEFORE
+2026-01-01. The line in the sand. Backdating into a closed year is refused by the database itself, not merely by this screen.
+ONE CROSSING, ONE FUNCTION
+A $250.00 payment out of the bank always becomes -$250.00 on the cash line. Computed live, right now, by the posting engine.
+The actual words, not my summary of them
+
+Michael asked for “verbatim text with regard to policy regulation tax GAAP”. These are transcribed exactly from the primary sources and verified 2026-08-17. The quotation is theirs; the plain-English note beneath each one is mine, and the two are kept visibly apart on purpose.
+
+IRM 4.10.4.2.3.7(2)
+“This analysis is used to: a. Identify deposits which may be taxable income, b. Determine whether business expenses may have been paid from other sources (such as cash-on-hand or accumulated funds) or are overstated, c. Estimate the risk of commingled personal and business bank/financial accounts, and d. Determine whether cash is deposited.”
+
+In plain English: This is the examiner's own checklist, and every line of it is aimed at a cash business with more than one account. You are a cash business with four sets of books. Reconciling every month is not bookkeeping tidiness — it is preparing the exact document an examiner would otherwise build about you, without you.
+
+IRM Part 4, Chapter 10, Section 4 (revised 08-29-2025). https://www.irs.gov/irm/part4/irm_04-010-004
+
+IRM 4.10.4.2.3.7(3)(b), Reminder
+“Nontaxable funds, transfers-in, and returned deposits need to be subtracted from total deposits to get 'Taxable Deposits.'”
+
+In plain English: This is why moving your own money between your own accounts is the single most dangerous ordinary event in the whole system. Total deposits are NOT income. If a transfer between your accounts is recorded on only one side, the deposit sits there looking exactly like revenue you never earned — and you would pay tax on it.
+
+IRM Part 4, Chapter 10, Section 4 (revised 08-29-2025). https://www.irs.gov/irm/part4/irm_04-010-004
+
+WA State Auditor's Office, BARS Manual §3.1.9.15(4)
+“Identifying transactions from the bank accounts need to be recorded in the accounting records. For example, some of these items could include interest earned, bank fees or charges, NSF checks, and unrecorded deposits ... Accounting records should be updated for all such transactions identified in the bank statements.”
+
+In plain English: The word that matters is 'need'. Finding a bank fee during a reconciliation does not complete the reconciliation; POSTING it does. This is the sentence behind the refusal that will not let you sign off a month while settled bank lines still have no entry.
+
+Washington State Auditor's Office, Budgeting, Accounting and Reporting System (BARS) Manual, §3.1.9.15 Reconciliations. https://sao.wa.gov/bars-annual-filing/bars-cash-manual/
+
+WA State Auditor's Office, BARS Manual §3.1.9.15(5)
+“After adjusting for reconciling items, there should be no further differences between bank statements and accounting records.”
+
+In plain English: 'No further differences' means zero, reached by explaining every item — not zero reached by writing a number into an account until the page balances. That second thing has a name in this system: a plug. It is the $4,624,697.31 entry in the old books, and it is why this engine will not let a difference be adjusted away.
+
+Washington State Auditor's Office, Budgeting, Accounting and Reporting System (BARS) Manual, §3.1.9.15 Reconciliations. https://sao.wa.gov/bars-annual-filing/bars-cash-manual/
+
+Californians Helping to Alleviate Medical Problems, Inc. v. Commissioner, 128 T.C. 173 (2007)
+“Section 280E ... does not preclude petitioner from deducting expenses attributable to a trade or business separate and apart from that consisting of trafficking in controlled substances.”
+
+In plain English: This is the case that makes your building and your ATM safe. The landholding company rents real estate and the ATM company dispenses cash; neither one traffics in anything. So the interest on the building loan is deductible in full under §163(a), and this engine splits a loan payment accordingly instead of burying it in the store's non-deductible pile. Getting this wrong costs real money in the wrong direction — you would be over-paying tax on a deduction you are entitled to.
+
+128 T.C. 173 (2007). https://www.leagle.com/decision/200714012tc17311260
+
+IRM 4.10.4.2.3.7(8)
+“A potentially material misstatement of taxable income identified through a bank/financial account analysis establishes a reasonable likelihood of additional unreported taxable income justifying the use of a formal indirect method to make the actual determination of tax liability.”
+
+In plain English: This is the consequence sentence, and it is worth reading twice. If your bank does not tie to your books, the examiner is permitted to STOP BELIEVING YOUR BOOKS and reconstruct your income himself, by his method, from your deposits. Everything on this page exists to make sure that never becomes available to him.
+
+IRM Part 4, Chapter 10, Section 4 (revised 08-29-2025). https://www.irs.gov/irm/part4/irm_04-010-004
+
+13 authorities sit behind this screen in total; the 6 above are the ones worth reading first. The rest are cited by name on the individual refusals, so whenever the system blocks something you can see precisely which sentence it is relying on.
+
+What good looks like, once a month
+
+Match what you can, label what you cannot, post an entry for every settled bank line the books have never seen, and then look at the two questions at the top of the reconciliation. If the arithmetic closes and nothing is left unrecorded, the month is done and the system will let you sign it off. If only the first one is true, the month is not done, and no amount of staring at a zero will change that.
+
+When something will not tie, the answer is never to write a number into an account until it does. That has a name here — a plug — and there is a $4,624,697.31 one in the old books to prove how far it can go before anybody notices. Find the missing line instead. It is always a missing line.
+
+General journal
+Bills & 280E
+Payroll & 280E
+Chart of accounts
+Bank connections

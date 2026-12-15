@@ -1,0 +1,64 @@
+Learning the books
+
+84 lessons in 8 units, in the order Greenway's year actually raises them.
+
+All 84 lessons are in the course
+
+Counted just now, not written down: the six teaching modules contain 84 lessons, and all 84 of them appear in exactly one of the 8 units. Nothing is stranded and nothing is taught twice.
+
+What this course is, and what it is not
+
+This is not a general accounting course and it is not trying to be. Every lesson in it is about a decision this business actually has to make - a Washington cannabis retailer taxed as an S corporation, with staff on a biweekly payroll and §280E sitting on top of everything. Nothing here covers industries you will never operate in or company sizes you will never be. It also prepares and explains figures; it does not transmit anything to any agency, and it is not a filing agent.
+
+How to get the most out of this
+FIND A LESSON
+Search
+1.How money is written down7
+2.How the agencies count days14
+3.Hiring someone23
+4.Running a payroll4
+5.Checking your own work5
+6.Closing the month8
+7.The S-corporation year5
+8.When something is late18
+UNIT 1 OF 8
+Unit 1 of 8 · 7 lessons · numbers 1 to 7 of the 84
+How money is written down
+
+Why does the system refuse numbers that look perfectly reasonable?
+
+WHEN YOU NEED THIS
+
+Once, before anything else. These rules sit underneath every figure in the system, so every later unit quietly assumes you have met them.
+
+WHY IT SITS HERE IN THE ORDER
+
+Because a units mistake cannot be found later by looking at the report it corrupted. It shows up as a total that is off by a few cents, and a few cents is exactly the size of error everybody waves through. The $4,624,697.31 inventory plug that started this whole project is what that looks like at the far end. Meet the plumbing first and the refusals in every later unit stop feeling arbitrary and start feeling like the system doing its job.
+
+IF YOU REMEMBER ONE THING FROM THIS UNIT
+
+Money is a whole number of cents, rates are thousandths of a cent, percentages are thousandths of a percent, and hours are hundredths. Nothing in this system is a decimal, because decimals drift and integers do not.
+
+assertIntegerCents
+1 · Hiring and payroll setup
+Refuses any money amount that is not a whole number of cents.
+assertIntegerMilliCents
+2 · Hiring and payroll setup
+Refuses an hourly rate that is not a whole number of thousandths of a cent.
+applyMilliPercent
+3 · Late penalties, all five agencies
+Takes a percentage of a dollar amount and gives you back a whole number of cents.
+formatMilliCentsAsRate
+4 · Hiring and payroll setup
+Prints an hourly rate that is stored as thousandths of a cent, so $0.16445 an hour shows as $0.16445 rather than being rounded to $0.16.
+formatMilliPct
+5 · Hiring and payroll setup
+Prints a percentage that is stored as thousandths of a percent, so 920 shows as 0.92%.
+formatHours
+6 · Hiring and payroll setup
+Prints hours that are stored as whole hundredths, so 8000 shows as 80.00 hours.
+refusalSentence
+7 · Hiring and payroll setup
+Joins a refusal into one sentence: what stopped, and the single concrete thing to do about it.
+This is where the course starts.
+Next — unit 2: How the agencies count days →

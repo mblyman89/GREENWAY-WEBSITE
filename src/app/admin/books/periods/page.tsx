@@ -8,6 +8,8 @@ import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { listPeriods } from "@/lib/accounting/period-service";
 import { closePeriodAction, reopenPeriodAction, reverseJournalAction } from "./actions";
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ const btn = "rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1 text-xs
 export default async function PeriodsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ year?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ year?: string; ok?: string; error?: string; tab?: string; books?: string; early?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
@@ -27,6 +29,21 @@ export default async function PeriodsPage({
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }
   const res = await listPeriods(year);
+  // books-overhaul: one set of books at a time (48 rows -> 12). "all" keeps the old view.
+  const books = (ENTITIES as readonly string[]).includes(sp.books ?? "") ? (sp.books as string) : sp.books === "all" ? "all" : "greenway";
+  const bookRows = res.ok ? res.rows.filter((r) => books === "all" || r.entityCode === books) : [];
+  // books-overhaul: months before the 2026-11-01 cut-over that are open and empty are folded away
+  // (one click shows them; nothing is hidden that needs action).
+  const showEarly = sp.early === "1";
+  const isQuietEarly = (r: (typeof bookRows)[number]) => r.startDate < "2026-11-01" && r.drafts === 0 && r.status === "open";
+  const earlyCount = bookRows.filter(isQuietEarly).length;
+  const rows = showEarly ? bookRows : bookRows.filter((r) => !isQuietEarly(r));
+  const waiting = rows.reduce((n, r) => n + (r.drafts > 0 ? 1 : 0), 0);
+  const tabs: TabSpec[] = [
+    { key: "months", label: "Months", count: waiting || undefined, attention: waiting > 0 },
+    { key: "reverse", label: "Reverse an entry" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "months");
 
   return (
     <div className="space-y-6">
@@ -40,6 +57,9 @@ export default async function PeriodsPage({
       {sp.ok ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2 text-xs font-bold text-emerald-200">{sp.ok}</div> : null}
       {sp.error ? <div className="rounded-xl border border-red-500/30 bg-red-500/[0.06] px-4 py-2 text-xs font-bold text-red-200">{sp.error}</div> : null}
 
+      <PageTabs base="/admin/books/periods" tabs={tabs} active={tab} keep={sp} allow={["year", "books", "early"]} ariaLabel="Periods views" />
+
+      {tab === "reverse" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <h2 className="text-sm font-black text-white">Reverse a posted entry</h2>
         <form action={reverseJournalAction} className="mt-3 flex flex-wrap items-end gap-2">
@@ -55,12 +75,25 @@ export default async function PeriodsPage({
           <button className={btn}>Create reversing draft</button>
         </form>
       </section>
+      ) : null}
 
+      {tab === "months" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-sm font-black text-white">Months in {year}</h2>
-          <a className="text-xs text-white/50 underline" href={`?year=${year - 1}`}>{year - 1}</a>
-          <a className="text-xs text-white/50 underline" href={`?year=${year + 1}`}>{year + 1}</a>
+          <a className="text-xs text-white/50 underline" href={`?year=${year - 1}&books=${books}`}>{year - 1}</a>
+          <a className="text-xs text-white/50 underline" href={`?year=${year + 1}&books=${books}`}>{year + 1}</a>
+          <span className="ml-auto flex flex-wrap gap-1.5">
+            {[...ENTITIES, "all"].map((e) => (
+              <a
+                key={e}
+                href={`?year=${year}&books=${e}`}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${e === books ? "border-[var(--admin-accent)]/50 bg-[var(--admin-accent)]/15 text-white" : "border-white/10 text-white/55 hover:text-white"}`}
+              >
+                {e === "all" ? "All books" : e}
+              </a>
+            ))}
+          </span>
         </div>
         {!res.ok ? (
           <p className="mt-3 text-xs text-red-200">The periods could not be read: {res.message}</p>
@@ -70,7 +103,7 @@ export default async function PeriodsPage({
               <tr><th className="py-1">Books</th><th>Month</th><th>Status</th><th>Drafts waiting</th><th>Action</th></tr>
             </thead>
             <tbody>
-              {res.rows
+              {rows
                 .slice()
                 .sort((a, b) => a.entityCode.localeCompare(b.entityCode) || a.periodNo - b.periodNo)
                 .map((p) => (
@@ -103,7 +136,16 @@ export default async function PeriodsPage({
             </tbody>
           </table>
         )}
+        {earlyCount > 0 || showEarly ? (
+          <p className="mt-3 text-xs text-white/45">
+            {showEarly ? "Showing every month." : `${earlyCount} open, empty month${earlyCount === 1 ? "" : "s"} before the 2026-11-01 cut-over folded away.`}{" "}
+            <a className="text-[var(--admin-accent)] underline" href={`?year=${year}&books=${books}${showEarly ? "" : "&early=1"}`}>
+              {showEarly ? "Fold them again" : "Show them"}
+            </a>
+          </p>
+        ) : null}
       </section>
+      ) : null}
     </div>
   );
 }

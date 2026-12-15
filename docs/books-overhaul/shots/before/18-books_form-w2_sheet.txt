@@ -1,0 +1,189 @@
+← Back to the full W-2 screen, with the explanations
+Form W-2 (2025) — Copy B, as it prints
+
+No 2025 payroll exists yet, so this is the blank IRS form. Every figure is left blank and reads “not computed yet” in the lesson — none of them is a zero, because a zero on a W-2 is a claim.
+
+Showing 2025 · the most recent closed period, because none was asked for
+
+Year:
+2025
+2024
+2023
+2022
+🖨 PRINT / SAVE AS PDF
+
+Prints Form W-2 (2025) — 1 sheet at actual size on Letter paper, with the highlighting and the lesson overlay left off — so what comes out is the form, not a screenshot of an app.
+
+This is Copy B — the employee's copy. The IRS says of this exact file: “Copy B and other copies of this form, which appear in black, may be downloaded, completed, printed, and used to satisfy the requirement to provide the information to the recipient.” Copy A is the red one that goes to the SSA, it is not what this page prints, and the same IRS notice warns “you may be charged a penalty if you file forms that can’t be scanned.” So: print this for your employees and your records, and order or e-file the scannable Copy A separately.
+
+Form W-2 (2026), Copy B
+
+FORM W-3 — THE TRANSMITTAL THAT COVERS EVERY W-2 ABOVE
+
+Form W-3 (2026), transmittal
+46-4217016
+LYMAN'S MARIJUANA LLC
+4851 GEIGER RD SE
+PORT ORCHARD, WA 98367
+Form W-2 (2025) — box by box
+
+26 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+a
+
+Employee's SSN
+
+not computed yet
+
+b
+
+Employer identification number
+
+not computed yet
+
+c
+
+Employer's name, address, and ZIP code
+
+not computed yet
+
+d
+
+Control number
+
+not computed yet
+
+e
+
+Employee's first name and initial, Last name, Suff.
+
+not computed yet
+
+f
+
+Employee's address and ZIP code
+
+not computed yet
+
+BOXES THE FORM LABELS BY NUMBER
+1
+
+Wages, tips, other compensation
+
+not computed yet
+
+2
+
+Federal income tax withheld
+
+not computed yet
+
+3
+
+Social security wages
+
+not computed yet
+
+4
+
+Social security tax withheld
+
+not computed yet
+
+5
+
+Medicare wages and tips
+
+not computed yet
+
+6
+
+Medicare tax withheld
+
+not computed yet
+
+7
+
+Social security tips
+
+not computed yet
+
+8
+
+Allocated tips
+
+not computed yet
+
+9
+not used
+
+(not used)
+
+not computed yet
+
+10
+
+Dependent care benefits
+
+not computed yet
+
+11
+
+Nonqualified plans
+
+not computed yet
+
+12
+
+See instructions for box 12
+
+not computed yet
+
+13
+
+Statutory employee / Retirement plan / Third-party sick pay
+
+not computed yet
+
+14
+
+Other
+
+not computed yet
+
+15
+
+State / Employer's state ID number
+
+not computed yet
+
+16
+
+State wages, tips, etc.
+
+not computed yet
+
+17
+
+State income tax
+
+not computed yet
+
+18
+
+Local wages, tips, etc.
+
+not computed yet
+
+19
+
+Local income tax
+
+not computed yet
+
+20
+
+Locality name
+
+not computed yet

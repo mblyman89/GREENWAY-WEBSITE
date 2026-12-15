@@ -1,0 +1,258 @@
+← Back to Form 940, line by line
+Form 940 (2025) — as it prints
+
+Your 2025 return is not computed yet, so every money box below is blank — not zero. Form 940 needs facts no payroll table holds, chiefly what you actually paid Washington in state unemployment tax and when. The line-by-line page lists them.
+
+Every cent on this form is your money. Nothing here is withheld from anybody. The headline rate is 6.0% on the first $7,000 you pay each person, but the state unemployment credit takes most employers to 0.6% — so this return turns more on what you paid Washington than on what you paid your staff.
+
+Showing 2025 · the most recent closed period, because none was asked for
+
+Year:
+2025
+2024
+2023
+2022
+🖨 PRINT / SAVE AS PDF
+
+Prints Form 940 (2025) at actual size on Letter paper, with the highlighting and the lesson overlay left off — so what comes out is the form, not a screenshot of an app.
+
+PAGE 1 OF 2
+
+Form 940 for 2025, page 1
+4
+6
+4
+2
+1
+7
+0
+1
+6
+LYMAN'S MARIJUANA LLC
+GREENWAY MARIJUANA
+4851 GEIGER RD SE
+PORT ORCHARD
+WA
+98367
+
+PAGE 2 OF 2 — PART 5, WHICH MUST TIE TO LINE 12
+
+Form 940 for 2025, page 2
+46
+4217016
+LYMAN'S MARIJUANA LLC
+Form 940 (2025) — line by line
+
+35 boxes · all taught
+
+BOXES THE FORM LABELS BY NAME OR LETTER
+ein
+
+Employer identification number (EIN)
+
+not computed yet
+
+name
+
+Name (not your trade name)
+
+not computed yet
+
+tradeName
+
+Trade name (if any)
+
+not computed yet
+
+address
+
+Address - number, street, and suite or room number
+
+not computed yet
+
+cityStateZip
+
+City, state, and ZIP code
+
+not computed yet
+
+BOXES THE FORM LABELS BY NUMBER
+1a
+
+If you had to pay state unemployment tax in one state only, enter the state abbreviation
+
+not computed yet
+
+1b
+
+If you had to pay state unemployment tax in more than one state, you are a multi-state employer
+
+not computed yet
+
+2
+
+If you paid wages in a state that is subject to CREDIT REDUCTION
+
+not computed yet
+
+3
+
+Total payments to all employees
+
+not computed yet
+
+4
+
+Payments exempt from FUTA tax
+
+not computed yet
+
+4a
+
+Fringe benefits
+
+not computed yet
+
+4b
+
+Group-term life insurance
+
+not computed yet
+
+4c
+
+Retirement/Pension
+
+not computed yet
+
+4d
+
+Dependent care
+
+not computed yet
+
+4e
+
+Other
+
+not computed yet
+
+5
+
+Total of payments made to each employee in excess of $7,000
+
+not computed yet
+
+6
+
+Subtotal
+
+not computed yet
+
+7
+
+Total taxable FUTA wages
+
+not computed yet
+
+8
+
+FUTA tax before adjustments
+
+not computed yet
+
+9
+
+If ALL of the taxable FUTA wages were excluded from state unemployment tax
+
+not computed yet
+
+10
+
+If SOME of the taxable FUTA wages were excluded from state unemployment tax
+
+not computed yet
+
+11
+
+If credit reduction applies
+
+not computed yet
+
+12
+
+Total FUTA tax after adjustments
+
+not computed yet
+
+13
+
+FUTA tax deposited for the year, including any overpayment applied from a prior year
+
+not computed yet
+
+14
+
+Balance due
+
+not computed yet
+
+15a
+
+Overpayment
+
+not computed yet
+
+15b
+
+Check one: Apply to next return. / Send a refund.
+
+not computed yet
+
+15c
+
+Routing number
+
+not computed yet
+
+15d
+
+Type: Checking / Savings
+
+not computed yet
+
+15e
+
+Account number
+
+not computed yet
+
+16a
+
+1st quarter (January 1 – March 31)
+
+not computed yet
+
+16b
+
+2nd quarter (April 1 – June 30)
+
+not computed yet
+
+16c
+
+3rd quarter (July 1 – September 30)
+
+not computed yet
+
+16d
+
+4th quarter (October 1 – December 31)
+
+not computed yet
+
+17
+
+Total tax liability for the year
+
+not computed yet

@@ -1,0 +1,1191 @@
+Reports›Journal
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+BOOKS
+Greenway store
+ATM business
+FIND
+Search
+TYPE
+All 3,946
+Everything but register sales 54
+Register sale 3,892
+Purchase 36
+Bank & cash 18
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Journal
+
+Dec 1 – Dec 31, 2026
+
+Every entry in your books, in number order, with its debits and credits.
+
+ENTRIES
+
+3,946
+
+Posted in this period
+
+TOTAL DEBITS
+
+$252,549.01
+
+TOTAL CREDITS
+
+$252,549.01
+
+Equal to debits ✓
+
+Showing 1–100 of 3,946
+← Previous
+Page 1 of 40
+Next →
+#9375
+Dec 1, 2026
+REGISTER SALE
+Retail sale ffee3ba7-5f05-49ca-986e-c011634be4e0
+order:ffee3ba7-5f05-49ca-986e-c011634be4e0#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$14.40	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$3.64
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$0.92
+50090	Sales — Infused Preroll PackSales — infused-preroll-pack, net of excise		$9.84
+Total	$14.40	$14.40
+#9376
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold ffee3ba7-5f05-49ca-986e-c011634be4e0
+order:ffee3ba7-5f05-49ca-986e-c011634be4e0#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60090	COGS — Infused Preroll PackCOGS — infused-preroll-pack	$6.00	
+20090	Inventory — Infused Preroll PackInventory relieved — infused-preroll-pack		$6.00
+#9377
+Dec 1, 2026
+REGISTER SALE
+Retail sale 6c3b1e6a-c449-4aa0-b741-f0de8ce4fd16
+order:6c3b1e6a-c449-4aa0-b741-f0de8ce4fd16#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$86.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$21.75
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$5.47
+50120	Sales — CartridgeSales — cartridge, net of excise		$58.78
+Total	$86.00	$86.00
+#9378
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 6c3b1e6a-c449-4aa0-b741-f0de8ce4fd16
+order:6c3b1e6a-c449-4aa0-b741-f0de8ce4fd16#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60120	COGS — CartridgeCOGS — cartridge	$28.66	
+20120	Inventory — CartridgeInventory relieved — cartridge		$28.66
+#9379
+Dec 1, 2026
+REGISTER SALE
+Retail sale ac4fb29a-5738-4d22-af13-447fd76b8720
+order:ac4fb29a-5738-4d22-af13-447fd76b8720#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$40.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$10.12
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$2.54
+50050	Sales — PrerollSales — preroll, net of excise		$27.34
+Total	$40.00	$40.00
+#9380
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold ac4fb29a-5738-4d22-af13-447fd76b8720
+order:ac4fb29a-5738-4d22-af13-447fd76b8720#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$14.16	
+20050	Inventory — PrerollInventory relieved — preroll		$14.16
+#9381
+Dec 1, 2026
+REGISTER SALE
+Retail sale 72c0cf19-dabf-47cb-a7af-ad18c723dab9
+order:72c0cf19-dabf-47cb-a7af-ad18c723dab9#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$60.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$15.17
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.81
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$41.02
+Total	$60.00	$60.00
+#9382
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 72c0cf19-dabf-47cb-a7af-ad18c723dab9
+order:72c0cf19-dabf-47cb-a7af-ad18c723dab9#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$20.00	
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$20.00
+#9383
+Dec 1, 2026
+REGISTER SALE
+Retail sale 4b5e1386-fbd6-4f51-a61a-5b63b235af1b
+order:4b5e1386-fbd6-4f51-a61a-5b63b235af1b#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$123.75	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$31.30
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$7.87
+50010	Sales — FlowerSales — flower, net of excise		$23.06
+50140	Sales — ConcentrateSales — concentrate, net of excise		$30.76
+50170	Sales — Edible (Liquid)Sales — edible-liquid, net of excise		$30.76
+Total	$123.75	$123.75
+#9384
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 4b5e1386-fbd6-4f51-a61a-5b63b235af1b
+order:4b5e1386-fbd6-4f51-a61a-5b63b235af1b#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$15.00	
+60140	COGS — ConcentrateCOGS — concentrate	$19.66	
+60170	COGS — Edible (Liquid)COGS — edible-liquid	$19.92	
+20010	Inventory — FlowerInventory relieved — flower		$15.00
+20140	Inventory — ConcentrateInventory relieved — concentrate		$19.66
+20170	Inventory — Edible (Liquid)Inventory relieved — edible-liquid		$19.92
+Total	$54.58	$54.58
+#9385
+Dec 1, 2026
+REGISTER SALE
+Retail sale 21196dcf-bc6c-40ae-9ca3-03053b3cf931
+order:21196dcf-bc6c-40ae-9ca3-03053b3cf931#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$57.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$14.42
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.62
+50010	Sales — FlowerSales — flower, net of excise		$38.96
+Total	$57.00	$57.00
+#9386
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 21196dcf-bc6c-40ae-9ca3-03053b3cf931
+order:21196dcf-bc6c-40ae-9ca3-03053b3cf931#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$24.00	
+20010	Inventory — FlowerInventory relieved — flower		$24.00
+#9387
+Dec 1, 2026
+REGISTER SALE
+Retail sale 02506918-cdc6-4ead-9cf5-65bdffea4ae0
+order:02506918-cdc6-4ead-9cf5-65bdffea4ae0#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$50.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$12.65
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.18
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$20.50
+50140	Sales — ConcentrateSales — concentrate, net of excise		$13.67
+Total	$50.00	$50.00
+#9388
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 02506918-cdc6-4ead-9cf5-65bdffea4ae0
+order:02506918-cdc6-4ead-9cf5-65bdffea4ae0#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$13.33	
+60140	COGS — ConcentrateCOGS — concentrate	$6.50	
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$13.33
+20140	Inventory — ConcentrateInventory relieved — concentrate		$6.50
+Total	$19.83	$19.83
+#9389
+Dec 1, 2026
+REGISTER SALE
+Retail sale 6886c633-9ee7-4f8a-a03b-e4b103dcc479
+order:6886c633-9ee7-4f8a-a03b-e4b103dcc479#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$32.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$8.09
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$2.03
+50120	Sales — CartridgeSales — cartridge, net of excise		$8.21
+50140	Sales — ConcentrateSales — concentrate, net of excise		$13.67
+Total	$32.00	$32.00
+#9390
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 6886c633-9ee7-4f8a-a03b-e4b103dcc479
+order:6886c633-9ee7-4f8a-a03b-e4b103dcc479#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60120	COGS — CartridgeCOGS — cartridge	$5.00	
+60140	COGS — ConcentrateCOGS — concentrate	$7.95	
+20120	Inventory — CartridgeInventory relieved — cartridge		$5.00
+20140	Inventory — ConcentrateInventory relieved — concentrate		$7.95
+Total	$12.95	$12.95
+#9391
+Dec 1, 2026
+REGISTER SALE
+Retail sale aa7d31b6-2478-49bb-99e7-0a0acf56f465
+order:aa7d31b6-2478-49bb-99e7-0a0acf56f465#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$60.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$15.17
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.81
+50010	Sales — FlowerSales — flower, net of excise		$41.02
+Total	$60.00	$60.00
+#9392
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold aa7d31b6-2478-49bb-99e7-0a0acf56f465
+order:aa7d31b6-2478-49bb-99e7-0a0acf56f465#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$24.00	
+20010	Inventory — FlowerInventory relieved — flower		$24.00
+#9393
+Dec 1, 2026
+REGISTER SALE
+Retail sale ad5e3ab1-cd29-4d16-959b-0026002c40c7
+order:ad5e3ab1-cd29-4d16-959b-0026002c40c7#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$20.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$5.06
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.27
+50010	Sales — FlowerSales — flower, net of excise		$13.67
+Total	$20.00	$20.00
+#9394
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold ad5e3ab1-cd29-4d16-959b-0026002c40c7
+order:ad5e3ab1-cd29-4d16-959b-0026002c40c7#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$5.00	
+20010	Inventory — FlowerInventory relieved — flower		$5.00
+#9395
+Dec 1, 2026
+REGISTER SALE
+Retail sale b977d013-b913-4fa2-b542-4322817ea032
+order:b977d013-b913-4fa2-b542-4322817ea032#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$21.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$5.31
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.33
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$14.36
+Total	$21.00	$21.00
+#9396
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold b977d013-b913-4fa2-b542-4322817ea032
+order:b977d013-b913-4fa2-b542-4322817ea032#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$13.33	
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$13.33
+#9397
+Dec 1, 2026
+REGISTER SALE
+Retail sale 9d0f650d-5b79-4928-a2ed-2c78cd4d52c3
+order:9d0f650d-5b79-4928-a2ed-2c78cd4d52c3#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$16.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$4.05
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.02
+50050	Sales — PrerollSales — preroll, net of excise		$10.93
+Total	$16.00	$16.00
+#9398
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 9d0f650d-5b79-4928-a2ed-2c78cd4d52c3
+order:9d0f650d-5b79-4928-a2ed-2c78cd4d52c3#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$6.73	
+20050	Inventory — PrerollInventory relieved — preroll		$6.73
+#9399
+Dec 1, 2026
+REGISTER SALE
+Retail sale 059a51ac-9ded-4494-801e-d05b7c098444
+order:059a51ac-9ded-4494-801e-d05b7c098444#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$24.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$6.07
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.53
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$16.40
+Total	$24.00	$24.00
+#9400
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 059a51ac-9ded-4494-801e-d05b7c098444
+order:059a51ac-9ded-4494-801e-d05b7c098444#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$10.00	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$10.00
+#9401
+Dec 1, 2026
+REGISTER SALE
+Retail sale 3668f96a-6a92-4f3c-8e0e-e9f6c76472db
+order:3668f96a-6a92-4f3c-8e0e-e9f6c76472db#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$146.25	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$36.98
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$9.29
+50010	Sales — FlowerSales — flower, net of excise		$74.34
+50120	Sales — CartridgeSales — cartridge, net of excise		$25.64
+Total	$146.25	$146.25
+#9402
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 3668f96a-6a92-4f3c-8e0e-e9f6c76472db
+order:3668f96a-6a92-4f3c-8e0e-e9f6c76472db#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$45.12	
+60120	COGS — CartridgeCOGS — cartridge	$14.17	
+20010	Inventory — FlowerInventory relieved — flower		$45.12
+20120	Inventory — CartridgeInventory relieved — cartridge		$14.17
+Total	$59.29	$59.29
+#9403
+Dec 1, 2026
+REGISTER SALE
+Retail sale d3e5045e-65d5-473d-af90-ab2e15e32c88
+order:d3e5045e-65d5-473d-af90-ab2e15e32c88#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$60.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$15.17
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.81
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$23.93
+50170	Sales — Edible (Liquid)Sales — edible-liquid, net of excise		$17.09
+Total	$60.00	$60.00
+#9404
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold d3e5045e-65d5-473d-af90-ab2e15e32c88
+order:d3e5045e-65d5-473d-af90-ab2e15e32c88#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60160	COGS — Edible (Solid)COGS — edible-solid	$11.50	
+60170	COGS — Edible (Liquid)COGS — edible-liquid	$7.66	
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$11.50
+20170	Inventory — Edible (Liquid)Inventory relieved — edible-liquid		$7.66
+Total	$19.16	$19.16
+#9405
+Dec 1, 2026
+REGISTER SALE
+Retail sale a91b2290-6dc3-4e1b-b1d4-019c76bde135
+order:a91b2290-6dc3-4e1b-b1d4-019c76bde135#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$70.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$17.71
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.45
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$27.34
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$20.50
+Total	$70.00	$70.00
+#9406
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold a91b2290-6dc3-4e1b-b1d4-019c76bde135
+order:a91b2290-6dc3-4e1b-b1d4-019c76bde135#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$15.99	
+60160	COGS — Edible (Solid)COGS — edible-solid	$8.00	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$15.99
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$8.00
+Total	$23.99	$23.99
+#9407
+Dec 1, 2026
+REGISTER SALE
+Retail sale 4f2b6cfe-6882-46f6-bfb4-4604e7b87ea3
+order:4f2b6cfe-6882-46f6-bfb4-4604e7b87ea3#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$65.25	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$16.50
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.15
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$29.22
+50100	Sales — Infused BluntSales — infused-blunt, net of excise		$15.38
+Total	$65.25	$65.25
+#9408
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 4f2b6cfe-6882-46f6-bfb4-4604e7b87ea3
+order:4f2b6cfe-6882-46f6-bfb4-4604e7b87ea3#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$19.00	
+60100	COGS — Infused BluntCOGS — infused-blunt	$10.00	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$19.00
+20100	Inventory — Infused BluntInventory relieved — infused-blunt		$10.00
+Total	$29.00	$29.00
+#9409
+Dec 1, 2026
+REGISTER SALE
+Retail sale 530a359f-3b79-43da-a82a-a64a1e0085ca
+order:530a359f-3b79-43da-a82a-a64a1e0085ca#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$57.75	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$14.60
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.67
+50050	Sales — PrerollSales — preroll, net of excise		$15.38
+50070	Sales — BluntSales — blunt, net of excise		$13.84
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$10.26
+Total	$57.75	$57.75
+#9410
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 530a359f-3b79-43da-a82a-a64a1e0085ca
+order:530a359f-3b79-43da-a82a-a64a1e0085ca#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$10.00	
+60070	COGS — BluntCOGS — blunt	$9.00	
+60080	COGS — Infused PrerollCOGS — infused-preroll	$6.50	
+20050	Inventory — PrerollInventory relieved — preroll		$10.00
+20070	Inventory — BluntInventory relieved — blunt		$9.00
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$6.50
+Total	$25.50	$25.50
+#9411
+Dec 1, 2026
+REGISTER SALE
+Retail sale a96d49b7-9c1e-4611-aee5-59a907c5c60a
+order:a96d49b7-9c1e-4611-aee5-59a907c5c60a#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$30.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$7.59
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.91
+50170	Sales — Edible (Liquid)Sales — edible-liquid, net of excise		$20.50
+Total	$30.00	$30.00
+#9412
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold a96d49b7-9c1e-4611-aee5-59a907c5c60a
+order:a96d49b7-9c1e-4611-aee5-59a907c5c60a#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60170	COGS — Edible (Liquid)COGS — edible-liquid	$10.00	
+20170	Inventory — Edible (Liquid)Inventory relieved — edible-liquid		$10.00
+#9413
+Dec 1, 2026
+REGISTER SALE
+Retail sale 47d32f72-a76a-421d-a144-e2b7fe38eff7
+order:47d32f72-a76a-421d-a144-e2b7fe38eff7#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$63.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$15.93
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.00
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$43.07
+Total	$63.00	$63.00
+#9414
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 47d32f72-a76a-421d-a144-e2b7fe38eff7
+order:47d32f72-a76a-421d-a144-e2b7fe38eff7#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$28.00	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$28.00
+#9415
+Dec 1, 2026
+REGISTER SALE
+Retail sale bdcfc241-aeb4-4835-9560-883e3ec9c605
+order:bdcfc241-aeb4-4835-9560-883e3ec9c605#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$100.80	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$25.49
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$6.41
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$68.90
+Total	$100.80	$100.80
+#9416
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold bdcfc241-aeb4-4835-9560-883e3ec9c605
+order:bdcfc241-aeb4-4835-9560-883e3ec9c605#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60160	COGS — Edible (Solid)COGS — edible-solid	$39.33	
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$39.33
+#9417
+Dec 1, 2026
+REGISTER SALE
+Retail sale c5710177-c215-4f4b-857e-eeca4cdd4766
+order:c5710177-c215-4f4b-857e-eeca4cdd4766#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$73.60	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$18.61
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.67
+50010	Sales — FlowerSales — flower, net of excise		$21.88
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$28.44
+Total	$73.60	$73.60
+#9418
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold c5710177-c215-4f4b-857e-eeca4cdd4766
+order:c5710177-c215-4f4b-857e-eeca4cdd4766#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$13.33	
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$17.50	
+20010	Inventory — FlowerInventory relieved — flower		$13.33
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$17.50
+Total	$30.83	$30.83
+#9419
+Dec 1, 2026
+REGISTER SALE
+Retail sale 82d4fa34-8cdd-4661-8aca-20969b7b2c56
+order:82d4fa34-8cdd-4661-8aca-20969b7b2c56#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$28.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$7.08
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.78
+50140	Sales — ConcentrateSales — concentrate, net of excise		$19.14
+Total	$28.00	$28.00
+#9420
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 82d4fa34-8cdd-4661-8aca-20969b7b2c56
+order:82d4fa34-8cdd-4661-8aca-20969b7b2c56#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60140	COGS — ConcentrateCOGS — concentrate	$9.34	
+20140	Inventory — ConcentrateInventory relieved — concentrate		$9.34
+#9421
+Dec 1, 2026
+REGISTER SALE
+Retail sale 590748a2-bb7b-4ae4-a036-f833fd57d362
+order:590748a2-bb7b-4ae4-a036-f833fd57d362#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$48.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$12.14
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.05
+50050	Sales — PrerollSales — preroll, net of excise		$27.69
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$5.12
+Total	$48.00	$48.00
+#9422
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 590748a2-bb7b-4ae4-a036-f833fd57d362
+order:590748a2-bb7b-4ae4-a036-f833fd57d362#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$18.00	
+60080	COGS — Infused PrerollCOGS — infused-preroll	$2.50	
+20050	Inventory — PrerollInventory relieved — preroll		$18.00
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$2.50
+Total	$20.50	$20.50
+#9423
+Dec 1, 2026
+REGISTER SALE
+Retail sale 146220dd-4bc2-46c4-9287-76b00b8104ee
+order:146220dd-4bc2-46c4-9287-76b00b8104ee#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$75.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$18.97
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.77
+50020	Sales — Popcorn BudSales — popcorn-bud, net of excise		$51.26
+Total	$75.00	$75.00
+#9424
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 146220dd-4bc2-46c4-9287-76b00b8104ee
+order:146220dd-4bc2-46c4-9287-76b00b8104ee#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60020	COGS — Popcorn BudCOGS — popcorn-bud	$32.00	
+20020	Inventory — Popcorn BudInventory relieved — popcorn-bud		$32.00
+#9425
+Dec 1, 2026
+REGISTER SALE
+Retail sale 27cdad71-be63-4e45-972b-08edb6c65885
+order:27cdad71-be63-4e45-972b-08edb6c65885#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$75.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$18.97
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.77
+50020	Sales — Popcorn BudSales — popcorn-bud, net of excise		$51.26
+Total	$75.00	$75.00
+#9426
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 27cdad71-be63-4e45-972b-08edb6c65885
+order:27cdad71-be63-4e45-972b-08edb6c65885#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60020	COGS — Popcorn BudCOGS — popcorn-bud	$32.00	
+20020	Inventory — Popcorn BudInventory relieved — popcorn-bud		$32.00
+#9427
+Dec 1, 2026
+REGISTER SALE
+Retail sale 8e19ebd4-4234-400b-9308-0c86951a0e74
+order:8e19ebd4-4234-400b-9308-0c86951a0e74#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$20.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$5.06
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.27
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$13.67
+Total	$20.00	$20.00
+#9428
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 8e19ebd4-4234-400b-9308-0c86951a0e74
+order:8e19ebd4-4234-400b-9308-0c86951a0e74#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$6.67	
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$6.67
+#9429
+Dec 1, 2026
+REGISTER SALE
+Retail sale 0b9d75ad-f3f0-4730-b49a-64a94528fba9
+order:0b9d75ad-f3f0-4730-b49a-64a94528fba9#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$43.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$10.87
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$2.74
+50050	Sales — PrerollSales — preroll, net of excise		$5.47
+50060	Sales — Preroll PackSales — preroll-pack, net of excise		$5.47
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$18.45
+Total	$43.00	$43.00
+#9430
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 0b9d75ad-f3f0-4730-b49a-64a94528fba9
+order:0b9d75ad-f3f0-4730-b49a-64a94528fba9#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$3.40	
+60060	COGS — Preroll PackCOGS — preroll-pack	$3.33	
+60160	COGS — Edible (Solid)COGS — edible-solid	$9.00	
+20050	Inventory — PrerollInventory relieved — preroll		$3.40
+20060	Inventory — Preroll PackInventory relieved — preroll-pack		$3.33
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$9.00
+Total	$15.73	$15.73
+#9431
+Dec 1, 2026
+REGISTER SALE
+Retail sale 64491b9c-521b-4bda-9aa4-e5bf50ff2db6
+order:64491b9c-521b-4bda-9aa4-e5bf50ff2db6#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$76.50	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$19.35
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.86
+50010	Sales — FlowerSales — flower, net of excise		$52.29
+Total	$76.50	$76.50
+#9432
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 64491b9c-521b-4bda-9aa4-e5bf50ff2db6
+order:64491b9c-521b-4bda-9aa4-e5bf50ff2db6#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$34.00	
+20010	Inventory — FlowerInventory relieved — flower		$34.00
+#9433
+Dec 1, 2026
+REGISTER SALE
+Retail sale 65d31127-3b03-4f27-be74-3d61893283b5
+order:65d31127-3b03-4f27-be74-3d61893283b5#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$36.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$9.10
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$2.29
+50120	Sales — CartridgeSales — cartridge, net of excise		$24.61
+Total	$36.00	$36.00
+#9434
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 65d31127-3b03-4f27-be74-3d61893283b5
+order:65d31127-3b03-4f27-be74-3d61893283b5#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60120	COGS — CartridgeCOGS — cartridge	$16.00	
+20120	Inventory — CartridgeInventory relieved — cartridge		$16.00
+#9435
+Dec 1, 2026
+REGISTER SALE
+Retail sale e0960b54-016b-4c84-9fb7-822a3bb7ccdf
+order:e0960b54-016b-4c84-9fb7-822a3bb7ccdf#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$100.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$25.29
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$6.36
+50020	Sales — Popcorn BudSales — popcorn-bud, net of excise		$68.35
+Total	$100.00	$100.00
+#9436
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold e0960b54-016b-4c84-9fb7-822a3bb7ccdf
+order:e0960b54-016b-4c84-9fb7-822a3bb7ccdf#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60020	COGS — Popcorn BudCOGS — popcorn-bud	$32.00	
+20020	Inventory — Popcorn BudInventory relieved — popcorn-bud		$32.00
+#9437
+Dec 1, 2026
+REGISTER SALE
+Retail sale 62e63a50-78b0-416c-8c2b-d6ced9fa25bb
+order:62e63a50-78b0-416c-8c2b-d6ced9fa25bb#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$300.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$75.87
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$19.07
+50120	Sales — CartridgeSales — cartridge, net of excise		$51.26
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$92.28
+50140	Sales — ConcentrateSales — concentrate, net of excise		$61.52
+Total	$300.00	$300.00
+#9438
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 62e63a50-78b0-416c-8c2b-d6ced9fa25bb
+order:62e63a50-78b0-416c-8c2b-d6ced9fa25bb#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60120	COGS — CartridgeCOGS — cartridge	$17.00	
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$45.00	
+60140	COGS — ConcentrateCOGS — concentrate	$30.00	
+20120	Inventory — CartridgeInventory relieved — cartridge		$17.00
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$45.00
+20140	Inventory — ConcentrateInventory relieved — concentrate		$30.00
+Total	$92.00	$92.00
+#9439
+Dec 1, 2026
+REGISTER SALE
+Retail sale 3942f4d0-89e6-47ef-bffb-5938d539ffd9
+order:3942f4d0-89e6-47ef-bffb-5938d539ffd9#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$400.50	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$101.29
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$25.46
+50010	Sales — FlowerSales — flower, net of excise		$258.37
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$15.38
+Total	$400.50	$400.50
+#9440
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 3942f4d0-89e6-47ef-bffb-5938d539ffd9
+order:3942f4d0-89e6-47ef-bffb-5938d539ffd9#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$168.00	
+60080	COGS — Infused PrerollCOGS — infused-preroll	$10.00	
+20010	Inventory — FlowerInventory relieved — flower		$168.00
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$10.00
+Total	$178.00	$178.00
+#9441
+Dec 1, 2026
+REGISTER SALE
+Retail sale fe8bc24f-bab3-4762-84c2-15ad5b40e990
+order:fe8bc24f-bab3-4762-84c2-15ad5b40e990#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$249.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$61.96
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$15.91
+50120	Sales — CartridgeSales — cartridge, net of excise		$27.34
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$61.52
+50140	Sales — ConcentrateSales — concentrate, net of excise		$78.61
+50200	Sales — AccessoriesSales — accessories, net of excise		$3.66
+Total	$249.00	$249.00
+#9442
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold fe8bc24f-bab3-4762-84c2-15ad5b40e990
+order:fe8bc24f-bab3-4762-84c2-15ad5b40e990#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60120	COGS — CartridgeCOGS — cartridge	$10.00	
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$30.00	
+60140	COGS — ConcentrateCOGS — concentrate	$38.33	
+60200	COGS — AccessoriesCOGS — accessories	$2.00	
+20120	Inventory — CartridgeInventory relieved — cartridge		$10.00
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$30.00
+20140	Inventory — ConcentrateInventory relieved — concentrate		$38.33
+20200	Inventory — AccessoriesInventory relieved — accessories		$2.00
+Total	$80.33	$80.33
+#9443
+Dec 1, 2026
+REGISTER SALE
+Retail sale 737863e4-c2e1-4105-890a-0e48c36b9300
+order:737863e4-c2e1-4105-890a-0e48c36b9300#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$83.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$20.99
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$5.28
+50010	Sales — FlowerSales — flower, net of excise		$56.73
+Total	$83.00	$83.00
+#9444
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 737863e4-c2e1-4105-890a-0e48c36b9300
+order:737863e4-c2e1-4105-890a-0e48c36b9300#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$28.33	
+20010	Inventory — FlowerInventory relieved — flower		$28.33
+#9445
+Dec 1, 2026
+REGISTER SALE
+Retail sale 1f58592b-53cc-42e7-8212-3068c66ca867
+order:1f58592b-53cc-42e7-8212-3068c66ca867#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$83.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$20.99
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$5.28
+50010	Sales — FlowerSales — flower, net of excise		$56.73
+Total	$83.00	$83.00
+#9446
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 1f58592b-53cc-42e7-8212-3068c66ca867
+order:1f58592b-53cc-42e7-8212-3068c66ca867#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$28.33	
+20010	Inventory — FlowerInventory relieved — flower		$28.33
+#9447
+Dec 1, 2026
+REGISTER SALE
+Retail sale fc48d70e-105a-43b0-a066-af3cf1f133f3
+order:fc48d70e-105a-43b0-a066-af3cf1f133f3#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$64.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$16.19
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.07
+50140	Sales — ConcentrateSales — concentrate, net of excise		$43.74
+Total	$64.00	$64.00
+#9448
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold fc48d70e-105a-43b0-a066-af3cf1f133f3
+order:fc48d70e-105a-43b0-a066-af3cf1f133f3#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60140	COGS — ConcentrateCOGS — concentrate	$26.66	
+20140	Inventory — ConcentrateInventory relieved — concentrate		$26.66
+#9449
+Dec 1, 2026
+REGISTER SALE
+Retail sale d70b8cbb-8215-4d39-9e40-fcdd5ee0b75c
+order:d70b8cbb-8215-4d39-9e40-fcdd5ee0b75c#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$84.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$21.24
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$5.34
+50010	Sales — FlowerSales — flower, net of excise		$57.42
+Total	$84.00	$84.00
+#9450
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold d70b8cbb-8215-4d39-9e40-fcdd5ee0b75c
+order:d70b8cbb-8215-4d39-9e40-fcdd5ee0b75c#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$35.00	
+20010	Inventory — FlowerInventory relieved — flower		$35.00
+#9451
+Dec 1, 2026
+REGISTER SALE
+Retail sale 7173e08a-0f11-42d1-9d24-f387498a60f2
+order:7173e08a-0f11-42d1-9d24-f387498a60f2#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$16.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$4.05
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.02
+50010	Sales — FlowerSales — flower, net of excise		$10.93
+Total	$16.00	$16.00
+#9452
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 7173e08a-0f11-42d1-9d24-f387498a60f2
+order:7173e08a-0f11-42d1-9d24-f387498a60f2#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$5.00	
+20010	Inventory — FlowerInventory relieved — flower		$5.00
+#9453
+Dec 1, 2026
+REGISTER SALE
+Retail sale ed457492-e841-489f-9dab-3a42f068c38f
+order:ed457492-e841-489f-9dab-3a42f068c38f#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$24.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$6.07
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.53
+50020	Sales — Popcorn BudSales — popcorn-bud, net of excise		$16.40
+Total	$24.00	$24.00
+#9454
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold ed457492-e841-489f-9dab-3a42f068c38f
+order:ed457492-e841-489f-9dab-3a42f068c38f#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60020	COGS — Popcorn BudCOGS — popcorn-bud	$10.00	
+20020	Inventory — Popcorn BudInventory relieved — popcorn-bud		$10.00
+#9455
+Dec 1, 2026
+REGISTER SALE
+Retail sale 68dd375d-d82f-413a-8597-9c3504c5a2d7
+order:68dd375d-d82f-413a-8597-9c3504c5a2d7#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$50.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$12.65
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.18
+50140	Sales — ConcentrateSales — concentrate, net of excise		$34.17
+Total	$50.00	$50.00
+#9456
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 68dd375d-d82f-413a-8597-9c3504c5a2d7
+order:68dd375d-d82f-413a-8597-9c3504c5a2d7#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60140	COGS — ConcentrateCOGS — concentrate	$15.93	
+20140	Inventory — ConcentrateInventory relieved — concentrate		$15.93
+#9457
+Dec 1, 2026
+REGISTER SALE
+Retail sale 84342888-4f67-420b-bbc5-1e06a08142a7
+order:84342888-4f67-420b-bbc5-1e06a08142a7#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$14.40	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$3.64
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$0.92
+50050	Sales — PrerollSales — preroll, net of excise		$9.84
+Total	$14.40	$14.40
+#9458
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 84342888-4f67-420b-bbc5-1e06a08142a7
+order:84342888-4f67-420b-bbc5-1e06a08142a7#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60050	COGS — PrerollCOGS — preroll	$6.00	
+20050	Inventory — PrerollInventory relieved — preroll		$6.00
+#9459
+Dec 1, 2026
+REGISTER SALE
+Retail sale ef263a04-d412-48a2-97a8-67f28e87f97e
+order:ef263a04-d412-48a2-97a8-67f28e87f97e#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$36.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$9.10
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$2.29
+50130	Sales — Disposable CartridgeSales — disposable-cartridge, net of excise		$24.61
+Total	$36.00	$36.00
+#9460
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold ef263a04-d412-48a2-97a8-67f28e87f97e
+order:ef263a04-d412-48a2-97a8-67f28e87f97e#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60130	COGS — Disposable CartridgeCOGS — disposable-cartridge	$14.66	
+20130	Inventory — Disposable CartridgeInventory relieved — disposable-cartridge		$14.66
+#9461
+Dec 1, 2026
+REGISTER SALE
+Retail sale 265b9d30-5938-42cb-80e3-5ea519d0ee38
+order:265b9d30-5938-42cb-80e3-5ea519d0ee38#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$95.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$24.03
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$6.04
+50140	Sales — ConcentrateSales — concentrate, net of excise		$64.93
+Total	$95.00	$95.00
+#9462
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 265b9d30-5938-42cb-80e3-5ea519d0ee38
+order:265b9d30-5938-42cb-80e3-5ea519d0ee38#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60140	COGS — ConcentrateCOGS — concentrate	$31.08	
+20140	Inventory — ConcentrateInventory relieved — concentrate		$31.08
+#9463
+Dec 1, 2026
+REGISTER SALE
+Retail sale 31918193-6ce1-4823-9626-1bd640d20817
+order:31918193-6ce1-4823-9626-1bd640d20817#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$30.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$7.59
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.91
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$20.50
+Total	$30.00	$30.00
+#9464
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 31918193-6ce1-4823-9626-1bd640d20817
+order:31918193-6ce1-4823-9626-1bd640d20817#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60160	COGS — Edible (Solid)COGS — edible-solid	$10.00	
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$10.00
+#9465
+Dec 1, 2026
+REGISTER SALE
+Retail sale 82d62624-4b4e-4854-8fed-7c66a329f027
+order:82d62624-4b4e-4854-8fed-7c66a329f027#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$10.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$2.53
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$0.64
+50160	Sales — Edible (Solid)Sales — edible-solid, net of excise		$6.83
+Total	$10.00	$10.00
+#9466
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 82d62624-4b4e-4854-8fed-7c66a329f027
+order:82d62624-4b4e-4854-8fed-7c66a329f027#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60160	COGS — Edible (Solid)COGS — edible-solid	$3.33	
+20160	Inventory — Edible (Solid)Inventory relieved — edible-solid		$3.33
+#9467
+Dec 1, 2026
+REGISTER SALE
+Retail sale b164d824-e3d8-4f78-ade9-415471d41d96
+order:b164d824-e3d8-4f78-ade9-415471d41d96#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$60.00	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$15.18
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$3.81
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$27.34
+50140	Sales — ConcentrateSales — concentrate, net of excise		$13.67
+Total	$60.00	$60.00
+#9468
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold b164d824-e3d8-4f78-ade9-415471d41d96
+order:b164d824-e3d8-4f78-ade9-415471d41d96#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$16.66	
+60140	COGS — ConcentrateCOGS — concentrate	$6.66	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$16.66
+20140	Inventory — ConcentrateInventory relieved — concentrate		$6.66
+Total	$23.32	$23.32
+#9469
+Dec 1, 2026
+REGISTER SALE
+Retail sale d64b9e8c-f6ae-4a94-8daf-4551d83a82db
+order:d64b9e8c-f6ae-4a94-8daf-4551d83a82db#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$20.80	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$5.26
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.32
+50080	Sales — Infused PrerollSales — infused-preroll, net of excise		$14.22
+Total	$20.80	$20.80
+#9470
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold d64b9e8c-f6ae-4a94-8daf-4551d83a82db
+order:d64b9e8c-f6ae-4a94-8daf-4551d83a82db#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60080	COGS — Infused PrerollCOGS — infused-preroll	$8.33	
+20080	Inventory — Infused PrerollInventory relieved — infused-preroll		$8.33
+#9471
+Dec 1, 2026
+REGISTER SALE
+Retail sale e6ae7499-6963-44ef-89af-6cc355612a88
+order:e6ae7499-6963-44ef-89af-6cc355612a88#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$22.50	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$5.69
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$1.43
+50010	Sales — FlowerSales — flower, net of excise		$15.38
+Total	$22.50	$22.50
+#9472
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold e6ae7499-6963-44ef-89af-6cc355612a88
+order:e6ae7499-6963-44ef-89af-6cc355612a88#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$8.00	
+20010	Inventory — FlowerInventory relieved — flower		$8.00
+#9473
+Dec 1, 2026
+REGISTER SALE
+Retail sale 6183ed31-9aaa-4ff0-96f8-61a32a0f8853
+order:6183ed31-9aaa-4ff0-96f8-61a32a0f8853#revenue
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+10110	Cash on Hand — TillsCash to till, tax-inclusive, as paid	$64.80	
+32000	Cannabis Excise Tax Payable (37%) — TRUST37% cannabis excise collected — held in trust, RCW 69.50.535(4)		$16.39
+32100	Retail Sales Tax Payable — TRUST9.3% retail sales tax collected — held in trust		$4.12
+50010	Sales — FlowerSales — flower, net of excise		$25.15
+50030	Sales — Infused FlowerSales — infused-flower, net of excise		$19.14
+Total	$64.80	$64.80
+#9474
+Dec 1, 2026
+REGISTER SALE
+Cost of goods sold 6183ed31-9aaa-4ff0-96f8-61a32a0f8853
+order:6183ed31-9aaa-4ff0-96f8-61a32a0f8853#cogs
+Balanced ✓
+ACCOUNT		DEBIT	CREDIT
+60010	COGS — FlowerCOGS — flower	$15.58	
+60030	COGS — Infused FlowerCOGS — infused-flower	$11.50	
+20010	Inventory — FlowerInventory relieved — flower		$15.58
+20030	Inventory — Infused FlowerInventory relieved — infused-flower		$11.50
+Total	$27.08	$27.08
+Showing 1–100 of 3,946
+← Previous
+Page 1 of 40
+Next →
+✓ Ties to the books. Every entry in this period has equal debits and credits. Showing 3,946 of 3,946 entries.
+
+Register sales post one entry per sale, so they make up most of the list. Click “Everything but register sales” to hide them. Drafts are not shown until they are approved. To write a new entry, use New journal entry.

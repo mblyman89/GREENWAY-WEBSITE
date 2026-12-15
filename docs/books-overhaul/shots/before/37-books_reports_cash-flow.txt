@@ -1,0 +1,85 @@
+Reports›Statement of Cash Flows
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+BOOKS
+Greenway store
+ATM business
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Statement of Cash Flows
+
+Dec 1 – Dec 31, 2026
+
+You made a profit — so where did the cash go? This follows every dollar in and out.
+
+CASH AT THE START
+
+$243,157.57
+
+Vault, tills and bank on the first day
+
+CASH WENT UP BY
+
+$99,337.23
+
+The three sections below, added together
+
+CASH AT THE END
+
+$342,494.80
+
+Should match what you counted
+
+IN SHORTYou made $28,846.72 profit, and your cash went up by $99,337.23. The biggest reasons for the difference: bills not yet paid (+$38,064.61) and excise tax collected but not yet paid to the state (+$24,955.19).
+
+WHAT HAPPENED	CASH IN / (OUT)
+CASH FROM RUNNING THE STORE (OPERATING)
+Profit, adjusted for money that changed hands at a different time from the sale or cost.
+Net income (profit on your books)
+Sales minus every cost, from the Profit & Loss for the same dates.
+	$28,846.72
+Inventory
+You sold more stock than you bought, which freed up cash.
+Show the 18 accounts
+	$1,142.28
+Bills you have not paid yet (accounts payable)
+Unpaid bills grew. The cash is still in the bank until you pay them.
+	$38,064.61
+Excise tax collected, not yet paid to the state
+You are holding excise tax that belongs to the state until it is paid.
+	$24,955.19
+Sales tax collected, not yet paid to the state
+You are holding sales tax that belongs to the state until it is paid.
+	$6,328.43
+Net cash from running the store	$99,337.23
+CASH SPENT ON EQUIPMENT AND PROPERTY (INVESTING)
+Buying or selling long-lived things: fixtures, equipment, vehicles, building work.
+Nothing in this period.
+Net cash from equipment & property	$0.00
+CASH FROM LOANS AND OWNERS (FINANCING)
+Borrowing and repaying loans, and money the owners put in or took out.
+Nothing in this period.
+Net cash from loans & owners	$0.00
+Net change in cash	$99,337.23
+Cash at the start of the period	$243,157.57
+Cash at the end of the period	$342,494.80
+
+✓ This statement proves itself
+
+The cash accounts actually moved by $99,337.23 and the three sections add to $99,337.23 — the same, to the cent.
+
+Cash account	Start	End
+Cash on Hand — Vault	$148,001.77	$185,740.12
+Cash on Hand — Tills	$95,155.80	$156,754.68
+
+Posted entries only (drafts waiting to post are not included). Amounts in (brackets) are cash going out. Click an amount to see the transactions behind it.

@@ -1,0 +1,68 @@
+Sage Bridge
+
+Everything that goes from the back office into Sage 50 Quantum, in the order you do it. Lists first, then journals. Nothing is sent to Sage automatically. You download a file and import it with File → Select Import/Export.
+
+1 · Start here
+2 · From Sage (chart + reports)
+3 · Setup
+4 · Mappings
+4b · Payroll accounts
+5 · Bank lines
+6 · Sales & purchases
+7 · Bank & time downloads
+7b · Sage agent (auto-post)
+8 · Import doctor + ask
+9 · Sage setup guide
+What is this tab? (click to hide)
+
+Your home base. A live checklist that reads real data, so it always shows what is actually left to do.
+
+What it does for you
+
+Checks your chart, bank mappings, employee IDs, time settings and bank lines.
+Shows the single next step with a link straight to it.
+
+What you do here
+
+Work top to bottom. Click a step title to jump to the tab that fixes it.
+Come back after every bank sync or pay period.
+
+Tip: Green check means done. A white box means something is still missing.
+
+Your checklist
+
+Next up: Tell me which Sage cash account each bank is. Go there →
+
+✅
+Upload your Sage chart of accounts (CHART.CSV) · 276 accounts loaded.
+⬜
+Tell me which Sage cash account each bank is · 7 of 11 banks mapped.
+✅
+Set the time-ticket Activity Item (Sage item class Activity) · Using HOURS, pay level 1.
+✅
+Give each employee their Sage Employee ID · 8 of 8 active employees mapped.
+⬜
+Code the bank lines from the last 30 days · 274 waiting (suggestions are pre-filled from what you taught it).
+✅
+Download + import the coded bank lines into Sage · 0 coded and not yet sent to Sage.
+Your rhythm
+Daily or weekly: Sales + COGS (Cash Receipts) and Purchases from Sales & purchases. Code the new bank lines here.
+Each pay period: Download time tickets (Downloads tab), import them in Sage, then run payroll in Sage.
+Monthly: Reconcile every bank in Sage. Compare the inventory accounts (20000–20006) to the back office valuation and book one adjustment if they differ.
+When an import fails: paste the error in the Import doctor. It says why and how to fix it.
+Bank connections
+
+11 of 11 accounts connected and syncing. Each one needs its Sage cash account (Setup tab) before its lines can go to Sage.
+
+Account	Bank	Connection	Balance	Last sync	Sage cash account
+CASHBACK 0001 ••3557(personal)	Timberland Bank	● Connected	$465.47as of Dec 9, 2026, 11:35 PM	Dec 13, 2026, 6:15 AM	15001-OTHER
+CITI GREENWAY MASTER CREDIT CARD ••7977(credit)	Citibank Online	● Connected	$8,644.93as of Dec 12, 2026, 1:00 PM	Dec 13, 2026, 10:11 AM	37009-GRNWY
+CITI COSTCO VISA CREDIT CARD ••1268(credit)	Citibank Online	● Connected	$6,001.34as of Dec 13, 2026, 10:11 AM	Dec 13, 2026, 10:11 AM	not mapped → Setup
+SOUND CU CHECKING ••5821(personal)	Sound Credit Union	● Connected	$20.00as of Aug 10, 2026, 8:33 PM	never	not mapped → Setup
+Timberland Bank Business Checking Account ••6048(main)	Timberland Bank	● Connected	$90,030.43as of Dec 12, 2026, 5:09 AM	Dec 13, 2026, 6:15 AM	10005-GRNWY
+Timberland Bank Business ATM Checking Account ••6228(atm)	Timberland Bank	● Connected	$4,540.00as of Dec 11, 2026, 11:29 PM	Dec 13, 2026, 6:15 AM	10006-GRNWY
+Health Savings Account ••0663(personal)	Fidelity	● Connected	$53,756.44as of Aug 12, 2026, 5:22 PM	never	15007-OTHER
+HOME PROJECTS ...4841 ••4841(loan)	Wells Fargo	● Connected	$14,072.92as of Oct 11, 2026, 11:54 AM	never	not mapped → Setup
+Individual ••0489(personal)	Fidelity	● Connected	$58.89as of Aug 12, 2026, 5:22 PM	never	15008-OTHER
+SOUND CU SAVINGS ••5822(personal)	Sound Credit Union	● Connected	$0.00as of Aug 10, 2026, 8:33 PM	never	not mapped → Setup
+Traditional IRA ••2298(personal)	Fidelity	● Connected	$56,364.42as of Aug 12, 2026, 5:22 PM	never	15006-OTHER

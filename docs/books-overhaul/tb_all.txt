@@ -1,0 +1,65 @@
+atm      10300  Bank — ATM Vault Account                   asset     credit       5,910.00
+atm      51000  ATM Surcharge Income                       income    credit      -5,910.00
+greenway 10100  Cash on Hand — Vault                       asset     debit      185,740.12
+greenway 10110  Cash on Hand — Tills                       asset     debit      156,604.68
+greenway 20010  Inventory — Flower                         asset     debit       12,512.47
+greenway 20020  Inventory — Popcorn Bud                    asset     debit         -792.88
+greenway 20030  Inventory — Infused Flower                 asset     debit        8,047.44
+greenway 20040  Inventory — Trim                           asset     debit        1,579.50
+greenway 20050  Inventory — Preroll                        asset     debit       -2,397.88
+greenway 20060  Inventory — Preroll Pack                   asset     debit          143.66
+greenway 20070  Inventory — Blunt                          asset     debit          228.00
+greenway 20080  Inventory — Infused Preroll                asset     debit       -2,560.35
+greenway 20090  Inventory — Infused Preroll Pack           asset     debit       -2,204.72
+greenway 20100  Inventory — Infused Blunt                  asset     debit         -192.64
+greenway 20120  Inventory — Cartridge                      asset     debit       -9,848.41
+greenway 20130  Inventory — Disposable Cartridge           asset     debit        2,794.22
+greenway 20140  Inventory — Concentrate                    asset     debit          437.64
+greenway 20150  Inventory — RSO                            asset     debit          240.00
+greenway 20160  Inventory — Edible (Solid)                 asset     debit        1,373.84
+greenway 20170  Inventory — Edible (Liquid)                asset     debit       -1,791.65
+greenway 20180  Inventory — Tincture                       asset     debit        1,816.00
+greenway 20190  Inventory — Topical                        asset     debit         -650.86
+greenway 20200  Inventory — Accessories                    asset     debit         -620.00
+greenway 20800  Inventory — In Transit                     asset     debit            0.00
+greenway 30000  Accounts Payable                           liability credit    -143,764.76
+greenway 32000  Cannabis Excise Tax Payable (37%) — TRUST  liability credit     -86,288.70
+greenway 32100  Retail Sales Tax Payable — TRUST           liability credit     -21,780.63
+greenway 50010  Sales — Flower                             income    credit     -56,338.17
+greenway 50020  Sales — Popcorn Bud                        income    credit      -2,336.34
+greenway 50030  Sales — Infused Flower                     income    credit      -1,034.98
+greenway 50040  Sales — Trim                               income    credit        -140.02
+greenway 50050  Sales — Preroll                            income    credit     -17,682.51
+greenway 50060  Sales — Preroll Pack                       income    credit      -3,706.37
+greenway 50070  Sales — Blunt                              income    credit        -119.96
+greenway 50080  Sales — Infused Preroll                    income    credit     -18,192.04
+greenway 50090  Sales — Infused Preroll Pack               income    credit      -5,926.87
+greenway 50100  Sales — Infused Blunt                      income    credit      -1,115.64
+greenway 50120  Sales — Cartridge                          income    credit     -32,319.39
+greenway 50130  Sales — Disposable Cartridge               income    credit     -30,444.36
+greenway 50140  Sales — Concentrate                        income    credit     -25,581.24
+greenway 50160  Sales — Edible (Solid)                     income    credit     -26,401.60
+greenway 50170  Sales — Edible (Liquid)                    income    credit      -9,764.49
+greenway 50180  Sales — Tincture                           income    credit         -16.40
+greenway 50190  Sales — Topical                            income    credit      -2,095.94
+greenway 50200  Sales — Accessories                        income    credit      -1,000.98
+greenway 50920  Cash Over / (Short)                        income    credit         -58.17
+greenway 60010  COGS — Flower                              cogs      debit       32,704.18
+greenway 60020  COGS — Popcorn Bud                         cogs      debit        1,368.88
+greenway 60030  COGS — Infused Flower                      cogs      debit          593.51
+greenway 60040  COGS — Trim                                cogs      debit           85.50
+greenway 60050  COGS — Preroll                             cogs      debit       10,327.63
+greenway 60060  COGS — Preroll Pack                        cogs      debit        2,171.14
+greenway 60070  COGS — Blunt                               cogs      debit           66.00
+greenway 60080  COGS — Infused Preroll                     cogs      debit       10,446.76
+greenway 60090  COGS — Infused Preroll Pack                cogs      debit        3,422.72
+greenway 60100  COGS — Infused Blunt                       cogs      debit          664.64
+greenway 60120  COGS — Cartridge                           cogs      debit       18,631.45
+greenway 60130  COGS — Disposable Cartridge                cogs      debit       17,469.27
+greenway 60140  COGS — Concentrate                         cogs      debit       14,792.37
+greenway 60160  COGS — Edible (Solid)                      cogs      debit       15,319.04
+greenway 60170  COGS — Edible (Liquid)                     cogs      debit        5,788.51
+greenway 60180  COGS — Tincture                            cogs      debit           10.00
+greenway 60190  COGS — Topical                             cogs      debit        1,210.86
+greenway 60200  COGS — Accessories                         cogs      debit          620.00
+greenway 60900  Purchase Discounts Received                cogs      credit         -41.08

@@ -1,0 +1,75 @@
+Reports›Payment History
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+VENDOR HISTORY
+Purchase history
+Vendor ledger
+Payment history
+What you still owe →
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Payment History
+
+Dec 1 – Dec 31, 2026
+
+Every payment that left the bank, cash or card in this period: who got it, how it was paid, and whether the bank has shown it yet.
+
+PAID OUT
+
+$0.00
+
+0 payments
+
+CLEARED THE BANK
+
+$0.00
+
+The bank has shown these.
+
+WAITING FOR THE BANK
+
+$0.00
+
+Nothing outstanding
+
+PAID FROM
+
+—
+
+No payments in this period yet.
+
+Vendor checks and approved bank or card expenses show here. Here is how a check gets here:
+
+1
+
+Record the check
+
+On Vendor payments, pick the bill, choose “Check” and type the check number.
+
+Vendor payments →
+2
+
+Send it to the books
+
+It becomes a draft entry. Approve it and the bill is marked paid.
+
+Payments to book →
+3
+
+Match it to the bank
+
+When the check is cashed it shows in the bank feed. Match it and it turns “Cleared”.
+
+Bank & card →
+
+“Waiting for the bank” means the payment is in the books but the bank has not shown it yet, usually a check that has not been cashed. Once it is matched on Bank & card it turns to “Cleared” with the date. Cash paid from the vault never goes through the bank. Moves between your own accounts (tills to vault, deposits) are not payments and are not listed.

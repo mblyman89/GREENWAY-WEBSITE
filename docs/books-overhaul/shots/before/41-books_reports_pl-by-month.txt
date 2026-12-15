@@ -1,0 +1,74 @@
+Reports›Profit & Loss by Month
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+BOOKS
+Greenway store
+ATM business
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Profit & Loss by Month
+
+Jan 1 – Dec 13, 2026
+
+How much you sold, what it cost, and what was left — month by month.
+
+ACCOUNT	JAN 2026	FEB 2026	MAR 2026	APR 2026	MAY 2026	JUN 2026	JUL 2026	AUG 2026	SEP 2026	OCT 2026	NOV 2026	DEC 2026	TOTAL
+SALES (INCOME)
+Sales — Flower50010	—	—	—	—	—	—	—	—	—	—	$39,963.32	$16,374.85	$56,338.17
+Sales — Popcorn Bud50020	—	—	—	—	—	—	—	—	—	—	$1,763.57	$572.77	$2,336.34
+Sales — Infused Flower50030	—	—	—	—	—	—	—	—	—	—	$811.68	$223.30	$1,034.98
+Sales — Trim50040	—	—	—	—	—	—	—	—	—	—	$45.48	$94.54	$140.02
+Sales — Preroll50050	—	—	—	—	—	—	—	—	—	—	$13,671.51	$4,011.00	$17,682.51
+Sales — Preroll Pack50060	—	—	—	—	—	—	—	—	—	—	$2,124.45	$1,581.92	$3,706.37
+Sales — Blunt50070	—	—	—	—	—	—	—	—	—	—	$14.77	$105.19	$119.96
+Sales — Infused Preroll50080	—	—	—	—	—	—	—	—	—	—	$12,660.80	$5,560.46	$18,221.26
+Sales — Infused Preroll Pack50090	—	—	—	—	—	—	—	—	—	—	$3,454.89	$2,471.98	$5,926.87
+Sales — Infused Blunt50100	—	—	—	—	—	—	—	—	—	—	$712.03	$403.61	$1,115.64
+Sales — Cartridge50120	—	—	—	—	—	—	—	—	—	—	$23,729.17	$8,590.22	$32,319.39
+Sales — Disposable Cartridge50130	—	—	—	—	—	—	—	—	—	—	$22,011.51	$8,432.85	$30,444.36
+Sales — Concentrate50140	—	—	—	—	—	—	—	—	—	—	$18,479.25	$7,101.99	$25,581.24
+Sales — Edible (Solid)50160	—	—	—	—	—	—	—	—	—	—	$18,104.27	$8,297.33	$26,401.60
+Sales — Edible (Liquid)50170	—	—	—	—	—	—	—	—	—	—	$6,910.40	$2,927.40	$9,837.80
+Sales — Tincture50180	—	—	—	—	—	—	—	—	—	—	$16.40	—	$16.40
+Sales — Topical50190	—	—	—	—	—	—	—	—	—	—	$1,397.38	$698.56	$2,095.94
+Sales — Accessories50200	—	—	—	—	—	—	—	—	—	—	$393.44	$607.54	$1,000.98
+Cash Over / (Short)50920	—	—	—	—	—	—	—	—	—	—	$60.07	($1.90)	$58.17
+Total sales (income)	—	—	—	—	—	—	—	—	—	—	$166,324.39	$68,053.61	$234,378.00
+COST OF GOODS SOLD
+COGS — Flower60010	—	—	—	—	—	—	—	—	—	—	$23,278.86	$9,425.32	$32,704.18
+COGS — Popcorn Bud60020	—	—	—	—	—	—	—	—	—	—	$1,044.22	$324.66	$1,368.88
+COGS — Infused Flower60030	—	—	—	—	—	—	—	—	—	—	$462.36	$131.15	$593.51
+COGS — Trim60040	—	—	—	—	—	—	—	—	—	—	$27.00	$58.50	$85.50
+COGS — Preroll60050	—	—	—	—	—	—	—	—	—	—	$8,089.61	$2,238.02	$10,327.63
+COGS — Preroll Pack60060	—	—	—	—	—	—	—	—	—	—	$1,217.72	$953.42	$2,171.14
+COGS — Blunt60070	—	—	—	—	—	—	—	—	—	—	$9.00	$57.00	$66.00
+COGS — Infused Preroll60080	—	—	—	—	—	—	—	—	—	—	$7,214.17	$3,252.60	$10,466.77
+COGS — Infused Preroll Pack60090	—	—	—	—	—	—	—	—	—	—	$1,983.42	$1,439.30	$3,422.72
+COGS — Infused Blunt60100	—	—	—	—	—	—	—	—	—	—	$435.64	$229.00	$664.64
+COGS — Cartridge60120	—	—	—	—	—	—	—	—	—	—	$13,732.79	$4,898.66	$18,631.45
+COGS — Disposable Cartridge60130	—	—	—	—	—	—	—	—	—	—	$12,661.55	$4,807.72	$17,469.27
+COGS — Concentrate60140	—	—	—	—	—	—	—	—	—	—	$10,660.48	$4,131.89	$14,792.37
+COGS — Edible (Solid)60160	—	—	—	—	—	—	—	—	—	—	$10,547.41	$4,771.63	$15,319.04
+COGS — Edible (Liquid)60170	—	—	—	—	—	—	—	—	—	—	$4,088.89	$1,749.57	$5,838.46
+COGS — Tincture60180	—	—	—	—	—	—	—	—	—	—	$10.00	—	$10.00
+COGS — Topical60190	—	—	—	—	—	—	—	—	—	—	$800.41	$410.45	$1,210.86
+COGS — Accessories60200	—	—	—	—	—	—	—	—	—	—	$252.00	$368.00	$620.00
+Purchase Discounts Received60900	—	—	—	—	—	—	—	—	—	—	($1.08)	($40.00)	($41.08)
+Total cost of goods sold	—	—	—	—	—	—	—	—	—	—	$96,514.45	$39,206.89	$135,721.34
+Gross profit	—	—	—	—	—	—	—	—	—	—	$69,809.94	$28,846.72	$98,656.66
+OPERATING EXPENSES
+Nothing posted in this period.
+Total operating expenses	—	—	—	—	—	—	—	—	—	—	—	—	—
+Net income	—	—	—	—	—	—	—	—	—	—	$69,809.94	$28,846.72	$98,656.66
+
+Posted entries only (drafts waiting to post are not included). Click any amount to see the transactions behind it.

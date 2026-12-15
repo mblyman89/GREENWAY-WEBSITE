@@ -1,0 +1,133 @@
+Reports
+
+Every standard report for the books, in one place. 37 ready, 0 on the way.
+
+Search
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+
+Showing Dec 1 – Dec 31, 2026 · reports that take dates open on this period
+
+Business overview
+
+How the business did, and what it owns and owes.
+
+Income Statement (Profit & Loss)
+Did we make money this period?
+Balance Sheet
+What do we own and owe on the last day?
+Profit & Loss by Month
+How did each month compare?
+Profit & Loss Comparison
+Better or worse than last year?
+Statement of Cash Flows
+Where did the cash come from and go?
+280E Summary
+Which costs are deductible?
+What you owe
+
+Bills, vendors and when they are due.
+
+Received, not yet billed
+Which manifests have no bill yet?
+A/P Aging Summary
+How old are our unpaid bills?
+Unpaid Bills
+What is still open, bill by bill?
+Vendor Balance
+How much do we owe each vendor?
+Expenses & vendors
+
+Purchase and payment history, Sage style.
+
+Bills & 280E
+What did we spend, and in which bucket?
+Vendor payments recorded
+Which payments reached the books?
+Purchase History (Purchase Journal)
+Everything we bought, by vendor
+Vendor Ledger
+Bills, payments and a running balance per vendor
+Payment History (Cash Disbursements)
+Every payment we made, and from where
+Sales & customers
+
+What we sold, before and after discounts.
+
+Sales not yet in the books
+Which register days are missing?
+Sales Summary
+Gross, discounts, net and tax by day or month
+Gross Sales vs Discounts & Loyalty
+How much did discounts cost us?
+Sales by Category
+Which product types sell?
+Who owes you
+
+Retail is cash-and-carry; this covers advances, excise refunds and intercompany.
+
+Intercompany balances
+What do our companies owe each other?
+Receivables Aging
+Who owes us, and for how long?
+Sales tax & excise
+
+What we collected, owe and paid to the state.
+
+WA Taxes (DOR)
+B&O and sales tax by month
+Excise Tax (LIQ-1295)
+Monthly excise return figures
+Excise & Sales Tax Liability
+Collected, paid and still owed
+ATM business
+
+The ATM is its own business with its own books. What it did, what it earned, and whether it is filed.
+
+ATM Activity
+Transactions, cash dispensed, surcharge earned and cash loaded, day by day
+ATM Profit & Loss by Month
+What did the ATM business make each month?
+ATM Statement of Cash Flows
+Where did the ATM account's cash come from and go?
+ATM Journal
+Every entry in the ATM business's books
+ATM Financial Statements
+The ATM business's income statement and balance sheet
+ATM machine, cash loads & reconcile
+Machine health, cash loads, and filing days into the books
+For my accountant
+
+The ledger-level reports a CPA asks for.
+
+Trial Balance
+Do debits equal credits, account by account?
+General Ledger
+Every posted line, account by account
+Account List (Chart of Accounts)
+Every account and its type
+Bank Reconciliation
+Does the bank agree with the books?
+Periods & Reversals
+Which months are closed?
+Journal
+Every posted entry, in number order
+Payroll
+
+Arrives with payroll go-live on 2027-01-01.
+
+Year-to-Date Totals
+Pay and taxes so far this year
+Payroll SummaryStarts 2027-01-01
+Gross to net, by pay run
+Payroll Tax LiabilityStarts 2027-01-01
+What payroll taxes are owed
+Total Employer CostStarts 2027-01-01
+What each employee really costs

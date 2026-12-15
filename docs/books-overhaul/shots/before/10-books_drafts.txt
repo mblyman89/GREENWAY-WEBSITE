@@ -1,0 +1,18 @@
+Waiting to be posted
+OWNER ONLY
+
+Everything the system has written and nobody has posted yet. Sales, purchases, bank activity and corrections all land here first. Nothing on this page has touched your ledger, your trial balance or your tax figures — a draft is a proposal, not a fact.
+
+Posting is one way. Once an entry is posted it gets a permanent number and becomes history that is never edited; if it turns out to be wrong, the fix is a reversal, which comes back to this page as a new draft for you to look at.
+
+General ledger →
+Write an entry →
+Trial balance →
+The books refused this entry: column gl_journal_lines.account_code does not exist
+Refunds for a day
+
+Writes one draft for every void and customer return of a finished business day: debit 50910 Returns & Refunds and the excise and sales tax that came back, credit the drawer or the safe the cash left from. A second draft puts the cost of every unit that went back on the shelf back into inventory (debit 2xxxx, credit 6xxxx COGS): a void reverses the sale's own cost entry, a return uses its lot's unit cost. Destroyed returns keep their cost in COGS. Both are drafts — they wait in the list below for your Post. Pressing it again for the same day writes nothing.
+
+Business day
+Draft refunds
+Show me what a journal entry looks likea worked example, start to finish — nothing here is your money

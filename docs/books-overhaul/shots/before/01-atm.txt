@@ -1,0 +1,86 @@
+Dashboard
+/
+Admin
+/
+ATM
+ATM
+
+Your PAI ATM (terminal HG26499) on paireports.com — connection health, transactions & surcharge revenue, and cash loads, all in one place. Owner/admin eyes only.
+
+i
+How the ATM page works
+Show
+ATM drops from the tills, matched to cash loads → ATM settings: daily fill amount →
+● Connected
+PAI Reports connection is healthy · terminal HG26499 · last sync 2026-12-13T14:00:26.048+00:00.
+✓ Credentials encrypted at rest
+✓ Staff-only access (RLS)
+✓ Never shown to the browser
+✓ Every change is audited
+Health
+Transactions & Fees
+Cash Loads
+Reconcile
+ATM reports →
+PAI Reports connection
+
+Enter the login for your PAI Reports portal (paireports.com). Best practice: use a read-only sub-user from PAI support, not your main owner login. Your password is encrypted before it is stored and is never shown back here.
+
+PORTAL BASE URL
+TERMINAL NUMBER
+COMPANY / PORTFOLIO LABEL
+PAI USERNAME
+
+A username is saved. Leave blank to keep it, or type a new one.
+
+PAI PASSWORD
+
+A password is saved (encrypted). Leave blank to keep it, or type a new one to replace it.
+
+Save connection
+Clear saved credentials
+Status
+Connection
+Connected
+Terminal
+HG26499
+Company
+CASCADE GENERAL PARTNERS
+Portal
+https://paireports.com/myreports/
+Username on file
+••••.com
+Password on file
+Yes (encrypted)
+Last sync
+2026-12-13T14:00:26.048+00:00
+Last error
+—
+Sync now
+Backfill history (from 2/29/24)
+
+“Sync now” signs in to PAI and pulls your reports for the recent window (it also runs once daily). “Backfill history” loads everything back to 2/29/2024 — run it once, then the daily sync keeps it current. Re-importing is always safe: the same rows update instead of duplicating.
+
+Reports in use
+
+These are the reports your sync downloads. You’re all set — use “Sync now” or “Backfill history” above.
+
+Simple Summary
+Chosen
+Simple Summary Report w DCC
+Bank Deposits
+Chosen
+Funds Movement By Account By Day
+Cash Loads
+Chosen
+ATM Cash Load Report
+Change which report is used (advanced)
+Import PAI report CSVs
+
+Download your reports from paireports.com and paste each CSV below (or copy the file contents). You can import any one, two, or all three — and it’s safe to re-import: the same report updates the existing rows instead of duplicating them. Amounts are read straight from your files; nothing is guessed.
+
+ATM CASH LOAD REPORT
+SIMPLE SUMMARY REPORT
+BANK DEPOSITS (FUNDS MOVEMENT)
+Import reports
+After importing, check the Transactions & Fees and Cash Loads tabs to see your data.

@@ -1,0 +1,75 @@
+Reports›280E Summary
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+280E Summary
+
+Jan 1 – Dec 13, 2026
+
+Which costs federal tax lets you subtract, and which it does not.
+
+SALES
+
+$234,378.00
+
+Net of discounts and returns
+
+FEDERAL TAX STARTS FROM ABOUT
+
+$98,656.66
+
+Sales (plus other income) minus allowed cost of goods sold
+
+PROFIT ON YOUR BOOKS
+
+$98,656.66
+
+Sales minus every cost
+
+Because of §280E, tax is figured on roughly $98,656.66, not on the $98,656.66 your books show as profit. The difference is the not-deductible costs below.
+
+Allowed: cost of goods sold
+
+$135,721.34
+
+What you paid for the product you sold (and costs that belong to it). The one cost §280E still lets you subtract.
+
+COGS — Flower 60010	$32,704.18
+COGS — Popcorn Bud 60020	$1,368.88
+COGS — Infused Flower 60030	$593.51
+COGS — Trim 60040	$85.50
+COGS — Preroll 60050	$10,327.63
+COGS — Preroll Pack 60060	$2,171.14
+COGS — Blunt 60070	$66.00
+COGS — Infused Preroll 60080	$10,466.77
+COGS — Infused Preroll Pack 60090	$3,422.72
+COGS — Infused Blunt 60100	$664.64
+COGS — Cartridge 60120	$18,631.45
+COGS — Disposable Cartridge 60130	$17,469.27
+COGS — Concentrate 60140	$14,792.37
+COGS — Edible (Solid) 60160	$15,319.04
+COGS — Edible (Liquid) 60170	$5,838.46
+COGS — Tincture 60180	$10.00
+COGS — Topical 60190	$1,210.86
+COGS — Accessories 60200	$620.00
+Purchase Discounts Received 60900	($41.08)
+Not deductible under §280E
+
+$0.00
+
+Real business costs — rent, wages, utilities, card fees — that federal tax law does not let a cannabis seller subtract.
+
+Nothing posted in this period.
+
+Posted entries only. Each account's bucket comes from its cost class in the chart of accounts. This is a picture for planning and for your accountant — not a tax return.

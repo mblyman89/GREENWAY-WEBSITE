@@ -1,0 +1,136 @@
+Reports›Vendor Balance
+REPORT PERIOD
+This month
+Last month
+This quarter
+Last quarter
+Year to date
+Last year
+to
+Apply
+WHAT YOU OWE
+Aging summary
+Unpaid bills
+Vendor balance
+Download CSV
+Print / Save PDF
+
+GREENWAY MARIJUANA
+
+Vendor Balance
+
+Dec 1 – Dec 31, 2026
+
+How much you owe each vendor at the end of the period — and what you were billed and paid during it.
+
+BILLED IN THE PERIOD
+
+$38,064.61
+
+PAID IN THE PERIOD
+
+$0.00
+
+OWED AT THE END
+
+$143,764.76
+
+VENDOR	BILLED	PAID	OWED AT END	
+LIFTED CANNABIS2 open bills	$3,184.81	—	$8,136.13	
+
+FIRE BROS - 4364791 open bill	—	—	$7,449.25	
+
+Clarity Farms3 open bills	$2,270.00	—	$7,359.40	
+
+HEAVENLY BUDS2 open bills	$2,887.64	—	$6,739.82	
+
+BOTANICAL ARTS - 4313892 open bills	$2,754.36	—	$6,468.77	
+
+2K Gardens2 open bills	$2,508.75	—	$6,003.25	
+
+Walden Cannabis1 open bill	—	—	$4,593.12	
+
+BACONS BUDS1 open bill	—	—	$4,347.65	
+
+Canna Pacific1 open bill	—	—	$4,258.95	
+
+Dope Synergy LLC1 open bill	—	—	$4,086.26	
+
+EVERGREEN HERBAL2 open bills	$2,170.08	—	$3,856.32	
+
+NCMX, LLC2 open bills	$2,215.00	—	$3,839.00	
+
+Alpha Crux, llc1 open bill	—	—	$3,742.60	
+
+Downtown Cannabis Company1 open bill	—	—	$3,627.00	
+
+CONSCIOUS CANNABIS Proc1 open bill	—	—	$3,415.95	
+
+NALLEY VALLEY PARTNERS LLC1 open bill	—	—	$3,198.90	
+
+DG Partners LLC2 open bills	—	—	$3,194.40	
+
+BELLEVUE CANNABIS COMPANY1 open bill	$3,137.15	—	$3,137.15	
+
+HIGH END FARMS1 open bill	$3,114.50	—	$3,114.50	
+
+FIRETREE LLC1 open bill	—	—	$3,081.28	
+
+Harmony Farms – 4476851 open bill	—	—	$2,979.53	
+
+WAMSTERDAM FARMS1 open bill	$2,945.50	—	$2,945.50	
+
+Green Revolution3 open bills	—	—	$2,800.95	
+
+GREEN LABS1 open bill	—	—	$2,656.37	
+
+O YEAH TWO LLC2 open bills	$1,200.00	—	$2,550.00	
+
+Seattle Bubble Works2 open bills	$747.00	—	$2,456.00	
+
+Gasworks1 open bill	$2,406.60	—	$2,406.60	
+
+EVERIGREENE1 open bill	—	—	$2,394.95	
+
+1937 FARMS1 open bill	—	—	$2,345.76	
+
+Two Heads Co LLC - 4128511 open bill	—	—	$2,093.80	
+
+Seattles Private Reserve1 open bill	$2,086.20	—	$2,086.20	
+
+Green Adventures1 open bill	—	—	$2,037.90	
+
+Edgemont Group dba Sungrown2 open bills	$1,996.70	—	$1,996.70	
+
+Free Rain Farms1 open bill	—	—	$1,896.30	
+
+DILUVIAN FARMS, LLC1 open bill	—	—	$1,860.00	
+
+PINNACLE GREEN1 open bill	—	—	$1,812.00	
+
+PASTIME BRANDS LLC1 open bill	—	—	$1,777.78	
+
+Botanica Seattle1 open bill	—	—	$1,732.80	
+
+Potential Energy - Joint Ventures1 open bill	—	—	$1,625.00	
+
+Khush Kush1 open bill	—	—	$1,580.00	
+
+Northwest Distributing LLC DBA 27271 open bill	—	—	$1,500.00	
+
+TRANSLUCENCY LLC1 open bill	$1,457.82	—	$1,457.82	
+
+JMS. CONSULTANTS1 open bill	$982.50	—	$982.50	
+
+Canna Processing1 open bill	—	—	$747.40	
+
+TODDCO INC1 open bill	—	—	$517.20	
+
+Perma1 open bill	—	—	$500.00	
+
+LEGAL BEVERAGES1 open bill	—	—	$376.00	
+
+Total	$38,064.61	$0.00	$143,764.76	
+✓ Ties to the books. Accounts Payable (30000) on the books: $143,764.76 · this report: $143,764.76. See every entry
+
+“Billed” and “Paid” are what happened between the two dates. “Owed at end” is the balance on the last day. Click a vendor to see their open bills.

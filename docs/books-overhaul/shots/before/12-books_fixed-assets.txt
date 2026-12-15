@@ -1,0 +1,46 @@
+Fixed assets & depreciation
+
+Capitalise equipment, vehicles or improvements when bought, then book each year's depreciation. 39-year real property is computed from the MACRS table; for other classes enter the figure from your CPA / Sage depreciation schedule (the system will not guess a rate). Land is never depreciated. Everything is a draft you post from Waiting to Post.
+
+1. Capitalise an asset
+Business
+Greenway (cannabis)
+ATM business
+Landholding
+Asset tag
+Description
+Property class
+Land
+Construction in Progress
+Nonresidential real property (39-year)
+Nonresidential real property (31.5-year, pre-5/13/1993)
+Residential rental property (27.5-year)
+Land improvements (15-year)
+Furniture, fixtures & equipment (7-year)
+Vehicles (5-year)
+Cost
+Date bought
+Paid
+From the bank (10200)
+On account (30000 AP)
+Draft the acquisition
+2. Book a year's depreciation
+Business
+Greenway (cannabis)
+ATM business
+Landholding
+Asset tag
+Description
+Property class
+Nonresidential real property (39-year)
+Nonresidential real property (31.5-year, pre-5/13/1993) — enter amount
+Residential rental property (27.5-year) — enter amount
+Land improvements (15-year) — enter amount
+Furniture, fixtures & equipment (7-year) — enter amount
+Vehicles (5-year) — enter amount
+Depreciable basis (building only, no land)
+Tax year
+Placed in service — year
+Placed in service — month (1-12)
+This year's amount (only for classes without a table)
+Draft the depreciation

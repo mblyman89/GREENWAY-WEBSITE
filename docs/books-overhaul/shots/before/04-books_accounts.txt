@@ -1,0 +1,471 @@
+Chart of accounts
+
+The buckets every transaction gets sorted into — Greenway (retail store).
+
+SET OF BOOKS
+
+Greenway (retail store)
+ATM business
+Landholding company
+Personal
+Show retired accounts too
+
+177 accounts. Accounts shared across all four sets of books are included here too.
+
+Assets — what the business owns
+
+10000	Cash & Cash Equivalents	View ledger →
+10100	Cash on Hand — Vault	View ledger →
+10110	Cash on Hand — Tills	View ledger →
+10200	Bank — Operating	View ledger →
+10300	Bank — ATM Vault Account	View ledger →
+10400	Undeposited Funds	View ledger →
+10900	Cash — Clearing / In Transit	View ledger →
+12000	Other Current Assets	View ledger →
+12100	Employee Advances Receivable	View ledger →
+12200	Prepaid Expenses	View ledger →
+12300	Excise Tax Receivable / Overpayment	View ledger →
+20000	Inventory — Cannabis (control)	View ledger →
+20010	Inventory — Flower	View ledger →
+20020	Inventory — Popcorn Bud	View ledger →
+20030	Inventory — Infused Flower	View ledger →
+20040	Inventory — Trim	View ledger →
+20050	Inventory — Preroll	View ledger →
+20060	Inventory — Preroll Pack	View ledger →
+20070	Inventory — Blunt	View ledger →
+20080	Inventory — Infused Preroll	View ledger →
+20090	Inventory — Infused Preroll Pack	View ledger →
+20100	Inventory — Infused Blunt	View ledger →
+20120	Inventory — Cartridge	View ledger →
+20130	Inventory — Disposable Cartridge	View ledger →
+20140	Inventory — Concentrate	View ledger →
+20150	Inventory — RSO	View ledger →
+20160	Inventory — Edible (Solid)	View ledger →
+20170	Inventory — Edible (Liquid)	View ledger →
+20180	Inventory — Tincture	View ledger →
+20190	Inventory — Topical	View ledger →
+20200	Inventory — Accessories	View ledger →
+20210	Inventory — Paraphernalia	View ledger →
+20220	Inventory — Greenway Merch	View ledger →
+20800	Inventory — In Transit	View ledger →
+20810	Inventory Shrink / Waste Reserve	View ledger →
+20890	Inventory — UNCLASSIFIED (quarantine)	View ledger →
+21000	Property, Plant & Equipment	View ledger →
+21100	Land	View ledger →
+21200	Land Improvements	View ledger →
+21300	Buildings	View ledger →
+21400	Building Improvements	View ledger →
+21500	Leasehold Improvements	View ledger →
+21600	Furniture, Fixtures & Equipment	View ledger →
+21700	Vehicles	View ledger →
+21800	Construction in Progress	View ledger →
+21900	Accumulated Depreciation	View ledger →
+
+Liabilities — what it owes
+
+30000	Accounts Payable	View ledger →
+31000	Accrued Payroll	View ledger →
+31100	Payroll Taxes Payable — Employee Withheld	View ledger →
+31200	Payroll Taxes Payable — Employer	View ledger →
+31300	Garnishments & Child Support Payable	View ledger →
+32000	Cannabis Excise Tax Payable (37%) — TRUST	View ledger →
+32100	Retail Sales Tax Payable — TRUST	View ledger →
+32200	B&O Tax Payable	View ledger →
+33000	Credit Cards Payable	View ledger →
+34000	Notes & Loans Payable	View ledger →
+35000	Accrued Liabilities	View ledger →
+36000	Due To / From Related Entity	View ledger →
+
+Equity — the owner's stake
+
+40000	Owner Equity	View ledger →
+40100	Common Stock / Members Capital	View ledger →
+40200	Additional Paid-In Capital	View ledger →
+40300	Retained Earnings	View ledger →
+40400	Opening Balance Equity	View ledger →
+41000	Shareholder Distributions	View ledger →
+41100	Shareholder Contributions	View ledger →
+
+Expenses — money going out
+
+70000	Occupancy280E — NOT DEDUCTIBLE	View ledger →
+70010	Rent280E — NOT DEDUCTIBLE	View ledger →
+70020	Utilities280E — NOT DEDUCTIBLE	View ledger →
+70030	Repairs & Maintenance280E — NOT DEDUCTIBLE	View ledger →
+70040	Property Tax280E — NOT DEDUCTIBLE	View ledger →
+70050	Security & Alarm280E — NOT DEDUCTIBLE	View ledger →
+70060	Janitorial & Waste Removal280E — NOT DEDUCTIBLE	View ledger →
+71000	Personnel280E — NOT DEDUCTIBLE	View ledger →
+71010	Wages & Salaries280E — NOT DEDUCTIBLE	View ledger →
+71020	Overtime280E — NOT DEDUCTIBLE	View ledger →
+71030	Paid Sick & Leave280E — NOT DEDUCTIBLE	View ledger →
+71040	Employer Payroll Taxes280E — NOT DEDUCTIBLE	View ledger →
+71050	L&I / Workers Compensation280E — NOT DEDUCTIBLE	View ledger →
+71060	PFML & WA Cares280E — NOT DEDUCTIBLE	View ledger →
+71070	Employee Benefits & Insurance280E — NOT DEDUCTIBLE	View ledger →
+71080	Payroll Service Fees280E — NOT DEDUCTIBLE	View ledger →
+72000	Selling & Marketing280E — NOT DEDUCTIBLE	View ledger →
+72010	Advertising & Promotion280E — NOT DEDUCTIBLE	View ledger →
+72020	Menu & Website Listings280E — NOT DEDUCTIBLE	View ledger →
+72030	Customer Loyalty & Comps280E — NOT DEDUCTIBLE	View ledger →
+73000	Technology280E — NOT DEDUCTIBLE	View ledger →
+73010	Software Subscriptions280E — NOT DEDUCTIBLE	View ledger →
+73020	POS & Traceability Systems280E — NOT DEDUCTIBLE	View ledger →
+73030	Hardware & Equipment280E — NOT DEDUCTIBLE	View ledger →
+73040	Internet & Telephone280E — NOT DEDUCTIBLE	View ledger →
+74000	Professional Services280E — NOT DEDUCTIBLE	View ledger →
+74010	Accounting & Bookkeeping280E — NOT DEDUCTIBLE	View ledger →
+74020	Legal280E — NOT DEDUCTIBLE	View ledger →
+74030	Consulting & Advisory280E — NOT DEDUCTIBLE	View ledger →
+75000	Compliance & Licensing280E — NOT DEDUCTIBLE	View ledger →
+75010	Licences & Permits280E — NOT DEDUCTIBLE	View ledger →
+75020	Product Testing280E — NOT DEDUCTIBLE	View ledger →
+75030	Background Checks & Fingerprinting280E — NOT DEDUCTIBLE	View ledger →
+75040	B&O Tax Expense280E — NOT DEDUCTIBLE	View ledger →
+75050	Regulatory Fines & Penalties280E — NOT DEDUCTIBLE	View ledger →
+76000	Office & Administration280E — NOT DEDUCTIBLE	View ledger →
+76010	Office Supplies280E — NOT DEDUCTIBLE	View ledger →
+76020	Packaging & Store Supplies280E — NOT DEDUCTIBLE	View ledger →
+76030	Postage & Shipping (outbound)280E — NOT DEDUCTIBLE	View ledger →
+76040	Bank Fees280E — NOT DEDUCTIBLE	View ledger →
+76050	Merchant & Payment Processing Fees280E — NOT DEDUCTIBLE	View ledger →
+76060	Insurance280E — NOT DEDUCTIBLE	View ledger →
+76070	Dues & Subscriptions280E — NOT DEDUCTIBLE	View ledger →
+77000	Vehicle & Travel280E — NOT DEDUCTIBLE	View ledger →
+77010	Fuel280E — NOT DEDUCTIBLE	View ledger →
+77020	Vehicle Maintenance & Repair280E — NOT DEDUCTIBLE	View ledger →
+77030	Travel280E — NOT DEDUCTIBLE	View ledger →
+77040	Meals280E — NOT DEDUCTIBLE	View ledger →
+78000	Depreciation & Amortization280E — NOT DEDUCTIBLE	View ledger →
+78010	Depreciation Expense280E — NOT DEDUCTIBLE	View ledger →
+78020	Amortization Expense280E — NOT DEDUCTIBLE	View ledger →
+
+cogs
+
+60000	COGS — CannabisCOGS — DEDUCTIBLE	View ledger →
+60010	COGS — FlowerCOGS — DEDUCTIBLE	View ledger →
+60020	COGS — Popcorn BudCOGS — DEDUCTIBLE	View ledger →
+60030	COGS — Infused FlowerCOGS — DEDUCTIBLE	View ledger →
+60040	COGS — TrimCOGS — DEDUCTIBLE	View ledger →
+60050	COGS — PrerollCOGS — DEDUCTIBLE	View ledger →
+60060	COGS — Preroll PackCOGS — DEDUCTIBLE	View ledger →
+60070	COGS — BluntCOGS — DEDUCTIBLE	View ledger →
+60080	COGS — Infused PrerollCOGS — DEDUCTIBLE	View ledger →
+60090	COGS — Infused Preroll PackCOGS — DEDUCTIBLE	View ledger →
+60100	COGS — Infused BluntCOGS — DEDUCTIBLE	View ledger →
+60120	COGS — CartridgeCOGS — DEDUCTIBLE	View ledger →
+60130	COGS — Disposable CartridgeCOGS — DEDUCTIBLE	View ledger →
+60140	COGS — ConcentrateCOGS — DEDUCTIBLE	View ledger →
+60150	COGS — RSOCOGS — DEDUCTIBLE	View ledger →
+60160	COGS — Edible (Solid)COGS — DEDUCTIBLE	View ledger →
+60170	COGS — Edible (Liquid)COGS — DEDUCTIBLE	View ledger →
+60180	COGS — TinctureCOGS — DEDUCTIBLE	View ledger →
+60190	COGS — TopicalCOGS — DEDUCTIBLE	View ledger →
+60200	COGS — AccessoriesCOGS — DEDUCTIBLE	View ledger →
+60210	COGS — ParaphernaliaCOGS — DEDUCTIBLE	View ledger →
+60220	COGS — Greenway MerchCOGS — DEDUCTIBLE	View ledger →
+60800	Freight-In / Inbound DeliveryCOGS — DEDUCTIBLE	View ledger →
+60810	Inventory Shrink & DestructionCOGS — DEDUCTIBLE	View ledger →
+60900	Purchase Discounts ReceivedCOGS — DEDUCTIBLE	View ledger →
+61000	Payroll — Inventory Handling (allocable)COGS — ALLOCABLE	View ledger →
+
+income
+
+50000	Sales — Cannabis	View ledger →
+50010	Sales — Flower	View ledger →
+50020	Sales — Popcorn Bud	View ledger →
+50030	Sales — Infused Flower	View ledger →
+50040	Sales — Trim	View ledger →
+50050	Sales — Preroll	View ledger →
+50060	Sales — Preroll Pack	View ledger →
+50070	Sales — Blunt	View ledger →
+50080	Sales — Infused Preroll	View ledger →
+50090	Sales — Infused Preroll Pack	View ledger →
+50100	Sales — Infused Blunt	View ledger →
+50120	Sales — Cartridge	View ledger →
+50130	Sales — Disposable Cartridge	View ledger →
+50140	Sales — Concentrate	View ledger →
+50150	Sales — RSO	View ledger →
+50160	Sales — Edible (Solid)	View ledger →
+50170	Sales — Edible (Liquid)	View ledger →
+50180	Sales — Tincture	View ledger →
+50190	Sales — Topical	View ledger →
+50200	Sales — Accessories	View ledger →
+50210	Sales — Paraphernalia	View ledger →
+50220	Sales — Greenway Merch	View ledger →
+50900	Discounts & Comps	View ledger →
+50910	Returns & Refunds	View ledger →
+50920	Cash Over / (Short)	View ledger →
+
+other_expense
+
+85000	Other Expense280E — NOT DEDUCTIBLE	View ledger →
+85010	Interest Expense280E — NOT DEDUCTIBLE	View ledger →
+85020	Theft & Casualty Loss280E — NOT DEDUCTIBLE	View ledger →
+85030	Bad Debt Expense280E — NOT DEDUCTIBLE	View ledger →
+
+other_income
+
+80000	Other Income	View ledger →
+80010	Interest Income	View ledger →
+80020	Dividend Income	View ledger →
+80030	Realized Investment Gain / (Loss)	View ledger →
+80040	Unrealized Investment Gain / (Loss)	View ledger →
+80050	Gain / (Loss) on Asset Disposal	View ledger →
+What the numbers mean
+
+Every account code is five digits, and the first digit is the one that matters: it says which family the account belongs to. That leading digit is not a naming convention, it is a rule the database enforces. An account beginning with 5 is revenue and can only ever be revenue, which is precisely why the excise tax you collect cannot be booked as income — excise is a liability, liabilities begin with 3, and a 5xxxx code is incapable of holding one. The wrong answer is not discouraged here, it is impossible to express.
+
+1xxxx — Cash & current assets
+
+Money you can spend today: tills, vault, bank, the ATM cassette.
+
+2xxxx — Inventory & other assets
+
+Things you own: product on the shelf, equipment, the build-out.
+
+3xxxx — Liabilities
+
+Money you owe: vendors, payroll taxes, and the excise you are holding for the state.
+
+4xxxx — Equity
+
+What the business is worth to its owners, and what has been taken out.
+
+5xxxx — Revenue
+
+What you sold — before any cost comes off.
+
+6xxxx — Cost of goods sold
+
+What the product itself cost you. The §280E-protected column.
+
+7xxxx — Operating expenses
+
+The cost of running the shop. In a cannabis business, mostly not deductible.
+
+8xxxx — Other income & expense
+
+Things outside normal trading: interest, one-off gains and losses.
+
+9xxxx — Statistical / memo
+
+Memo-only counters that never touch the financial statements.
+
+The other thing the code decides is which side the account normally sits on. Things you own and money you spend normally carry debit balances; money you owe, your equity and your sales normally carry credits. That is not bookkeeping trivia — it is the basis of the fastest error check there is, and the general ledger now runs it for you on every account. An asset showing a credit balance means something got recorded backwards, or something real is missing.
+
+Choosing an account is not filing — it is a tax decision
+
+This is the part worth reading twice. The regulation does not treat the account you pick as an administrative detail: it requires expenditures to be properly classified, and names capital-versus-expense as the example26 C.F.R. §1.446-1(a)(4)(ii). In a cannabis business the stakes are higher still, because §280E makes one column of this chart deductible and another column permanently not. The transaction is the same either way. The account is what decides.
+
+Cost of goods sold (block 6) versus operating expense (block 7)
+
+Decides: Whether the dollar survives §280E. Cost of goods sold comes off your income before §280E can touch it; an operating expense of a cannabis business does not come off at all. This one choice is worth more money to you than every other line on this page combined.
+
+The mistake people make: Sweeping anything that feels product-related into COGS because it is the favourable answer. As a RESELLER your cost of goods is essentially the invoice price of the product plus the cost of getting it here — not your budtenders, not rent, not the security guard, however much those feel like a cost of selling.
+
+How to tell: Ask: would this dollar exist if I had bought the product and never opened the doors? If the answer is no, it is almost certainly an operating expense, and calling it COGS is the exact position the IRS has beaten cannabis retailers on repeatedly.
+
+26 U.S.C. §280E 26 C.F.R. §1.471-3(b) I.R.S. Chief Counsel Advice 201504011 (Jan. 23, 2015)
+
+Capital assets (block 2) versus repairs and maintenance (block 7)
+
+Decides: Which YEAR the money comes off. Something with a life beyond this year has to go on the balance sheet and come off gradually; a repair comes off now.
+
+The mistake people make: Booking a new display case, a security system or a build-out to Repairs because a single invoice arrived and it felt like an expense.
+
+How to tell: Will it still be here and still useful next year? Then it is capital. The regulation is explicit that plant and equipment with a life extending substantially beyond the year is charged to a capital account, not an expense account.
+
+26 C.F.R. §1.446-1(a)(4)(ii)
+
+Excise tax payable (block 3) versus revenue (block 5)
+
+Decides: Whether you are reporting money that was never yours as income. The 37% excise is collected and held for the state; it is a liability from the second it is collected.
+
+The mistake people make: Letting excise land in a revenue account to make a total agree. This is why the chart physically refuses it — a 5xxxx code cannot hold a liability, so the mistake is unrepresentable rather than merely discouraged.
+
+How to tell: If the money is going to the Liquor and Cannabis Board rather than staying with you, it is a liability. It is not income you later pay away.
+
+RCW 69.50.535(1)(a) 26 U.S.C. §7501(a)
+
+Owner draws (block 4) versus wages (block 7)
+
+Decides: Whether it hits the profit and loss at all. A distribution is not an expense of the business; your W-2 wage is.
+
+The mistake people make: Treating money taken out of the business as though it reduced profit. It does not — it reduces equity.
+
+How to tell: Did payroll tax get withheld on it? If not, it is not wages. As an S-corp shareholder-employee that split is watched closely, because it is the difference between wages subject to payroll tax and distributions that are not.
+
+26 C.F.R. §1.446-1(a)(2)
+
+Separate-business accounts (the ATM and the land)
+
+Decides: Whether §280E reaches those activities at all. They are separate trades or businesses, and their expenses are ordinary deductible expenses — but only for as long as their books stay genuinely separate.
+
+The mistake people make: Paying an ATM or rental cost out of the Greenway account and coding it to a Greenway expense because that is where the money moved from.
+
+How to tell: The regulation is blunt: no trade or business is treated as separate and distinct unless a complete and separable set of books and records is kept for it. Four entities exist in this system for exactly that reason. Use them.
+
+26 C.F.R. §1.446-1(d)(2) Californians Helping to Alleviate Med. Problems, Inc. v. Comm'r, 128 T.C. 173 (2007) 26 U.S.C. §280E
+
+Why old accounts are retired instead of deleted
+
+An account that has ever been used cannot be removed, only retired. It stops appearing when you are choosing where to post something, and it keeps appearing on any report covering a period when it was in use. That is deliberate: deleting an account does not delete what went through it, it just removes the label, and a ledger line whose account no longer exists is a number with no explanation attached.
+
+The records rule is about sufficiency — whether what you kept is enough to establish the figures on your return 26 C.F.R. §1.6001-1(a). A tidy chart that no longer explains last year’s numbers fails that test while looking immaculate. Washington sets the retention period at the state level too, so the chart has to stay readable for years after an account stops being used.
+
+Your old Sage chart carried 287 accounts of which 115 were never used at all, and 18 more were tagged to an entity that did not exist because of a four-letter typo — which quietly hid every payroll account. Retiring is how that gets cleaned up without losing the history: the account stops being offered, and the past stays intact.
+
+The rules behind this page, in full
+
+Quoted word for word from the primary sources, so you are reading what the regulation actually says rather than somebody's summary of it. Where a document is persuasive rather than binding, the badge says so.
+
+BINDING LAW
+STATUTE
+26 U.S.C. §280E
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+No deduction or credit shall be allowed for any amount paid or incurred during the taxable year in carrying on any trade or business if such trade or business (or the activities which comprise such trade or business) consists of trafficking in controlled substances (within the meaning of schedule I and II of the Controlled Substances Act) which is prohibited by Federal law or the law of any State in which such trade or business is conducted.
+— 26 U.S.C. §280E
+
+WHAT THIS MEANS FOR YOU
+
+This is the whole problem in one sentence. Read it closely: it kills DEDUCTIONS and CREDITS. It says nothing about cost of goods sold — and that silence is the only room you have to work in.
+
+Source: 26 U.S.C. §280E (Tax Equity and Fiscal Responsibility Act of 1982, Pub. L. No. 97-248, §351).
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.471-3(b)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+In the case of merchandise purchased since the beginning of the taxable year, the invoice price less trade or other discounts, except strictly cash discounts approximating a fair interest rate, which may be deducted or not at the option of the taxpayer, provided a consistent course is followed. To this net invoice price should be added transportation or other necessary charges incurred in acquiring possession of the goods.
+— 26 C.F.R. §1.471-3(b)
+
+WHAT THIS MEANS FOR YOU
+
+THIS IS YOUR RULE. You are a reseller, so this subsection — not the producer subsection — is the one that governs your COGS. It gives you three things: (1) the invoice price, (2) minus trade discounts, (3) PLUS transportation and other charges to get possession. That last clause is why inbound freight goes to 60800 and capitalises instead of being expensed away.
+
+Source: 26 C.F.R. §1.471-3(b), Inventories at cost — merchandise purchased.
+
+PERSUASIVE ONLY
+IRS GUIDANCE
+I.R.S. Chief Counsel Advice 201504011 (Jan. 23, 2015)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Section 263A is a timing provision. It does not change the character of any expense from "nondeductible" to "deductible," or vice versa. ... A taxpayer trafficking in a Schedule I or Schedule II controlled substance determines COGS using the applicable inventory-costing regulations under §471 as they existed when §280E was enacted.
+— I.R.S. Chief Counsel Advice 201504011 (Jan. 23, 2015)
+
+WHAT THIS MEANS FOR YOU
+
+The IRS's own stated position, and the one an examiner will arrive holding. Read with the sentence above: a §280E taxpayer computes COGS under §471 as it stood in 1982, and §263A does not widen it. Our engine follows the IRS's position deliberately — being right and audited is still expensive.
+
+Source: I.R.S. Chief Couns. Adv. 201504011; cited in IRS Cannabis Industry FAQ (Apr. 25, 2025).
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(a)(4)(ii)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Expenditures made during the year shall be properly classified as between capital and expense. For example, expenditures for such items as plant and equipment, which have a useful life extending substantially beyond the taxable year, shall be charged to a capital account and not to an expense account.
+— 26 C.F.R. §1.446-1(a)(4)(ii)
+
+WHAT THIS MEANS FOR YOU
+
+This is the chart of accounts stated as law. Choosing an account is not filing — it IS the classification the regulation requires you to make. Putting a new display case in Repairs instead of Equipment is not a tidiness problem: it takes a deduction this year that belongs spread over several. It is also the easiest mistake in the world to make when you are picking from a list of 183 accounts at eleven at night.
+
+Source: eCFR, title 26, §1.446-1, 2026-01-01 snapshot (ecfr.gov API)
+
+BINDING LAW
+WASHINGTON RULE
+RCW 69.50.535(1)(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+There is levied and collected a cannabis excise tax equal to thirty-seven percent of the selling price on each retail sale in this state of cannabis concentrates, useable cannabis, and cannabis-infused products. This tax is separate and in addition to general state and local sales and use taxes that apply to retail sales of tangible personal property, and is not part of the total retail price to which general state and local sales and use taxes apply.
+— RCW 69.50.535(1)(a)
+
+WHAT THIS MEANS FOR YOU
+
+The 37% you collect is the STATE'S money passing through your till. It is a liability (32000), never revenue and never an expense. Booking it anywhere else is what created the twelve-year excise mess in Sage — cleared by crediting REVENUE, which overstated income and hid the hole at the same time.
+
+Source: RCW 69.50.535; see also WAC 314-55-089.
+
+BINDING LAW
+STATUTE
+26 U.S.C. §7501(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States. The amount of such fund shall be assessed, collected, and paid in the same manner and subject to the same provisions and limitations (including penalties) as are applicable with respect to the taxes from which such fund arose.
+— 26 U.S.C. §7501(a)
+
+WHAT THIS MEANS FOR YOU
+
+The tax you withhold from an employee's cheque was never your money — the law calls it a fund held IN TRUST. It is a liability the moment you withhold it, not an expense and never revenue. In a cash business this is the single easiest way to get personally ruined, because trust-fund taxes pierce the corporation (§6672). The payroll journal in this file is built so that money lands in 31100 and sits there visibly until it is paid over.
+
+Source: 26 U.S.C. §7501, Liability for taxes withheld or collected.
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(a)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+It is recognized that no uniform method of accounting can be prescribed for all taxpayers. Each taxpayer shall adopt such forms and systems as are, in his judgment, best suited to his needs. However, no method of accounting is acceptable unless, in the opinion of the Commissioner, it clearly reflects income.
+— 26 C.F.R. §1.446-1(a)(2)
+
+WHAT THIS MEANS FOR YOU
+
+The first two sentences are the freedom: you may keep your books the way that suits you, and nobody can force a particular format on you. The third sentence is the leash, and it is the whole ballgame — 'clearly reflects income,' judged by the Commissioner, not by you. A trial balance that ties but is missing a month of cash sales does not clearly reflect income no matter how neat it looks.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(d)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+No trade or business will be considered separate and distinct for purposes of this paragraph unless a complete and separable set of books and records is kept for such trade or business.
+— 26 C.F.R. §1.446-1(d)(2)
+
+WHAT THIS MEANS FOR YOU
+
+This is the legal foundation of the four separate entities in this system — Greenway, the ATM, the land, and you personally. Keeping them apart is not tidiness; it is the CONDITION for treating them as separate businesses at all. CHAMP won on exactly this ground. If the books ever bleed together, the argument that the non-cannabis activities are separate goes away, and §280E reaches further than it should.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+BINDING INTERPRETATION
+COURT DECISION
+Californians Helping to Alleviate Med. Problems, Inc. v. Comm'r, 128 T.C. 173 (2007)
+
+Binding interpretation. A court or the accounting rulebook has settled it.
+
+Section 280E and its legislative history express a congressional intent to disallow deductions attributable to a trade or business of trafficking in controlled substances.
+— Californians Helping to Alleviate Med. Problems, Inc. v. Comm'r, 128 T.C. 173 (2007)
+
+WHAT THIS MEANS FOR YOU
+
+CHAMP is the good news case: the court let the taxpayer split ONE business into TWO, and deduct the expenses of the non-cannabis one. That is precisely why your ATM operation and the Geiger rental are kept in separate entities with their own books. Real separation is worth real money.
+
+Source: 128 T.C. 173, 181-86 (2007).
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.6001-1(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+any person subject to tax under subtitle A of the Code (including a qualified State individual income tax which is treated pursuant to section 6361(a) as if it were imposed by chapter 1 of subtitle A), or any person required to file a return of information with respect to income, shall keep such permanent books of account or records, including inventories, as are sufficient to establish the amount of gross income, deductions, credits, or other matters required to be shown by such person in any return of such tax or information.
+— 26 C.F.R. §1.6001-1(a)
+
+WHAT THIS MEANS FOR YOU
+
+The word doing the work here is SUFFICIENT. The law does not ask whether you kept books; it asks whether what you kept establishes the numbers on your return. That is the standard this general ledger is built to meet — every figure on a return traceable back through the ledger to a document. When you click an account on the trial balance and land on the lines behind it, that is this test being satisfied in real time.
+
+Source: eCFR, title 26, §1.6001-1, 2026-01-01 snapshot (ecfr.gov API)

@@ -1,0 +1,374 @@
+Forms W-2 and W-3 — 2025
+View just the form →
+
+The annual wage report. One W-2 for each person you paid, and one W-3 that totals them all. This screen reads the year-to-date figures your posted pay runs produced, shows every box with the arithmetic that made it, and compares the W-3 against the four 941s you actually filed. Nothing here is transmitted to the SSA or the IRS and nothing is written to your books — where a figure cannot be produced honestly, it says so instead of guessing.
+
+Showing 2025 · the most recent closed period, because none was asked for
+
+Year:
+2025
+2024
+2023
+2022
+CANNOT BE PRODUCED YET
+2025 tax year · read on 2026-12-13
+There are no W-2s to show for this year.
+
+No employee has any year-to-date figures for this tax year, so there is nothing to report. If people were paid, the pay runs have probably not been posted yet.
+
+One or more forms could not be produced, so there is no complete batch and no W-3. Nothing has been saved and nothing has been filed. Fix the items below and the forms will build themselves.
+
+When these are due
+
+Two dates. The statute names one; the weekend rule may give you the other.
+
+THE DATE IN THE STATUTE
+
+2026-01-31
+
+Saturday. IRC §6051(a) says “on or before January 31 of the succeeding year”, for both copies — the one you give the employee and the one you send the SSA.
+
+THE DATE YOU MAY ACTUALLY USE
+
+2026-02-02
+
+Saturday is not a business day, so 26 CFR 301.7503-1 moves the deadline to Monday. This is an extension the regulation gives you automatically - it is not something you request, and it is not a grace period anyone can withdraw.
+
+These forms were due 2026-02-02 - 314 days ago. Two separate penalties are running, not one: IRC 6721 for the copies owed to the SSA and IRC 6722 for the copies owed to your employees. They are charged PER FORM, so ten employees means ten of each. File and furnish today.
+
+Does the W-3 agree with the four 941s you filed?
+
+The SSA and the IRS run this comparison automatically. It is far cheaper to fail it here.
+
+No 941 has been recorded for 2025, so this comparison has not run.
+
+This is deliberately NOT shown as a pass. Nobody has checked, which is a different thing from “checked and agreed” and has to stay different — a green tick here would tell you that you are finished.
+
+Enter what you actually filed for each of the four quarters, taking the figures from the returns themselves. Typing them in by hand is the point: the comparison only means something because the two sides come from different places. If this screen recomputed the “filed” side from your pay runs, both sides would share one ancestor and would agree every single time — five green ticks that prove nothing.
+
+This check has not been run, and that is not the same as passing it.
+
+To compare the W-3 against what you already told the IRS, this screen needs the four Form 941s you actually filed for 2025 — as filed, not as recomputed here. None have been recorded yet, so there is nothing to compare against.
+
+It would be easy to compare against zero instead and show you a result. That result would be worthless in both directions: in a year with wages it would report the W-3 disagreeing with zero by your entire payroll, a five-line red alarm describing nothing but missing data; and in a year without wages it would compare zero to zero and come back all green — a clean bill of health that checked nothing at all. A blank card would have been just as misleading, which is why this panel is here instead of empty space.
+
+Recording them is a typing job, not a calculation: take the four returns you filed and enter the totals as they appear on the paper you sent. The point of the comparison is that the figures come from a DIFFERENT source than this software — if this screen computed them itself it would only ever be agreeing with itself, which is the one thing a cross-check may never do.
+
+Nothing has been recorded for the 2025 tax year yet.
+
+No employee has any year-to-date figures for 2025, so there are no W-2s to produce and no W-3 to total. If that is right, there is nothing to file for this year. If people were paid in 2025, the pay runs have probably not been posted - a run that is still in draft contributes nothing to anybody's year-to-date figures, which is exactly what this screen is reading.
+
+Form W-2, box by box
+
+Employer's annual wage report. Your figures are not available yet, so the amounts are marked as not computed rather than shown as zero. Every box still teaches - click a box number.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+a	Employee's SSN	not computed yet	Copied from the employee's social security card — not from a nickname, an old record, or memory. If they have no card yet, the instructions say to enter 'Applied For' on paper, or zeros if e-filing, and never a made-up number. An ITIN must NOT be used here.
+b	Employer identification number	not computed yet	Greenway's own EIN, 46-4217016 on the 2025 forms, and it must be the SAME number used on the quarterly 941s. Not truncated, and never a Social Security number in its place.
+c	Employer's name, address, and ZIP code	not computed yet	Greenway's name and address, matching the 941s. This is the EMPLOYER's block — the employee's address is box f, and confusing the two is easy because they sit adjacent.
+d	Control number	not computed yet	Optional. Your own reference for telling individual W-2s apart. The instructions say you do not have to use this box, and Greenway leaves it empty. Note that the W-3's control number is box a, not box d — the two forms use different letters for the same idea.
+e	Employee's first name and initial, Last name, Suff.	not computed yet	The name exactly as it appears on the employee's social security card. The last name matters most. Compound names are separated with a hyphen or a space and never joined into one word; titles and degrees are left off; a suffix goes in 'Suff.' only if it is on the card. This is the box the ESD wage detail must agree with, person by person.
+f	Employee's address and ZIP code	not computed yet	Where the employee's own copies are posted. Number, street, and apartment or suite. Distinct from box c, which is Greenway's address.
+1	Wages, tips, other compensation	not computed yet	Taxable pay for income tax. This is the figure the employee copies onto their own 1040, and the four quarterly 941 box 2 figures must add up to the total of everyone's box 1.
+2	Federal income tax withheld	not computed yet	What was actually withheld across the year, from the paycheques. Every employee's box 2 added together must equal the four 941 box 3 figures.
+3	Social security wages	not computed yet	Pay subject to Social Security, capped at the annual wage base. Often DIFFERENT from box 1, and a difference is not automatically an error — pre-tax retirement deferrals reduce box 1 but not box 3.
+4	Social security tax withheld	not computed yet	Box 3 multiplied by 6.2% — the EMPLOYEE half only. Greenway's matching 6.2% is a company expense and never appears on a W-2.
+5	Medicare wages and tips	not computed yet	Pay subject to Medicare. No ceiling, so this is usually the largest wage box.
+6	Medicare tax withheld	not computed yet	Box 5 multiplied by 1.45%, plus Additional Medicare Tax of 0.9% on pay above the threshold. The extra 0.9% is the employee's alone — Greenway does not match it.
+7	Social security tips	not computed yet	Tips the employee reported to Greenway. The same tips are ALSO inside box 1 and box 5 — this box is not extra pay. Boxes 3 and 7 share one ceiling: their TOTAL is what the Social Security wage base caps, not box 3 alone.
+8	Allocated tips	not computed yet	Tips assigned to an employee by a large food or beverage establishment. Uniquely on this form, the instructions say NOT to include it in boxes 1, 3, 5 or 7. Permanently blank for a cannabis retailer.
+9	(not used)	not computed yet	Nothing. The box is retired and the entire IRS instruction is “do not enter an amount in box 9”. Any figure here is an error, and there is no correct amount.
+10	Dependent care benefits	not computed yet	The TOTAL dependent care assistance provided, including any amount above the $5,000 exclusion — not just the taxable excess. The employee's own return works out what part is taxable.
+11	Nonqualified plans	not computed yet	Distributions from a nonqualified deferred compensation plan, which are also inside box 1. It creates no tax; it tells the Social Security Administration that money paid this year was earned in an earlier one.
+12	See instructions for box 12	not computed yet	Up to four coded entries, each a letter plus an amount. The letter carries the meaning: code D is a 401(k) deferral that reduces box 1, code DD is the cost of health coverage and is taxable to nobody. The slots 12a to 12d are just slots.
+13	Statutory employee / Retirement plan / Third-party sick pay	not computed yet	Three checkboxes, not an amount. Tick Statutory employee for nobody at Greenway — the instructions forbid it for common-law employees. The Retirement plan tick can restrict the employee's own IRA deduction, so a wrong tick has a real cost.
+14	Other	not computed yet	A labelled free-text box. The instructions name “health insurance premiums deducted” as an example, and Washington's Paid Leave and WA Cares belong here. The caption is written by the employer, so it is NOT authority for how the amount was treated.
+15	State / Employer's state ID number	not computed yet	The two-letter state abbreviation and the ID number the STATE assigned — not the federal EIN, which is already in box b. Reads WA for Greenway, with boxes 16 and 17 beside it empty.
+16	State wages, tips, etc.	not computed yet	Blank for Washington. There is no state personal income tax, so there are no state wages to report. This blank is correct and permanent.
+17	State income tax	not computed yet	Blank for Washington, for the same reason as box 16. Filling it in would tell the IRS your employees paid a tax that does not exist. Paid Family and Medical Leave and WA Cares ARE withheld from Washington employees, but they are not income tax — they belong in box 14.
+18	Local wages, tips, etc.	not computed yet	Blank for Washington. Some states layer a city or county INCOME tax under the state one; Washington has neither. Not to be confused with the Port Orchard local SALES tax on Greenway's excise return, which taxes sales and never touches a W-2.
+19	Local income tax	not computed yet	Blank for Washington. A figure here would mean money was taken from an employee for a tax that does not exist. Paid Leave and WA Cares DO come out of pay, but they are not income tax and belong in box 14.
+20	Locality name	not computed yet	Blank for Washington. This names a taxing locality, not a place of business — Greenway's address is already in box c. Boxes 18, 19 and 20 are filled or empty as a set.
+Form W-3, box by box
+
+The transmittal - one page that totals every W-2. No W-3 has been built for this year yet, so the amounts are marked as not computed rather than shown as zero. Every box still teaches - click a box number.
+
+EVERY BOX TEACHES
+FORMthe form as it prints
+WHYthe authority, one box at a time
+CHECKthe reconciliations
+
+This is a worksheet and review surface, not a filing surface. Nothing here is transmitted to the IRS, ESD, L&I or anyone else. You file the form yourself; this screen shows you what the figures are, where each one came from, and whether they agree with each other.
+
+The form, as it prints
+
+Click any box with a dotted underline to be taught it. Grey boxes with a reason are blank ON PURPOSE.
+
+BOX	AS THE FORM CAPTIONS IT	FIGURE	WHERE IT CAME FROM
+a	Control number	not computed yet	Optional. Your own reference for numbering the whole transmittal, if you number them at all. The SSA does not require it and Greenway leaves it empty.
+b-kind-of-payer	Kind of Payer (Check one)	not computed yet	Tick the one return you file. Greenway files quarterly 941s, so the 941 box is ticked and the other six — Military, 943, 944, CT-1, Hshld. emp., Medicare govt. emp. — are left alone. If you had two kinds of W-2, each kind needs its own separate W-3.
+b-kind-of-employer	Kind of Employer (Check one)	not computed yet	Tick what sort of organisation you are. Greenway is an ordinary for-profit company, so 'None apply' is the correct tick — the other four are for tax-exempt bodies and government entities. 'None apply' being right is not the same as nothing being ticked.
+b-third-party-sick-pay	Third-party sick pay (Check if applicable)	not computed yet	Left unticked unless you are a third-party sick pay payer, or are reporting sick pay a third party made. The instructions say this is NOT a kind of payer, which is why it can be ticked as well as one of the boxes above rather than instead of one.
+c	Total number of Forms W-2	not computed yet	Count the completed W-2s inside this envelope. Do NOT count any marked VOID. A count of forms, not of people and not of dollars — Michael's 2025 transmittal says ten.
+d	Establishment number	not computed yet	Optional, and only useful if you split one EIN across several sites and want to file a separate transmittal for each. Greenway files one, so this stays empty.
+e	Employer identification number (EIN)	not computed yet	The nine-digit EIN, formatted 00-0000000, and it must be the SAME number as on the 941s. Never truncated, and never a Social Security number — if you have applied for an EIN but not yet received it, the instructions say to write 'Applied For' here.
+f	Employer's name	not computed yet	The same name as on the 941s, character for character. The SSA matches on name and EIN together, so a trading name here against a legal name there is enough to break the match.
+g	Employer's address and ZIP code	not computed yet	Greenway's address. Plain text, and it must be a real deliverable address.
+h	Other EIN used this year	not computed yet	Only filled if you used a DIFFERENT EIN on a 941 this year — most often after buying a business and using the previous owner's number for part of the year. Blank for Greenway.
+1	Wages, tips, other compensation	not computed yet	Add up box 1 from every W-2 in the envelope, excluding any marked VOID. Nothing is computed here that was not already computed on a W-2 — this is arithmetic on the forms underneath, which is why it can be checked with a calculator.
+2	Federal income tax withheld	not computed yet	Add up box 2 from every W-2. This is one of the four figures the IRS compares against your four 941s automatically — it must equal line 3 of the four returns added together.
+3	Social security wages	not computed yet	Add up box 3 from every W-2 — each already capped at that year's Social Security wage base on its own form. Must equal line 5a column 1 of the four 941s added together.
+4	Social security tax withheld	not computed yet	Add up box 4 from every W-2. Only the employees' 6.2% halves — Greenway's matching half appears on no W-2, so it appears here nowhere either. Against the 941s this should be about HALF what they show, because they carry both halves.
+5	Medicare wages and tips	not computed yet	Add up box 5 from every W-2. Uncapped, so this can exceed box 3 once anyone earns above the Social Security wage base. Must equal line 5c column 1 of the four 941s.
+6	Medicare tax withheld	not computed yet	Add up box 6 from every W-2 — the 1.45% halves, plus any Additional Medicare Tax on pay above $200,000. That extra 0.9% has no employer match, which is why the 941 comparison is 'approximately twice' rather than exactly twice.
+7	Social security tips	not computed yet	Add up box 7 from every W-2. Blank for Greenway, which has no reported tips. It is still one of the four boxes the IRS reconciles, so a figure appearing here unexpectedly is worth chasing before the SSA does.
+8	Allocated tips	not computed yet	Add up box 8 from every W-2. Only large food or beverage establishments ever fill this, so it is blank for Greenway.
+9	(no caption — the form prints only the number 9)	not computed yet	Nothing. The instructions say 'Do not enter an amount in box 9', and the printed form does not even give it a label any more. Leaving it empty is the correct entry, not an omission — which is exactly why it is listed here rather than skipped.
+10	Dependent care benefits	not computed yet	Add up box 10 from every W-2. Blank for Greenway, which provides no dependent care benefit.
+11	Nonqualified plans	not computed yet	Add up box 11 from every W-2. Blank for Greenway, which has no nonqualified deferred compensation plan.
+12a	Deferred compensation	not computed yet	The ONE box on this form that is not a straight total. Add up only the box 12 amounts coded D through H, S, Y, AA, BB and EE — the retirement deferrals — and enter no code. Everything else in box 12, including code DD for the cost of health coverage, is deliberately left out.
+12b	12b (printed on the form with no label and no instruction)	not computed yet	Left empty. The form prints a second slot under 12a, but the General Instructions contain no 'Box 12b' heading at all — so there is no rule saying what goes here, and this system will not invent one. If a payroll bureau ever fills it, ask them which instruction they are following.
+13	For third-party sick pay use only	not computed yet	Left blank. The instructions say so in those words, and point to Form 8922 for anyone who actually needs to report third-party sick pay.
+14	Income tax withheld by payer of third-party sick pay	not computed yet	Only filled if a third party withheld federal income tax on sick pay for your employees. That money is ALREADY inside the box 2 total; this box shows it separately as well. Blank for Greenway.
+15	State / Employer's state ID number	not computed yet	The two-letter state code and your state-assigned ID. Greenway is Washington only, so 'WA'. If the W-2s in one envelope covered more than one state you would put an 'X' here instead and leave the ID number off entirely.
+16	State wages, tips, etc.	not computed yet	Add up box 16 from every W-2. Blank for Greenway because Washington levies no state income tax, so there are no state wages to total.
+17	State income tax	not computed yet	Add up box 17 from every W-2. Blank in Washington. Paid Leave and WA Cares ARE withheld from Washington employees but are not income tax and belong in box 14 of the W-2.
+18	Local wages, tips, etc.	not computed yet	Add up box 18 from every W-2. Blank for Washington, which has no city or county income tax. Not to be confused with local SALES tax, which never touches a wage form.
+19	Local income tax	not computed yet	Add up box 19 from every W-2. Blank for Washington. A figure here would mean money was taken from employees for a tax that does not exist.
+contact	Employer's contact person, telephone number, fax number, and email address	not computed yet	Whoever the SSA should ring if something is wrong with the filing. Michael's own name, number and email are on the 2025 form. The instructions warn payroll service providers to enter the CLIENT's details here — so if a bureau puts their own contact in, a problem with Greenway's wage report gets resolved without Greenway ever hearing of it.
+How to know it is right
+
+In order. The order is the teaching — item 1 is first because its cost depends on the date.
+
+1
+Have you run the W-3-to-941 comparison BEFORE the year ends, while a mistake is still an adjustment rather than an amendment?
+
+WHY HERE IN THE ORDER
+
+This is first because it is the only item on the list whose cost depends entirely on the date you do it. Run it in October and a bad quarter is a correction on the next 941. Run it on January 30th and the same error costs a 941-X, a W-2c and a W-3c, three filings to fix one number. Nothing else here has that property.
+
+HOW TO CHECK IT
+
+Open the W-2 page after the third quarter is filed and press the reconcile button with three quarters loaded. It will tell you the comparison is incomplete - that is expected and correct. You are not looking for a green tick, you are looking at whether the three quarters you DO have already disagree.
+
+IF IT FAILS
+
+Nothing yet, and that is the point. A variance found in October is a bookkeeping task; the identical variance found in February is three amended returns and a letter you have to answer.
+
+2
+Does every name on a W-2 match the Social Security card exactly, and is every SSN nine digits?
+
+WHY HERE IN THE ORDER
+
+Second because it is the error the SSA rejects OUTRIGHT rather than questioning, and because it is the only item you can fix by asking somebody a question. The IRS lists 'misformat the employee's name' on its own list of common errors - it is common precisely because it looks too trivial to check.
+
+HOW TO CHECK IT
+
+Put the card, or a copy of it, next to the screen. First name and middle initial in one field, surname in the second, suffix like 'Jr.' in the third. Not 'Mike' if the card says 'Michael'. Not a married name the SSA has not been told about.
+
+IF IT FAILS
+
+The SSA cannot match the wage report to a person. The wages may not be credited to that employee's earnings record, which affects their eventual benefit, and you get a notice asking you to correct it.
+
+3
+If Greenway paid health insurance for Michael, has that premium been recorded as wages BEFORE the last pay run of the year?
+
+WHY HERE IN THE ORDER
+
+Third because it has a deadline inside the year that nothing on the form will remind you about. The premium has to be run through payroll to land in box 1. Discovering in January that it never was means the W-2 is wrong the moment it is printed.
+
+HOW TO CHECK IT
+
+Look at the shareholder's year-to-date figures and ask whether box 1 is higher than box 5. If the company paid premiums and those two numbers are equal, the premium never went through payroll.
+
+IF IT FAILS
+
+Box 1 understates his income, and - the part people miss - he then cannot take the self-employed health insurance deduction on the front of his 1040, because that deduction is only available BECAUSE the premium was on the W-2 first. Missing it costs him the deduction as well as the accuracy.
+
+4
+Is box 17 empty on every single form?
+
+WHY HERE IN THE ORDER
+
+Fourth because it is the one error a conscientious person is MORE likely to make than a careless one. Washington money genuinely was withheld; the box says 'State income tax'; filling it in feels like accuracy.
+
+HOW TO CHECK IT
+
+Look down the box 17 column. Every cell blank. If PFML or WA Cares appears anywhere in it, move the figure to box 14 with a label.
+
+IF IT FAILS
+
+You have reported state income tax withheld to a state that levies no income tax. There is no state return for it ever to match against, and the employee may try to claim a refund of a tax that does not exist.
+
+5
+Does anyone have more than four box 12 items?
+
+WHY HERE IN THE ORDER
+
+Fifth because it is a printing constraint rather than a tax one, and because the fix - a second W-2 for the same person - has a knock-on effect on the electronic-filing count that is easy to miss.
+
+HOW TO CHECK IT
+
+Count the box 12 lines per employee. Four is the maximum Copy A holds.
+
+IF IT FAILS
+
+The fifth item has nowhere to go. You need a second W-2 for that employee, and that second form counts separately toward the ten-return threshold that forces electronic filing.
+
+6
+Do the W-3 totals exclude every form marked VOID?
+
+WHY HERE IN THE ORDER
+
+Sixth because it is invisible on the individual forms. Every W-2 underneath can be perfectly correct while the W-3 above them is wrong, which makes it one of the hardest errors to find by looking.
+
+HOW TO CHECK IT
+
+Compare the form count on the W-3 against the number of people you actually paid. If a form was voided and reissued, the count should be the number of PEOPLE, not the number of rows.
+
+IF IT FAILS
+
+The W-3 overstates wages by the whole voided form, so it disagrees with the four 941s - and you will spend a day checking individual W-2s that are all correct.
+
+7
+Do the five reconciling figures agree exactly with the four Forms 941 you already filed?
+
+WHY HERE IN THE ORDER
+
+Seventh because it cannot be done until the fourth quarter is closed, not because it is unimportant. This is the check the IRS itself performs.
+
+HOW TO CHECK IT
+
+Load all four 941s and press reconcile. Federal income tax and both wage figures must match exactly. The two tax figures should be double, because the 941 carries the employer's half as well as the employee's.
+
+IF IT FAILS
+
+The IRS instruction says you WILL be contacted, not that you may be. Find the cause before filing rather than after: a disagreement you have already explained to yourself is a letter you answer in ten minutes.
+
+8
+Have you read your OWN W-2 as though a stranger handed it to you, and can you explain every difference between the boxes?
+
+WHY HERE IN THE ORDER
+
+Last, because it is the only check that catches the error nobody anticipated. Every other item on this list looks for a known failure. This one looks for the unknown one.
+
+HOW TO CHECK IT
+
+Cover the screen's explanations. Ask: why is box 1 not the same as box 5? Why is box 3 lower than box 5, or why is it not? If you cannot answer without help, the answer is worth finding now.
+
+IF IT FAILS
+
+You file something you cannot explain. That is survivable right up until somebody asks, and the person most likely to ask about Michael's W-2 is Michael's own tax preparer, in April.
+
+6 worked examples
+
+One arithmetic step per line, so the eye can follow it instead of decoding a paragraph.
+
+The box 4 ceiling, derived rather than looked up
+Michael's W-2, where box 1 is higher than box 5 and that is correct
+The mirror image: a 401(k) makes box 1 LOWER than box 5
+The W-3 box that is not a total
+Why the IRS says "approximately" twice, and what it costs to round that off
+The voided form that breaks a W-3 while every W-2 is perfect
+The law, in its own words
+
+Collapsed by default. The plain-English reading sits beside each quotation, not instead of it.
+
+STATUTE26 U.S.C. §6051(a)
+STATUTE26 U.S.C. §6051(a), items (1)-(6)
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Who must file Form W-2
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Who must file Form W-3
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), When to file
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Extension of time to file Forms W-2 with the SSA
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Who may sign Form W-3
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Requirement to e-file Forms W-2
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Failure to file correct information returns by the due date
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Small businesses
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Intentional disregard of filing requirements
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Failure to furnish correct payee statements
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 1—Wages, tips, other compensation
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 3—Social security wages
+STATUTE26 U.S.C. §3121(a)(2)
+STATUTE26 U.S.C. §3306(b)(2)
+IRS GUIDANCEIRS, S corporation compensation and medical insurance issues (Health and accident insurance premiums)
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 2—Federal income tax withheld
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 4—Social security tax withheld
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 6—Medicare tax withheld
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Boxes 15 through 20—State and local income tax information
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 12—Codes
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 12—Codes, entry format
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Boxes 1 through 8
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 12a—Deferred compensation
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 15—State/Employer's state ID number
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Boxes 16 through 19
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Reconciling Forms W-2, W-3, 941, 943, 944, CT-1, and Schedule H (Form 1040)
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Reconciling Forms W-2, W-3, 941, 943, 944, CT-1, and Schedule H (Form 1040), item 3
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), How to complete Form W-3
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Common Errors on Forms W-2
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 3—Social security wages
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Box 5—Medicare wages and tips
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Example of how to report social security and Medicare wages
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Additional Medicare Tax
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Rejected wage reports from the Social Security Administration (SSA)
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Caution: To help reduce discrepancies on Forms W-2
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), Reconciling Forms W-2, W-3, 941
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Box b - Employer identification number (EIN)'
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Reminders'
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Box f - Employer’s name'
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Box c - Employer’s name, address, and ZIP code'
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Box b - Kind of Payer'
+IRS GUIDANCEIRS Instructions for Forms W-2 and W-3 (2026), 'Employer’s contact person, Employer’s telephone number, Employer’s fax number, and Employer’s email address'
+Compare W-3 (all W-2s together) with Sage, or with what you filed (2025)
+
+Type the totals from Sage's form preview, or from the return you filed, and each line is laid beside the figure computed here. Nothing here files, pays or books anything.
+
+Why compare? While Sage is still the system of record, a matching return here proves the back office is ready to rely on. A Different line comes with a hint on which setting to check.
+
+Where to find Sage's figures: File → Print Forms → Payroll Tax Forms → pick the W-3 Transmittal → Preview. Copy the boxes below. Leave a box blank if you don't have it; blank shows as “Not entered”, never as zero.
+
+The return could not be computed for this year (see above), so every line shows “Not computed here”. You can still type and keep the figures.
+
+Sage's form previewnothing entered yet
+Line	Computed here	Sage says	Difference	Result
+Box c – Number of W-2s
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 1 – Wages, tips, other compensation
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 2 – Federal income tax withheld
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 3 – Social Security wages
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 4 – Social Security tax withheld
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 5 – Medicare wages and tips
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 6 – Medicare tax withheld
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 12a – Deferred compensation
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3.
+	—		—	Not entered
+Box 16 – State wages
+Sage: File → Print Forms → Payroll Tax Forms → W-3 Transmittal (preview), or the filed W-3. (Washington has no income tax; usually blank.)
+	—		—	Not entered
+Save and compare
+What was filednothing entered yet
+
+Tolerances: counts and deposits must match exactly; wages may differ by 1¢ and taxes by 2¢ of rounding.

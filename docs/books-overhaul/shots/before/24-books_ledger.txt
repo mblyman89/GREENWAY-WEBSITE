@@ -1,0 +1,16 @@
+Greenway
+BACK OFFICE
+
+Staff sign-in. Authorized employees only.
+
+EMAIL
+PASSWORD
+SIGN IN
+OR
+👤SIGN IN WITH FACE ID / TOUCH ID
+
+Enter your email above, then use the passkey saved on this device.
+
+Forgot your password?Use a one-time email link instead
+
+This is a private system. All activity is logged.

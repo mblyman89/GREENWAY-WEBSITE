@@ -332,13 +332,27 @@ export function mapReceiptCategory(raw: string | null | undefined): CategoryMapp
  * non-cannabis (280E-exempt) accounts; an inventory type this table does not
  * know still refuses exactly as before.
  */
+const LEGACY_CONCENTRATE_TYPES: ReadonlySet<string> = new Set([
+  "non solvent based concentrate",
+  "hydrocarbon concentrate",
+  "co2 concentrate",
+  "ethanol concentrate",
+  "food grade solvent concentrate",
+]);
+
 export function inventoryTypeSlug(inventoryType: string | null | undefined, productName: string | null | undefined): string | null {
   const t = normaliseCategoryKey(inventoryType ?? "");
   const n = ` ${normaliseCategoryKey(productName ?? "").replace(/\bpre roll/g, "preroll")} `;
   const pre = /\bpreroll/.test(n);
   const pack = /\b(\d+ ?pack|pack|multipack)\b/.test(n);
   const blunt = /\bblunt\b/.test(n);
-  if (t === "concentrate for inhalation") {
+  // Legacy WA (pre-2019 LCB) concentrate inventory types still appear on some
+  // vendors' WCIA transfers — e.g. "Non-Solvent based Concentrate" (rosin,
+  // hash, kief) refused Grow Op Farms WA413287.TRCHWA (lot WA413287.INY6IF,
+  // Panda Rosin). Every one is cannabis concentrate, so they take the same
+  // product-name rules as "Concentrate for Inhalation" and can never reach a
+  // non-cannabis account.
+  if (t === "concentrate for inhalation" || LEGACY_CONCENTRATE_TYPES.has(t)) {
     if (/\b(disposable|aio|all in one)\b/.test(n)) return "disposable-cartridge";
     if (/\b(cartridge|cart|pod)\b/.test(n)) return "cartridge";
     if (blunt) return "infused-blunt";
@@ -460,6 +474,7 @@ export function __runReceiptCategoryCoreTests(): void {
     ["EndProduct", "Usable Cannabis", "Sungrown - Flower - 3.5g - Tropicana Cookies", "flower"],
     ["Cannabis Mix Infused", null, "Infused Pre-Roll 1g", "infused-preroll"],
     ["EndProduct", "Solid Edible", "Gummies 10pk", "edible-solid"],
+    ["EndProduct", "Non-Solvent based Concentrate", "Chronberry Crunch LR Panda Rosin", "concentrate"],
   ];
   for (const [category, inventory_type, product_name, want] of lotCases) {
     const m = mapLotCategory({ category, inventory_type, product_name });

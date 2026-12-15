@@ -1,0 +1,548 @@
+Trial balance
+
+Every account with a balance, for one set of books, over one period. Greenway (retail store).
+
+SET OF BOOKS
+
+Greenway (retail store)
+ATM business
+Landholding company
+Personal
+
+PERIOD
+
+From
+To
+Show
+
+Debits equal credits.
+
+49,977 entries across 62 accounts. This proves the arithmetic holds — it does not prove the figures are right, because a set of books can balance and still be missing entries entirely. 9 accounts have a balance on the unusual side — worth a look, though not necessarily wrong.
+
+ACCOUNT	DEBIT	CREDIT
+10100 Cash on Hand — Vault	185,740.12	
+10110 Cash on Hand — Tills	156,754.68	
+20010 Inventory — Flower	12,512.47	
+20020 Inventory — Popcorn BudUNUSUAL SIDE		792.88
+20030 Inventory — Infused Flower	8,047.44	
+20040 Inventory — Trim	1,579.50	
+20050 Inventory — PrerollUNUSUAL SIDE		2,397.88
+20060 Inventory — Preroll Pack	143.66	
+20070 Inventory — Blunt	228.00	
+20080 Inventory — Infused PrerollUNUSUAL SIDE		2,580.36
+20090 Inventory — Infused Preroll PackUNUSUAL SIDE		2,204.72
+20100 Inventory — Infused BluntUNUSUAL SIDE		192.64
+20120 Inventory — CartridgeUNUSUAL SIDE		9,848.41
+20130 Inventory — Disposable Cartridge	2,794.22	
+20140 Inventory — Concentrate	437.64	
+20150 Inventory — RSO	240.00	
+20160 Inventory — Edible (Solid)	1,373.84	
+20170 Inventory — Edible (Liquid)UNUSUAL SIDE		1,841.60
+20180 Inventory — Tincture	1,816.00	
+20190 Inventory — TopicalUNUSUAL SIDE		650.86
+20200 Inventory — AccessoriesUNUSUAL SIDE		620.00
+30000 Accounts Payable		143,764.76
+32000 Cannabis Excise Tax Payable (37%) — TRUST		86,326.63
+32100 Retail Sales Tax Payable — TRUST		21,790.17
+50010 Sales — Flower		56,338.17
+50020 Sales — Popcorn Bud		2,336.34
+50030 Sales — Infused Flower		1,034.98
+50040 Sales — Trim		140.02
+50050 Sales — Preroll		17,682.51
+50060 Sales — Preroll Pack		3,706.37
+50070 Sales — Blunt		119.96
+50080 Sales — Infused Preroll		18,221.26
+50090 Sales — Infused Preroll Pack		5,926.87
+50100 Sales — Infused Blunt		1,115.64
+50120 Sales — Cartridge		32,319.39
+50130 Sales — Disposable Cartridge		30,444.36
+50140 Sales — Concentrate		25,581.24
+50160 Sales — Edible (Solid)		26,401.60
+50170 Sales — Edible (Liquid)		9,837.80
+50180 Sales — Tincture		16.40
+50190 Sales — Topical		2,095.94
+50200 Sales — Accessories		1,000.98
+50920 Cash Over / (Short)		58.17
+60010 COGS — Flower	32,704.18	
+60020 COGS — Popcorn Bud	1,368.88	
+60030 COGS — Infused Flower	593.51	
+60040 COGS — Trim	85.50	
+60050 COGS — Preroll	10,327.63	
+60060 COGS — Preroll Pack	2,171.14	
+60070 COGS — Blunt	66.00	
+60080 COGS — Infused Preroll	10,466.77	
+60090 COGS — Infused Preroll Pack	3,422.72	
+60100 COGS — Infused Blunt	664.64	
+60120 COGS — Cartridge	18,631.45	
+60130 COGS — Disposable Cartridge	17,469.27	
+60140 COGS — Concentrate	14,792.37	
+60160 COGS — Edible (Solid)	15,319.04	
+60170 COGS — Edible (Liquid)	5,838.46	
+60180 COGS — Tincture	10.00	
+60190 COGS — Topical	1,210.86	
+60200 COGS — Accessories	620.00	
+60900 Purchase Discounts Received		41.08
+Total	507,429.99	507,429.99
+
+Figures are taken from posted and reversed entries only — drafts are never included. A reversed entry keeps its lines and its reversal supplies the opposite lines, so a cancelled transaction nets to zero rather than disappearing.
+
+What a balanced trial balance actually proves — 1 of 7 things
+
+This is the single most misunderstood number in bookkeeping. When the two totals agree it feels like the books are finished. They are not, and the reason is mechanical rather than a matter of opinion: a transaction you never recorded is missing from both columns, so it cancels itself out and the totals still agree. A trial balance cannot detect something that was never written down.
+
+✓
+
+The arithmetic holds — total debits equal total credits.PROVEN
+
+This is the one thing footing actually tests, and it is worth having. If it ever fails, something is badly wrong: lines were lost, double-counted, or read from outside the ledger.
+
+✗
+
+Every transaction that happened is in the books.NOT PROVEN
+
+A transaction you never recorded is missing from BOTH columns, so it cancels itself and the totals still agree. A trial balance cannot see something that was never written down. This is the completeness assertion, and footing has nothing to say about it.
+
+What proves it instead: Reconcile to something OUTSIDE the books: the bank statement, the cash count, the CCRS inventory, the excise return. Agreement with an outside record is the only real evidence of completeness.
+
+Authority: PCAOB AS 1105.11 (Financial Statement Assertions); WA State Auditor's Office, BARS Manual §3.1.9.15(4)
+
+✗
+
+Each amount is correct.NOT PROVEN
+
+Post $5,000 as debit and credit when it should have been $500 and the books balance beautifully. Both sides are equally wrong, which is exactly what keeps them equal.
+
+What proves it instead: Tie the balance back to its source document — the invoice, the receipt, the statement. WAC 314-55-087(2)(a) requires you to be able to do this on request anyway.
+
+Authority: WAC 314-55-087(2), (2)(a); 26 U.S.C. §6001
+
+✗
+
+Each amount is in the right account.NOT PROVEN
+
+Debit the wrong expense account and the trial balance still ties — you have simply moved the same money to the wrong home. This is how you end up deducting something §280E disallows, with a perfectly balanced set of books.
+
+What proves it instead: Read the accounts down the page and ask whether each balance makes sense for this business. An account with an unexpected balance is worth a minute of attention, and this page marks the abnormal ones for you.
+
+Authority: 26 U.S.C. §280E; 26 C.F.R. §1.446-1(a)(2)
+
+✗
+
+Each amount is in the right period.NOT PROVEN
+
+Date an entry December instead of January and both sides move together. The trial balance for the year still ties; the income has simply landed in the wrong year, which is the year the tax is calculated on.
+
+What proves it instead: Check that period-end entries have an explanation, and that nothing is dated before the line in the sand. This system refuses pre-2026 dates outright for exactly this reason.
+
+Authority: 26 C.F.R. §1.446-1(a)(2); PCAOB AS 2401.61 (The characteristics of fraudulent entries or adjustments)
+
+✗
+
+Nobody manipulated anything.NOT PROVEN
+
+A fabricated journal entry balances — it has to, or it could not be posted. Balance is a property of the ENTRY, not evidence about the person who wrote it.
+
+What proves it instead: This is what the audit trail is for: who, when, what changed, and never deleted. Balance proves nothing about intent; the trail is what makes intent checkable.
+
+Authority: PCAOB AS 2401.58 (Consideration of Fraud in a Financial Statement Audit); PCAOB AS 2401.57 (Audit Procedures Performed to Specifically Address the Risk of Management Override of Controls)
+
+✗
+
+The books are ready for a tax return.NOT PROVEN
+
+The return needs more than a tied trial balance. It needs the §280E split between COGS and disallowed expense, and it needs a reconciliation between book income and taxable income — which will not match, by design.
+
+What proves it instead: Keep the reconciliation as you go, not in April. §1.446-1(a)(4) treats it as part of the records you are required to maintain, not as optional working paper.
+
+Authority: 26 C.F.R. §1.446-1(a)(4); 26 U.S.C. §280E
+
+The checks that catch what this page can't
+
+Every one of these compares your books against a record someone else wrote — the bank, the state, the count in the vault. That is what makes them able to find a transaction that is missing entirely, which is the one thing the totals above will never do for you PCAOB AS 1105.11 (Financial Statement Assertions).
+
+Reconcile every bank account
+CC_BANK
+
+Measured against: The bank statement — a record the business does not write.
+
+Catches: Money that moved without an entry: bank fees, interest, an ACH you forgot, a deposit that never got recorded.
+
+Go and do this →
+Count the cash and agree it to the books
+CC_CASH
+
+Measured against: The physical count of the vault, the tills, and the ATM.
+
+Catches: The difference between what the books say you have and what is actually in the safe. In a cash business this is the single most important check there is, and no amount of footing substitutes for it.
+
+No screen for this yet — do it by hand for now.
+
+Agree inventory to the traceability system
+CC_INVENTORY
+
+Measured against: CCRS — the state's record of what you are supposed to be holding.
+
+Catches: Product that left without a sale being recorded, and the negative inventory balances that made the old books unusable.
+
+Go and do this →
+Agree excise liability to the filed return
+CC_EXCISE
+
+Measured against: The excise return actually filed with the LCB.
+
+Catches: An excise accrual that drifted from what was reported — and the credit-to-revenue mistake that made the old books show income that was never earned.
+
+Go and do this →
+Agree payroll to the quarterly filings
+CC_PAYROLL
+
+Measured against: Forms 941 and the state filings, plus the payroll register.
+
+Catches: Wages or withheld tax recorded in the books but never remitted — the trust-fund money that is not yours to spend.
+
+Go and do this →
+Agree accounts payable to vendor statements
+CC_AP
+
+Measured against: What your vendors say you owe them.
+
+Catches: Bills received but never entered — the classic way expenses land in the wrong year and understate what you owe.
+
+Go and do this →
+How to read the numbers above, in order
+
+This order is deliberate. It puts the cheapest, highest-value checks first, so you find a problem before you have spent an hour reading down a page that was never going to tell you.
+
+1
+
+Check it is not empty before anything else.
+
+Why: Zero equals zero. An empty trial balance balances perfectly, so 'it balances' on an empty report tells you the query ran, not that the books are fine.
+
+If you skip it: You read a clean bill of health off a report that read nothing at all — wrong period, wrong entity, or a query that silently returned nothing.
+
+Authority: PCAOB AS 1105.11 (Financial Statement Assertions)
+
+2
+
+Confirm debits equal credits — then stop and remember that this proved only arithmetic.
+
+Why: Footing is necessary and nowhere near sufficient. Every journal is forced to balance when it posts, so the total agreeing is close to automatic.
+
+If you skip it: If it does NOT tie, something structural is wrong and nothing else on the page can be trusted until you find out what.
+
+Authority: PCAOB AS 1105.11 (Financial Statement Assertions)
+
+3
+
+Look at accounts sitting on the wrong side — a negative asset, a debit balance in revenue.
+
+Why: An abnormal balance is the earliest visible symptom of a real problem, and it is visible on this page before it is visible anywhere else.
+
+If you skip it: Negative inventory and negative ATM cash both look exactly like this, and both were real in the old books. A trial balance that ties will still show them if you look.
+
+Authority: 26 C.F.R. §1.446-1(a)(2)
+
+4
+
+Compare this period against the last one and ask about anything that moved a lot or did not move at all.
+
+Why: The most common error in a cash business is a MISSING entry, and missing things are invisible on a single-period report. They are obvious the moment you put two periods side by side.
+
+If you skip it: A month of missing cash sales cancels itself and the report still ties. Comparison is the cheapest way to see the hole.
+
+Authority: PCAOB AS 1105.11 (Financial Statement Assertions); WA State Auditor's Office, BARS Manual §3.1.9.15(4)
+
+5
+
+Tie the important balances to something outside the books before relying on the report.
+
+Why: This is the only step that can test completeness, because an outside record was written by someone who does not share your mistakes.
+
+If you skip it: You file a return built on a report that ties and is incomplete — and 'my books balanced' is not a defence anyone has ever won with.
+
+Authority: WA State Auditor's Office, BARS Manual §3.1.9.15(5); WAC 314-55-087(2), (2)(a); 26 C.F.R. §1.446-1(a)(4)
+
+The actual words, so you never have to take mine for it
+
+Everything above is built on these. They are quoted exactly as written so you can read the source yourself rather than trusting a summary of it.
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 1105.11 (Financial Statement Assertions)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Completeness — All transactions and accounts that should be presented in the financial statements are so included.
+— PCAOB AS 1105.11 (Financial Statement Assertions)
+
+WHAT THIS MEANS FOR YOU
+
+Sixteen words that explain why a balanced trial balance proves almost nothing. Balancing is arithmetic. COMPLETENESS is a separate promise, and no amount of footing will ever test it, because a transaction you never recorded is absent from BOTH columns and cancels itself perfectly. This is the reason this page refuses to congratulate you.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 1105. https://pcaobus.org/oversight/standards/auditing-standards/details/AS1105
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(a)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+It is recognized that no uniform method of accounting can be prescribed for all taxpayers. Each taxpayer shall adopt such forms and systems as are, in his judgment, best suited to his needs. However, no method of accounting is acceptable unless, in the opinion of the Commissioner, it clearly reflects income.
+— 26 C.F.R. §1.446-1(a)(2)
+
+WHAT THIS MEANS FOR YOU
+
+The first two sentences are the freedom: you may keep your books the way that suits you, and nobody can force a particular format on you. The third sentence is the leash, and it is the whole ballgame — 'clearly reflects income,' judged by the Commissioner, not by you. A trial balance that ties but is missing a month of cash sales does not clearly reflect income no matter how neat it looks.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+PERSUASIVE ONLY
+STATE MANUAL
+WA State Auditor's Office, BARS Manual §3.1.9.15(4)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Identifying transactions from the bank accounts need to be recorded in the accounting records. For example, some of these items could include interest earned, bank fees or charges, NSF checks, and unrecorded deposits ... Accounting records should be updated for all such transactions identified in the bank statements.
+— WA State Auditor's Office, BARS Manual §3.1.9.15(4)
+
+WHAT THIS MEANS FOR YOU
+
+The word that matters is 'need'. Finding a bank fee during a reconciliation does not complete the reconciliation; POSTING it does. This is the sentence behind the refusal that will not let you sign off a month while settled bank lines still have no entry.
+
+Source: Washington State Auditor's Office, Budgeting, Accounting and Reporting System (BARS) Manual, §3.1.9.15 Reconciliations. https://sao.wa.gov/bars-annual-filing/bars-cash-manual/
+
+PERSUASIVE ONLY
+STATE MANUAL
+WA State Auditor's Office, BARS Manual §3.1.9.15(5)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+After adjusting for reconciling items, there should be no further differences between bank statements and accounting records.
+— WA State Auditor's Office, BARS Manual §3.1.9.15(5)
+
+WHAT THIS MEANS FOR YOU
+
+'No further differences' means zero, reached by explaining every item — not zero reached by writing a number into an account until the page balances. That second thing has a name in this system: a plug. It is the $4,624,697.31 entry in the old books, and it is why this engine will not let a difference be adjusted away.
+
+Source: Washington State Auditor's Office, Budgeting, Accounting and Reporting System (BARS) Manual, §3.1.9.15 Reconciliations. https://sao.wa.gov/bars-annual-filing/bars-cash-manual/
+
+BINDING LAW
+WASHINGTON RULE
+WAC 314-55-087(2), (2)(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+If the cannabis licensee keeps records within an automated data processing (ADP) and/or point-of-sale (POS) system, the system must include a method for producing legible records that will provide the same information required of that type of record within this section. The ADP and/or POS system is acceptable if it complies with the following guidelines: (a) Provides an audit trail so that details (invoices and vouchers) underlying the summary accounting data may be identified and made available upon request.
+— WAC 314-55-087(2), (2)(a)
+
+WHAT THIS MEANS FOR YOU
+
+Washington wrote down what a computerised set of books has to do, and this system is that system. 'Details underlying the summary accounting data' is precisely what drilling from a trial balance line into the ledger and then into the source entry gives you. It is a state-law requirement, not a convenience feature — which is why every total on screen stays clickable all the way down.
+
+Source: WAC 314-55-087 (current text WSR 24-19-040, filed 9/11/24, effective 10/12/24). https://app.leg.wa.gov/wac/default.aspx?cite=314-55-087
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.446-1(a)(4)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Each taxpayer is required to make a return of his taxable income for each taxable year and must maintain such accounting records as will enable him to file a correct return. See section 6001 and the regulations thereunder. Accounting records include the taxpayer's regular books of account and such other records and data as may be necessary to support the entries on his books of account and on his return, as for example, a reconciliation of any differences between such books and his return.
+— 26 C.F.R. §1.446-1(a)(4)
+
+WHAT THIS MEANS FOR YOU
+
+'A reconciliation of any differences between such books and his return' is a requirement, written down, in the regulations. Your book income and your tax return will NOT agree — §280E guarantees it, because expenses that are real on your P&L are not deductible on your return. The bridge between the two is not optional paperwork; it is part of the records you are required to keep.
+
+Source: https://www.ecfr.gov/current/title-26/section-1.446-1
+
+BINDING LAW
+STATUTE
+26 U.S.C. §6001
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Every person liable for any tax imposed by this title, or for the collection thereof, shall keep such records, render such statements, make such returns, and comply with such rules and regulations as the Secretary may from time to time prescribe.
+— 26 U.S.C. §6001
+
+WHAT THIS MEANS FOR YOU
+
+The burden is on YOU to prove the number, not on the IRS to disprove it. This is why the engine will not let a bill post without an invoice number and a vendor: an unsupported COGS figure is a figure you lose on examination even when it is true.
+
+Source: 26 U.S.C. §6001; see also 26 C.F.R. §1.6001-1.
+
+BINDING LAW
+STATUTE
+26 U.S.C. §280E
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+No deduction or credit shall be allowed for any amount paid or incurred during the taxable year in carrying on any trade or business if such trade or business (or the activities which comprise such trade or business) consists of trafficking in controlled substances (within the meaning of schedule I and II of the Controlled Substances Act) which is prohibited by Federal law or the law of any State in which such trade or business is conducted.
+— 26 U.S.C. §280E
+
+WHAT THIS MEANS FOR YOU
+
+This is the whole problem in one sentence. Read it closely: it kills DEDUCTIONS and CREDITS. It says nothing about cost of goods sold — and that silence is the only room you have to work in.
+
+Source: 26 U.S.C. §280E (Tax Equity and Fiscal Responsibility Act of 1982, Pub. L. No. 97-248, §351).
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.61 (The characteristics of fraudulent entries or adjustments)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Inappropriate journal entries and other adjustments often have certain unique identifying characteristics. Such characteristics may include entries (a) made to unrelated, unusual, or seldom-used accounts, (b) made by individuals who typically do not make journal entries, (c) recorded at the end of the period or as post-closing entries that have little or no explanation or description, (d) made either before or during the preparation of the financial statements that do not have account numbers, or (e) containing round numbers or a consistent ending number.
+— PCAOB AS 2401.61 (The characteristics of fraudulent entries or adjustments)
+
+WHAT THIS MEANS FOR YOU
+
+This is the single most useful paragraph in this whole application, because it is the checklist an examiner runs against your journal. We run it FIRST, on your own entry, before you post — so anything that would get flagged gets flagged here, by us, while it is still fixable and while you still remember what it was. Nothing on this list is illegal. Every item on it is a question you should be able to answer.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.58 (Consideration of Fraud in a Financial Statement Audit)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Material misstatements of financial statements due to fraud often involve the manipulation of the financial reporting process by (a) recording inappropriate or unauthorized journal entries throughout the year or at period end, or (b) making adjustments to amounts reported in the financial statements that are not reflected in formal journal entries, such as through consolidating adjustments, report combinations, and reclassifications.
+— PCAOB AS 2401.58 (Consideration of Fraud in a Financial Statement Audit)
+
+WHAT THIS MEANS FOR YOU
+
+Read that first clause again: the manual journal entry is the number one place financial statement fraud lives. Not the sales system, not the bank feed — the hand-keyed entry. That is exactly the page you are standing on. It is not an accusation; it is the reason this screen pushes back and the reason every entry keeps who, when, and why forever.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.57 (Audit Procedures Performed to Specifically Address the Risk of Management Override of Controls)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+As noted in paragraph .08, management is in a unique position to perpetrate fraud because of its ability to directly or indirectly manipulate accounting records and prepare fraudulent financial statements by overriding established controls that otherwise appear to be operating effectively. By its nature, management override of controls can occur in unpredictable ways.
+— PCAOB AS 2401.57 (Audit Procedures Performed to Specifically Address the Risk of Management Override of Controls)
+
+WHAT THIS MEANS FOR YOU
+
+You own the company and you hold every key. There is no colleague to catch you and no board to answer to. That is not a character flaw, it is a structural fact about a small owner-operated business, and it is the reason this system will not let even YOU delete or silently rewrite a posted entry. The control you cannot override is the one that protects you.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+BINDING LAW
+WASHINGTON RULE
+WAC 314-55-087(1), (1)(b)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Cannabis licensees are responsible to keep records that clearly reflect all financial transactions and the financial condition of the business. The following records must be kept and maintained on the licensed premises for a five-year period and must be made available for inspection if requested by an employee of the LCB: ... Bank statements and canceled checks for any accounts relating to the licensed business;
+— WAC 314-55-087(1), (1)(b)
+
+WHAT THIS MEANS FOR YOU
+
+Five years, on the premises, on demand. This is why a match in this system is never deleted when you change your mind — it is superseded, and the supersession is itself a record. The LCB can ask for the bank statements behind your books, and the two have to agree.
+
+Source: WAC 314-55-087 (current text WSR 24-19-040, filed 9/11/24, effective 10/12/24). https://app.leg.wa.gov/wac/default.aspx?cite=314-55-087
+
+PERSUASIVE ONLY
+AUDITING STANDARD
+PCAOB AS 2401.85, Appendix — Risk Factors Relating to Misstatements Arising From Misappropriation of Assets (Opportunities)
+
+Persuasive only. Nobody is bound by it — but it tells you what the person auditing you already thinks.
+
+Certain characteristics or circumstances may increase the susceptibility of assets to misappropriation. For example, opportunities to misappropriate assets increase when there are the following: Large amounts of cash on hand or processed
+— PCAOB AS 2401.85, Appendix — Risk Factors Relating to Misstatements Arising From Misappropriation of Assets (Opportunities)
+
+WHAT THIS MEANS FOR YOU
+
+Greenway is a cash business because banking is closed to it — not by choice. But the risk factor is the same either way, and an examiner reads it the same way. That is why cash counts, the vault, and the ATM are treated in this system as evidence to be produced rather than balances to be asserted.
+
+You are not a public company and no PCAOB standard applies to you. These are quoted because they are the clearest written description anywhere of how a professional goes looking for a fake entry — so we use them as a checklist for catching your own mistakes before anyone else does.
+
+Source: PCAOB Auditing Standard 2401, Appendix. https://pcaobus.org/oversight/standards/auditing-standards/details/AS2401
+
+BINDING LAW
+WASHINGTON RULE
+WAC 314-55-083(2), (4)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+(2) Alarm systems. At a minimum, each licensed premises must have a security alarm system on all perimeter entry points and perimeter windows. ... (4) Traceability: To prevent diversion and to promote public safety, cannabis licensees must track cannabis from seed to sale. Licensees must provide the required information on a system specified by the LCB. All costs related to the reporting requirements are borne by the licensee.
+— WAC 314-55-083(2), (4)
+
+WHAT THIS MEANS FOR YOU
+
+The state orders the alarm, the cameras and the seed-to-sale reporting, and says in the same breath that you pay for all of it. None of that makes the spend deductible — §280E does not care that a cost was legally compulsory. Track the time against these duties honestly, because the traceability record is also the evidence that your receiving hours line up with real deliveries.
+
+Source: WAC 314-55-083, Security and traceability requirements for cannabis licensees (current text WSR 24-19-040, filed 9/11/24, effective 10/12/24). https://app.leg.wa.gov/wac/default.aspx?cite=314-55-083
+
+BINDING LAW
+REGULATION
+26 C.F.R. §1.471-3(b)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+In the case of merchandise purchased since the beginning of the taxable year, the invoice price less trade or other discounts, except strictly cash discounts approximating a fair interest rate, which may be deducted or not at the option of the taxpayer, provided a consistent course is followed. To this net invoice price should be added transportation or other necessary charges incurred in acquiring possession of the goods.
+— 26 C.F.R. §1.471-3(b)
+
+WHAT THIS MEANS FOR YOU
+
+THIS IS YOUR RULE. You are a reseller, so this subsection — not the producer subsection — is the one that governs your COGS. It gives you three things: (1) the invoice price, (2) minus trade discounts, (3) PLUS transportation and other charges to get possession. That last clause is why inbound freight goes to 60800 and capitalises instead of being expensed away.
+
+Source: 26 C.F.R. §1.471-3(b), Inventories at cost — merchandise purchased.
+
+BINDING LAW
+WASHINGTON RULE
+RCW 69.50.535(1)(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+There is levied and collected a cannabis excise tax equal to thirty-seven percent of the selling price on each retail sale in this state of cannabis concentrates, useable cannabis, and cannabis-infused products. This tax is separate and in addition to general state and local sales and use taxes that apply to retail sales of tangible personal property, and is not part of the total retail price to which general state and local sales and use taxes apply.
+— RCW 69.50.535(1)(a)
+
+WHAT THIS MEANS FOR YOU
+
+The 37% you collect is the STATE'S money passing through your till. It is a liability (32000), never revenue and never an expense. Booking it anywhere else is what created the twelve-year excise mess in Sage — cleared by crediting REVENUE, which overstated income and hid the hole at the same time.
+
+Source: RCW 69.50.535; see also WAC 314-55-089.
+
+BINDING LAW
+STATUTE
+26 U.S.C. §7501(a)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States. The amount of such fund shall be assessed, collected, and paid in the same manner and subject to the same provisions and limitations (including penalties) as are applicable with respect to the taxes from which such fund arose.
+— 26 U.S.C. §7501(a)
+
+WHAT THIS MEANS FOR YOU
+
+The tax you withhold from an employee's cheque was never your money — the law calls it a fund held IN TRUST. It is a liability the moment you withhold it, not an expense and never revenue. In a cash business this is the single easiest way to get personally ruined, because trust-fund taxes pierce the corporation (§6672). The payroll journal in this file is built so that money lands in 31100 and sits there visibly until it is paid over.
+
+Source: 26 U.S.C. §7501, Liability for taxes withheld or collected.
+
+BINDING LAW
+REGULATION
+26 C.F.R. §31.6001-1(e)(2)
+
+Binding law. This is not an opinion and there is no arguing with it.
+
+Except as otherwise provided in the following sentence, every person required by the regulations in this part to keep records in respect of a tax (whether or not such person incurs liability for such tax) shall maintain such records for at least four years after the due date of such tax for the return period to which the records relate, or the date such tax is paid, whichever is the later.
+— 26 C.F.R. §31.6001-1(e)(2)
+
+WHAT THIS MEANS FOR YOU
+
+FOUR years for payroll-tax records, federally — and Washington separately requires FIVE for cannabis records under WAC 314-55-087(1). Two different clocks run at once and you keep to the longer one. Nothing in this system is ever purged on a schedule; that decision stays yours and it stays deliberate.
+
+Source: https://www.ecfr.gov/current/title-26/section-31.6001-1

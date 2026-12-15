@@ -1,0 +1,325 @@
+Company information
+
+One row, read by every form this system produces. Each field below names the filings that consume it, and the panel on the right explains what it is, where it goes, why it matters, and the sentence in the instructions that says so.
+
+Can I file yet?
+
+Recalculated as you type, from the same rules the save path uses.
+
+10 OF 10 FORMS READY
+Form 941, Employer's QUARTERLY Federal Tax Return
+READY
+
+Form 941, Employer's QUARTERLY Federal Tax Return cannot be produced without 11 fields: Employer Identification Number (EIN), Legal business name (as on Form SS-4), Federal tax classification, Federal employment return the IRS expects (941 or 944), Federal deposit schedule (monthly or semiweekly), Street address, City, State of the mailing address, ZIP code, Name of the person who signs the returns, Title of the signer. These depend on circumstances and are worth confirming rather than leaving blank by accident: Trade name (doing business as).
+
+Schedule B (Form 941), Report of Tax Liability for Semiweekly Schedule Depositors
+READY
+
+Schedule B (Form 941), Report of Tax Liability for Semiweekly Schedule Depositors cannot be produced without 2 fields: Employer Identification Number (EIN), Federal deposit schedule (monthly or semiweekly).
+
+Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return
+READY
+
+Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return cannot be produced without 11 fields: Employer Identification Number (EIN), Legal business name (as on Form SS-4), Federal tax classification, Street address, City, State of the mailing address, ZIP code, Name of the person who signs the returns, Title of the signer, WA Employment Security Department account number, State whose unemployment tax you pay. These depend on circumstances and are worth confirming rather than leaving blank by accident: Trade name (doing business as).
+
+Form W-2, Wage and Tax Statement
+READY
+
+Form W-2, Wage and Tax Statement cannot be produced without 6 fields: Employer Identification Number (EIN), Legal business name (as on Form SS-4), Street address, City, State of the mailing address, ZIP code.
+
+Form W-3, Transmittal of Wage and Tax Statements
+READY
+
+Form W-3, Transmittal of Wage and Tax Statements cannot be produced without 12 fields: Employer Identification Number (EIN), Legal business name (as on Form SS-4), Federal employment return the IRS expects (941 or 944), Street address, City, State of the mailing address, ZIP code, Employer contact person, Employer telephone number, Employer email address, Name of the person who signs the returns, Title of the signer.
+
+Form 1099-NEC, Nonemployee Compensation
+READY
+
+Form 1099-NEC, Nonemployee Compensation cannot be produced without 6 fields: Employer Identification Number (EIN), Legal business name (as on Form SS-4), Street address, City, State of the mailing address, ZIP code.
+
+WA Form 5208A/B, ESD Quarterly Wage Detail and Tax Report
+READY
+
+WA Form 5208A/B, ESD Quarterly Wage Detail and Tax Report cannot be produced without 2 fields: Legal business name (as on Form SS-4), WA Employment Security Department account number. These improve the filing but do not block it: WA Unified Business Identifier (UBI).
+
+WA L&I Quarterly Report
+READY
+
+WA L&I Quarterly Report cannot be produced without 3 fields: Legal business name (as on Form SS-4), WA Labor & Industries account number, L&I risk classification.
+
+NACHA ACH file (direct deposit)
+READY
+
+NACHA ACH file (direct deposit) cannot be produced without 1 field: Employer Identification Number (EIN).
+
+EFTPS federal tax deposit
+READY
+
+EFTPS federal tax deposit cannot be produced without 2 fields: Employer Identification Number (EIN), Federal deposit schedule (monthly or semiweekly).
+
+Who you are to the IRS
+
+These four answer the question every federal form opens with. They come off your CP 575 letter and your S-election acceptance, not off your letterhead.
+
+EMPLOYER IDENTIFICATION NUMBER (EIN)*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Schedule B (Form 941), Report of Tax Liability for Semiweekly Schedule Depositors; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation; NACHA ACH file (direct deposit); EFTPS federal tax deposit
+
+LEGAL BUSINESS NAME (AS ON FORM SS-4)*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation; WA Form 5208A/B, ESD Quarterly Wage Detail and Tax Report; WA L&I Quarterly Report
+
+TRADE NAME (DOING BUSINESS AS)
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return
+
+FEDERAL TAX CLASSIFICATION*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return
+
+What the IRS expects from you
+
+The IRS assigns both of these by notice. They are not preferences, and guessing at them is how a business ends up with unfiled quarters or late deposits.
+
+FEDERAL EMPLOYMENT RETURN THE IRS EXPECTS (941 OR 944)*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form W-3, Transmittal of Wage and Tax Statements
+
+FEDERAL DEPOSIT SCHEDULE (MONTHLY OR SEMIWEEKLY)*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Schedule B (Form 941), Report of Tax Liability for Semiweekly Schedule Depositors; EFTPS federal tax deposit
+
+Where you are
+
+The address every notice is mailed to. A notice you never received still starts its clock.
+
+STREET ADDRESS*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation
+
+CITY*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation
+
+STATE OF THE MAILING ADDRESS*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation
+
+ZIP CODE*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-2, Wage and Tax Statement; Form W-3, Transmittal of Wage and Tax Statements; Form 1099-NEC, Nonemployee Compensation
+
+Who signs, and who answers the phone
+
+A federal employment tax return is signed under penalty of perjury, and the instructions say which people may sign it for your kind of entity.
+
+NAME OF THE PERSON WHO SIGNS THE RETURNS*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-3, Transmittal of Wage and Tax Statements
+
+TITLE OF THE SIGNER*
+
+Used by: Form 941, Employer's QUARTERLY Federal Tax Return; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return; Form W-3, Transmittal of Wage and Tax Statements
+
+EMPLOYER CONTACT PERSON*
+
+Used by: Form W-3, Transmittal of Wage and Tax Statements
+
+EMPLOYER TELEPHONE NUMBER*
+
+Used by: Form W-3, Transmittal of Wage and Tax Statements
+
+EMPLOYER EMAIL ADDRESS*
+
+Used by: Form W-3, Transmittal of Wage and Tax Statements
+
+Who Washington thinks you are
+
+Three separate agencies, three separate account numbers, one business. The FUTA credit that turns 6.0% into 0.6% depends on the state side being right.
+
+WA UNIFIED BUSINESS IDENTIFIER (UBI)
+
+Used by: WA Form 5208A/B, ESD Quarterly Wage Detail and Tax Report
+
+WA EMPLOYMENT SECURITY DEPARTMENT ACCOUNT NUMBER*
+
+Used by: WA Form 5208A/B, ESD Quarterly Wage Detail and Tax Report; Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return
+
+STATE WHOSE UNEMPLOYMENT TAX YOU PAY*
+
+Used by: Form 940, Employer's Annual Federal Unemployment (FUTA) Tax Return
+
+WA LABOR & INDUSTRIES ACCOUNT NUMBER*
+
+Used by: WA L&I Quarterly Report
+
+L&I RISK CLASSIFICATION*
+
+Used by: WA L&I Quarterly Report
+
+SAVE COMPANY INFORMATION
+Employer Identification Number (EIN)
+
+Your CPA, on the field you are editing.
+
+WHAT IT IS
+
+The nine-digit number the IRS issued to LYMAN'S MARIJUANA L.L.C. It is the account number every federal employment filing is posted against.
+
+WHERE IT IS USED
+
+The header of every Form 941 and Form 940, both pages of each. Box b of every employee's Form W-2. Box e of the Form W-3. The company identification field of the ACH file. Every EFTPS deposit.
+
+WHY IT MATTERS
+
+This is the single most consequential field on the screen. An electronically filed 941 with an EIN the IRS cannot match is not accepted at all - it is not 'filed with an error', it is not filed - and the late-filing clock keeps running while you believe you are done.
+
+THE TRAP
+
+Two traps, and both are common in single-member LLCs. First, using your own Social Security number because the business feels like you; Pub. 15 forbids it in one sentence. Second, storing the number with its hyphen in one place and without it in another, so two records that should be identical differ by a character. This system stores nine digits and adds the hyphen when it prints.
+
+HOW TO BE SURE
+
+Read it off the IRS CP 575 EIN confirmation letter, or any notice the IRS has sent you. Do not type it from memory and do not copy it from a bank form, which may have been keyed by someone else.
+
+THE SOURCE, WORD FOR WORD
+
+IRS Pub. 15 (2026), 'Employer identification number (EIN)'
+
+The EIN is a nine-digit number the IRS issues. The digits are arranged as follows: 00-0000000. It is used to identify the tax accounts of employers and certain others who have no employees. Use your EIN on all of the items you send to the IRS and the SSA.
+
+In plain English: The EIN is the primary key the IRS and the Social Security Administration use for Greenway. It is stored as nine digits with no punctuation and formatted 00-0000000 only when a form is rendered, because the hyphen is presentation and not data.
+
+Read the original
+
+IRS Pub. 15 (2026), 'Employer identification number (EIN)'
+
+Don’t use an SSN in place of an EIN.
+
+In plain English: The EIN validator rejects any value that is a known personal SSN in this system. A single-member LLC owner is exactly the person most likely to make this substitution.
+
+Read the original
+
+IRS Instructions for Form 941 (2026), 'Employer identification number (EIN)' (Caution)
+
+If you’re filing your tax return electronically, a valid EIN is required at the time the return is filed. If a valid EIN isn’t provided, the return won’t be accepted. This may result in penalties.
+
+In plain English: A blank or malformed EIN is not a cosmetic gap; it is a rejected return and a late-filing penalty clock that keeps running. The company profile refuses to report itself ready to file without one.
+
+Read the original
+
+IRS Instructions for Form 941 (2026), 'Employer identification number (EIN)'
+
+Always be sure the EIN on the form you file exactly matches the EIN the IRS assigned to your business.
+
+In plain English: The word is 'exactly'. This is the authority behind storing the EIN in one place and deriving every form from it, rather than letting each form builder carry a default.
+
+Read the original
+
+IRS Instructions for Forms W-2 and W-3 (2026), 'Box b - Employer identification number (EIN)'
+
+Show the EIN assigned to you by the IRS (00-0000000). This should be the same number that you used on your federal employment tax returns (Forms 941, 943, 944, CT-1, or Schedule H (Form 1040)). Do not truncate your EIN.
+
+In plain English: The SSA reconciles the W-2 batch against the four quarterly 941s under one EIN. A mismatch produces an SSA notice, not a silent acceptance, so the W-2 builder reads the same stored field the 941 builder reads.
+
+Read the original
+WHY THIS SCREEN IS BUILT THE WAY IT IS
+Why this is one row and not a list of companies
+
+Pub. 15 says it in six words: you should have only one EIN. One business, one federal identity, one record. If a second EIN ever appears in this system, the overwhelmingly likely explanation is a typing error rather than a second business.
+
+Why it matters: It is the reason the table is a singleton and the reason every form builder reads the same row. There is no 'which company am I filing for' question to get wrong.
+
+IRS Pub. 15 (2026), 'Employer identification number (EIN)'
+
+You should have only one EIN.
+Changing your name or address is an event, not an edit
+
+The IRS requires immediate notice of a change of business name, business address or responsible party. A name change goes by letter to the office where you file; an address or responsible-party change goes on Form 8822-B, which must NOT be mailed with your return.
+
+Why it matters: This is why editing those fields here raises a reminder instead of quietly saving. It is also why the effective dates are stored: a Form 941 for a past quarter should carry the name that was correct for that quarter, not the name that is correct today.
+
+IRS Pub. 15 (2026), 'Change of business name'
+
+Notify the IRS immediately if you change your business name.
+
+IRS Pub. 15 (2026), 'Change of business address or responsible party'
+
+Notify the IRS immediately if you change your business address or responsible party.
+
+IRS Instructions for Form 940 (2025), 'Tell Us if You Change Your Business Name, Business Address, or Responsible Party'
+
+Notify the IRS immediately if you change your business name, business address, or responsible party.
+Why the same information appears on several forms
+
+It is not redundancy - it is how the agencies reconcile with each other. The SSA adds up the four quarterly 941s filed under your EIN and compares the total to the W-2s you sent it under the same EIN. The instructions for the W-2, the W-3 and the 941 each say the identity must match the others, in their own words.
+
+Why it matters: It is the entire justification for this screen existing. One stored value feeding every form satisfies the matching requirement by construction. Letting each form keep its own copy means the day they disagree is the day you find out from a notice.
+
+IRS Instructions for Form 941 (2026), 'Employer identification number (EIN)'
+
+Always be sure the EIN on the form you file exactly matches the EIN the IRS assigned to your business.
+
+IRS Instructions for Forms W-2 and W-3 (2026), 'Box b - Employer identification number (EIN)'
+
+Show the EIN assigned to you by the IRS (00-0000000). This should be the same number that you used on your federal employment tax returns (Forms 941, 943, 944, CT-1, or Schedule H (Form 1040)). Do not truncate your EIN.
+
+IRS Instructions for Forms W-2 and W-3 (2026), 'Box f - Employer’s name'
+
+Enter the same name as shown on your Forms 941, 943, 944, CT-1, or Schedule H (Form 1040).
+
+IRS Instructions for Forms W-2 and W-3 (2026), 'Box c - Employer’s name, address, and ZIP code'
+
+This entry should be the same as shown on your Forms 941, 943, 944, CT-1, or Schedule H (Form 1040). The U.S. Postal Service recommends that no commas or periods be used in return addresses.
+Your EIN is not masked, and that is deliberate
+
+This system hides employee Social Security numbers everywhere. It does NOT hide the employer EIN, because the W-2 instructions say an employer's EIN may not be truncated on any form.
+
+Why it matters: The asymmetry is in the source, so it has to be in the software. A well-meaning developer applying the SSN masking habit to the EIN would produce W-2s the SSA rejects.
+
+IRS Instructions for Forms W-2 and W-3 (2026), 'Reminders'
+
+An employer’s EIN may not be truncated on any form.
+
+IRS Pub. 15 (2026), 'Employer identification number (EIN)'
+
+Don’t use an SSN in place of an EIN.
+Why the state fields are worth as much attention as the federal ones
+
+The FUTA rate is 6.0 percent, and employers who pay state unemployment tax on time get a 5.4 percent credit against it, leaving 0.6 percent. The credit is claimed on Form 940 by naming the state you paid, so a blank state field is an assertion that you paid none.
+
+Why it matters: A tenfold difference in federal unemployment tax on the first 7,000 dollars of every employee's wages, decided by two letters and an account number.
+
+IRS Instructions for Form 940 (2025), 'State unemployment information'
+
+When you registered as an employer with your state, the state assigned you a state reporting number. If you don’t have a state unemployment account and state experience tax rate, or if you have questions about your state account, you must contact your state unemployment agency.
+
+IRS Instructions for Form 940 (2025), 'Line 1a. One state only'
+
+Enter the two-letter USPS abbreviation for the state where you were required to pay your state unemployment tax on line 1a.
+Washington wants HOURS, and that connects this screen to the time clock
+
+RCW 50.12.070 lists what the quarterly report must contain: the wages paid, the full names and Social Security numbers of the workers, each worker's occupational classification or job title, and THE TOTAL HOURS WORKED BY EACH WORKER. L&I then charges premium per hour rather than per dollar.
+
+Why it matters: Hours are not merely how pay is calculated here - they are a reportable quantity in their own right. That is why the time clock has to feed the quarterly reports and not just the paycheck, and why hours must survive the trip without being collapsed into money.
+
+RCW 50.12.070(2)(a)(i)
+
+Each employer shall make periodic reports at such intervals as the commissioner may by regulation prescribe, setting forth the remuneration paid for employment to workers in its employ, the full names and social security numbers of all such workers, the standard occupational classification or job title of each worker, and the total hours worked by each worker and such other information as the commissioner may by regulation prescribe.
+
+RCW 50.12.070(2)(a)(i)
+
+Each employer shall register with the department and obtain an employment security account number.
+Federal deposits must be electronic, which is why the bank block matters
+
+Pub. 15 leaves no room here: federal tax deposits must be made by electronic funds transfer, and you must use EFT for all of them. Writing a cheque is not an available option.
+
+Why it matters: It makes EFTPS enrolment and the originating bank details company-level configuration rather than a decision made per payment. Those bank details already live in ach_company_settings from the payroll ACH slice, and this screen cross-checks that the EIN inside its company identification matches the EIN stored here - because a NACHA file and a Form 941 naming different businesses is a problem you want found by software, not by a bank.
+
+IRS Pub. 15 (2026), section 11, 'How Must You Deposit Your Federal Tax Deposits?'
+
+Federal tax deposits must be made by electronic funds transfer (EFT). You must use EFT to make all federal tax deposits.
+
+IRS Instructions for Form 941 (2026), 'Employer identification number (EIN)'
+
+To make sure businesses comply with federal tax laws, the IRS monitors tax filings and payments by using a numerical system to identify taxpayers. A unique nine-digit EIN is assigned to all corporations, partnerships, and some sole proprietors. A business needing an EIN must apply for a number and use it throughout the life of the business on all tax returns, payments, and reports.

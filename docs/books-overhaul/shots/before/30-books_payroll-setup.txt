@@ -1,0 +1,554 @@
+Set up payroll from W-4 data
+OWNER ONLY
+New hire report →
+or see the blank form
+
+A W-4 is the employee's instruction sheet for one tax and one tax only: federal income tax withholding. It is not a switch for Social Security, it is not a switch for Medicare, and it has nothing to say about anything Washington charges. Getting that straight up front saves you an afternoon later, because the single most common payroll question — “I filed a new W-4, why didn't Social Security change?” — has the answer built into the question.
+
+ADD SOMEONE TO PAYROLL
+
+Creates a person you employ. It does not create a back-office login — those are granted separately under Users.
+
+FULL LEGAL NAME
+
+Exactly as it appears on their Social Security card — this is the name that goes on their W-2.
+
+ADD PERSON
+
+This adds somebody you employ and can pay. It does not give them a login to this back office — being on payroll and being able to sign in are separate things. If this person also needs access, grant it afterwards under Users, where it is recorded as its own decision.
+
+WHO NEEDS SETTING UP
+
+A tick means the record exists. It does not mean payroll can run - open the employee to see what is still outstanding.
+
+EMPLOYEE	SSN	WORK CODE	W-4	I-9	PAY	
+Bailey Benoit	XXX-XX-8985	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Daylin Cole	XXX-XX-6995	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Isana Solis	XXX-XX-4009	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Larry Dee	XXX-XX-5805	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Luke Meier	XXX-XX-5597	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Raelene Taitague	XXX-XX-5156	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Stephen Benoit	XXX-XX-1883	41-2031	ON FILE	ON FILE	ON FILE	Set up
+Zachary Smith	XXX-XX-1068	41-2031	ON FILE	ON FILE	ON FILE	Set up
+WHAT THE W-4 CONTROLS
+
+Everything on the left moves when a W-4 changes. Nothing on the right does.
+
+A W-4 changes this
+
+Federal income tax withholding, and nothing else
+
+Step 1(c) filing status — picks which of the three rate schedules runs.
+Step 2 checkbox — switches to the higher table built for a second income in the household.
+Step 3 credits — subtracts from the tax, not from the wages.
+Step 4(a) and 4(b) — other income and extra deductions, both annual figures.
+Step 4(c) — a flat dollar amount added to every single check.
+A W-4 does not touch any of this
+
+Which is why these keep coming out of the check either way
+
+Social Security — 6.2% of wages up to $184,500.00 for the year. Statutory.
+Medicare — 1.45% of every dollar, with no ceiling at all.
+Additional Medicare — kicks in by law once wages pass the threshold, whatever the W-4 says.
+WA Paid Leave and WA Cares — state programs; a federal form has no bearing on them.
+L&I — charged per hour worked, not per dollar earned. It is the odd one out on the whole stub.
+
+The one that catches everybody: “Exempt”. An employee who writes exempt on their W-4 is telling you to stop withholding federal income tax. They are not — and cannot be — telling you to stop withholding Social Security and Medicare. Those come out of an exempt employee's check exactly as before. This system enforces that and refuses to be talked out of it, because the money involved is held in trust for the United States the instant it is withheld, and the shortfall is collectible from you personally.
+
+PAY FREQUENCY
+
+Chosen once per employee. It decides how the annual tables get sliced.
+
+FREQUENCY	PAY PERIODS A YEAR
+Weekly (52 per year)	52
+Every two weeks (26 per year)	26
+Twice a month (24 per year)	24
+Monthly (12 per year)	12
+Quarterly (4 per year)	4
+Twice a year (2 per year)	2
+Once a year (1 per year)	1
+Daily (260 per year)	260
+
+Worth knowing before it surprises you: the totals do not always land on the same number. Withholding is computed per period from a table that was divided by the period count, so rounding happens once per check. Twenty-six biweekly checks and twelve monthly checks on identical annual pay will not agree to the penny. That is normal, it is what Form 941 line 7 exists to absorb, and this system tracks it rather than hiding it.
+
+FILING STATUSES
+
+Straight off Step 1(c) of the paper form. No interpretation.
+
+Married filing jointly (or qualifying surviving spouse)
+
+Single or married filing separately
+
+Head of household
+
+WHEN AN EMPLOYEE GIVES YOU NOTHING
+
+There is a prescribed answer, and guessing is not it.
+
+If someone never hands in a W-4, you do not get to invent one and you do not get to stop paying them. Pub. 15-T says to treat them as though they had checked Single or married filing separately in Step 1(c) and made no entries anywhere else. That is what this system does, and it is the highest-withholding reasonable default on purpose — an employee who is over-withheld gets it back in April, whereas an under-withheld one creates a liability that lands on you.
+
+The same rule applies to an unsigned form. A W-4 with every box filled in and no signature is not a W-4 — the perjury statement is the operative part — so it is treated as though no form was furnished at all. The validator flags this default with one note so it never passes silently as a real election.
+
+WHAT THIS SYSTEM WILL NOT LET YOU DO, AND WHERE IT SENDS YOU INSTEAD
+
+Every interception the payroll screens can raise, written out in advance.
+
+4 HARD STOPS
+4 REROUTES
+1 HEADS-UPS
+HARD STOP
+
+No, and not anywhere else either. What was attempted is not a thing that can be done lawfully or without destroying the record. There is still a correct path - to the underlying problem, not to this edit.
+
+NOT HERE
+
+Not here - but yes, absolutely, and here is where. The number you want to change is real and changeable; it just needs a reason attached to it, and this screen has nowhere to put one.
+
+HEADS UP
+
+You can do this. I am stopping you once so you know what it changes downstream, and then I will get out of your way.
+
+Social Security withheld
+
+This number is calculated from wages, not stored - change the wages or the W-4 and it will follow, with a record of why.
+
+NOT HERE
+
+You just tried to type over the Social Security amount on this paycheck. Hang on a second before you do - what are you trying to accomplish?
+
+That number is not stored anywhere. It is 6.2% of this employee's wages up to $184,500 for the year, recomputed from their wages every single time this screen opens. If I let you type $120.00 over it, one of two things happens and both are bad. Either it does not stick, and you spend a week thinking the software is broken - or it does stick, and now the paycheck says one thing while the wages that generated it say another, and the two will never agree again. At the end of the quarter your Form 941 gets built from the wages, not from what the stub said, so the difference shows up as an unexplained variance you will be trying to reconstruct in April.
+
+The deeper reason is that this is not ordinary money. The instant it comes out of somebody's check it is held in trust for the United States, and section 6672 lets the IRS collect 100% of any shortfall from the responsible person individually. Being an S-corp does not stop that. So the answer to 'why can't I just change it' is: because the reason for the change has to travel with the number, and this box has nowhere to put a reason.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“The wages on this check are wrong, so the tax coming out of them is wrong too.”
+
+Do this: Correct the gross wages or the hours on this pay run and recalculate
+Where: Payroll > this pay run > Edit wages
+What gets recorded: A pay run revision entry: the old wage figure, the new one, who changed it, when, and the reason you type in. Every tax on the check is then recomputed from the corrected wages, so the stub and the wages agree by construction.
+Then: Social Security updates on its own, to 6.2% of the corrected amount.
+
+“The employee gave me a new W-4 and this should have been calculated differently.”
+
+Do this: Record the new Form W-4 with its effective date, then reopen this pay run
+Where: Employees > this employee > Tax forms > New W-4
+What gets recorded: The W-4 is stored as a dated document with the employee's electronic signature and the perjury statement attached, and every paycheck after the effective date links back to it.
+Then: Federal income tax changes. Social Security does NOT - a W-4 has no effect on FICA at all, which is worth knowing before you go looking.
+
+“This person is over the Social Security wage limit and I think we kept withholding.”
+
+Do this: Check the year-to-date Social Security wages against the $184,500 ceiling
+Where: Payroll > this employee > Wage bases
+What gets recorded: No change is recorded because you are reading, not editing. If the year-to-date figure itself is wrong, that traces back to a specific pay run and gets corrected there.
+Then: If they really are over the ceiling, withholding already stopped by itself. If the year-to-date total is wrong, the pay run that made it wrong is the thing to fix.
+
+“A previous check withheld the wrong amount and I am trying to fix it on this one.”
+
+Do this: Record a prior-period correction rather than burying it in this check
+Where: Payroll > Corrections > Prior period adjustment
+What gets recorded: A standalone correction entry naming the original pay run, the amount, and the reason - which is exactly what a Form 941-X needs later. Hiding it inside an unrelated paycheck leaves nothing to file from.
+Then: This check stays correct on its own terms, and the correction is separately visible and separately explainable.
+
+“I already know the right number because I checked it somewhere else.”
+
+Do this: Tell me where your figure came from and let me reconcile against it
+Where: Payroll > this pay run > Compare to outside figure
+What gets recorded: The comparison and its outcome are recorded either way, so if we disagree there is a record of the disagreement and what was decided.
+Then: If your number is right, something upstream is wrong and we find it. If mine is right, you have the arithmetic in front of you and can see why. Either way, one of us learns something and neither of us guesses.
+
+WHY I AM ALLOWED TO SAY THAT
+
+26 U.S.C. §3101(a), (b)(1), (b)(2) — “(a) Old-age, survivors, and disability insurance — In addition to other taxes, there is hereby imposed on the income of every individual a tax equal to 6.2 percent of the wages (as defined in section 3121(a)) received by the individual with respect to employment (as defined in section 3121(b)). (b) Hospital insurance (1) In general — ... a tax equal to 1.45 percent of the wages ... (2) Additional tax — ... a tax equal to 0.9 percent of wages which are received with respect to employment ... and which are in excess of— (A) in the case of a joint return, $250,000, (B) in the case of a married taxpayer (as defined in section 7703) filing a separate return, 1/2 of the dollar amount determined under subparagraph (A), and (C) in any other case, $200,000.”
+In plain English: The employee's side of FICA: 6.2% for Social Security, 1.45% for Medicare, plus an extra 0.9% Medicare surtax on high earners. Note there are THREE thresholds for that surtax — $250,000, $125,000, and $200,000 — depending on how the person files, not one flat number. And note what is missing: there is no employer match on the extra 0.9%. That one is the employee's alone.
+26 U.S.C. §7501(a) — “Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States.”
+In plain English: The moment you withhold money from someone's paycheck, the law says you are holding it in trust. It is not revenue, it is not working capital, and it is not yours to borrow from when things get tight. In a cash business that distinction is easy to lose sight of, which is exactly why the ledger enforces it instead of trusting anyone to remember.
+26 U.S.C. §6672(a) — “Any person required to collect, truthfully account for, and pay over any tax imposed by this title who willfully fails to collect such tax, or truthfully account for and pay over such tax, or willfully attempts in any manner to evade or defeat any such tax or the payment thereof, shall, in addition to other penalties provided by law, be liable to a penalty equal to the total amount of the tax evaded, or not collected, or not accounted for and paid over.”
+In plain English: This is the one that reaches past the corporation and touches you personally, Michael. Being an S-corp does not shield you from it. If withheld payroll taxes do not get paid over, the IRS can collect 100% of them from the individual who was responsible — and 'responsible person' means the person who decided which bills got paid. That is you. It is the strongest reason in this entire system for why payroll liabilities are locked down harder than anything else.
+Net pay
+
+Net pay is the bottom of a subtraction - to change it, change something above it, or use gross-up if you want an exact take-home.
+
+NOT HERE
+
+You tried to set the take-home amount directly. I stopped it - but I suspect I know what you are actually after, so tell me which one this is.
+
+Net pay is not an input, it is a subtraction: gross minus everything withheld. Typing a number into it does not change what the employee earned or what came out; it just makes the bottom of the stub stop matching the top of it. The employee will notice, because the lines no longer add up, and they will be right.
+
+Worth saying plainly: if the goal is to hand someone a specific round amount, the way to do it is to work backwards from that amount to the gross that produces it - a gross-up. That is a real and legitimate calculation, it is common for bonuses, and this system will do it for you. What it will not do is write a smaller number on the stub and leave the tax alone, because the tax was still withheld and still has to be paid over.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“I want this person to take home an exact round number, like $2,000.00 even.”
+
+Do this: Use gross-up: enter the take-home you want and let me solve for the gross
+Where: Payroll > this pay run > Gross up to target net
+What gets recorded: The pay run records that it was grossed up, the target net you asked for, and the gross that produced it - so a year from now the unusual-looking gross has its reason attached.
+Then: Gross goes up, every tax recomputes on the higher gross, and net lands exactly on your number. Note the employer cost goes up too, and you will see by how much before you commit.
+
+“The gross pay on this check is wrong.”
+
+Do this: Correct the gross wages
+Where: Payroll > this pay run > Edit wages
+What gets recorded: A pay run revision entry with the before, the after, who, when, and why.
+Then: Everything below it recomputes, including net.
+
+“There is a deduction on here that should not be, or one missing.”
+
+Do this: Add or remove the deduction itself, where deductions live
+Where: Employees > this employee > Deductions
+What gets recorded: The deduction record carries its authorization - and for anything that is not required by law, RCW 49.52.060 requires the employee's written authorization IN ADVANCE, which gets attached here. That is not our policy, that is the statute.
+Then: The deduction appears or disappears on the stub as its own line, with its reason.
+
+“I already paid them part of this in cash and I am netting it down.”
+
+Do this: Record the cash advance as an advance, then recover it as a deduction
+Where: Employees > this employee > Advances
+What gets recorded: An advance record and a repayment schedule, both signed. This one matters more than it looks: an unrecorded cash advance netted out of a paycheck is indistinguishable, on paper, from paying someone less than they earned - which RCW 49.52.050 makes a misdemeanor. Record it and it is a loan being repaid. Do not record it and it is a wage violation waiting to be found. In a cash business this is the single easiest way to get into trouble by accident.
+Then: The stub shows the full gross, the full tax, and a clearly-labelled repayment line. Everyone can see what happened, including you, later.
+
+WHY I AM ALLOWED TO SAY THAT
+
+RCW 49.52.050 — “Any employer or officer, vice principal or agent of any employer, whether said employer be in private business or an elected public official, who (1) Shall collect or receive from any employee a rebate of any part of wages theretofore paid by such employer to such employee; or (2) Wilfully and with intent to deprive the employee of any part of his or her wages, shall pay any employee a lower wage than the wage such employer is obligated to pay such employee by any statute, ordinance, or contract; or (3) Shall wilfully make or cause another to make any false entry in any employer's books or records purporting to show the payment of more wages to an employee than such employee received; or (4) Being an employer or a person charged with the duty of keeping any employer's books or records shall wilfully fail or cause another to fail to show openly and clearly in due course in such employer's books and records any rebate of or deduction from any employee's wages; or (5) Shall wilfully receive or accept from any employee any false receipt for wages; Shall be guilty of a misdemeanor.”
+In plain English: Washington does not treat taking money out of somebody's wages as a civil matter you can settle later. Paying an employee less than you owe them, on purpose, is a crime in this state — and note the statute reaches 'any officer, vice principal or agent', which means you personally, Michael, not just the corporation. A negative paycheck is the clearest possible example of paying somebody less than they earned. That is why this system refuses to produce one instead of warning about it.
+RCW 49.52.060 — “The provisions of RCW 49.52.050 shall not make it unlawful for an employer to withhold or divert any portion of an employee's wages when required or empowered so to do by state or federal law or when a deduction has been expressly authorized in writing in advance by the employee for a lawful purpose accruing to the benefit of such employee ... PROVIDED, That the employer derives no financial benefit from such deduction and the same is openly, clearly and in due course recorded in the employer's books.”
+In plain English: There are exactly two doors out of the misdemeanor in RCW 49.52.050: the deduction is required by law, or the employee signed for it in advance and it benefits them. Nothing else counts — not a verbal okay, not a handbook, not 'they knew'. Read the last clause too: the deduction has to be recorded openly in your books. Washington wrote the audit-trail requirement directly into the statute, which is why every deduction in this system carries its authorization document with it.
+Social Security withheld
+
+'Exempt' on a W-4 means exempt from federal INCOME TAX withholding only - FICA keeps running, and if you skip it you owe both halves personally.
+
+HARD STOP
+
+You are trying to zero out Social Security and Medicare because this employee's W-4 says 'exempt'. I will not do that one, and I want to explain why rather than just refusing.
+
+'Exempt' on a Form W-4 is narrower than it sounds. It covers FEDERAL INCOME TAX WITHHOLDING and nothing else. It does not touch Social Security, it does not touch Medicare, it does not touch Washington Paid Leave or WA Cares or L&I. The word on the form is just 'Exempt', with no noun after it, which is genuinely misleading - and this is one of the most common payroll mistakes there is. You are not being careless; the form is badly worded.
+
+The reason I refuse instead of warning is the consequence. If FICA is not withheld, the employer still owes it - both halves, because the employee's half does not disappear just because you did not collect it. It becomes yours. And it is trust-fund money, so section 6672 puts it on you personally, not on the corporation. There is no version of this where letting it through is the kinder option.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“The employee told me they are exempt and I am doing what they asked.”
+
+Do this: Record the exempt W-4 exactly as furnished - it will zero income tax and nothing else
+Where: Employees > this employee > Tax forms > New W-4
+What gets recorded: The W-4 is stored as a signed, dated document. Note that an exempt W-4 expires: it is good only through February 15 of the following year, and if a new one is not furnished you revert to withholding as Single with no adjustments. This system will remind you before that date, which is the kind of thing that is very hard to remember on your own.
+Then: Federal income tax goes to zero on the next check. FICA continues, correctly, and the stub will show it - which is also how the employee finds out what 'exempt' actually meant.
+
+“This person is a student, or a family member, or is otherwise genuinely outside FICA.”
+
+Do this: If there is a genuine statutory FICA exclusion, establish it on its own record
+Where: Employees > this employee > Employment classification
+What gets recorded: A classification record citing the specific exclusion and holding the evidence for it. This is deliberately a separate, harder path than a checkbox, because a wrong FICA exclusion is expensive and quiet - it does not surface until an audit, by which point it has compounded for years across every check.
+Then: FICA changes only if a real exclusion is established and evidenced. A claim on its own does not move it.
+
+“Their income tax withholding should be zero and I am at the wrong field.”
+
+Do this: Go to the federal income tax line, which is the one 'exempt' actually governs
+Where: This same pay run, the 'Federal income tax withheld' line
+What gets recorded: None needed - you are moving to the right field, not making a change.
+Then: You will find it is already zero, because the exempt W-4 already did that.
+
+WHY I AM ALLOWED TO SAY THAT
+
+IRS Pub. 15-T (2026), exemption from withholding (2026 Form W-4 checkbox below Step 4(c)) — “Employees who check the box for exemption from federal income tax withholding below Step 4(c) shall have no federal income tax withheld from their paychecks except in the case of certain supplemental wages.”
+In plain English: Read it closely: it says FEDERAL INCOME TAX. It does not say Social Security and it does not say Medicare. An employee who claims exempt still has FICA taken out, and you still owe the employer half. Payroll systems that treat 'exempt' as 'withhold nothing' create an unpaid trust-fund liability that follows you personally under section 6672. We refuse to let 'exempt' touch FICA.
+26 U.S.C. §3101(a), (b)(1), (b)(2) — “(a) Old-age, survivors, and disability insurance — In addition to other taxes, there is hereby imposed on the income of every individual a tax equal to 6.2 percent of the wages (as defined in section 3121(a)) received by the individual with respect to employment (as defined in section 3121(b)). (b) Hospital insurance (1) In general — ... a tax equal to 1.45 percent of the wages ... (2) Additional tax — ... a tax equal to 0.9 percent of wages which are received with respect to employment ... and which are in excess of— (A) in the case of a joint return, $250,000, (B) in the case of a married taxpayer (as defined in section 7703) filing a separate return, 1/2 of the dollar amount determined under subparagraph (A), and (C) in any other case, $200,000.”
+In plain English: The employee's side of FICA: 6.2% for Social Security, 1.45% for Medicare, plus an extra 0.9% Medicare surtax on high earners. Note there are THREE thresholds for that surtax — $250,000, $125,000, and $200,000 — depending on how the person files, not one flat number. And note what is missing: there is no employer match on the extra 0.9%. That one is the employee's alone.
+26 U.S.C. §3111(a), (b) — “(a) ... there is hereby imposed on every employer an excise tax, with respect to having individuals in his employ, equal to 6.2 percent of the wages (as defined in section 3121(a)) paid by the employer with respect to employment (as defined in section 3121(b)). (b) ... equal to 1.45 percent of the wages ...”
+In plain English: Your side of FICA, and it is a real cost of employing someone that never shows on their paystub: another 6.2% and another 1.45% out of your pocket. Compare this section to section 3101 and you will see it stops there — Congress gave the employer no matching obligation for the extra 0.9% Medicare surtax.
+26 U.S.C. §6672(a) — “Any person required to collect, truthfully account for, and pay over any tax imposed by this title who willfully fails to collect such tax, or truthfully account for and pay over such tax, or willfully attempts in any manner to evade or defeat any such tax or the payment thereof, shall, in addition to other penalties provided by law, be liable to a penalty equal to the total amount of the tax evaded, or not collected, or not accounted for and paid over.”
+In plain English: This is the one that reaches past the corporation and touches you personally, Michael. Being an S-corp does not shield you from it. If withheld payroll taxes do not get paid over, the IRS can collect 100% of them from the individual who was responsible — and 'responsible person' means the person who decided which bills got paid. That is you. It is the strongest reason in this entire system for why payroll liabilities are locked down harder than anything else.
+Year-to-date wages toward the wage base
+
+Withheld payroll tax is trust money, not yours - it stays a liability until it is remitted, and moving it makes a payment problem into a personal one.
+
+HARD STOP
+
+You are moving withheld payroll tax out of the liability account - into income, or owner draw, or an expense line. I am stopping that one hard.
+
+Money withheld from an employee's paycheck is not the company's money for even one second. Section 7501 says it is 'a special fund in trust for the United States' from the moment it is withheld. It sits in a liability account because it is somebody else's money that you are holding, exactly like a customer deposit - and reclassifying it makes the books say you own something you are only holding.
+
+I am blunt about this one because of how the business actually runs. Greenway is cash-only. The cash from a payday sits in the same drawer whether it is revenue or withheld tax, and nothing physically separates them. The liability account IS the separation. When it is the only thing keeping trust money distinct from operating money, moving a number out of it is not a reclassification - it is spending the trust fund and then rewriting the books to match. Section 6672 makes that a personal liability for 100% of the amount, and 'I needed it for inventory' is specifically the fact pattern the willfulness test was written for.
+
+One more thing, particular to you: 280E already denies deductions for most of what this business spends. Payroll tax you have properly accrued and paid is one of the few lines that is not in dispute. Moving it to an expense account does not gain a deduction; it loses a clean liability and creates a question.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“The liability balance looks wrong and I am trying to clear it out.”
+
+Do this: Reconcile the payroll liability against what was actually remitted
+Where: Payroll > Liabilities > Reconcile
+What gets recorded: A reconciliation record listing each deposit, its EFTPS confirmation, and the remaining balance with an explanation for it. This is also exactly the working paper you want if the IRS ever asks, so it is worth doing properly once.
+Then: The balance becomes explainable line by line. Nine times out of ten a 'wrong' balance is a deposit that was made but never recorded, and this finds it in minutes.
+
+“I already paid this and it is still sitting there.”
+
+Do this: Record the tax deposit against the liability
+Where: Payroll > Liabilities > Record deposit
+What gets recorded: The deposit entry carries the EFTPS confirmation number, the date, the period it applies to, and which taxes it covered.
+Then: The liability comes down by exactly what you paid, and the two match.
+
+“I need the cash and I am recording that I used it.”
+
+Do this: Stop, and treat this as a cash-flow problem rather than a bookkeeping one
+Where: Talk to your CPA before you do anything else
+What gets recorded: Nothing is recorded, because nothing should be done here. This is not me being unhelpful. If the withheld money has already been spent, that is a serious problem with real options - installment agreements exist, and the IRS is markedly more workable with an employer who comes forward than with one they catch. What has no good version is disguising it in the ledger, because that turns a payment problem into a willfulness problem.
+Then: Nothing changes in the books, on purpose. The books stay true, which keeps every option open.
+
+“I am cleaning up an account that has never balanced since the Sage days.”
+
+Do this: Route legacy Sage cleanup through the conversion process, not through this account
+Where: Books > Conversion > Opening balance evidence
+What gets recorded: Every opening balance is tied to the document that proves it, and any difference from Sage is written into the drift register with an explanation rather than plugged.
+Then: The account gets a defensible opening balance backed by evidence instead of a plug that nobody can explain later - including you.
+
+WHY I AM ALLOWED TO SAY THAT
+
+26 U.S.C. §7501(a) — “Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States.”
+In plain English: The moment you withhold money from someone's paycheck, the law says you are holding it in trust. It is not revenue, it is not working capital, and it is not yours to borrow from when things get tight. In a cash business that distinction is easy to lose sight of, which is exactly why the ledger enforces it instead of trusting anyone to remember.
+26 U.S.C. §6672(a) — “Any person required to collect, truthfully account for, and pay over any tax imposed by this title who willfully fails to collect such tax, or truthfully account for and pay over such tax, or willfully attempts in any manner to evade or defeat any such tax or the payment thereof, shall, in addition to other penalties provided by law, be liable to a penalty equal to the total amount of the tax evaded, or not collected, or not accounted for and paid over.”
+In plain English: This is the one that reaches past the corporation and touches you personally, Michael. Being an S-corp does not shield you from it. If withheld payroll taxes do not get paid over, the IRS can collect 100% of them from the individual who was responsible — and 'responsible person' means the person who decided which bills got paid. That is you. It is the strongest reason in this entire system for why payroll liabilities are locked down harder than anything else.
+L&I withheld (employee share)
+
+You may deduct half of the MEDICAL AID portion only - not half the total premium - and going over it is a gross misdemeanor per paycheck.
+
+HARD STOP
+
+You are raising the L&I amount coming out of this employee's check. Before that goes any further - Washington puts a hard ceiling on this specific deduction, and going over it is a criminal matter rather than a billing dispute.
+
+Your L&I premium has parts. There is an accident fund and pension piece, which is 100% the employer's, and there is a MEDICAL AID piece, of which you may deduct up to half from the worker. Half of the medical aid piece - not half of the total premium. Those two are very different numbers, and taking half the total is the single most common L&I error there is.
+
+RCW 51.16.140(2) makes deducting more than the allowed portion a GROSS MISDEMEANOR. Not a penalty, not interest - a criminal charge, per occurrence, and 'occurrence' means per employee per pay period. Twenty-six paychecks is twenty-six occurrences. That is why this is a refusal and not a warning: there is no amount of explanation that makes it safe to let through.
+
+There is a quieter detail worth knowing. When the employee's half of the medical aid comes out to an odd number of cents, this system rounds the spare penny to the EMPLOYER, never to the worker. One cent is not going to be prosecuted, but the direction of a rounding rule is a decision, and where the law caps what you may take, the cap is the direction you round.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“My L&I rates changed and the amount coming out looks too low.”
+
+Do this: Load the new L&I rate notice and let the rates come from the document
+Where: Settings > Payroll taxes > L&I rates > Upload rate notice
+What gets recorded: The rate notice is stored as a document and each rate is linked to it, including which part is medical aid. The split is what determines the legal ceiling, so it has to come from the notice rather than from memory - and a year from now, both of us can see where it came from.
+Then: The employee's half recalculates from the new medical aid rate, automatically and legally.
+
+“I want to recover more of the premium from the employees.”
+
+Do this: There is no path to this one - the ceiling is statutory
+Where: Read the rule: RCW 51.16.140(1) (linked from this message)
+What gets recorded: Nothing is recorded because nothing can be done. Half of the medical aid portion is the maximum, full stop. If premiums are a real cost problem, the lever is the risk class and your claims experience, not the employee's paycheck.
+Then: The deduction stays at the legal maximum. Which, for what it is worth, is where it already was - this system never withholds less than it should either.
+
+“The hours on this check are wrong so the L&I is wrong.”
+
+Do this: Correct the hours on this pay run
+Where: Payroll > this pay run > Edit hours
+What gets recorded: A revision entry with the old hours, the new hours, and your reason. L&I is billed per hour worked rather than as a percentage of pay, so hours are the only thing that moves it.
+Then: Both halves of the L&I premium recalculate from the corrected hours.
+
+“I think this employee is in the wrong risk class.”
+
+Do this: Change the risk classification, with the evidence for it
+Where: Employees > this employee > L&I risk class
+What gets recorded: A classification record with an effective date and the basis for the change. Risk class is determined by the work actually performed, and getting it wrong is both a premium error and an audit finding, so the reasoning is stored alongside the code.
+Then: Future pay runs use the new class. Past ones do not move by themselves - if the class was wrong historically, that is an amended quarterly report, which is its own process.
+
+WHY I AM ALLOWED TO SAY THAT
+
+RCW 51.16.140(1), (2) — “(1) Every employer who is not a self-insurer shall deduct from the pay of each of his or her workers one-half of the amount he or she is required to pay, for medical benefits within each risk classification. Such amount shall be periodically determined by the director and reported by him or her to all employers under this title ... (2) It shall be unlawful for the employer, unless specifically authorized by this title, to deduct or obtain any part of the premium or other costs required to be by him or her paid from the wages or earnings of any of his or her workers, and the making of or attempt to make any such deduction shall be a gross misdemeanor.”
+In plain English: This is the medical aid half, and note the verb: you SHALL deduct it. It is not optional. But read it for what it does not say, too — this section covers medical aid only. It is not the whole employee share. Two other funds are also split with the worker (see RCW 51.32.073 for the supplemental pension and RCW 51.32.090(6) for stay-at-work), and the accident fund is yours alone. Then read subsection (2): taking more than the law allows is not a bookkeeping mistake, it is a gross misdemeanor. A crime, not a penalty. That asymmetry is why this system reads the employee rate off your L&I notice instead of deriving it, always rounds the worker's share DOWN, and refuses outright rather than estimating.
+RCW 51.16.035(1), (2) — “(1) The department shall classify all occupations or industries in accordance with their degree of hazard and fix therefor basic rates of premium which shall be: (a) The lowest necessary to maintain actuarial solvency of the accident and medical aid funds in accordance with recognized insurance principles; and (b) Designed to attempt to limit fluctuations in premium rates. (2) The department shall formulate and adopt rules governing the method of premium calculation and collection ... The department may annually, or at such other times as it deems necessary to achieve the objectives under this section, readjust rates ... to become effective on such dates as the department may designate.”
+In plain English: L&I assigns your risk classification and sets the rate for it, and it can change those rates whenever it decides to. There is no constant we could safely freeze into the software. Guessing a class code is worse than useless — the wrong class means both a wrong premium and an audit finding — so the system refuses to compute L&I until you give it your actual rate notice.
+RCW 51.16.060 — “every employer not qualifying as a self-insurer, shall insure with the state and shall, on or before the last day of January, April, July and October of each year thereafter, furnish the department with a true and accurate payroll for the period in which workers were employed by it during the preceding calendar quarter, the total amount paid to such workers during such preceding calendar quarter, and a segregation of employment in the different classes established pursuant to this title, and shall pay its premium thereon to the appropriate fund. ... the director may in his or her discretion ... require an employer ... to furnish a supplementary report containing the name of each individual worker, his or her hours worked, his or her rate of pay and the class or classes in which such work was performed ...”
+In plain English: Workers' comp is the odd one out: it is charged by the HOUR worked, not as a percentage of wages, and it is reported by risk class. That means your timeclock hours are tax data — they carry the same accuracy burden as dollars do, and they have to be kept per person, per class.
+RCW 49.52.050 — “Any employer or officer, vice principal or agent of any employer, whether said employer be in private business or an elected public official, who (1) Shall collect or receive from any employee a rebate of any part of wages theretofore paid by such employer to such employee; or (2) Wilfully and with intent to deprive the employee of any part of his or her wages, shall pay any employee a lower wage than the wage such employer is obligated to pay such employee by any statute, ordinance, or contract; or (3) Shall wilfully make or cause another to make any false entry in any employer's books or records purporting to show the payment of more wages to an employee than such employee received; or (4) Being an employer or a person charged with the duty of keeping any employer's books or records shall wilfully fail or cause another to fail to show openly and clearly in due course in such employer's books and records any rebate of or deduction from any employee's wages; or (5) Shall wilfully receive or accept from any employee any false receipt for wages; Shall be guilty of a misdemeanor.”
+In plain English: Washington does not treat taking money out of somebody's wages as a civil matter you can settle later. Paying an employee less than you owe them, on purpose, is a crime in this state — and note the statute reaches 'any officer, vice principal or agent', which means you personally, Michael, not just the corporation. A negative paycheck is the clearest possible example of paying somebody less than they earned. That is why this system refuses to produce one instead of warning about it.
+Form 941, line 5a - taxable Social Security wages
+
+Lines on a 941 are built from the payroll - if a line looks wrong, a paycheck is wrong, and fixing the paycheck fixes the form and the W-2s together.
+
+NOT HERE
+
+You are typing directly into line 5a of the 941. That line is built from the payroll underneath it - so before you overwrite it, what is the number you are expecting?
+
+A tax form is a report, not a document. Every derived line on it is a query against the payroll records for the quarter. If you type over line 5a, the form no longer describes the payroll it was built from, and you have quietly created two versions of the truth: the one you filed and the one in your books. That gap does not stay hidden. It surfaces the following January when the W-2s are produced from the payroll records and the totals do not agree with the four 941s already on file - and reconciling that after the fact, across four quarters, is genuinely awful work.
+
+The instinct to type over it is usually right about something, though. If line 5a looks wrong, it very often IS wrong - because something in the underlying payroll is wrong. Overwriting the form hides the symptom and keeps the disease. So let us go find it; that is a much shorter job than it sounds, and the form fixes itself at the end of it.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“The taxable wage total does not match what I think we paid this quarter.”
+
+Do this: Open the wage detail behind line 5a and find the check that is off
+Where: Payroll > Quarterly > 941 > line 5a > Show detail
+What gets recorded: Read-only. It lists every paycheck feeding the line, so you can spot the wrong one in a single pass instead of guessing at the total.
+Then: Almost always the discrepancy is one identifiable check. Fix that check and the line agrees on its own, along with every other line that shares the same wages.
+
+“A paycheck is missing from this quarter, or one is in here twice.”
+
+Do this: Correct the pay run that is wrong, or add the one that is missing
+Where: Payroll > Pay runs > the affected run
+What gets recorded: A revision or a new pay run, each with its own reason. If the quarter has already been filed, the system routes you to a 941-X instead, because amending a filed return is a different act from correcting an open one and the paperwork is different.
+Then: Line 5a, and every line derived from the same wages, updates together and stays consistent.
+
+“My deposits do not match the tax on this form.”
+
+Do this: Reconcile deposits separately from the tax - they are different questions
+Where: Payroll > Liabilities > Reconcile
+What gets recorded: A reconciliation record tying each deposit to its EFTPS confirmation and period.
+Then: The tax lines say what you owed; the deposit lines say what you paid. If those differ, the answer is a payment or a refund, not an edit to line 5a.
+
+“Somebody went over the Social Security wage limit and I do not think it was handled.”
+
+Do this: Check the wage-base tracking for the employee who crossed the ceiling
+Where: Payroll > Wage bases > this employee
+What gets recorded: Read-only unless a pay run turns out to need correcting.
+Then: You will see exactly which check crossed $184,500 and how it was split. If that is right, line 5a is right and the expectation was off - which is also a useful thing to learn.
+
+WHY I AM ALLOWED TO SAY THAT
+
+Social Security Administration, Contribution and Benefit Base (2026) — “For earnings in 2026, this base is $184,500. The OASDI tax rate for wages paid in 2026 is set by statute at 6.2 percent for employees and employers, each. Thus, an individual with wages equal to or larger than $184,500 would contribute $11,439.00 to the OASDI program in 2026, and his or her employer would contribute the same amount. ... After 1993, there has been no limitation on HI-taxable earnings. Tax rates under the HI program are 1.45 percent for employees and employers, each.”
+In plain English: Social Security stops at $184,500 of wages in 2026. Medicare never stops — there is no ceiling on it at all. SSA also does us a favor here by publishing the answer: the most any one employee can pay into Social Security in 2026 is $11,439.00. We use that as a test the software has to pass, so if anyone ever fat-fingers the rate the tests fail immediately instead of quietly underpaying.
+26 U.S.C. §3101(a), (b)(1), (b)(2) — “(a) Old-age, survivors, and disability insurance — In addition to other taxes, there is hereby imposed on the income of every individual a tax equal to 6.2 percent of the wages (as defined in section 3121(a)) received by the individual with respect to employment (as defined in section 3121(b)). (b) Hospital insurance (1) In general — ... a tax equal to 1.45 percent of the wages ... (2) Additional tax — ... a tax equal to 0.9 percent of wages which are received with respect to employment ... and which are in excess of— (A) in the case of a joint return, $250,000, (B) in the case of a married taxpayer (as defined in section 7703) filing a separate return, 1/2 of the dollar amount determined under subparagraph (A), and (C) in any other case, $200,000.”
+In plain English: The employee's side of FICA: 6.2% for Social Security, 1.45% for Medicare, plus an extra 0.9% Medicare surtax on high earners. Note there are THREE thresholds for that surtax — $250,000, $125,000, and $200,000 — depending on how the person files, not one flat number. And note what is missing: there is no employer match on the extra 0.9%. That one is the employee's alone.
+26 U.S.C. §7501(a) — “Whenever any person is required to collect or withhold any internal revenue tax from any other person and to pay over such tax to the United States, the amount of tax so collected or withheld shall be held to be a special fund in trust for the United States.”
+In plain English: The moment you withhold money from someone's paycheck, the law says you are holding it in trust. It is not revenue, it is not working capital, and it is not yours to borrow from when things get tight. In a cash business that distinction is easy to lose sight of, which is exactly why the ledger enforces it instead of trusting anyone to remember.
+Form 941, line 7 - fractions of cents
+
+Line 7 is for pennies of rounding - if you are putting dollars in it, something real is wrong and the plug will hide it.
+
+HEADS UP
+
+You are editing line 7, fractions of cents. This one you genuinely can adjust - I am interrupting once to say what it is for, and then it is yours.
+
+Line 7 exists because the tax the IRS computes on your quarterly totals and the tax you actually withheld paycheck by paycheck can differ by a few cents. The instructions say so directly: the employee share 'may differ slightly from amounts actually withheld from employees' pay due to the rounding of social security and Medicare taxes based on statutory rates.' Line 7 absorbs that. It can be positive or negative, and a few cents there is completely normal.
+
+Here is the part worth knowing. This system computes FICA on a running total rather than paycheck by paycheck, specifically so that rounding does not accumulate - which means your line 7 should be at or very near zero every quarter. So if you find yourself typing dollars into it, that is information. Line 7 is a place to absorb pennies, and using it to absorb dollars turns it into a plug: the return balances, and the reason it did not balance on its own is gone. A reconciling item you cannot explain is the thing an examiner pulls on first.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“I have a few cents of difference and I am clearing it, which is what this line is for.”
+
+Do this: Go ahead - enter the cents
+Where: Right here
+What gets recorded: The adjustment is recorded with the amount and your note. Anything under a dollar is flagged as routine and nobody will ever ask about it.
+Then: The return balances and you are done.
+
+“There are dollars of difference and I am making the return balance.”
+
+Do this: Stop before you plug it - run the quarter reconciliation first
+Where: Payroll > Quarterly > Reconcile quarter
+What gets recorded: A reconciliation record showing each difference and its cause. Dollars of variance in fractions of cents essentially always means something real: a manual check that never made it in, a correction posted to the wrong quarter, or a rate that changed mid-quarter.
+Then: You find the actual cause, fix it at the source, and line 7 goes back to pennies on its own.
+
+“I have no idea why this is not balancing and this is the only editable box.”
+
+Do this: Let me walk the whole quarter with you and show you where it diverges
+Where: Payroll > Quarterly > Reconcile quarter > Guided walkthrough
+What gets recorded: The walkthrough records what was examined and what was found, so if the answer is 'we could not identify it', even that is documented - which is a far better position than a silent plug.
+Then: Either we find it, or we document precisely what we could not find and why. Both of those are defensible. A number typed in to make the form balance is not.
+
+WHY I AM ALLOWED TO SAY THAT
+
+26 U.S.C. §3101(a), (b)(1), (b)(2) — “(a) Old-age, survivors, and disability insurance — In addition to other taxes, there is hereby imposed on the income of every individual a tax equal to 6.2 percent of the wages (as defined in section 3121(a)) received by the individual with respect to employment (as defined in section 3121(b)). (b) Hospital insurance (1) In general — ... a tax equal to 1.45 percent of the wages ... (2) Additional tax — ... a tax equal to 0.9 percent of wages which are received with respect to employment ... and which are in excess of— (A) in the case of a joint return, $250,000, (B) in the case of a married taxpayer (as defined in section 7703) filing a separate return, 1/2 of the dollar amount determined under subparagraph (A), and (C) in any other case, $200,000.”
+In plain English: The employee's side of FICA: 6.2% for Social Security, 1.45% for Medicare, plus an extra 0.9% Medicare surtax on high earners. Note there are THREE thresholds for that surtax — $250,000, $125,000, and $200,000 — depending on how the person files, not one flat number. And note what is missing: there is no employer match on the extra 0.9%. That one is the employee's alone.
+26 U.S.C. §3111(a), (b) — “(a) ... there is hereby imposed on every employer an excise tax, with respect to having individuals in his employ, equal to 6.2 percent of the wages (as defined in section 3121(a)) paid by the employer with respect to employment (as defined in section 3121(b)). (b) ... equal to 1.45 percent of the wages ...”
+In plain English: Your side of FICA, and it is a real cost of employing someone that never shows on their paystub: another 6.2% and another 1.45% out of your pocket. Compare this section to section 3101 and you will see it stops there — Congress gave the employer no matching obligation for the extra 0.9% Medicare surtax.
+Filing status from the W-4
+
+A W-4 is the employee's sworn statement - they change it, you record it, and that separation is what protects you.
+
+HARD STOP
+
+You are changing the filing status on an employee's W-4 for them. I will not let that through, and the reason is more about protecting you than about protecting them.
+
+A Form W-4 is the employee's sworn statement. It carries a penalties-of-perjury declaration that THEY sign. When an employer edits one on the employee's behalf, the document stops being what it claims to be - and if the withholding later turns out to be wrong, the employer is holding a certificate they modified themselves. That is a bad position to be in for what is usually a two-minute favour.
+
+The IRS is also unusually specific about electronic W-4 systems. Pub. 15-T says the allowance of an electronic substitute 'isn't a license to simplify or modify the Form W-4', requires the employee to be able to see all the text of Steps 2 through 4, requires that any collapsible toggles default to OFF, requires a hyperlink to the form on IRS.gov, and requires the perjury statement to be signed as the FINAL entry. Our W-4 screen is built to those rules exactly - it is the one screen in this whole product that deliberately breaks our own design conventions, because the IRS's rules win.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“The employee told me verbally what to change and asked me to do it.”
+
+Do this: Send them the W-4 to complete and sign themselves
+Where: Employees > this employee > Tax forms > Request new W-4
+What gets recorded: The request, the completion, and the employee's electronic signature with the perjury statement are all recorded with timestamps - which is precisely the documentation that protects you if the withholding is ever questioned. It takes them about ninety seconds.
+Then: Withholding changes from the effective date forward.
+
+“There is an obvious mistake on the form they filed.”
+
+Do this: Point out the mistake to them and let them file a corrected one
+Where: Employees > this employee > Tax forms > Flag for employee review
+What gets recorded: A note recording what you flagged and when. You may absolutely tell an employee their form looks wrong - you simply may not fix it for them.
+Then: Nothing changes until they file a new one. The old form stays in force until then.
+
+“The form is old and I want to bring it up to date.”
+
+Do this: Leave the old form alone - a valid W-4 does not expire
+Where: Nowhere - no action needed
+What gets recorded: None. A 2019-or-earlier W-4 stays valid indefinitely and this system computes it correctly using the allowance method, so there is nothing to fix. The only W-4 that does expire is one claiming exempt, which lapses on February 15 each year.
+Then: Withholding continues correctly on the old form.
+
+“Too much or too little is coming out and I am trying to fix it for them.”
+
+Do this: Give them the IRS estimator rather than adjusting it yourself
+Where: Employees > this employee > Tax forms > Send withholding estimator link
+What gets recorded: The link and the date sent are recorded. Pub. 15 is explicit that you should not accept extra withholding outside of a W-4 - if they want more taken out, it goes on Step 4(c) of a form they sign.
+Then: They come back with a new W-4 that reflects their actual situation, which is more likely to be right than either of you guessing.
+
+WHY I AM ALLOWED TO SAY THAT
+
+IRS Pub. 15-T (2026), 'Withholding on supplemental wages' / new employee default — “A new employee who fails to furnish a Form W-4 will be treated as if they had checked the box for Single or Married filing separately in Step 1(c) and made no entries in Step 2, Step 3, or Step 4 of Form W-4.”
+In plain English: If someone never turns in a W-4, you do not get to guess and you do not get to skip withholding. The IRS tells you exactly what to assume: single, nothing else claimed — which is close to the highest withholding there is. We apply that, but we also put it on screen, because an employee who sees a small paycheck deserves to be told it is because their W-4 is missing, not because payroll made an error.
+IRS Pub. 15-T (2026), exemption from withholding (2026 Form W-4 checkbox below Step 4(c)) — “Employees who check the box for exemption from federal income tax withholding below Step 4(c) shall have no federal income tax withheld from their paychecks except in the case of certain supplemental wages.”
+In plain English: Read it closely: it says FEDERAL INCOME TAX. It does not say Social Security and it does not say Medicare. An employee who claims exempt still has FICA taken out, and you still owe the employer half. Payroll systems that treat 'exempt' as 'withhold nothing' create an unpaid trust-fund liability that follows you personally under section 6672. We refuse to let 'exempt' touch FICA.
+Washington unemployment (SUTA)
+
+Your unemployment rate is unique to you and mailed to you - load the notice, because a typed rate cannot be checked and it moves your federal tax too.
+
+NOT HERE
+
+You are typing a Washington unemployment rate in directly. I would rather read it off the notice than take it from memory - and there is a specific reason beyond general fussiness.
+
+Your SUTA rate is not a published number that anybody can look up. Employment Security calculates it individually from your own layoff history and mails it to you each December, and it changes every year. There is no way for me to check a typed rate against anything, which means a transposed digit produces quarterly returns that balance perfectly and are wrong all year.
+
+The rate also does more work than it looks like it does. Your FUTA credit under section 3302 is capped at the LOWER of your actual state rate or 5.4%, so the state rate you enter here changes your FEDERAL unemployment tax too. One wrong digit misstates both returns, in the same direction, all year - and the two agreeing with each other makes it look right.
+
+WHAT ARE YOU TRYING TO ACCOMPLISH?
+
+“I have the notice right here and I am just typing what it says.”
+
+Do this: Upload the notice and confirm the rate I read off it
+Where: Settings > Payroll taxes > Washington unemployment > Upload rate notice
+What gets recorded: The notice is stored and the rate is linked to it, with the year it applies to. Next December you will get a reminder, and if a return is ever questioned the source document is one click away instead of in a drawer.
+Then: SUTA computes, and your FUTA credit computes correctly from the same figure.
+
+“I cannot find the notice but I remember the rate.”
+
+Do this: Get a copy from your ESD online account - it is faster than looking for the paper
+Where: esd.wa.gov, your employer account, Tax Rate Notice
+What gets recorded: None until you upload it. Until then this system will keep refusing to compute SUTA, which is deliberate: an accrual built on a remembered rate is worse than a visible gap, because a gap gets fixed and a wrong number gets relied on.
+Then: Once it is loaded, SUTA and the FUTA credit both start computing.
+
+“The rate changed mid-year and I am updating it.”
+
+Do this: Load the revised notice with its effective date
+Where: Settings > Payroll taxes > Washington unemployment > Add rate revision
+What gets recorded: Both notices are kept, each with its own effective period, so pay runs before and after the change each use the rate that was actually in force at the time.
+Then: Historic pay runs keep the old rate. New ones use the new one. Neither is rewritten.
+
+“I am setting up payroll for the first time and do not have a rate yet.”
+
+Do this: Register with ESD first - new employers get an assigned starting rate
+Where: Settings > Payroll taxes > Washington unemployment > New employer setup
+What gets recorded: The registration and the assigned rate notice are stored together, so the first year of returns has its basis attached from day one.
+Then: You get a rate from ESD, we load it, and payroll computes. Until then this stays blocked, which is the honest answer rather than a placeholder.
+
+WHY I AM ALLOWED TO SAY THAT
+
+WA Employment Security Department, 'How we determine tax rates' (2026) — “An experience rating tax based on the amount of benefits charged to your account over the past 4 fiscal years ... The experience rate is currently capped at 5.4%. A shared cost (social) tax based on benefits we paid out last year that don't relate to a specific employer. The flat social tax is currently capped at 1.22%. A contribution to the employment administration fund (EAF) ... The fee ranges from 0.02% to .03%, depending on your rate class. The total of the experience tax and the social tax cannot exceed 6%. ... We send your tax rate each year in December. ... [Taxable wage base] 2026 | $78,200”
+In plain English: Your Washington unemployment rate is specific to YOU — it depends on your own layoff history — and ESD mails it to you every December. There is no public formula we could use to work it out, so this system will not invent one. It will ask you for the notice. Note the wage base too: $78,200 for 2026, which is a completely different ceiling from Social Security's $184,500.
+26 U.S.C. §3302(a)(3), (b), (c)(1) — “(a)(3) The credit against the tax for any taxable year shall be permitted only for contributions paid on or before the last day upon which the taxpayer is required under section 6071 to file a return for such year; except that credit shall be permitted for contributions paid after such last day, but such credit shall not exceed 90 percent of the amount which would have been allowable as credit on account of such contributions had they been paid on or before such last day. ... (b) ... equal to the amount ... if throughout the taxable year he had been subject under such State law to the highest rate applied thereunder ... or to a rate of 5.4 percent, whichever rate is lower. ... (c)(1) The total credits allowed to a taxpayer under this section shall not exceed 90 percent of the tax against which such credits are allowable.”
+In plain English: Here is the trap. Everyone says federal unemployment tax is 0.6%. It is really 6% minus a credit of up to 5.4%, and you only get the full credit if you paid Washington on time. Pay the state late and the federal credit drops to 90% of what it would have been — so one late state payment gets punished twice, once by the state and once by the IRS. That is why this system computes the credit instead of assuming 0.6%.
+RELATED
+Payroll & COGS — can I write my employees off?
+Payroll runs

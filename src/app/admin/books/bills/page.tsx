@@ -33,6 +33,8 @@ import {
   DE_MINIMIS_CAPITALISATION_CENTS,
 } from "@/lib/accounting/vendor-bill-core";
 import { DecisionTreeWalker, TreatmentMap } from "./Section280EExplainer";
+import { PageTabs } from "@/components/admin/ui/PageTabs";
+import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +46,15 @@ const HEADLINE_AUTHORITY_IDS = [
   "CHAMP",
 ] as const;
 
-export default async function BillsPage() {
+export default async function BillsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireBooksAccess();
+  const sp = await searchParams;
+  const tabs: TabSpec[] = [
+    { key: "walk", label: "Walk a bill" },
+    { key: "plain", label: "Plain English" },
+    { key: "sources", label: "Sources" },
+  ];
+  const tab = resolveTab(tabs, { tab: sp.tab }, "walk");
 
   return (
     <div className="space-y-8">
@@ -65,7 +74,10 @@ export default async function BillsPage() {
         </p>
       </header>
 
+      <PageTabs base="/admin/books/bills" tabs={tabs} active={tab} keep={sp} allow={[]} ariaLabel="Vendor bills views" />
+
       {/* ── THE ONE PARAGRAPH THAT MATTERS ─────────────────────────────── */}
+      {tab === "plain" ? (
       <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.04] p-5">
         <h2 className="text-sm font-semibold text-emerald-300">
           The whole thing in plain English
@@ -92,8 +104,10 @@ export default async function BillsPage() {
           </p>
         </div>
       </section>
+      ) : null}
 
       {/* ── THE INTERACTIVE TREE ────────────────────────────────────────── */}
+      {tab === "walk" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <div className="mb-4 max-w-3xl space-y-1">
           <h2 className="text-sm font-semibold text-white/85">Walk it through with me</h2>
@@ -106,8 +120,10 @@ export default async function BillsPage() {
         </div>
         <DecisionTreeWalker />
       </section>
+      ) : null}
 
       {/* ── THE MAP ─────────────────────────────────────────────────────── */}
+      {tab === "walk" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <div className="mb-4 max-w-3xl space-y-1">
           <h2 className="text-sm font-semibold text-white/85">
@@ -121,8 +137,10 @@ export default async function BillsPage() {
         </div>
         <TreatmentMap />
       </section>
+      ) : null}
 
       {/* ── THE TRAP THAT COSTS THE MOST ────────────────────────────────── */}
+      {tab === "plain" ? (
       <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-5">
         <h2 className="text-sm font-semibold text-amber-300">
           The mistake worth the most money
@@ -157,8 +175,10 @@ export default async function BillsPage() {
           </p>
         </div>
       </section>
+      ) : null}
 
       {/* ── THE AUTHORITIES, VERBATIM ───────────────────────────────────── */}
+      {tab === "sources" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <div className="mb-4 max-w-3xl space-y-1">
           <h2 className="text-sm font-semibold text-white/85">
@@ -193,8 +213,10 @@ export default async function BillsPage() {
           })}
         </div>
       </section>
+      ) : null}
 
       {/* ── HOUSEKEEPING ────────────────────────────────────────────────── */}
+      {tab === "plain" ? (
       <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">
         <h2 className="text-sm font-semibold text-white/85">Two numbers to remember</h2>
         <dl className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -220,6 +242,7 @@ export default async function BillsPage() {
           </div>
         </dl>
       </section>
+      ) : null}
 
       <nav className="flex flex-wrap gap-3 text-sm">
         <Link

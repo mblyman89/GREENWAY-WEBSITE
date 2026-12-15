@@ -1,0 +1,242 @@
+Intercompany transfers
+
+Money leaving the ATM account (6228). A transfer to the cannabis account (6048) is recorded on BOTH sets of books through 36000 Due To / From, so the balances net to zero on consolidation. A transfer to your personal checking (3557) is an owner distribution on the ATM books only. Each button creates drafts you review and post from Waiting to Post.
+
+Transfers out of 6228 (79)
+Date	Kind	Amount	What it records	
+2026-12-10	intercompany	$12,457.50	ATM cash sweep to the cannabis account on 2026-12-10	
+Draft
+
+2026-12-07	intercompany	$17,457.50	ATM cash sweep to the cannabis account on 2026-12-07	
+Draft
+
+2026-12-04	intercompany	$2,802.50	ATM cash sweep to the cannabis account on 2026-12-04	
+Draft
+
+2026-12-03	intercompany	$11,808.81	ATM cash sweep to the cannabis account on 2026-12-03	
+Draft
+
+2026-11-30	intercompany	$15,642.50	ATM cash sweep to the cannabis account on 2026-11-30	
+Draft
+
+2026-11-27	intercompany	$8,495.00	ATM cash sweep to the cannabis account on 2026-11-27	
+Draft
+
+2026-11-27	distribution	$6,000.00	Owner distribution from the ATM account on 2026-11-27	
+Draft
+
+2026-11-24	intercompany	$3,830.00	ATM cash sweep to the cannabis account on 2026-11-24	
+Draft
+
+2026-11-23	intercompany	$21,680.00	ATM cash sweep to the cannabis account on 2026-11-23	
+Draft
+
+2026-11-19	intercompany	$9,352.98	ATM cash sweep to the cannabis account on 2026-11-19	
+Draft
+
+2026-11-19	distribution	$1,279.52	Owner distribution from the ATM account on 2026-11-19	
+Draft
+
+2026-11-16	intercompany	$28,887.50	ATM cash sweep to the cannabis account on 2026-11-16	
+Draft
+
+2026-11-12	intercompany	$3,450.00	ATM cash sweep to the cannabis account on 2026-11-12	
+Draft
+
+2026-11-09	intercompany	$21,390.00	ATM cash sweep to the cannabis account on 2026-11-09	
+Draft
+
+2026-11-04	intercompany	$9,995.00	ATM cash sweep to the cannabis account on 2026-11-04	
+Draft
+
+2026-11-02	intercompany	$17,228.01	ATM cash sweep to the cannabis account on 2026-11-02	
+Draft
+
+2026-10-30	intercompany	$4,665.00	ATM cash sweep to the cannabis account on 2026-10-30	
+Draft
+
+2026-10-29	intercompany	$8,905.00	ATM cash sweep to the cannabis account on 2026-10-29	
+Draft
+
+2026-10-27	intercompany	$3,522.50	ATM cash sweep to the cannabis account on 2026-10-27	
+Draft
+
+2026-10-26	intercompany	$20,037.50	ATM cash sweep to the cannabis account on 2026-10-26	
+Draft
+
+2026-10-22	intercompany	$4,372.50	ATM cash sweep to the cannabis account on 2026-10-22	
+Draft
+
+2026-10-21	intercompany	$4,607.50	ATM cash sweep to the cannabis account on 2026-10-21	
+Draft
+
+2026-10-20	intercompany	$4,497.50	ATM cash sweep to the cannabis account on 2026-10-20	
+Draft
+
+2026-10-19	intercompany	$21,812.50	ATM cash sweep to the cannabis account on 2026-10-19	
+Draft
+
+2026-10-15	intercompany	$4,057.50	ATM cash sweep to the cannabis account on 2026-10-15	
+Draft
+
+2026-10-14	intercompany	$2,752.50	ATM cash sweep to the cannabis account on 2026-10-14	
+Draft
+
+2026-10-13	intercompany	$23,697.50	ATM cash sweep to the cannabis account on 2026-10-13	
+Draft
+
+2026-10-08	intercompany	$8,015.00	ATM cash sweep to the cannabis account on 2026-10-08	
+Draft
+
+2026-10-05	intercompany	$15,630.00	ATM cash sweep to the cannabis account on 2026-10-05	
+Draft
+
+2026-10-02	intercompany	$9,750.31	ATM cash sweep to the cannabis account on 2026-10-02	
+Draft
+
+2026-09-30	intercompany	$5,205.00	ATM cash sweep to the cannabis account on 2026-09-30	
+Draft
+
+2026-09-30	intercompany	$4,460.00	ATM cash sweep to the cannabis account on 2026-09-30	
+Draft
+
+2026-09-28	intercompany	$13,865.00	ATM cash sweep to the cannabis account on 2026-09-28	
+Draft
+
+2026-09-25	intercompany	$3,415.00	ATM cash sweep to the cannabis account on 2026-09-25	
+Draft
+
+2026-09-24	intercompany	$3,722.50	ATM cash sweep to the cannabis account on 2026-09-24	
+Draft
+
+2026-09-23	intercompany	$7,707.50	ATM cash sweep to the cannabis account on 2026-09-23	
+Draft
+
+2026-09-23	distribution	$1,000.00	Owner distribution from the ATM account on 2026-09-23	
+Draft
+
+2026-09-21	intercompany	$19,875.00	ATM cash sweep to the cannabis account on 2026-09-21	
+Draft
+
+2026-09-17	intercompany	$5,812.50	ATM cash sweep to the cannabis account on 2026-09-17	
+Draft
+
+2026-09-16	intercompany	$4,087.50	ATM cash sweep to the cannabis account on 2026-09-16	
+Draft
+
+2026-09-15	intercompany	$4,867.50	ATM cash sweep to the cannabis account on 2026-09-15	
+Draft
+
+2026-09-14	intercompany	$16,745.00	ATM cash sweep to the cannabis account on 2026-09-14	
+Draft
+
+2026-09-11	intercompany	$4,575.00	ATM cash sweep to the cannabis account on 2026-09-11	
+Draft
+
+2026-09-10	intercompany	$4,160.00	ATM cash sweep to the cannabis account on 2026-09-10	
+Draft
+
+2026-09-09	intercompany	$3,925.00	ATM cash sweep to the cannabis account on 2026-09-09	
+Draft
+
+2026-09-08	intercompany	$3,000.63	ATM cash sweep to the cannabis account on 2026-09-08	
+Draft
+
+2026-09-08	intercompany	$21,400.00	ATM cash sweep to the cannabis account on 2026-09-08	
+Draft
+
+2026-09-08	distribution	$1,141.87	Owner distribution from the ATM account on 2026-09-08	
+Draft
+
+2026-09-03	intercompany	$5,032.50	ATM cash sweep to the cannabis account on 2026-09-03	
+Draft
+
+2026-09-02	intercompany	$9,601.34	ATM cash sweep to the cannabis account on 2026-09-02	
+Draft
+
+2026-08-31	intercompany	$18,660.00	ATM cash sweep to the cannabis account on 2026-08-31	
+Draft
+
+2026-08-28	intercompany	$4,940.00	ATM cash sweep to the cannabis account on 2026-08-28	
+Draft
+
+2026-08-27	intercompany	$3,375.00	ATM cash sweep to the cannabis account on 2026-08-27	
+Draft
+
+2026-08-26	intercompany	$3,282.50	ATM cash sweep to the cannabis account on 2026-08-26	
+Draft
+
+2026-08-25	intercompany	$6,042.50	ATM cash sweep to the cannabis account on 2026-08-25	
+Draft
+
+2026-08-24	intercompany	$16,097.50	ATM cash sweep to the cannabis account on 2026-08-24	
+Draft
+
+2026-08-21	intercompany	$11,427.50	ATM cash sweep to the cannabis account on 2026-08-21	
+Draft
+
+2026-08-18	intercompany	$3,325.00	ATM cash sweep to the cannabis account on 2026-08-18	
+Draft
+
+2026-08-17	intercompany	$16,922.50	ATM cash sweep to the cannabis account on 2026-08-17	
+Draft
+
+2026-08-14	intercompany	$8,125.00	ATM cash sweep to the cannabis account on 2026-08-14	
+Draft
+
+2026-08-12	intercompany	$9,002.50	ATM cash sweep to the cannabis account on 2026-08-12	
+Draft
+
+2026-08-10	intercompany	$33,640.00	ATM cash sweep to the cannabis account on 2026-08-10	
+Draft
+
+2026-08-03	intercompany	$17,794.78	ATM cash sweep to the cannabis account on 2026-08-03	
+Draft
+
+2026-07-31	intercompany	$4,985.00	ATM cash sweep to the cannabis account on 2026-07-31	
+Draft
+
+2026-07-30	intercompany	$4,537.50	ATM cash sweep to the cannabis account on 2026-07-30	
+Draft
+
+2026-07-29	intercompany	$4,060.00	ATM cash sweep to the cannabis account on 2026-07-29	
+Draft
+
+2026-07-28	intercompany	$5,795.00	ATM cash sweep to the cannabis account on 2026-07-28	
+Draft
+
+2026-07-27	intercompany	$14,612.50	ATM cash sweep to the cannabis account on 2026-07-27	
+Draft
+
+2026-07-24	intercompany	$7,460.00	ATM cash sweep to the cannabis account on 2026-07-24	
+Draft
+
+2026-07-22	intercompany	$2,615.00	ATM cash sweep to the cannabis account on 2026-07-22	
+Draft
+
+2026-07-21	intercompany	$6,322.50	ATM cash sweep to the cannabis account on 2026-07-21	
+Draft
+
+2026-07-20	intercompany	$17,045.00	ATM cash sweep to the cannabis account on 2026-07-20	
+Draft
+
+2026-07-17	intercompany	$8,047.50	ATM cash sweep to the cannabis account on 2026-07-17	
+Draft
+
+2026-07-15	intercompany	$2,862.50	ATM cash sweep to the cannabis account on 2026-07-15	
+Draft
+
+2026-07-14	intercompany	$4,430.00	ATM cash sweep to the cannabis account on 2026-07-14	
+Draft
+
+2026-07-13	intercompany	$17,957.50	ATM cash sweep to the cannabis account on 2026-07-13	
+Draft
+
+2026-07-09	intercompany	$3,882.50	ATM cash sweep to the cannabis account on 2026-07-09	
+Draft
+
+2026-07-08	intercompany	$3,237.50	ATM cash sweep to the cannabis account on 2026-07-08	
+Draft
+
+2026-07-07	intercompany	$5,105.65	ATM cash sweep to the cannabis account on 2026-07-07	
+Draft
