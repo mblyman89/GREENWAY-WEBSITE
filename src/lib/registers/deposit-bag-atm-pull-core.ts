@@ -203,7 +203,7 @@ export function parseBagAtmPull(input: {
   }
 
   const flags: BagPullFlag[] = [];
-  if (witness === null && input.witnessPolicy !== "off") flags.push("NO_WITNESS");
+  if (witness === null && input.witnessPolicy !== "off" && !input.ownerOverride) flags.push("NO_WITNESS");
   const fresh = isFreshReading(input.reading, input.nowIso);
   if (!fresh) flags.push("NO_FRESH_READING");
   else {

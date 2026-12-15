@@ -102,7 +102,7 @@ function done(msg: string): never {
 }
 
 /** The employee behind a PIN, throttled like the till pad. */
-async function employeeFromPin(pin: string, who: string): Promise<{ id: string; full_name: string }> {
+async function employeeFromPin(pin: string, who: string): Promise<{ id: string; full_name: string; isOwner?: boolean }> {
   if (!pin) fail(`Enter the PIN of ${who}. Nothing was saved.`);
   if (!isValidPin(pin)) fail("A PIN is 4–6 digits. Nothing was saved.");
   const locked = await pinPadBlocked(DEPOSIT_BAG_PIN_SCOPE);
@@ -114,7 +114,7 @@ async function employeeFromPin(pin: string, who: string): Promise<{ id: string; 
   }
   await notePinSuccess(DEPOSIT_BAG_PIN_SCOPE);
   const e = emp as NonNullable<typeof emp>;
-  return { id: e.id, full_name: e.full_name };
+  return { id: e.id, full_name: e.full_name, isOwner: e.is_owner === true };
 }
 
 /* ── D198e: $20s out of the deposit for the ATM, while the bag is built ──────
@@ -129,7 +129,7 @@ async function employeeFromPin(pin: string, who: string): Promise<{ id: string; 
  */
 async function readBagPull(
   formData: FormData,
-  ctx: { session: { userId: string; email: string | null }; builder: { id: string; full_name: string }; expectedDepositMinor: number | null; day: string; form: "assembled" | "counted" },
+  ctx: { session: { userId: string; email: string | null }; builder: { id: string; full_name: string; isOwner?: boolean }; expectedDepositMinor: number | null; day: string; form: "assembled" | "counted" },
 ): Promise<{ pull: BagAtmPull | null; witnessName: string | null }> {
   const wanted = formData.get("atm_pull") === "on";
   const twentiesText = str(formData, "atm_twenties");
@@ -151,6 +151,8 @@ async function readBagPull(
     builderId: ctx.builder.id,
     witnessId: witness?.id ?? null,
     witnessPolicy: settings.witness,
+    // Owner master PIN: the owner building the bag needs no second PIN.
+    ownerOverride: ctx.builder.isOwner === true || witness?.isOwner === true,
     reading: status ? { balanceCents: status.balanceCents, capturedAt: status.capturedAt } : null,
     fillToCents: settings.fillToCents,
     reason: str(formData, "atm_pull_reason"),
@@ -419,6 +421,7 @@ export async function morningRecountAction(formData: FormData): Promise<void> {
     nightCounterId: bag.nightCountedBy,
     recounterId: recounter.id,
     countMinor,
+    ownerOverride: recounter.isOwner === true,
   });
   if (!chk.ok) {
     if (chk.error === RECOUNT_SAME_PERSON_ERROR) {
