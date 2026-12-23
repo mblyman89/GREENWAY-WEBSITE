@@ -13,7 +13,6 @@
  * Grounded in docs/excise-payment-methods.md (verified WSLCB payment methods) and
  * the LIQ-1295 R 7.24 box mapping.
  */
-import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -433,13 +432,17 @@ export default async function ExcisePage({
         <Section title="Download the LIQ-1295" subtitle="Downloads the official Excel form, pre-filled from your saved draft and ready to email to the LCB.">
           {canEdit ? (
             <div className="flex flex-wrap items-center gap-3">
-              <Link
+              {/* D-LIST-2 S1: a plain <a download>, never next/link — a file
+                  route must be a real browser request, not a client-side
+                  navigation (which rendered a dead page). */}
+              <a
                 href={exportHref}
-                prefetch={false}
+                download
+                data-testid="excise-download"
                 className="rounded-lg bg-[var(--admin-accent)] px-4 py-2 text-sm font-bold text-black transition hover:opacity-90"
               >
                 &#11015; Download filled LIQ-1295 (.xlsx)
-              </Link>
+              </a>
               <span className="text-xs text-white/40">Save your draft first so the download includes your edits.</span>
             </div>
           ) : (
