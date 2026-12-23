@@ -39,7 +39,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
-import { mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
+import { mapLotCategory, mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
 import {
   buildRefundCogsJournal,
   costLinesFromSaleCogs,
@@ -148,13 +148,22 @@ async function returnCostLines(admin: Admin, ret: ReturnRow, categorySlug: strin
   const lotId = ret.lot_id ?? null;
   if (!lotId) return { costLines: null, note: "the return has no lot recorded" };
   const qty = Number(ret.quantity);
-  const { data, error } = await admin.from("inventory_lots").select("id, unit_cost_minor_units").eq("id", lotId).maybeSingle();
+  const { data, error } = await admin.from("inventory_lots").select("id, unit_cost_minor_units, category, inventory_type, product_name").eq("id", lotId).maybeSingle();
   if (error) return { costLines: null, note: `the lot ${lotId} could not be read (${error.message})` };
   if (!data) return { costLines: null, note: `the lot ${lotId} no longer exists` };
   const raw = (data as { unit_cost_minor_units: number | null }).unit_cost_minor_units;
   const c = returnCost(raw === null || raw === undefined ? null : Number(raw), qty);
   if (!c.ok) return { costLines: null, note: c.problem };
-  return { costLines: [{ categorySlug, costCents: c.costCents }], note: null };
+  // BA-1: the units go back into the account their lot was RECEIVED into
+  // (the account the sale relieved them from), not the sale line's category.
+  // An unmapped lot keeps the pre-BA-1 rule: the sale line's category.
+  const lot = data as { category: string | null; inventory_type: string | null; product_name: string | null };
+  const m = mapLotCategory(lot);
+  const inventorySlug = m.kind === "mapped" ? m.slug : categorySlug;
+  return {
+    costLines: [inventorySlug === categorySlug ? { categorySlug, costCents: c.costCents } : { categorySlug, inventorySlug, costCents: c.costCents }],
+    note: null,
+  };
 }
 
 /**

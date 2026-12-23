@@ -353,6 +353,7 @@ describe("sale-journal-core: it refuses rather than guessing", () => {
       { ...BASE, lines: [{ categorySlug: "flower", quantity: 1, paidCents: 1, unitCostCentsTotal: null }] },
       { ...BASE, lines: [{ categorySlug: "flower", quantity: 1, paidCents: 1, unitCostCentsTotal: -1 }] },
       { ...BASE, posTotalCents: 7 },
+      { ...BASE, inventoryRelief: [{ categorySlug: "flower", costCents: 1 }] },
     ];
     for (const c of cases) {
       const o = buildSaleJournal(c);

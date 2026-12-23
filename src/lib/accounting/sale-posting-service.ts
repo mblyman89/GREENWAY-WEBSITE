@@ -44,8 +44,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { buildSaleJournal, type SaleLineInput } from "@/lib/accounting/sale-journal-core";
-import { mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
-import { costSaleFromDraws, type CostableLine, type LotDraw } from "@/lib/accounting/sale-cogs-core";
+import { mapLotCategory, mapReceiptCategory } from "@/lib/accounting/receipt-category-core";
+import { costSaleFromDraws, inventoryReliefFromDraws, type CostableLine, type InventoryRelief, type LotDraw } from "@/lib/accounting/sale-cogs-core";
 import { submitJournal, submitAutoOrDraft } from "@/lib/accounting/posting-service";
 
 /** BK1: post sales against the owner-approved POS-SALE template (0382); draft fallback. */
@@ -205,7 +205,7 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
     }
 
     // ── Costs: from the lots this sale actually consumed ────────────────
-    const cost = await gatherCosts(admin, orderId, lines);
+    const cost = await gatherCosts(admin, orderId, lines, categoryBySlug);
     if (cost.kind === "failed") {
       return await fail(admin, claimId, result(false, "SALE_COST_REFUSED", cost.message));
     }
@@ -239,6 +239,9 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
       // stored total must still reproduce from them; if it does not, the
       // drawer and the books would disagree and the builder refuses.
       posTotalCents: order.total_minor_units - leftCents,
+      // BA-1: relieve each drawn lot's OWN inventory account (null = the
+      // pre-BA-1 rule, relieve the sale category; the reason is flagged).
+      ...(cost.relief !== null ? { inventoryRelief: cost.relief } : {}),
     });
 
     if (built.kind === "refused") {
@@ -346,7 +349,14 @@ async function fail(
 }
 
 type CostGather =
-  | { kind: "ok"; costByLineId: Map<string, number | null>; skipped: string[]; notes: string[] }
+  | {
+      kind: "ok";
+      costByLineId: Map<string, number | null>;
+      skipped: string[];
+      notes: string[];
+      /** BA-1: which inventory accounts the cost comes out of; null = relieve the sale category (pre-BA-1). */
+      relief: InventoryRelief[] | null;
+    }
   | { kind: "failed"; message: string };
 
 /**
@@ -362,6 +372,7 @@ async function gatherCosts(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   orderId: string,
   lines: readonly LineRow[],
+  categoryBySlug: ReadonlyMap<string, string>,
 ): Promise<CostGather> {
   const { lotKeyForSaleLine, lotKeysForLines } = await import("@/lib/pos/variant-lot-core");
   const { buildLotDecrementPlan } = await import("@/lib/inventory/sale-decrement-core");
@@ -395,7 +406,7 @@ async function gatherCosts(
   const costByLineId = new Map<string, number | null>(ncCostByLine);
   if (forPlan.length === 0) {
     for (const l of lines) if (!costByLineId.has(l.id)) costByLineId.set(l.id, null);
-    return { kind: "ok", costByLineId, skipped: [], notes: [] };
+    return { kind: "ok", costByLineId, skipped: [], notes: [], relief: null };
   }
 
   const keys = lotKeysForLines(forPlan);
@@ -556,7 +567,89 @@ async function gatherCosts(
   // an explicit null so the builder decides what to do, rather than this file
   // inventing a zero that would look like a real costed line.
   for (const l of lines) if (!costByLineId.has(l.id)) costByLineId.set(l.id, null);
-  return { kind: "ok", costByLineId, skipped, notes };
+
+  // BA-1 (owner, 2026-12-23, verbatim: "Go slow and make it all perfect. If
+  // the one thing you are working on is not, in your opinion, perfect, keep
+  // hardening it."). FINDINGS-LOG Q13b: $31,267.22 of Nov-Dec cost was
+  // relieved from the SALE's category while the lot had been received into a
+  // different one, driving some inventory accounts negative while others
+  // piled up. The cost now comes out of the account each drawn lot was
+  // received into (the same mapLotCategory the receipt used), so receipt and
+  // relief always meet. COGS and revenue stay on the sale's category. Any
+  // doubt (lot unreadable, totals disagree) falls back to the old rule and
+  // says so on the order trail: never a refusal, never a silent guess.
+  const relief = await reliefForSale(admin, draws, costRows, plan.lineDrawKeys, costable, categoryBySlug, costByLineId, lines, skipped, notes);
+  return { kind: "ok", costByLineId, skipped, notes, relief };
+}
+
+/** BA-1: the per-lot inventory relief for a costed sale, or null (pre-BA-1 rule) with a note saying why. */
+async function reliefForSale(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  draws: readonly LotDraw[],
+  costRows: readonly { lotId: string; unitCostCents: number | null }[],
+  lineDrawKeys: ReadonlyMap<string, string> | undefined,
+  costable: readonly CostableLine[],
+  categoryBySlug: ReadonlyMap<string, string>,
+  costByLineId: ReadonlyMap<string, number | null>,
+  lines: readonly LineRow[],
+  skipped: readonly string[],
+  notes: string[],
+): Promise<InventoryRelief[] | null> {
+  const keySlug = new Map<string, string>();
+  for (const c of costable) {
+    const slug = categoryBySlug.get(c.lineId);
+    const key = lineDrawKeys?.get(c.lineId) ?? c.posProductKey;
+    if (slug && key && !keySlug.has(key)) keySlug.set(key, slug);
+  }
+  const lotIds = Array.from(new Set(draws.filter((d) => d.qty > 0).map((d) => d.lotId)));
+  const lotSlug = new Map<string, string | null>();
+  const lotName = new Map<string, string>();
+  if (lotIds.length > 0) {
+    const { data, error } = await admin
+      .from("inventory_lots")
+      .select("id, category, inventory_type, product_name, lot_code")
+      .in("id", lotIds);
+    if (error || !data) {
+      notes.push(`inventory relieved by sale category (lot categories unreadable: ${error?.message ?? "no rows"})`);
+      return null;
+    }
+    for (const r of data as { id: string; category: string | null; inventory_type: string | null; product_name: string | null; lot_code: string | null }[]) {
+      const m = mapLotCategory(r);
+      lotSlug.set(r.id, m.kind === "mapped" ? m.slug : null);
+      lotName.set(r.id, r.lot_code ?? r.product_name ?? r.id);
+    }
+  }
+  const out = inventoryReliefFromDraws(draws, costRows, lotSlug, keySlug);
+  if (!out.ok) {
+    notes.push(`inventory relieved by sale category (${out.problem})`);
+    return null;
+  }
+  const relief: InventoryRelief[] = [...out.relief];
+  // Lines that draw no lot (Other Inventory "nc-" lines) relieve their own category.
+  const drawnLines = new Set(costable.map((c) => c.lineId));
+  for (const l of lines) {
+    if (drawnLines.has(l.id) || skipped.includes(l.id)) continue;
+    const cents = costByLineId.get(l.id) ?? null;
+    const slug = categoryBySlug.get(l.id);
+    if (cents === null || cents === 0 || !slug) continue;
+    const at = relief.findIndex((r) => r.categorySlug === slug);
+    if (at >= 0) relief[at] = { categorySlug: slug, costCents: relief[at].costCents + cents };
+    else relief.push({ categorySlug: slug, costCents: cents });
+  }
+  let want = 0;
+  for (const l of lines) {
+    if (skipped.includes(l.id)) continue;
+    want += costByLineId.get(l.id) ?? 0;
+  }
+  const got = relief.reduce((a, r) => a + r.costCents, 0);
+  if (got !== want) {
+    notes.push(`inventory relieved by sale category (lot relief ${got}c vs cost ${want}c)`);
+    return null;
+  }
+  if (out.fellBackLotIds.length > 0) {
+    notes.push(`lot(s) with no category relieved from the sale category: ${out.fellBackLotIds.map((id) => lotName.get(id) ?? id).join(", ")}`);
+  }
+  return relief;
 }
 
 /** D261: the note prefix on every automatic lot top-up (the owner list reads it). */

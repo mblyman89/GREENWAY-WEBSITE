@@ -340,12 +340,42 @@ const LEGACY_CONCENTRATE_TYPES: ReadonlySet<string> = new Set([
   "food grade solvent concentrate",
 ]);
 
+/**
+ * BA-1 (owner, 2026-12-23, verbatim: "Go slow and make it all perfect. If the
+ * one thing you are working on is not, in your opinion, perfect, keep
+ * hardening it."): the name rules below were hardened against every product
+ * name the live store actually sold Nov-Dec 2026 (books-accuracy
+ * FINDINGS-LOG Q13b: $31,267.22 of cost filed in one account on receipt and
+ * relieved from another on sale). Vendors write "PR", "Cones", "SugarStix",
+ * "Joints", "2pk", "2ct", "28 x .5g", "510 Vape", "Tanker", "TN BAR",
+ * "PLUME"; the old rules only knew "preroll", "pack" and "cart". Each rule is
+ * pinned by a real product name in the self-tests.
+ */
+/** The unit count of a multi-unit product: "28 x .5g", "(10x0.5g)", "0.5gx5", "6x0.5g". */
+function multiUnitCount(rawLower: string): number {
+  let best = 0;
+  for (const m of rawLower.matchAll(/(\d+)\s*x\s*\d*\.?\d+\s*(?:g|mg|ml)\b/g)) best = Math.max(best, Number(m[1]));
+  for (const m of rawLower.matchAll(/\d*\.?\d+\s*g\s*x\s*(\d+)\b/g)) best = Math.max(best, Number(m[1]));
+  return best;
+}
+
 export function inventoryTypeSlug(inventoryType: string | null | undefined, productName: string | null | undefined): string | null {
   const t = normaliseCategoryKey(inventoryType ?? "");
   const n = ` ${normaliseCategoryKey(productName ?? "").replace(/\bpre roll/g, "preroll")} `;
-  const pre = /\bpreroll/.test(n);
-  const pack = /\b(\d+ ?pack|pack|multipack)\b/.test(n);
-  const blunt = /\bblunt\b/.test(n);
+  const raw = (productName ?? "").toLowerCase();
+  const multi = multiUnitCount(raw) >= 2;
+  // Pack: "3pack", "2-Pack", "Packs", "multipack", "2pk", "10pk", "1G/3PK",
+  // "2ct", "Joint Jar", or a multi-unit count ("28 x .5g").
+  const pack =
+    /\b(\d+ ?packs?|packs?|multipack|\d+ ?pk|\d+ ?ct|joint jar)\b/.test(n) || /\d+\s*pk\b/.test(raw) || multi;
+  const blunt = /\bblunts?\b/.test(n);
+  // "preroll" and "joint(s)" (SMC "Infused Joint", "SUNGROWN JOINTS") mean a
+  // pre-roll on every state type.
+  const pre = /\bpreroll/.test(n) || /\bjoints?\b/.test(n);
+  // The short vendor words ("PR", "Cones", "SugarStix", "Rolls", "Tube",
+  // "Glass/Ceramic Tip") are read ONLY on the flower-family state types, where
+  // they cannot mean a concentrate (a "Rosin" or "Stick Vape" is filed above).
+  const preLoose = pre || /\b(pr|cones?|\w*stixx?|rolls?|tube|glass tip|ceramic tip)\b/.test(n);
   // Legacy WA (pre-2019 LCB) concentrate inventory types still appear on some
   // vendors' WCIA transfers — e.g. "Non-Solvent based Concentrate" (rosin,
   // hash, kief) refused Grow Op Farms WA413287.TRCHWA (lot WA413287.INY6IF,
@@ -353,8 +383,12 @@ export function inventoryTypeSlug(inventoryType: string | null | undefined, prod
   // product-name rules as "Concentrate for Inhalation" and can never reach a
   // non-cannabis account.
   if (t === "concentrate for inhalation" || LEGACY_CONCENTRATE_TYPES.has(t)) {
-    if (/\b(disposable|aio|all in one)\b/.test(n)) return "disposable-cartridge";
-    if (/\b(cartridge|cart|pod)\b/.test(n)) return "cartridge";
+    // Disposable first: "All-In-One Cart" is a disposable, not a cartridge.
+    // "TN BAR", "Micro Bar", "HSR PLUME" are disposable bars/pens.
+    if (/\b(disposables?|aio|all in one|bar|plume|rtu)\b/.test(n)) return "disposable-cartridge";
+    // "510 Vape", "510 Tanker", "Gas Tank", "1g Tank", "Diamond Series VR", "PLCART".
+    // ("Rove Diamond Series RTU" = ready-to-use, a disposable, matched above.)
+    if (/\b(cartridges?|carts?|pods?|510|vape|tanks?|tanker|vr|plcart)\b/.test(n)) return "cartridge";
     if (blunt) return "infused-blunt";
     if (pre) return pack ? "infused-preroll-pack" : "infused-preroll";
     if (/\b(rso|feco|rick simpson)\b/.test(n)) return "rso";
@@ -362,14 +396,14 @@ export function inventoryTypeSlug(inventoryType: string | null | undefined, prod
   }
   if (t === "usable marijuana" || t === "usable cannabis" || t === "cannabis mix packaged" || t === "marijuana mix packaged") {
     if (blunt) return "blunt";
-    if (pre) return pack ? "preroll-pack" : "preroll";
+    if (preLoose || pack) return pack || /\bjoints\b/.test(n) ? "preroll-pack" : "preroll";
     if (t.includes("mix") || /\b(trim|shake)\b/.test(n)) return "trim";
-    if (/\b(popcorn|smalls)\b/.test(n)) return "popcorn-bud";
+    if (/\b(popcorn|smalls|small buds?|b buds?|budget|bong buddies)\b/.test(n)) return "popcorn-bud";
     return "flower";
   }
   if (t === "cannabis mix infused" || t === "marijuana mix infused") {
     if (blunt) return "infused-blunt";
-    if (pre) return pack ? "infused-preroll-pack" : "infused-preroll";
+    if (preLoose || pack) return pack ? "infused-preroll-pack" : "infused-preroll";
     return "infused-flower";
   }
   if (t === "solid edible" || t === "capsule") return "edible-solid";
@@ -475,6 +509,25 @@ export function __runReceiptCategoryCoreTests(): void {
     ["Cannabis Mix Infused", null, "Infused Pre-Roll 1g", "infused-preroll"],
     ["EndProduct", "Solid Edible", "Gummies 10pk", "edible-solid"],
     ["EndProduct", "Non-Solvent based Concentrate", "Chronberry Crunch LR Panda Rosin", "concentrate"],
+    // BA-1: real product names received Nov-Dec 2026 (verbatim from inventory_lots).
+    ["EndProduct", "Marijuana Mix Infused", "Wedding Cake SugarStix [1g] [D.O.H. COMPLIANT]", "infused-preroll"],
+    ["EndProduct", "Marijuana Mix Infused", ".5g Isolated PR Cones 2ct - Isolated June Plum PR Cones - 1g", "infused-preroll-pack"],
+    ["EndProduct", "Marijuana Mix Infused", "Infused Bubble Hash Little Snappers - S.S. Boof - 2pk (2x0.5g)", "infused-preroll-pack"],
+    ["EndProduct", "Usable Marijuana", "SUNGROWN JOINTS - ICEBOX - 28g", "preroll-pack"],
+    ["EndProduct", "Usable Marijuana", "28 pk All Flower (No Shake) Joint Jar - Rozay x Tropicana Cherry #12 - 14g", "preroll-pack"],
+    ["EndProduct", "Usable Marijuana", "Pre-Rolls (2x0.5g) Blue Dream", "preroll-pack"],
+    ["EndProduct", "Usable Marijuana", "Bacon's Blunts - Clementine - 1g", "blunt"],
+    ["EndProduct", "Usable Marijuana", "Sunny Smokes-Red Label - Budget Flower - Sour Diesel - 28g", "popcorn-bud"],
+    ["EndProduct", "Concentrate for Inhalation", "Honey Tree - Live Resin 510 Vape - HTE - Master Cheddar - Indica - 1mL", "cartridge"],
+    ["Cartridge", "Concentrate for Inhalation", "Kool Faid Nitro - Grapes Gone Wild - 1g Tank", "cartridge"],
+    ["IntermediateProduct", "Concentrate for Inhalation", "Rove - RV Diamond Series VR - Blue Dream - 1g", "cartridge"],
+    ["EndProduct", "Concentrate for Inhalation", "HSR PLCART 1g Indica - Juiceman DOH", "cartridge"],
+    ["IntermediateProduct", "Concentrate for Inhalation", "Terpnado - TN BAR 1g - Blueberry Express - 1g", "disposable-cartridge"],
+    ["EndProduct", "Concentrate for Inhalation", "HSR PLUME 1g Indica - Juiceman DOH", "disposable-cartridge"],
+    ["IntermediateProduct", "Concentrate for Inhalation", "Rove - RV Diamond Series RTU - Northern Lights - 1g", "disposable-cartridge"],
+    ["IntermediateProduct", "Concentrate for Inhalation", "Pagoda - Disposable Vape - GG4 - 1g", "disposable-cartridge"],
+    // An explicit, known category still wins over the product-name reading.
+    ["Flower", "Usable Marijuana", "Phat Panda Bong Buddies OG Chem", "flower"],
   ];
   for (const [category, inventory_type, product_name, want] of lotCases) {
     const m = mapLotCategory({ category, inventory_type, product_name });

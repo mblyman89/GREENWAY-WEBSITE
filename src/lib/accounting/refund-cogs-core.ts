@@ -65,8 +65,16 @@ export function refundCogsSourceRef(businessDay: string): string {
 }
 
 export type RefundCostLine = {
-  /** A slug from INVENTORY_CATEGORIES. */
+  /** A slug from INVENTORY_CATEGORIES: the COGS account the cost comes OUT of. */
   readonly categorySlug: string;
+  /**
+   * BA-1: the inventory account the cost goes BACK INTO, when it differs from
+   * the COGS category. A sale relieves the drawn lot's own account (sale-cogs-core
+   * inventoryReliefFromDraws), so its exact reversal must put the cost back on
+   * that same account; a restocked return goes back on the lot it was put on.
+   * Absent = the same slug as `categorySlug` (the pre-BA-1 behaviour).
+   */
+  readonly inventorySlug?: string;
   /** Integer cents of cost to put back. */
   readonly costCents: number;
 };
@@ -167,14 +175,41 @@ export function costLinesFromSaleCogs(
     else if (invSlug && l.amountCents < 0) credit.set(invSlug, (credit.get(invSlug) ?? 0) - l.amountCents);
     else return { ok: false, problem: `the sale's cost entry has an unexpected line on ${l.accountCode} (${l.amountCents} cents)` };
   }
+  // BA-1: since a sale relieves each drawn lot's OWN inventory account, the
+  // COGS debit (sale category) and the inventory credit (lot category) need
+  // not be the same slug any more; only the TOTALS must agree. The reversal
+  // is paired off in chart order so every account is reversed by exactly the
+  // amount the sale put on it: the same-slug amounts first (a pre-BA-1 entry
+  // reverses line for line, unchanged), then the remainder across slugs.
+  let dTot = 0;
+  let cTot = 0;
+  for (const v of debit.values()) dTot += v;
+  for (const v of credit.values()) cTot += v;
+  if (dTot !== cTot) {
+    return { ok: false, problem: `the sale's cost entry debits ${fmt(dTot)} of cost but relieves ${fmt(cTot)} of inventory` };
+  }
   const out: RefundCostLine[] = [];
+  const dLeft = new Map(debit);
+  const cLeft = new Map(credit);
   for (const seed of INVENTORY_CATEGORIES) {
-    const d = debit.get(seed.slug) ?? 0;
-    const c = credit.get(seed.slug) ?? 0;
-    if (d !== c) {
-      return { ok: false, problem: `the sale's cost entry for ${seed.slug} debits ${fmt(d)} but relieves ${fmt(c)} of inventory` };
+    const same = Math.min(dLeft.get(seed.slug) ?? 0, cLeft.get(seed.slug) ?? 0);
+    if (same > 0) {
+      out.push({ categorySlug: seed.slug, costCents: same });
+      dLeft.set(seed.slug, (dLeft.get(seed.slug) ?? 0) - same);
+      cLeft.set(seed.slug, (cLeft.get(seed.slug) ?? 0) - same);
     }
-    if (d > 0) out.push({ categorySlug: seed.slug, costCents: d });
+  }
+  const ds = INVENTORY_CATEGORIES.filter((c) => (dLeft.get(c.slug) ?? 0) > 0).map((c) => c.slug);
+  const cs = INVENTORY_CATEGORIES.filter((c) => (cLeft.get(c.slug) ?? 0) > 0).map((c) => c.slug);
+  let i = 0;
+  let j = 0;
+  while (i < ds.length && j < cs.length) {
+    const take = Math.min(dLeft.get(ds[i]) as number, cLeft.get(cs[j]) as number);
+    out.push({ categorySlug: ds[i], inventorySlug: cs[j], costCents: take });
+    dLeft.set(ds[i], (dLeft.get(ds[i]) as number) - take);
+    cLeft.set(cs[j], (cLeft.get(cs[j]) as number) - take);
+    if ((dLeft.get(ds[i]) as number) === 0) i += 1;
+    if ((cLeft.get(cs[j]) as number) === 0) j += 1;
   }
   return { ok: true, lines: out };
 }
@@ -218,6 +253,8 @@ export function buildRefundCogsJournal(input: RefundCogsInput): RefundCogsOutcom
   }
 
   const byCategory = new Map<string, number>();
+  // BA-1: inventory is debited on the account the cost goes back into.
+  const byInventory = new Map<string, number>();
   let restockedCount = 0;
   let destroyedCount = 0;
   let noCostCount = 0;
@@ -246,11 +283,12 @@ export function buildRefundCogsJournal(input: RefundCogsInput): RefundCogsOutcom
     }
     restockedCount += 1;
     for (const l of it.costLines) {
-      if (!INVENTORY_CATEGORIES.some((c) => c.slug === l.categorySlug)) {
+      const inv = l.inventorySlug ?? l.categorySlug;
+      if (!INVENTORY_CATEGORIES.some((c) => c.slug === l.categorySlug) || !INVENTORY_CATEGORIES.some((c) => c.slug === inv)) {
         return {
           kind: "refused",
           code: "REFUND_COGS_UNKNOWN_CATEGORY",
-          explanation: `${it.label} has a cost in the category "${l.categorySlug}", which the books do not recognise. The cost entry was not drafted.`,
+          explanation: `${it.label} has a cost in the category "${l.categorySlug}"${inv !== l.categorySlug ? ` (back into "${inv}")` : ""}, which the books do not recognise. The cost entry was not drafted.`,
         };
       }
       if (!Number.isSafeInteger(l.costCents) || l.costCents < 0) {
@@ -261,6 +299,7 @@ export function buildRefundCogsJournal(input: RefundCogsInput): RefundCogsOutcom
         };
       }
       byCategory.set(l.categorySlug, (byCategory.get(l.categorySlug) ?? 0) + l.costCents);
+      byInventory.set(inv, (byInventory.get(inv) ?? 0) + l.costCents);
     }
   }
 
@@ -268,8 +307,9 @@ export function buildRefundCogsJournal(input: RefundCogsInput): RefundCogsOutcom
   let n = 1;
   let total = 0;
   const cats = INVENTORY_CATEGORIES.filter((c) => (byCategory.get(c.slug) ?? 0) > 0);
-  for (const c of cats) {
-    const cents = byCategory.get(c.slug) as number;
+  const invCats = INVENTORY_CATEGORIES.filter((c) => (byInventory.get(c.slug) ?? 0) > 0);
+  for (const c of invCats) {
+    const cents = byInventory.get(c.slug) as number;
     total += cents;
     lines.push({
       lineNo: n++,
@@ -410,6 +450,38 @@ export function __runRefundCogsCoreTests(): { passed: number; failed: number } {
   ok(s1.ok && s1.lines.length === 1 && s1.lines[0].costCents === 450, "reads the sale's cost");
   ok(!costLinesFromSaleCogs([{ accountCode: "60010", amountCents: 450 }, { accountCode: "20010", amountCents: -400 }]).ok, "unmatched refuses");
   ok(!costLinesFromSaleCogs([{ accountCode: "10110", amountCents: 450 }]).ok, "foreign account refuses");
+
+  // 10. BA-1: a sale whose cost was relieved from the LOT's account (the sale
+  //     said flower, the lot was received as infused-flower). The void must
+  //     put the cost back where it came out: DR 20030 / CR 60010.
+  const x1 = costLinesFromSaleCogs([
+    { accountCode: "60010", amountCents: 450 },
+    { accountCode: "20030", amountCents: -450 },
+  ]);
+  ok(x1.ok && x1.lines.length === 1 && x1.lines[0].categorySlug === "flower" && x1.lines[0].inventorySlug === "infused-flower", "cross-slug pairs flower COGS with infused-flower inventory");
+  if (x1.ok) {
+    const xj = buildRefundCogsJournal({ businessDay: day, items: [ret({ source: "void", label: "Void", costLines: x1.lines })] });
+    ok(xj.kind === "journal", "cross-slug void drafts");
+    if (xj.kind === "journal") {
+      ok(xj.journal.lines[0].accountCode === "20030" && xj.journal.lines[0].amountCents === 450, "DR the lot's inventory account");
+      ok(xj.journal.lines[1].accountCode === "60010" && xj.journal.lines[1].amountCents === -450, "CR the sale's COGS account");
+      ok(xj.journal.lines.reduce((s, l) => s + l.amountCents, 0) === 0, "cross-slug balanced");
+    }
+  }
+  // Mixed: 300 same-slug + 200 cross-slug; same-slug paired first.
+  const x2 = costLinesFromSaleCogs([
+    { accountCode: "60120", amountCents: 500 },
+    { accountCode: "20120", amountCents: -300 },
+    { accountCode: "20130", amountCents: -200 },
+  ]);
+  ok(
+    x2.ok && x2.lines.length === 2 &&
+      x2.lines[0].categorySlug === "cartridge" && x2.lines[0].inventorySlug === undefined && x2.lines[0].costCents === 300 &&
+      x2.lines[1].categorySlug === "cartridge" && x2.lines[1].inventorySlug === "disposable-cartridge" && x2.lines[1].costCents === 200,
+    "same-slug first, then the remainder across slugs",
+  );
+  // An unknown inventory slug on a return line refuses.
+  ok(buildRefundCogsJournal({ businessDay: day, items: [ret({ costLines: [{ categorySlug: "flower", inventorySlug: "mystery", costCents: 1 }] })] }).kind === "refused", "unknown inventory slug refuses");
   ok(slugForCogsAccount("60010") === "flower" && slugForCogsAccount("99999") === null, "COGS account -> slug");
 
   return { passed: n, failed: 0 };
