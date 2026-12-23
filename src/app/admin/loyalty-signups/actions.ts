@@ -17,6 +17,8 @@ import {
 } from "@/lib/loyalty/signups-store";
 import { connectSignupToCustomer } from "@/lib/loyalty/signup-customer-store";
 import { readLoyaltySignups } from "@/lib/loyalty/store";
+import { backfillOnlineOrderSignups } from "@/lib/loyalty/online-order-signup-store";
+import { planSummary } from "@/lib/loyalty/online-order-signup-core";
 
 const VALID: LoyaltyStatus[] = ["new", "entered", "duplicate", "archived"];
 
@@ -186,4 +188,28 @@ export async function importLegacyLoyaltyAction(): Promise<void> {
   revalidatePath("/admin/loyalty-signups");
   // Surface a clear result so a 0-row import isn't a silent no-op.
   redirect(`/admin/loyalty-signups?imported=${imported}&found=${legacy.length}`);
+}
+
+/**
+ * D-LIST-2 S4: add every PAST online-order customer who is not a loyalty
+ * member to the sign-up list for approval. Idempotent: run it as often as
+ * you like, nobody is added twice.
+ */
+export async function backfillOnlineOrderSignupsAction(): Promise<void> {
+  const session = await requirePermission("loyalty.manage");
+  const res = await backfillOnlineOrderSignups();
+  if (!res.ok) {
+    redirect(`/admin/loyalty-signups?status=new&backfill_error=${encodeURIComponent(res.error)}`);
+    return;
+  }
+  await recordAudit({
+    actorId: session.profile.id,
+    actorEmail: session.email,
+    action: "loyalty.online_order_backfill",
+    entityType: "loyalty_signup",
+    entityId: "online-order-backfill",
+    after: { inserted: res.inserted, counts: res.plan.counts },
+  });
+  revalidatePath("/admin/loyalty-signups");
+  redirect(`/admin/loyalty-signups?status=new&source=online-order&backfill=${encodeURIComponent(planSummary(res.plan.counts))}`);
 }

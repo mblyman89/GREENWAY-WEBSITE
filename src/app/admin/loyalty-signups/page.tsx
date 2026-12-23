@@ -22,7 +22,9 @@ import {
   updateLoyaltyNoteAction,
   importLegacyLoyaltyAction,
   connectSignupCustomerAction,
+  backfillOnlineOrderSignupsAction,
 } from "./actions";
+import { ONLINE_ORDER_SIGNUP_SOURCE } from "@/lib/loyalty/online-order-signup-core";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +71,9 @@ export default async function LoyaltySignupReviewPage({
     basis?: string;
     enrolled?: string;
     connect_error?: string;
+    source?: string;
+    backfill?: string;
+    backfill_error?: string;
   }>;
 }) {
   await requirePermission("loyalty.view");
@@ -85,6 +90,14 @@ export default async function LoyaltySignupReviewPage({
   const connectedBasis = sp.basis ?? null;
   const connectedEnrolled = sp.enrolled === "1";
   const connectError = sp.connect_error ?? null;
+  // D-LIST-2 S4: where the sign-up came from (website form / online order / register).
+  const SOURCES = [
+    { key: "", label: "All sources" },
+    { key: ONLINE_ORDER_SIGNUP_SOURCE, label: "From online orders" },
+    { key: "greenway-website", label: "Website form" },
+    { key: REGISTER_SIGNUP_SOURCE, label: "Register" },
+  ];
+  const source = SOURCES.some((x) => x.key === sp.source) ? (sp.source as string) : "";
 
   // ----- Fallback path: Supabase not configured -> read the legacy JSONL -----
   if (!isSupabaseServiceConfigured) {
@@ -137,7 +150,7 @@ export default async function LoyaltySignupReviewPage({
 
   // ----- Database-backed queue -----------------------------------------------
   const [rows, counts] = await Promise.all([
-    listLoyaltySignups({ status, search }),
+    listLoyaltySignups({ status, search, source: source || undefined }),
     getLoyaltyStatusCounts(),
   ]);
 
@@ -161,6 +174,7 @@ export default async function LoyaltySignupReviewPage({
 
   const totalSignups = counts.new + counts.entered + counts.duplicate + counts.archived;
   const exportQs = new URLSearchParams({ status, ...(search ? { q: search } : {}) }).toString();
+  const srcQs = source ? `&source=${encodeURIComponent(source)}` : "";
 
   return (
     <div>
@@ -174,6 +188,7 @@ export default async function LoyaltySignupReviewPage({
             title="How loyalty signups work"
             steps={[
               "Customers who sign up on your site appear in this queue.",
+              "Online-order customers who aren't loyalty members yet are added automatically (source: From online orders) for you to approve. Use Add past online-order customers once to bring in older orders - it never adds anyone twice.",
               "Review the details, then click Mark entered to validate the signup.",
               "The customer record is created (or linked to an existing match) automatically in CRM → Customers, and they're enrolled in the loyalty program.",
               "Export the list as a CSV or Excel file any time.",
@@ -189,6 +204,18 @@ export default async function LoyaltySignupReviewPage({
         action={
           <div className="flex items-center gap-2">
             <ExportButtons baseHref={`/admin/loyalty-signups/export?${exportQs}`} />
+            {canManage ? (
+              <form action={backfillOnlineOrderSignupsAction}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  title="Add every past online-order customer who is not a loyalty member yet to this list for your approval. Safe to run again - nobody is added twice."
+                >
+                  Add past online-order customers
+                </Button>
+              </form>
+            ) : null}
             {canManage ? (
               <form action={importLegacyLoyaltyAction}>
                 <Button
@@ -221,6 +248,17 @@ export default async function LoyaltySignupReviewPage({
                 } (duplicates skipped automatically).`}
           </div>
         )}
+        {sp.backfill ? (
+          <div className="mb-4 rounded-lg border border-[var(--admin-accent)]/40 bg-[var(--admin-accent)]/10 px-4 py-3 text-sm text-[var(--admin-accent)]" data-testid="online-order-backfill-result">
+            Past online orders: {sp.backfill}. Review them below and click <strong>Mark entered</strong> to approve (that
+            creates the customer and enrolls them in points), or <strong>Duplicate</strong> / <strong>Archive</strong> to decline.
+          </div>
+        ) : null}
+        {sp.backfill_error ? (
+          <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            Adding past online-order customers stopped: {sp.backfill_error}. It is safe to click the button again.
+          </div>
+        ) : null}
         {connected && connectedCustomerId && (
           <div className="mb-4 rounded-lg border border-[var(--admin-accent)]/40 bg-[var(--admin-accent)]/10 px-4 py-3 text-sm text-[var(--admin-accent)]">
             {connected === "created"
@@ -253,7 +291,7 @@ export default async function LoyaltySignupReviewPage({
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
-                href={`/admin/loyalty-signups?status=${f.key}${search ? `&q=${encodeURIComponent(search)}` : ""}`}
+                href={`/admin/loyalty-signups?status=${f.key}${search ? `&q=${encodeURIComponent(search)}` : ""}${srcQs}`}
                 className={`rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em] transition ${
                   status === f.key
                     ? "border-[var(--admin-accent)] bg-[var(--admin-accent)] text-black"
@@ -264,8 +302,24 @@ export default async function LoyaltySignupReviewPage({
               </Link>
             ))}
           </div>
+          <div className="flex flex-wrap gap-1.5" data-testid="loyalty-source-filter">
+            {SOURCES.map((x) => (
+              <Link
+                key={x.key || "all"}
+                href={`/admin/loyalty-signups?status=${status}${search ? `&q=${encodeURIComponent(search)}` : ""}${x.key ? `&source=${encodeURIComponent(x.key)}` : ""}`}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  source === x.key
+                    ? "border-[var(--admin-gold)] bg-[var(--admin-gold)]/15 text-[var(--admin-gold)]"
+                    : "border-white/10 text-white/50 hover:text-white"
+                }`}
+              >
+                {x.label}
+              </Link>
+            ))}
+          </div>
           <div className="ml-auto flex items-center gap-2">
             <input type="hidden" name="status" value={status} />
+            {source ? <input type="hidden" name="source" value={source} /> : null}
             <input
               name="q"
               defaultValue={search}
@@ -354,9 +408,14 @@ export default async function LoyaltySignupReviewPage({
                       {s.birthday ? ` · b. ${s.birthday}` : ""}
                     </p>
                     <p className="mt-0.5 text-xs text-white/40">
-                      {s.source === REGISTER_SIGNUP_SOURCE ? "Signed up at the register" : "Submitted"} {formatDate(s.submitted_at)}
+                      {s.source === REGISTER_SIGNUP_SOURCE
+                        ? "Signed up at the register"
+                        : s.source === ONLINE_ORDER_SIGNUP_SOURCE
+                          ? "Auto-added from an online order"
+                          : "Submitted"}{" "}
+                      {formatDate(s.submitted_at)}
                       {s.entered_at ? ` · entered ${formatDate(s.entered_at)}` : ""}
-                      {s.source === REGISTER_SIGNUP_SOURCE ? "" : ` · notify: ${s.notification_status}`}
+                      {s.source === REGISTER_SIGNUP_SOURCE || s.source === ONLINE_ORDER_SIGNUP_SOURCE ? "" : ` · notify: ${s.notification_status}`}
                     </p>
                     {s.staff_note ? (
                       <p className="mt-2 rounded-lg border border-white/10 bg-black/30 p-2 text-xs text-white/60">

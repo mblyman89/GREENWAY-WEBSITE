@@ -195,6 +195,8 @@ export async function consentColumnsApplied(): Promise<boolean | null> {
 
 export type ListLoyaltyFilter = {
   status?: LoyaltyStatus | "all";
+  /** D-LIST-2 S4: exact `source` (e.g. "online-order"); omitted = every source. */
+  source?: string;
   search?: string;
   limit?: number;
 };
@@ -210,6 +212,7 @@ export async function listLoyaltySignups(
   if (filter.status && filter.status !== "all") {
     query = query.eq("status", filter.status);
   }
+  if (filter.source) query = query.eq("source", filter.source);
 
   // GW-021: escape LIKE wildcards + .or() grammar so the term matches literally.
   const like = filter.search ? ilikeContains(filter.search) : null;
