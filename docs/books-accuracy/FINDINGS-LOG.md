@@ -54,3 +54,6 @@ AP 30000 −$177,970.32 (no vendor payments). Excise 32000 −$106,670.88, sales
 
 ### Q17 Setup
 gl_conversion_config: cutover 2026-11-01 / OB date 2026-10-31 (rehearsal). Periods 2026 and 2027 exist for all 4 entities, all open. All 7 posting templates are active and approved.
+
+### Q14 correction (20:55)
+There is no tender/payment table: sales are cash (card buyers use the ATM). So the $169,934 in 10110 is NOT card money. It is the 73 unposted till-close drafts ($155,413) plus about $14.5k from 2 open and 2 closed-not-reconciled drawers, and from sales of days whose close has not posted.
