@@ -81,6 +81,39 @@ export function pinPhoneLayout(prev: BannerDesign, next: BannerDesign): BannerDe
   return { ...next, image, boxes, buttons, ...(elements ? { elements } : {}) };
 }
 
+/** True when the item is switched off for this layout (Hide on phones / Hide on computers). */
+export function hiddenOn(item: { hideOnMobile?: boolean; hideOnDesktop?: boolean }, device: DesignDevice): boolean {
+  return !!(device === "mobile" ? item.hideOnMobile : item.hideOnDesktop);
+}
+
+/** "Reset phone layout": every phone position / size follows the computer again. */
+export function resetPhoneLayout(design: BannerDesign): BannerDesign {
+  return {
+    ...design,
+    image: { ...design.image, focusXMobile: null, focusYMobile: null },
+    boxes: design.boxes.map((b) => ({ ...b, mx: null, my: null, mw: null })),
+    buttons: design.buttons.map((b) => {
+      const rest = { ...b, mx: null, my: null };
+      delete rest.widthM;
+      delete rest.heightM;
+      delete rest.fontSizeM;
+      return rest;
+    }),
+    ...(design.elements ? { elements: design.elements.map((e) => ({ ...e, mx: null, my: null, mw: null, mh: null })) } : {}),
+  };
+}
+
+/** True when the phone layout has any value of its own. */
+export function hasPhoneLayout(design: BannerDesign): boolean {
+  return (
+    design.image.focusXMobile !== null ||
+    design.image.focusYMobile !== null ||
+    design.boxes.some((b) => b.mx !== null || b.my !== null || b.mw !== null) ||
+    design.buttons.some((b) => b.mx !== null || b.my !== null || b.widthM !== undefined || b.heightM !== undefined || b.fontSizeM !== undefined) ||
+    (design.elements ?? []).some((e) => e.mx !== null || e.my !== null || e.mw !== null || e.mh !== null)
+  );
+}
+
 // ── Custom button size, border and letter outline ───────────────────────────
 
 /** Mirrors BUTTON_SIZE_PX in banner-design-core (kept here to avoid a runtime cycle; pinned by the self-test there). */
@@ -305,6 +338,9 @@ export function __runBannerSplitTests(): { passed: number; failed: number } {
   ok(im.image.focusXMobile === 50 && im.image.focusYMobile === 50, "picture focus pinned");
   const added = pinPhoneLayout(d0, D({ boxes: [box("a"), box("new", { x: 80 })] }));
   ok(added.boxes[1]!.mx === null, "new item is not pinned");
+  ok(hiddenOn({ hideOnDesktop: true }, "desktop") && !hiddenOn({ hideOnDesktop: true }, "mobile") && hiddenOn({ hideOnMobile: true }, "mobile"), "hiddenOn per layout");
+  ok(hasPhoneLayout(mv) && !hasPhoneLayout(resetPhoneLayout(mv)), "reset phone layout");
+  ok(!hasPhoneLayout(d0) && hasPhoneLayout(D({ buttons: [btn("b", { heightM: 50 })] })), "phone button size counts as phone layout");
 
   // button size
   ok(Object.keys(normalizeButtonSize({})).length === 0, "nothing set → nothing written");

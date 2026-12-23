@@ -39,7 +39,7 @@ import { KeySheet, StepStrip, Tip, TourStrip, useStudioHelp } from "./StudioHelp
 import { CONTROL_HELP, STEP_TAB, TAB_HELP, makeBannerSteps, type StepId } from "@/lib/cms/studio-help-core";
 import { useStudioDock, type DockSize } from "./useStudioDock";
 import { type ItemRef } from "@/lib/cms/banner-arrange-core";
-import { expandGroups, groupMembers, pinPhoneLayout } from "@/lib/cms/banner-split-core";
+import { expandGroups, groupMembers, hasPhoneLayout, pinPhoneLayout, resetPhoneLayout } from "@/lib/cms/banner-split-core";
 import type { PickerPost } from "./LinkPicker";
 import { useStudioAi } from "./StudioAi";
 import { PrintWorkspace } from "./PrintWorkspace";
@@ -232,28 +232,8 @@ export function BannerStudio({
     setSelection(null);
   }
 
-  function resetPhone() {
-    change({
-      ...design,
-      image: { ...design.image, focusXMobile: null, focusYMobile: null },
-      boxes: design.boxes.map((b) => ({ ...b, mx: null, my: null, mw: null })),
-      buttons: design.buttons.map((b) => {
-        const rest = { ...b, mx: null, my: null };
-        delete rest.widthM;
-        delete rest.heightM;
-        delete rest.fontSizeM;
-        return rest;
-      }),
-      ...(design.elements ? { elements: design.elements.map((e) => ({ ...e, mx: null, my: null, mw: null, mh: null })) } : {}),
-    });
-  }
-
-  const hasPhoneOverrides =
-    design.image.focusXMobile !== null ||
-    design.image.focusYMobile !== null ||
-    design.boxes.some((b) => b.mx !== null || b.my !== null || b.mw !== null) ||
-    design.buttons.some((b) => b.mx !== null || b.my !== null || b.widthM !== undefined || b.heightM !== undefined || b.fontSizeM !== undefined) ||
-    (design.elements ?? []).some((e) => e.mx !== null || e.my !== null || e.mw !== null || e.mh !== null);
+  const resetPhone = () => change(resetPhoneLayout(design));
+  const hasPhoneOverrides = hasPhoneLayout(design);
 
   const siteFonts = useStudioSiteFonts();
   const warnCount = checkAllWidths(design, legacy, siteFonts).length; // D234 C-4: every width
