@@ -12,7 +12,8 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { pacificDayKey, pacificParts, pacificWallTimeToUtcISO, addPacificDays } from "@/lib/reports/timezone";
+import { pacificDayKey, pacificParts, pacificToday, pacificWallTimeToUtcISO, addPacificDays } from "@/lib/reports/timezone";
+import { periodWindowBounds } from "@/lib/payroll/period-picker-core";
 import { BREAK_FLAG_TEXT, dayBreakFlags } from "@/lib/staffing/break-clock-core";
 import { computeTimesheetForPeriod, loadPayPeriod, type PayPeriodRow } from "@/lib/payroll/timesheet-store";
 import type { WeekdayIndex } from "@/lib/payroll/timesheet-core";
@@ -211,12 +212,21 @@ export async function loadTimeCards(periodId: string, admin: Admin = createSupab
 }
 
 /** Periods to pick from: everything on the calendar around today, newest first. */
-export async function loadPeriodChoices(admin: Admin = createSupabaseAdminClient()): Promise<PayPeriodRow[]> {
+export async function loadPeriodChoices(
+  admin: Admin = createSupabaseAdminClient(),
+  today: string = pacificToday(),
+): Promise<PayPeriodRow[]> {
+  // D-LIST-2 S3: a window AROUND today (2y back, 1y ahead). The old "80
+  // newest by start date" dropped the current period once the pay calendar
+  // was generated far enough ahead, so the page opened on a future period.
+  const w = periodWindowBounds(today);
   const { data, error } = await admin
     .from("pay_periods")
     .select("id, label, start_date, end_date, pay_date, pay_frequency, quarter, tax_year, status, approved_by, approved_at, locked_at, notes")
+    .gte("end_date", w.from)
+    .lte("start_date", w.to)
     .order("start_date", { ascending: false })
-    .limit(80);
+    .limit(400);
   if (error) throw new Error(`The pay calendar could not be read: ${short(error)}`);
   return (data ?? []) as unknown as PayPeriodRow[];
 }

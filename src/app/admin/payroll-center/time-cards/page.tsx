@@ -10,6 +10,7 @@ import { Breadcrumbs } from "@/components/admin/ux";
 import { Badge, Button, Card, CardHeader, type BadgeTone } from "@/components/admin/ui";
 import { CalculateOnlyBanner, PayrollCenterNav } from "@/components/admin/payroll-center/PayrollCenterNav";
 import { AddPunch, AdjustPunch } from "@/components/admin/payroll-center/TimeCardPunchTools";
+import { PayPeriodPicker } from "@/components/admin/payroll-center/PayPeriodPicker";
 import { approveTimeCardsAction } from "@/app/admin/payroll-center/actions";
 import { WEEKDAY_LONG, shortDay, weekdayName } from "@/lib/payroll/pay-schedule-core";
 import { decimalHours, fmtMinutes, type CardException, type TimeCard } from "@/lib/payroll/time-card-core";
@@ -54,10 +55,6 @@ function dayHead(d: string) {
 
 function money(c: number) {
   return `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function periodOption(p: PayPeriodRow) {
-  return `${p.start_date} → ${p.end_date} · paid ${p.pay_date} · ${p.status}`;
 }
 
 export default async function TimeCardsPage({
@@ -128,26 +125,24 @@ export default async function TimeCardsPage({
 
         {view && r ? (
           <>
-            {/* Period picker */}
-            <form method="get" className="flex flex-wrap items-center gap-2" data-testid="period-picker">
-              <label htmlFor="period" className="text-xs font-semibold text-[var(--admin-text-muted)]">
-                Pay period
-              </label>
-              <select id="period" name="period" defaultValue={view.period.id} className="rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 py-1.5 text-sm">
-                {periods.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {periodOption(p)}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" variant="neutral" size="sm">
-                Show
-              </Button>
-              <Badge tone={view.period.status === "planned" ? "gold" : "green"}>{view.period.status}</Badge>
-              <span className="text-xs text-[var(--admin-text-muted)]">
-                Workweek: {view.workweekStartsOn === null ? "not set" : `starts ${WEEKDAY_LONG[view.workweekStartsOn]}`}
-              </span>
-            </form>
+            {/* Period picker (D-LIST-2 S3: readable cards + prev/current/next, lands on the current period) */}
+            <PayPeriodPicker
+              periods={periods}
+              chosenId={view.period.id}
+              today={today}
+              hrefFor={(id) => `/admin/payroll-center/time-cards?period=${id}${sp.emp ? `&emp=${sp.emp}` : ""}`}
+              extra={
+                <>
+                  <Badge tone={view.period.status === "planned" ? "gold" : "green"}>{view.period.status}</Badge>
+                  <span className="text-[var(--admin-text-muted)]">
+                    Workweek: {view.workweekStartsOn === null ? "not set" : `starts ${WEEKDAY_LONG[view.workweekStartsOn]}`}
+                  </span>
+                  <Link className="ml-auto text-[var(--admin-accent)] underline" href={`/admin/payroll-center/pay-preview?period=${view.period.id}`}>
+                    Pay preview for this period
+                  </Link>
+                </>
+              }
+            />
 
             {view.workweekStartsOn === null ? (
               <p className="rounded-[var(--admin-radius)] bg-[var(--admin-gold-soft)] px-4 py-2 text-sm text-[var(--admin-gold)]">
