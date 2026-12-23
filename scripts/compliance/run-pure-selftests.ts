@@ -1229,6 +1229,7 @@ import { __runBannerEnterTests } from "../../src/lib/cms/banner-enter-core";
 import { __runWebVitalsTests } from "../../src/lib/analytics/web-vitals-core";
 import { __runStoreHoursCoreTests } from "../../src/lib/seo/store-hours-core";
 import { __runDesignMoveCoreTests } from "../../src/lib/cms/design-move-core";
+import { __runBannerSplitTests } from "../../src/lib/cms/banner-split-core";
 import { __runDesignDragCoreTests } from "../../src/lib/cms/design-drag-core";
 import { __runBannerAiCoreTests } from "../../src/lib/cms/banner-ai-core";
 import { __runLinkTargetCoreTests } from "../../src/lib/cms/link-target-core";
@@ -2898,6 +2899,7 @@ __runLiquidVolumeTests();
   assertRan("web-vitals-core", __runWebVitalsTests(), 19); // R59-S4 real page-speed numbers
   assertRan("banner-compare-core", __runBannerCompareTests(), 22); // R55-S1: banner comparison
   assertRan("store-hours-core", __runStoreHoursCoreTests(), 40); // R47: Google store listing hours
+  assertRan("banner-split-core", __runBannerSplitTests(), 30); // D-HERO-1: phone/computer split, button sizes, groups
   assertRan("design-move-core", __runDesignMoveCoreTests(), 58); // R41 S7: hub preview Move-mode owners + per-owner movers
   assertRan("design-drag-core", __runDesignDragCoreTests(), 16); // R41 S7: preview drag geometry (top-left %, container-query device, nudge)
   assertRan("banner-ai-core", __runBannerAiCoreTests(), 38); // R41 S8: AI placement reply parser + apply (drafts only)

@@ -337,8 +337,9 @@ export async function createCarouselSlide(
       text_align: "left",
       draft_image_focus: "right",
       draft_text_align: "left",
-      draft_title: "New slide",
-      draft_description: "Add your headline and copy, then publish.",
+      // D-HERO-1: start blank — placeholder copy used to leak onto the live site.
+      draft_title: "",
+      draft_description: "",
       ctas: [],
       draft_ctas: [],
       last_edited_by: editorId,

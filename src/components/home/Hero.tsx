@@ -9,7 +9,6 @@ import { CarouselRotationButton } from "@/components/site/CarouselRotationButton
 import { useCarouselAutoplay } from "@/components/site/useCarouselAutoplay";
 import { dwellMs, slideFetchPriority, wordCount } from "@/lib/site/carousel-autoplay-core";
 import { DesignedBanner } from "@/components/site/DesignedBanner";
-import { ensureBoundBoxes } from "@/lib/cms/banner-design-core";
 import { clickZoneAttrs } from "@/lib/analytics/click-events-core";
 import {
   effectiveLayout,
@@ -373,7 +372,7 @@ function AdvancedSlide({
     return (
       <div className={`w-full ${wrapperCls}`} {...common}>
         <DesignedBanner
-          design={ensureBoundBoxes(adv.design, words)}
+          design={adv.design}
           imageSrc={slide.image || adv.imageMobile}
           imageAlt={slide.imageAlt || slide.title || "Greenway"}
           legacy={words}

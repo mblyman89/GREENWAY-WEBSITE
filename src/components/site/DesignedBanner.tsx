@@ -193,7 +193,7 @@ export function DesignedBanner({
               key={el.id}
               {...(el.anim.alt ? { role: "img", "aria-label": el.anim.alt } : { "aria-hidden": true })}
               style={css({ ...withZ(elementStyle(el), el.id), ...(animWantsPointer(el.anim) ? { pointerEvents: "auto", cursor: el.anim.start === "click" ? "pointer" : "default" } : {}) })}
-              className={`gw-dbox${el.hideOnMobile ? " gw-hide-sm" : ""}`}
+              className={`gw-dbox${el.hideOnMobile ? " gw-hide-sm" : ""}${el.hideOnDesktop ? " gw-hide-lg" : ""}`}
               {...(editable ? { "data-gw-design-element": el.id } : {})}
               {...en(el.id)}
             >
@@ -204,7 +204,7 @@ export function DesignedBanner({
               key={el.id}
               aria-hidden="true"
               style={css(withZ(elementStyle(el), el.id))}
-              className={`gw-dbox${el.hideOnMobile ? " gw-hide-sm" : ""} ${elementHoverClass(el)}`.trim()}
+              className={`gw-dbox${el.hideOnMobile ? " gw-hide-sm" : ""}${el.hideOnDesktop ? " gw-hide-lg" : ""} ${elementHoverClass(el)}`.trim()}
               {...(editable ? { "data-gw-design-element": el.id } : {})}
               {...en(el.id)}
             >
@@ -219,7 +219,7 @@ export function DesignedBanner({
           const Tag = boxEl(b, i);
           const suffix = bindSuffix(b);
           const boxCss = css(withZ(b.curve ? curvedBoxStyle(b, mode) : boxStyle(b, mode), b.id));
-          const boxCls = `gw-dbox${b.hideOnMobile ? " gw-hide-sm" : ""} ${boxMotionClass(b)}`.trim();
+          const boxCls = `gw-dbox${b.hideOnMobile ? " gw-hide-sm" : ""}${b.hideOnDesktop ? " gw-hide-lg" : ""} ${boxMotionClass(b)}`.trim();
           // R58-S3: countdown / auto deal badge — a small client island ticks it.
           if (b.live) return <LiveBox key={b.id} as={Tag} box={b} card={card} text={text} style={boxCss} className={boxCls} attrs={{ ...(editable ? { "data-gw-design-box": b.id } : {}), ...en(b.id) }} />;
           return (
@@ -241,7 +241,7 @@ export function DesignedBanner({
           if (!btn.enabled || !btn.label.trim() || !btn.href.trim()) return null;
           const style = css(withZ(buttonStyle(btn, mode), btn.id));
           const fxc = buttonFxClass(btn);
-          const className = `gw-dbox gw-dbtn${btn.hideOnMobile ? " gw-hide-sm" : ""}${fxc ? ` ${fxc}` : ""}`;
+          const className = `gw-dbox gw-dbtn${btn.hideOnMobile ? " gw-hide-sm" : ""}${btn.hideOnDesktop ? " gw-hide-lg" : ""}${fxc ? ` ${fxc}` : ""}`;
           const hooks = { ...(editable ? { "data-gw-design-button": btn.id } : {}), ...en(btn.id) };
           const external = linkKindOf(btn.href) === "external" || linkKindOf(btn.href) === "contact";
           if (external || btn.newTab) {

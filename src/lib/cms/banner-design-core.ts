@@ -32,6 +32,7 @@ import { buttonFxStyle, normalizeButtonFx, type ButtonFx } from "@/lib/cms/butto
 import { normalizeBeam, normalizeTextMotion, textMotion, type Beam, type TextMotionFields } from "@/lib/cms/banner-motion-core";
 import { MAX_ANIMS } from "@/lib/cms/banner-anim-core";
 import { MAX_ELEMENTS, normalizeElement, normalizeOrder, resolveLayers, type DesignElement, type LayerRef } from "@/lib/cms/banner-elements-core";
+import { FIXED_PAD_EM, buttonDims, normalizeButtonSize, normalizeGrp, type ButtonSizeFields } from "@/lib/cms/banner-split-core";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -266,6 +267,10 @@ export type DesignTextBox = {
   enter?: Enter;
   /** D263 S4: print artistic type (3D, long shadow, retro, glitch, emboss, picture-filled letters). */
   art?: TextArt;
+  /** D-HERO-1: shown on phones only (hidden in the computer layout). Written only when true. */
+  hideOnDesktop?: boolean;
+  /** D-HERO-1: saved group id (Group button); grouped items select and move together. */
+  grp?: string;
 } & TextMotionFields;
 
 export type DesignButton = {
@@ -293,7 +298,12 @@ export type DesignButton = {
   rotate?: number;
   /** R59: entrance animation; absent = just there. */
   enter?: Enter;
-} & ButtonFx;
+  /** D-HERO-1: shown on phones only. Written only when true. */
+  hideOnDesktop?: boolean;
+  /** D-HERO-1: saved group id. */
+  grp?: string;
+} & ButtonFx &
+  ButtonSizeFields;
 
 export type DesignOverlay = {
   kind: DesignOverlayKind;
@@ -654,6 +664,8 @@ export function normalizeTextBox(raw: unknown, fallbackId: string, minSize: numb
     ...normalizeTextMotion(raw),
     ...enterField(raw.enter),
     ...(normalizeTextArt(raw.art) ? { art: normalizeTextArt(raw.art) } : {}),
+    ...(raw.hideOnDesktop === true ? { hideOnDesktop: true } : {}),
+    ...normalizeGrp(raw.grp),
   };
 }
 
@@ -702,6 +714,10 @@ export function normalizeButton(raw: unknown, fallbackId: string): DesignButton 
     // R56-S4: icon / gradient / shadow / hover / attention / corner — only when used.
     ...normalizeButtonFx(raw, normalizeHex(raw.bg, d.bg)),
     ...enterField(raw.enter),
+    // D-HERO-1: custom width / height / text size per layout, border + letter outline.
+    ...normalizeButtonSize(raw),
+    ...(raw.hideOnDesktop === true ? { hideOnDesktop: true } : {}),
+    ...normalizeGrp(raw.grp),
   };
 }
 
@@ -1317,8 +1333,19 @@ export const BUTTON_SIZE_PX: Record<DesignButtonSize, { h: number; hm: number; f
   lg: { h: 48, hm: 40, font: 15, fontM: 13, px: 24 },
 };
 
+/** D-HERO-1: one px value in the unit the sizing mode uses (fluid px, Scale cqw, card cqw). */
+function unitPx(px: number, device: DesignDevice, card: SizeArg): string {
+  const m = modeOf(card);
+  if (m === "card") return cardPx(px);
+  if (m === "scale") return `${r4((px / (device === "mobile" ? MOBILE_REF_PX : DESKTOP_REF_PX)) * 100)}cqw`;
+  return `${r4(px)}px`;
+}
+
 export function buttonStyle(btn: DesignButton, card: SizeArg = false): StyleMap {
   const sz = BUTTON_SIZE_PX[btn.size];
+  // D-HERO-1: computer and phone sizes are separate (custom values win over the preset).
+  const dd = buttonDims(btn, "desktop");
+  const dm = buttonDims(btn, "mobile");
   const s: StyleMap = {
     position: "absolute",
     "--gx": `${btn.x}%`,
@@ -1337,22 +1364,41 @@ export function buttonStyle(btn: DesignButton, card: SizeArg = false): StyleMap 
     color: btn.fg,
     textDecoration: "none",
   };
-  dualSize(s, "height", sz.hm, sz.h, card);
-  dualSize(s, "fontSize", sz.fontM, sz.font, card);
+  dualSize(s, "height", dm.h, dd.h, card);
+  dualSize(s, "fontSize", dm.font, dd.font, card);
+  if (dd.w !== null || dm.w !== null) {
+    // Fixed width on one or both layouts; the phone values swap in below 768px
+    // (globals.css, same rule as positions). Unset side = fits the words.
+    const pad = (w: number | null, p: number, dev: DesignDevice) => (w !== null ? `${FIXED_PAD_EM}em` : modeOf(card) === "scale" ? `${r4(p / (dev === "mobile" ? sz.fontM : sz.font))}em` : unitPx(p, dev, card));
+    if (dd.w !== null) s["--gbtw-d"] = unitPx(dd.w, "desktop", card);
+    if (dm.w !== null) s["--gbtw-m"] = unitPx(dm.w, "mobile", card);
+    s["--gbtp-d"] = pad(dd.w, sz.px, "desktop");
+    s["--gbtp-m"] = pad(dm.w, sz.px, "mobile");
+    s.width = "var(--gbtw, var(--gbtw-d, auto))";
+    s.padding = "0 var(--gbtp, var(--gbtp-d))";
+    s.boxSizing = "border-box";
+    s.overflow = "hidden";
+  }
+  if (btn.textStroke) {
+    // Letter outline drawn BEHIND the fill (like text boxes), so thick outlines stay crisp.
+    s.WebkitTextStroke = `${r4(btn.textStroke * 2)}px ${btn.textStrokeColor ?? "#000000"}`;
+    s.paintOrder = "stroke fill";
+  }
   const ff = designFontFamily(btn.font);
   if (ff) s.fontFamily = ff;
   if (btn.rotate) s.rotate = `${btn.rotate}deg`;
   if (btn.mx !== null) s["--gmx"] = `${btn.mx}%`;
   if (btn.my !== null) s["--gmy"] = `${btn.my}%`;
+  const bw = `${r4(btn.borderWidth ?? 1)}px`;
   if (btn.style === "solid") {
     s.backgroundColor = btn.bg;
-    s.border = `1px solid ${btn.border}`;
+    s.border = `${bw} solid ${btn.border}`;
   } else if (btn.style === "outline") {
     s.backgroundColor = "transparent";
-    s.border = `1px solid ${btn.border}`;
+    s.border = `${bw} solid ${btn.border}`;
   } else {
     s.backgroundColor = "transparent";
-    s.border = "1px solid transparent";
+    s.border = `${bw} solid transparent`;
     s.textDecoration = "underline";
     s.textUnderlineOffset = "4px";
   }
