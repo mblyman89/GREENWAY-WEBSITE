@@ -9,6 +9,7 @@
 import { isOwnerEmployeeId } from "@/lib/staffing/store";
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAll } from "@/lib/supabase/chunked-in";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { businessDayFor } from "@/lib/staffing/time";
 import { type DenomCounts, denomTotalMinor, expectedClose, overShort } from "@/lib/registers/cash";
@@ -827,11 +828,15 @@ export async function sessionsInRange(fromDay: string, toDay: string): Promise<(
 async function sessionsWhere(filter: (q: any) => any): Promise<(DrawerSession & { register_name: string })[]> {
   if (!isSupabaseServiceConfigured) return [];
   const admin = createSupabaseAdminClient();
-  const { data } = await filter(admin.from("drawer_sessions").select("*"))
-    .order("business_day", { ascending: false })
-    .order("opened_at", { ascending: false })
-    .limit(5000);
-  return withRegisterNames(admin, (data as DrawerSession[] | null) ?? []);
+  // Paged: PostgREST silently caps one read at 1,000 rows.
+  const rows = await pagedAll<DrawerSession>(async (from, to) => {
+    const { data } = await filter(admin.from("drawer_sessions").select("*"))
+      .order("business_day", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to);
+    return (data as DrawerSession[] | null) ?? [];
+  });
+  return withRegisterNames(admin, rows);
 }
 
 async function withRegisterNames(
