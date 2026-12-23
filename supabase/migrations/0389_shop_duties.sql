@@ -223,6 +223,12 @@ drop policy if exists shop_supply_requests_staff_read on public.shop_supply_requ
 create policy shop_supply_requests_staff_read on public.shop_supply_requests
   for select using (public.is_staff());
 
+-- Supabase no longer auto-grants new public objects (R-RET, 0330): the server
+-- (service_role) gets read/insert/update. No DELETE: history is retired, not removed.
+grant select, insert, update on table public.shop_duties to service_role;
+grant select, insert, update on table public.shop_duty_completions to service_role;
+grant select, insert, update on table public.shop_supply_requests to service_role;
+
 comment on table public.shop_duties is
   '0389 (D-LIST-2 S5): the My Day shop duty catalog (cleaning, merchandising, marketing, safety, supplies). Owner-editable; retired, never deleted. KEEP.';
 comment on table public.shop_duty_completions is
