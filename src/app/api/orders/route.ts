@@ -272,6 +272,19 @@ export async function POST(request: Request) {
     }
   });
 
+  // D-LIST-2 S4: a website customer who is not a loyalty member yet goes on
+  // the loyalty sign-up list for the owner to approve (deduped against
+  // members, the queue and repeat orders). Never blocks checkout.
+  after(async () => {
+    try {
+      const { queueSignupForOrder } = await import("@/lib/loyalty/online-order-signup-store");
+      const r = await queueSignupForOrder(orderId);
+      if (r.queued) console.log(`[loyalty/online-order] ${result.orderNumber}: queued for approval`);
+    } catch (err) {
+      console.error(`[loyalty/online-order] ${result.orderNumber}: queue error`, err);
+    }
+  });
+
   // Receipt print queue (Slice 37). Only queues if a printer is configured
   // and auto-print is enabled. Same `after()` treatment: the insert can no
   // longer be dropped by a platform freeze, and a failure is logged.
