@@ -15,6 +15,7 @@ import {
   CalculateOnlyBanner,
   PayrollCenterNav,
 } from "@/components/admin/payroll-center/PayrollCenterNav";
+import { PayPeriodPicker } from "@/components/admin/payroll-center/PayPeriodPicker";
 import {
   PREVIEW_COLUMNS,
   effectiveRates,
@@ -62,10 +63,6 @@ function money(c: number | null) {
 function cell(kind: "hours" | "money", v: number | null) {
   if (v === null) return "—";
   return kind === "money" ? money(v) : fmtColumn("hours", v);
-}
-
-function periodOption(p: PayPeriodRow) {
-  return `${p.start_date} → ${p.end_date} · paid ${p.pay_date} · ${p.status}`;
 }
 
 const EMPLOYEE_KEYS = new Set([
@@ -179,40 +176,17 @@ export default async function PayPreviewPage({
         ) : null}
 
         {periods.length > 0 && chosen ? (
-          <form
-            method="get"
-            className="flex flex-wrap items-center gap-2"
-            data-testid="period-picker"
-          >
-            <label
-              htmlFor="period"
-              className="text-xs font-semibold text-[var(--admin-text-muted)]"
-            >
-              Pay period
-            </label>
-            <select
-              id="period"
-              name="period"
-              defaultValue={chosen.id}
-              className="rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 py-1.5 text-sm"
-            >
-              {periods.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {periodOption(p)}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="neutral" size="sm">
-              Show
-            </Button>
-            <Button
-              href={`/admin/payroll-center/time-cards?period=${chosen.id}`}
-              variant="neutral"
-              size="sm"
-            >
-              Time cards for this period
-            </Button>
-          </form>
+          <PayPeriodPicker
+            periods={periods}
+            chosenId={chosen.id}
+            today={today}
+            hrefFor={(id) => `/admin/payroll-center/pay-preview?period=${id}`}
+            extra={
+              <Button href={`/admin/payroll-center/time-cards?period=${chosen.id}`} variant="neutral" size="sm">
+                Time cards for this period
+              </Button>
+            }
+          />
         ) : null}
 
         {refused ? (

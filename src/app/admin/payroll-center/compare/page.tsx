@@ -6,6 +6,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { Breadcrumbs } from "@/components/admin/ux";
 import { Badge, Button, Card, CardHeader, type BadgeTone } from "@/components/admin/ui";
 import { CalculateOnlyBanner, PayrollCenterNav } from "@/components/admin/payroll-center/PayrollCenterNav";
+import { PayPeriodPicker } from "@/components/admin/payroll-center/PayPeriodPicker";
 import { pasteSageCsvAction, saveSageEmployeeAction } from "@/app/admin/payroll-center/actions";
 import { PREVIEW_COLUMNS, fmtColumn } from "@/lib/payroll/pay-preview-core";
 import { loadPayPreview, type PayPreviewResult } from "@/lib/payroll/pay-preview-store";
@@ -44,10 +45,6 @@ function money(c: number | null) {
 const cell = (kind: "hours" | "money", v: number | null) => (v === null ? "—" : kind === "money" ? money(v) : fmtColumn("hours", v));
 const signed = (kind: "hours" | "money", v: number | null) => (v === null ? "" : `${v > 0 ? "+" : ""}${kind === "money" ? money(v) : fmtColumn("hours", v)}`);
 const KIND = new Map(PREVIEW_COLUMNS.map((c) => [c.key, c.kind] as const));
-
-function periodOption(p: PayPeriodRow) {
-  return `${p.start_date} → ${p.end_date} · paid ${p.pay_date} · ${p.status}`;
-}
 
 export default async function ComparePage({
   searchParams,
@@ -128,24 +125,17 @@ export default async function ComparePage({
         ) : null}
 
         {periods.length > 0 && chosen ? (
-          <form method="get" className="flex flex-wrap items-center gap-2" data-testid="period-picker">
-            <label htmlFor="period" className="text-xs font-semibold text-[var(--admin-text-muted)]">
-              Pay period
-            </label>
-            <select id="period" name="period" defaultValue={chosen.id} className="rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 py-1.5 text-sm">
-              {periods.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {periodOption(p)}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="neutral" size="sm">
-              Show
-            </Button>
-            <Button href={`/admin/payroll-center/pay-preview?period=${chosen.id}`} variant="neutral" size="sm">
-              Pay preview for this period
-            </Button>
-          </form>
+          <PayPeriodPicker
+            periods={periods}
+            chosenId={chosen.id}
+            today={today}
+            hrefFor={(id) => `/admin/payroll-center/compare?period=${id}`}
+            extra={
+              <Button href={`/admin/payroll-center/pay-preview?period=${chosen.id}`} variant="neutral" size="sm">
+                Pay preview for this period
+              </Button>
+            }
+          />
         ) : null}
 
         {refused ? (
