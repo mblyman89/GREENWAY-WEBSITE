@@ -18,10 +18,21 @@
 // and it is why this module exists as its own file with its own tests.
 //
 // WHAT THIS MODULE IS NOT
-// It is a BUILDER, not a path. Nothing calls it yet, on purpose. It produces a
-// line set; it does not write to the database, does not touch Supabase, and has
-// no side effects. The census records `reachable: MISSING` for the cut-over row
-// and must continue to after this file exists.
+// It is a BUILDER, not a path. It produces a line set; it does not write to the
+// database, does not touch Supabase, and has no side effects.
+//
+// BA-2 (2026-12-23) WIRED IT, on the owner's request, verbatim:
+//   "For opening inventory, the system knows what we brought over from
+//    Cultivera. We did a full store audit scanning every product. Can you build
+//    it so I can just approve the beginning inventory balances and they move
+//    into the correct places in the books?"
+// The caller is opening-balance-service.ts#approveOpeningInventory (reached
+// from the Opening inventory panel on /admin/books/conversion). It reads the
+// live on-hand lots and Other Inventory, feeds them through THIS builder, and
+// stages the result on the gl_opening_balances worksheet. The worksheet's own
+// Post button (gl_bless_opening_balances) is still the only thing that writes
+// a journal. This file stays a pure leaf; the two helpers added for BA-2
+// (snapshotEvidenceRef, snapshotTiming) are pure too.
 //
 // GROUND TRUTH FOR THE INPUT SHAPE (books-71, measured, not assumed)
 // Michael's real Cultivera export, INVENTORIES.xlsx, 3,917 data rows:
@@ -609,6 +620,96 @@ export function describeCutoverPlan(plan: CutoverPlan): string {
 }
 
 // ===========================================================================
+// BA-2: THE SNAPSHOT HELPERS
+//
+// The opening inventory is the shelf at the close of business on the opening
+// balance date. The system's on-hand quantities ARE that shelf (they carry the
+// R50 full store audit applied 2026-11-01 and every sale and delivery since),
+// but only at the moment they are read. These two helpers stamp that moment on
+// the worksheet row and say, in plain words, whether it is the right moment.
+// ===========================================================================
+
+/** Worksheet rows written by the approval carry this prefix, so a re-approval replaces exactly them. */
+export const SNAPSHOT_REF_PREFIX = "inventory-snapshot:";
+
+/** "YYYY-MM-DD" and "HH:MM" in Pacific time for an instant. Pure (Intl only). */
+export function pacificStamp(iso: string): { date: string; time: string } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
+}
+
+/** The evidence reference for a snapshot taken at `iso` (>= 3 chars, as 0176 requires). */
+export function snapshotEvidenceRef(iso: string): string | null {
+  const s = pacificStamp(iso);
+  return s === null ? null : `${SNAPSHOT_REF_PREFIX}${s.date} ${s.time} PT`;
+}
+
+export type SnapshotTiming = {
+  /** right = taken on the opening date (after close) or the next morning (before open). */
+  verdict: "right" | "early" | "late" | "unknown";
+  message: string;
+};
+
+function addDays(isoDate: string, n: number): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const t = Date.parse(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(t)) return null;
+  return new Date(t + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Is a snapshot taken on `pacificDate` the opening inventory for `openingDate`?
+ *
+ * Only two days are right: the opening date itself (read after the last sale)
+ * and the morning after (read before the first sale). Earlier is a rehearsal
+ * that must be approved again; later has the new year's sales in it.
+ */
+export function snapshotTiming(pacificDate: string, openingDate: string): SnapshotTiming {
+  const next = addDays(openingDate, 1);
+  if (next === null || !/^\d{4}-\d{2}-\d{2}$/.test(pacificDate)) {
+    return { verdict: "unknown", message: "The snapshot or opening date could not be read, so its timing cannot be judged." };
+  }
+  if (pacificDate === openingDate) {
+    return {
+      verdict: "right",
+      message: `Taken on the opening date ${openingDate}. Correct as long as it was approved after the last sale of the day.`,
+    };
+  }
+  if (pacificDate === next) {
+    return {
+      verdict: "right",
+      message: `Taken the morning after the opening date. Correct as long as it was approved before the first sale on ${next}.`,
+    };
+  }
+  if (pacificDate < openingDate) {
+    return {
+      verdict: "early",
+      message:
+        `This is a rehearsal: taken ${pacificDate}, before the opening date ${openingDate}. ` +
+        `Every sale and delivery between now and then will change it. Approve again after close on ${openingDate}; ` +
+        `the new approval replaces this one.`,
+    };
+  }
+  return {
+    verdict: "late",
+    message:
+      `Taken ${pacificDate}, after the books opened on ${next}. It already has the new year's sales and deliveries in it, ` +
+      `so it is not the opening shelf. Use the year-end count instead, or approve it only if nothing has moved since ${openingDate}.`,
+  };
+}
+
+// ===========================================================================
 // PURE SELF-TESTS
 //
 // Registered in scripts/compliance/run-pure-selftests.ts so they run in a gate
@@ -937,4 +1038,24 @@ export function __runCutoverInventoryCoreTests(): void {
     eq(real.totalInventoryCents, 1000 + 8400 + 5400 + 1992, "exact arithmetic");
     ok(cutoverPlanIsBalanced(real), "balanced");
   }
+
+  // ---- BA-2 snapshot helpers
+  // 2026-12-31 23:30 PT is 2027-01-01 07:30Z: the stamp must be the PACIFIC day.
+  const stamp = pacificStamp("2027-01-01T07:30:00Z");
+  ok(stamp !== null && stamp.date === "2026-12-31" && stamp.time === "23:30", "Pacific stamp, not UTC");
+  // Summer offset (PDT, -7): 2026-07-01T06:59Z is 2026-06-30 23:59 PT.
+  eq(pacificStamp("2026-07-01T06:59:00Z")?.date, "2026-06-30", "PDT offset honoured");
+  eq(pacificStamp("not a date"), null, "garbage instant -> null");
+  eq(snapshotEvidenceRef("2027-01-01T07:30:00Z"), "inventory-snapshot:2026-12-31 23:30 PT", "evidence ref shape");
+  ok((snapshotEvidenceRef("2027-01-01T07:30:00Z") ?? "").startsWith(SNAPSHOT_REF_PREFIX), "ref carries the replace prefix");
+  eq(snapshotEvidenceRef("nope"), null, "no ref for a bad instant");
+  eq(snapshotTiming("2026-12-31", "2026-12-31").verdict, "right", "on the opening date");
+  eq(snapshotTiming("2027-01-01", "2026-12-31").verdict, "right", "the morning after (year boundary)");
+  eq(snapshotTiming("2026-12-23", "2026-12-31").verdict, "early", "a rehearsal");
+  eq(snapshotTiming("2027-01-02", "2026-12-31").verdict, "late", "two days late");
+  eq(snapshotTiming("2026-11-01", "2026-10-31").verdict, "right", "the old Nov-1 cut-over shape");
+  eq(snapshotTiming("2026-03-01", "2026-02-28").verdict, "right", "month boundary in a non-leap year");
+  eq(snapshotTiming("x", "2026-12-31").verdict, "unknown", "unreadable date");
+  eq(snapshotTiming("2026-12-31", "bad").verdict, "unknown", "unreadable opening date");
+  ok(snapshotTiming("2026-12-23", "2026-12-31").message.includes("replaces"), "the rehearsal message says re-approval replaces it");
 }

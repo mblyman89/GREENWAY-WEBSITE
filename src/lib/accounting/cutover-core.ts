@@ -245,24 +245,85 @@ export const RETAINED_EARNINGS_CODE = "40300";
  * and there are legitimate reasons for any one of them to be absent.
  */
 export const EXPECTED_OPENING_ACCOUNTS: ReadonlyArray<{
+  /** The code shown in the finding (CUT_MISSING_<code>). */
   code: string;
   label: string;
   why: string;
+  /** Which worksheet account codes satisfy this expectation. */
+  covers: (accountCode: string) => boolean;
 }> = [
+  // BA-2 (owner, 2026-12-23, verbatim: "Go slow and make it all perfect. If the
+  // one thing you are working on is not, in your opinion, perfect, keep
+  // hardening it."): these two were written against an early draft chart and
+  // pointed at the WRONG accounts. In the chart actually seeded by 0173,
+  // 10100 is "Cash on Hand - Vault" and 12100 is "Employee Advances
+  // Receivable", so a perfect worksheet warned that the bank and the inventory
+  // were missing, and a worksheet with no bank balance at all stayed silent as
+  // long as the vault had one. Measured against live gl_accounts 2026-12-23.
   {
-    code: "10100",
-    label: "the operating bank account",
+    code: "10200",
+    label: "the operating bank account (Bank - Operating)",
     why: "A business with a bank account has a balance in it on the day it converts.",
+    covers: (c) => c === "10200",
   },
   {
-    code: "12100",
-    label: "inventory",
+    code: "200xx",
+    label: "inventory (the 200xx category accounts, Flower 20010 through Greenway Merch 20220)",
     why:
       "A retailer holds inventory. On a conversion this is also the number that " +
-      "drives cost of goods sold, and under §280E it is the deduction that " +
-      "actually survives — an understated opening inventory overstates income.",
+      "drives cost of goods sold, and under \u00a7280E it is the deduction that " +
+      "actually survives \u2014 an understated opening inventory overstates income.",
+    covers: (c) => isShelfInventoryAccount(c),
   },
 ];
+
+/**
+ * The account type a code implies in THIS chart (coa-core COA_BLOCKS, 0173):
+ * 1 cash & current assets, 2 inventory & other assets, 3 liabilities,
+ * 4 equity, 5 revenue, 6 COGS, 7 expense, 8 other income/expense.
+ *
+ * BA-2: the conversion page used to guess 2xxxx = liability and 3xxxx =
+ * equity (a generic chart, not this one), so every inventory row was called a
+ * liability and every tax payable equity. Only the P&L warning reads this, so
+ * the old guess only ever produced a quiet wrong label, but a label on an
+ * opening balance sheet is read by the owner and must be right.
+ * Block 8 is split by the database type; the default here is the safe one
+ * (it is still a P&L account, which is all the review asks).
+ */
+export function accountTypeForCode(code: string): AccountType {
+  const c = code.trim();
+  switch (c.charAt(0)) {
+    case "1":
+    case "2":
+      return "asset";
+    case "3":
+      return "liability";
+    case "4":
+      return "equity";
+    case "5":
+      return "income";
+    case "6":
+      return "cogs";
+    case "7":
+    case "9":
+      return "expense";
+    case "8":
+      return "other_expense";
+    default:
+      return "other_expense";
+  }
+}
+
+/**
+ * The shelf inventory accounts: the 21 category leaves 20010..20220 under the
+ * 20000 control. NOT 20800 In Transit, 20810 Shrink Reserve or 20890
+ * Quarantine, which are not counted product on a shelf.
+ */
+export function isShelfInventoryAccount(code: string): boolean {
+  if (!/^20[0-9]{3}$/.test(code)) return false;
+  const n = Number(code);
+  return n >= 20010 && n <= 20220;
+}
 
 /**
  * REVIEW THE OPENING BALANCE WORKSHEET.
@@ -356,7 +417,8 @@ export function reviewOpeningBalances(
   // ── WARN: an expected account is simply absent ───────────────────────────
   const stagedCodes = new Set(staged.map((r) => r.accountCode));
   for (const expected of EXPECTED_OPENING_ACCOUNTS) {
-    if (!stagedCodes.has(expected.code) && staged.length > 0) {
+    const present = [...stagedCodes].some((c) => expected.covers(c));
+    if (!present && staged.length > 0) {
       findings.push({
         code: `CUT_MISSING_${expected.code}`,
         severity: "warn",
@@ -367,6 +429,30 @@ export function reviewOpeningBalances(
         accountCodes: [expected.code],
       });
     }
+  }
+
+  // ── WARN: inventory entered twice (BA-2) ─────────────────────────────────
+  //
+  // The approved count stages one inventory_count row per category account.
+  // If Sage's own inventory figure is ALSO keyed from the trial balance, the
+  // shelf is on the balance sheet twice and it still balances (the plug
+  // absorbs it). The bible (I-03) says the count REPLACES Sage's inventory
+  // line, so any other 200xx row next to a count is called out by name.
+  const countRows = staged.filter((r) => r.evidenceKind === "inventory_count" && isShelfInventoryAccount(r.accountCode));
+  const otherInventoryRows = staged.filter((r) => r.evidenceKind !== "inventory_count" && isShelfInventoryAccount(r.accountCode));
+  if (countRows.length > 0 && otherInventoryRows.length > 0) {
+    findings.push({
+      code: "CUT_INVENTORY_TWICE",
+      severity: "warn",
+      concern:
+        "Inventory is on this worksheet from the approved count AND from another source. " +
+        "The shelf would be counted twice, and the sheet would still balance because the " +
+        "difference is plugged to Opening Balance Equity.",
+      suggestion:
+        "The approved count replaces Sage's inventory line. Remove the non-count inventory " +
+        "row(s), and book any difference between the count and Sage as an adjusting entry in Sage.",
+      accountCodes: otherInventoryRows.map((r) => r.accountCode),
+    });
   }
 
   // ── WARN: income statement accounts on an opening balance sheet ──────────
@@ -668,8 +754,8 @@ function row(over: Partial<OpeningRow> & { accountCode: string }): OpeningRow {
 /** A minimal balanced worksheet that trips no warnings. */
 function balancedSheet(): OpeningRow[] {
   return [
-    row({ accountCode: "10100", amountCents: 5000000, evidenceKind: "bank_statement" }),
-    row({ accountCode: "12100", amountCents: 3000000, evidenceKind: "inventory_count" }),
+    row({ accountCode: "10200", amountCents: 5000000, evidenceKind: "bank_statement" }),
+    row({ accountCode: "20010", amountCents: 3000000, evidenceKind: "inventory_count" }),
     row({
       accountCode: RETAINED_EARNINGS_CODE,
       accountType: "equity",
@@ -859,26 +945,74 @@ export function __runCutoverCoreTests(): void {
 
   // ── a missing expected account ───────────────────────────────────────────
   {
-    const rows = balancedSheet().filter((r2) => r2.accountCode !== "12100");
+    const rows = balancedSheet().filter((r2) => r2.accountCode !== "20010");
     const r = reviewOpeningBalances(rows);
     ok(
-      r.findings.some((f) => f.code === "CUT_MISSING_12100"),
+      r.findings.some((f) => f.code === "CUT_MISSING_200xx"),
       "missing inventory is called out (it drives COGS and 280E)",
     );
     // NEGATIVE CONTROL
     ok(
       !reviewOpeningBalances(balancedSheet()).findings.some(
-        (f) => f.code === "CUT_MISSING_12100",
+        (f) => f.code === "CUT_MISSING_200xx",
       ),
       "inventory present means no warning",
     );
+    // BA-2: ANY shelf category account satisfies it (the count stages one row
+    // per category), and the old wrong codes no longer do.
+    const merchOnly = balancedSheet().map((r2) => (r2.accountCode === "20010" ? { ...r2, accountCode: "20220" } : r2));
+    ok(!reviewOpeningBalances(merchOnly).findings.some((f) => f.code === "CUT_MISSING_200xx"), "20220 counts as inventory");
+    const transitOnly = balancedSheet().map((r2) => (r2.accountCode === "20010" ? { ...r2, accountCode: "20800" } : r2));
+    ok(reviewOpeningBalances(transitOnly).findings.some((f) => f.code === "CUT_MISSING_200xx"), "20800 In Transit is not shelf inventory");
+    const advancesNotInventory = balancedSheet().map((r2) => (r2.accountCode === "20010" ? { ...r2, accountCode: "12100" } : r2));
+    ok(reviewOpeningBalances(advancesNotInventory).findings.some((f) => f.code === "CUT_MISSING_200xx"), "12100 is Employee Advances, not inventory");
+    const vaultNotBank = balancedSheet().map((r2) => (r2.accountCode === "10200" ? { ...r2, accountCode: "10100" } : r2));
+    ok(reviewOpeningBalances(vaultNotBank).findings.some((f) => f.code === "CUT_MISSING_10200"), "10100 is the Vault, not the bank");
+    ok(!reviewOpeningBalances(balancedSheet()).findings.some((f) => f.code === "CUT_MISSING_10200"), "bank present means no bank warning");
+    // shelf-account boundaries
+    ok(isShelfInventoryAccount("20010") && isShelfInventoryAccount("20220"), "shelf bounds inclusive");
+    ok(!isShelfInventoryAccount("20000") && !isShelfInventoryAccount("20800") && !isShelfInventoryAccount("20890") && !isShelfInventoryAccount("20810"), "control/transit/shrink/quarantine excluded");
+    ok(!isShelfInventoryAccount("2001") && !isShelfInventoryAccount("120010"), "not five digits -> no");
+  }
+
+  // ── BA-2: inventory entered twice ──
+  {
+    const twice = [
+      ...balancedSheet(),
+      row({ accountCode: "20010", amountCents: 100, evidenceKind: "sage_trial_balance" }),
+    ];
+    const f = reviewOpeningBalances(twice).findings.find((x) => x.code === "CUT_INVENTORY_TWICE");
+    ok(f !== undefined && f.severity === "warn", "count + Sage inventory is flagged");
+    ok(f !== undefined && f.accountCodes.join(",") === "20010", "names the non-count row");
+    ok(!reviewOpeningBalances(balancedSheet()).findings.some((x) => x.code === "CUT_INVENTORY_TWICE"), "count alone is silent");
+    const sageOnly = balancedSheet().map((r2) => (r2.accountCode === "20010" ? { ...r2, evidenceKind: "sage_trial_balance" as const } : r2));
+    ok(!reviewOpeningBalances(sageOnly).findings.some((x) => x.code === "CUT_INVENTORY_TWICE"), "Sage alone is silent");
+    const excludedSage = [...balancedSheet(), row({ accountCode: "20010", amountCents: 100, evidenceKind: "sage_trial_balance", status: "excluded", exclusionReason: "replaced by count" })];
+    ok(!reviewOpeningBalances(excludedSage).findings.some((x) => x.code === "CUT_INVENTORY_TWICE"), "an excluded Sage row is not counted");
+  }
+
+  // ── BA-2: account type from this chart's blocks ──
+  {
+    eq(accountTypeForCode("10200"), "asset", "block 1 asset");
+    eq(accountTypeForCode("20010"), "asset", "block 2 is INVENTORY (asset), not liability");
+    eq(accountTypeForCode("32000"), "liability", "block 3 liability");
+    eq(accountTypeForCode("40400"), "equity", "block 4 equity");
+    eq(accountTypeForCode("40300"), "equity", "retained earnings equity");
+    eq(accountTypeForCode("50010"), "income", "block 5 revenue");
+    eq(accountTypeForCode("60010"), "cogs", "block 6 cogs");
+    eq(accountTypeForCode("70100"), "expense", "block 7 expense");
+    ok(["other_income", "other_expense"].includes(accountTypeForCode("80100")), "block 8 other");
+    const pandlOnSheet = [...balancedSheet(), row({ accountCode: "50010", accountType: accountTypeForCode("50010"), amountCents: 1 })];
+    ok(reviewOpeningBalances(pandlOnSheet).findings.some((x) => x.code === "CUT_PANDL_ACCOUNT"), "a revenue code is caught as P&L");
+    const invOnSheet = [...balancedSheet(), row({ accountCode: "20020", accountType: accountTypeForCode("20020"), amountCents: 1, evidenceKind: "inventory_count" })];
+    ok(!reviewOpeningBalances(invOnSheet).findings.some((x) => x.code === "CUT_PANDL_ACCOUNT"), "an inventory code is not P&L");
   }
 
   // ── the single-source warning ────────────────────────────────────────────
   {
     const rows: OpeningRow[] = [
-      row({ accountCode: "10100", amountCents: 1000, evidenceKind: "sage_trial_balance" }),
-      row({ accountCode: "12100", amountCents: 1000, evidenceKind: "sage_trial_balance" }),
+      row({ accountCode: "10200", amountCents: 1000, evidenceKind: "sage_trial_balance" }),
+      row({ accountCode: "20010", amountCents: 1000, evidenceKind: "sage_trial_balance" }),
       row({ accountCode: "13000", amountCents: 1000, evidenceKind: "sage_trial_balance" }),
       row({
         accountCode: RETAINED_EARNINGS_CODE,
@@ -924,7 +1058,7 @@ export function __runCutoverCoreTests(): void {
 
   // ── findings are deterministically ordered ───────────────────────────────
   {
-    const rows = balancedSheet().filter((r2) => r2.accountCode !== "12100");
+    const rows = balancedSheet().filter((r2) => r2.accountCode !== "20010");
     const a = reviewOpeningBalances(rows);
     const b = reviewOpeningBalances(rows);
     eq(

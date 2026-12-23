@@ -1113,7 +1113,10 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // BK17 re-measures two stale rows, 0.19 -> 0.14: excise_liability_split and
     // discount_and_comp were already reached by the pos_sale journal (books-82).
     // STATED per rule 89: MEASURED 6/40 = 0.15.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.14);
+    // BA-2 lowers it again, 0.14 -> 0.12: /admin/books/conversion reaches
+    // cutover_inventory_load (approveOpeningInventory).
+    // STATED per rule 89: MEASURED 5/40 = 0.125.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.12);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {
@@ -1530,7 +1533,23 @@ describe("evidence cannot be softened without a test failing", () => {
     // STATED per rule 89: backlog drivers 3 -> 2. BK14 wires loan_activity.
     // STATED per rule 89: backlog drivers 2 -> 1. BK16 names retryManifestBill
     // as the cultivera_manifest_import poster (/admin/books/purchases).
-    expect(drivers.length, "no backlog drivers found - the filter is broken").toBe(1);
+    // STATED per rule 89: backlog drivers 1 -> 0. BA-2 names
+    // opening-balance-service.ts#approveOpeningInventory as the
+    // cutover_inventory_load poster (Opening inventory panel on
+    // /admin/books/conversion), on the owner's words: "Can you build it so I
+    // can just approve the beginning inventory balances and they move into the
+    // correct places in the books?"
+    expect(drivers.length, "a builder with no caller has (re)appeared - wire it or state it").toBe(0);
+
+    // With zero drivers the loop below checks nothing, so the filter is proven
+    // separately (positive control): the same predicate must still catch a row
+    // that has a builder and is unreachable.
+    const isDriver = (r: (typeof drivers)[number]) =>
+      r.builder !== null && r.layers.reachable.status === "MISSING";
+    const cut = census().byKey("cost_of_goods_sold.cutover_inventory_load")!;
+    const unwired = { ...cut, layers: { ...cut.layers, reachable: { ...cut.layers.reachable, status: "MISSING" as const } } };
+    expect(isDriver(unwired), "the driver filter no longer recognises an unwired builder").toBe(true);
+    expect(isDriver(cut)).toBe(false);
 
     for (const r of drivers) {
       expect(

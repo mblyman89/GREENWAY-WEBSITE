@@ -43,6 +43,8 @@ import {
   reconcileParallelRun,
   canRetireLegacySystem,
   __runCutoverCoreTests,
+  accountTypeForCode,
+  isShelfInventoryAccount,
   type OpeningRow,
   type BalanceLine,
 } from "@/lib/accounting/cutover-core";
@@ -65,8 +67,11 @@ function row(over: Partial<OpeningRow> & { accountCode: string }): OpeningRow {
 
 function balancedSheet(): OpeningRow[] {
   return [
-    row({ accountCode: "10100", amountCents: 5000000 }),
-    row({ accountCode: "12100", amountCents: 3000000, evidenceKind: "inventory_count" }),
+    // BA-2: 10200 is the operating bank and 20010 a shelf-inventory account
+    // (live chart). 10100 is the Vault and 12100 Employee Advances, so the old
+    // fixture satisfied the expected-account check with the wrong accounts.
+    row({ accountCode: "10200", amountCents: 5000000 }),
+    row({ accountCode: "20010", amountCents: 3000000, evidenceKind: "inventory_count" }),
     row({
       accountCode: RETAINED_EARNINGS_CODE,
       accountType: "equity",
@@ -294,7 +299,7 @@ describe("reviewOpeningBalances", () => {
 
   it("notices when an expected opening account is simply absent", () => {
     for (const expected of EXPECTED_OPENING_ACCOUNTS) {
-      const rows = balancedSheet().filter((r) => r.accountCode !== expected.code);
+      const rows = balancedSheet().filter((r) => !expected.covers(r.accountCode));
       const r = reviewOpeningBalances(rows);
       expect(
         r.findings.map((f) => f.code),
@@ -740,5 +745,61 @@ describe("cutover-core is PURE", () => {
       expect(s.startsWith("$"), `c=${c}`).toBe(true);
       expect(s.split(".")[1], `c=${c}`).toHaveLength(2);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// BA-2 — owner, verbatim: "Can you build it so I can just approve the beginning
+// inventory balances and they move into the correct places in the books?"
+// The approved count lands on the 200xx shelf accounts, so the reviewer must
+// recognise those as "inventory is present" and must warn when the shelf is
+// brought in twice (count + Sage).
+// ---------------------------------------------------------------------------
+describe("BA-2: shelf inventory accounts and account types follow the live chart", () => {
+  it("isShelfInventoryAccount is exactly 20010..20220", () => {
+    for (const c of ["20010", "20090", "20200", "20220"]) expect(isShelfInventoryAccount(c), c).toBe(true);
+    for (const c of ["20000", "20009", "20221", "20800", "20810", "20890", "12100", "10100", "2001", "200100", " 20010"]) {
+      expect(isShelfInventoryAccount(c), c).toBe(false);
+    }
+  });
+
+  it("the inventory expectation is met by any shelf account and by nothing else", () => {
+    const inv = EXPECTED_OPENING_ACCOUNTS.find((e) => e.code === "200xx");
+    expect(inv).toBeDefined();
+    const sheetWith = (code: string) => [
+      row({ accountCode: "10200", amountCents: 5000000 }),
+      row({ accountCode: code, amountCents: 3000000, evidenceKind: "inventory_count" }),
+      row({ accountCode: RETAINED_EARNINGS_CODE, accountType: "equity", amountCents: -8000000, evidenceKind: "k1_or_return" }),
+    ];
+    expect(reviewOpeningBalances(sheetWith("20220")).findings.map((f) => f.code)).not.toContain("CUT_MISSING_200xx");
+    for (const wrong of ["12100", "20800", "20890", "10100"]) {
+      expect(reviewOpeningBalances(sheetWith(wrong)).findings.map((f) => f.code), wrong).toContain("CUT_MISSING_200xx");
+    }
+  });
+
+  it("warns when the shelf comes from the count AND from another source", () => {
+    const twice = [...balancedSheet(), row({ accountCode: "20090", amountCents: 100, evidenceKind: "sage_trial_balance" })];
+    const f = reviewOpeningBalances(twice).findings.find((x) => x.code === "CUT_INVENTORY_TWICE");
+    expect(f?.severity).toBe("warn");
+    expect(f?.accountCodes).toEqual(["20090"]);
+    // Negative controls.
+    expect(reviewOpeningBalances(balancedSheet()).findings.map((x) => x.code)).not.toContain("CUT_INVENTORY_TWICE");
+    const excluded = [...balancedSheet(), row({ accountCode: "20090", amountCents: 100, evidenceKind: "sage_trial_balance", status: "excluded", exclusionReason: "replaced by the count" })];
+    expect(reviewOpeningBalances(excluded).findings.map((x) => x.code)).not.toContain("CUT_INVENTORY_TWICE");
+  });
+
+  it("accountTypeForCode matches the live chart's blocks (2 is inventory, 4 is equity)", () => {
+    expect(accountTypeForCode("10200")).toBe("asset");
+    expect(accountTypeForCode("20010")).toBe("asset");
+    expect(accountTypeForCode("30000")).toBe("liability");
+    expect(accountTypeForCode("40400")).toBe("equity");
+    expect(accountTypeForCode("50010")).toBe("income");
+    expect(accountTypeForCode("60010")).toBe("cogs");
+    expect(accountTypeForCode("70100")).toBe("expense");
+    expect(["other_income", "other_expense"]).toContain(accountTypeForCode("80100"));
+  });
+
+  it("the self-test still passes", () => {
+    expect(() => __runCutoverCoreTests()).not.toThrow();
   });
 });
