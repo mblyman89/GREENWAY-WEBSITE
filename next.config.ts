@@ -70,8 +70,18 @@ const nextConfig: NextConfig = {
   // runtime via fs. Next's tracer doesn't follow that dynamic read, so include
   // the template explicitly in the route's serverless bundle.
   outputFileTracingIncludes: {
+    // D-LIST-2 S1: Next 16 matches these keys against the ROUTE PATH (no
+    // trailing "/route"), so the old "/excise-export/route" key never matched
+    // and the template was missing on Vercel -> the download 500'd ("dead
+    // page"). Keep both spellings plus a glob so it can't silently miss again.
+    "/admin/reports/compliance/excise-export": [
+      "./src/lib/compliance/templates/**/*",
+    ],
     "/admin/reports/compliance/excise-export/route": [
-      "./src/lib/compliance/templates/LIQ-1295-template.xlsx",
+      "./src/lib/compliance/templates/**/*",
+    ],
+    "/admin/reports/compliance/**": [
+      "./src/lib/compliance/templates/**/*",
     ],
     // SOP Library reads docs/sop/*.md at request time (single source of truth).
     "/admin/staffing/sop-library": ["./docs/sop/*.md"],

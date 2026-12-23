@@ -16,6 +16,7 @@
  */
 import "server-only";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import ExcelJS from "exceljs";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -42,6 +43,15 @@ const TEMPLATE_PATH = path.join(
   "templates",
   "LIQ-1295-template.xlsx",
 );
+
+/**
+ * D-LIST-2 S1: return the bundled template path, or throw a readable message
+ * (instead of a raw ENOENT) that the export route shows on the excise page.
+ */
+function resolveTemplatePath(): string {
+  if (existsSync(TEMPLATE_PATH)) return TEMPLATE_PATH;
+  throw new Error("The LIQ-1295 template file is missing from this deploy. Please tell the developer (excise template not bundled).");
+}
 
 export type ExciseReturnIdentity = {
   licenseNumber: string;
@@ -388,7 +398,7 @@ export async function computeExciseReturnForMonth(
 /** Build the filled LIQ-1295 .xlsx as a Buffer. */
 export async function buildLiq1295Xlsx(data: ExciseReturnData): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(TEMPLATE_PATH);
+  await wb.xlsx.readFile(resolveTemplatePath());
   const ws = wb.getWorksheet("LIQ1295") ?? wb.worksheets[0];
 
   const { identity, boxes } = data;
