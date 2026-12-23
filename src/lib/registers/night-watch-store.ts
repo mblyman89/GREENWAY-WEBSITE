@@ -13,6 +13,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAll } from "@/lib/supabase/chunked-in";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
 import { listBags } from "@/lib/registers/deposit-bag-store";
@@ -73,6 +74,23 @@ async function readOpenBreaks(admin: Admin, cutoff: string): Promise<{ rows: Ope
   return { rows: (second.data as unknown as OpenBreakRow[] | null) ?? [], error: null };
 }
 
+async function readSessions(admin: Admin, from: string, day: string): Promise<{ data: SessRow[] | null; error: { message: string } | null }> {
+  let error: { message: string } | null = null;
+  const data = await pagedAll<SessRow>(async (lo, hi) => {
+    const r = await admin
+      .from("drawer_sessions")
+      .select("register_id, business_day, status, second_count_minor, second_count_flags, over_short_minor, over_short_reason")
+      .or(`status.in.(open,closed),business_day.gte.${from}`)
+      .lt("business_day", day)
+      .order("business_day", { ascending: true })
+      .order("id", { ascending: true })
+      .range(lo, hi);
+    if (r.error) error = { message: r.error.message };
+    return r.error ? [] : ((r.data as unknown as SessRow[] | null) ?? []);
+  });
+  return { data, error };
+}
+
 /** Read everything the report needs. Never throws. */
 export async function gatherFindings(now: Date = new Date()): Promise<WatchFindings> {
   const day = pacificToday();
@@ -106,15 +124,10 @@ export async function gatherFindings(now: Date = new Date()): Promise<WatchFindi
   const breakCutoff = new Date(now.getTime() - LONG_OPEN_BREAK_HOURS * 3_600_000).toISOString();
   const [regs, sess, bags, exc, punches, health, breaks] = await Promise.all([
     admin.from("registers").select("id, name"),
-    admin
-      .from("drawer_sessions")
-      .select("register_id, business_day, status, second_count_minor, second_count_flags, over_short_minor, over_short_reason")
-      // D-BACKLOG-1: the last LOOKBACK_DAYS, plus EVERY older drawer still open
-      // or awaiting its count/reconcile, so nothing old drops off the report.
-      .or(`status.in.(open,closed),business_day.gte.${from}`)
-      .lt("business_day", day)
-      .order("business_day", { ascending: true })
-      .limit(5000),
+    // D-BACKLOG-1: the last LOOKBACK_DAYS, plus EVERY older drawer still open
+    // or awaiting its count/reconcile, so nothing old drops off the report.
+    // Paged (PostgREST caps one read at 1,000 rows); a failed page is an error.
+    readSessions(admin, from, day),
     // every un-banked bag (any age) plus the window's banked ones
     listBags({ sinceDay: from, untilDay: day }),
     admin.from("pos_sale_events").select("received_at").eq("status", "exception").order("received_at", { ascending: true }).limit(500),

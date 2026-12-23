@@ -29,6 +29,7 @@ import "server-only";
  */
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAll } from "@/lib/supabase/chunked-in";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
   clearDepositForBankRow,
@@ -75,6 +76,17 @@ function toLine(r: TxnRow): DepositFeedLine {
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readAllPages(q: () => any): Promise<{ data: TxnRow[] | null; error: { message: string } | null }> {
+  let error: { message: string } | null = null;
+  const data = await pagedAll<TxnRow>(async (lo, hi) => {
+    const r = await q().order("transaction_id", { ascending: true }).range(lo, hi);
+    if (r.error) error = { message: r.error.message };
+    return r.error ? [] : ((r.data as TxnRow[] | null) ?? []);
+  });
+  return error ? { data: null, error } : { data, error: null };
+}
+
 /**
  * The money-in lines on every active Main operating account over the last
  * `DEPOSIT_LOOKBACK_DAYS` days, each marked cleared or not.
@@ -108,15 +120,17 @@ export async function listDepositCandidates(today: string, sinceOverride?: strin
     return { ok: true, candidates: [], accounts: 0 };
   }
 
-  const { data: txns, error: txnErr } = await admin
-    .from("plaid_transactions")
-    .select("transaction_id,account_id,amount_cents,date,name,merchant_name,pending,removed")
-    .in("account_id", mainIds)
-    .eq("removed", false)
-    .lt("amount_cents", 0)
-    .gte("date", since)
-    .order("date", { ascending: false })
-    .limit(sinceOverride ? 3000 : 200);
+  const txnQuery = () =>
+    admin
+      .from("plaid_transactions")
+      .select("transaction_id,account_id,amount_cents,date,name,merchant_name,pending,removed")
+      .in("account_id", mainIds)
+      .eq("removed", false)
+      .lt("amount_cents", 0)
+      .gte("date", since)
+      .order("date", { ascending: false });
+  // D-BACKLOG-1: reaching back pages through every line (no 1,000-row cut).
+  const { data: txns, error: txnErr } = sinceOverride ? await readAllPages(txnQuery) : await txnQuery().limit(200);
   if (txnErr || !txns) {
     return { ok: false, error: `The bank feed could not be read: ${txnErr?.message ?? "no data"}.` };
   }
