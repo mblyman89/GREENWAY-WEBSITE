@@ -24,7 +24,7 @@ export async function GuidedCashPanel({ isOwner, compact = false }: { isOwner: b
   const [drops, duties, missing, floats] = await Promise.all([
     liveDropStatuses(),
     morningDutiesFor(yesterday),
-    missingBagDaysRecent(14),
+    missingBagDaysRecent(),
     floatNotices().catch(() => [] as string[]),
   ]);
 

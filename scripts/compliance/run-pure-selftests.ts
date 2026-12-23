@@ -1281,6 +1281,7 @@ import { __runAtmDailyFillTests } from "../../src/lib/registers/atm-daily-fill-c
 import { __runNightWatchTests } from "../../src/lib/registers/night-watch-core";
 import { __runCcrsCompletenessTests } from "../../src/lib/compliance/ccrs-completeness-core";
 import { __runTaxesOwedTests } from "../../src/lib/compliance/taxes-owed-core";
+import { __runCatchUpTests } from "../../src/lib/compliance/catch-up-core"; // D-BACKLOG-1
 import { __runPartnerTests } from "../../src/lib/ai/partner-core";
 import { __runRoleChecklistTests } from "../../src/lib/registers/role-checklist-core";
 import { __runMenuRetentionTests } from "../../src/lib/menu/menu-retention-core";
@@ -3048,6 +3049,7 @@ __runLiquidVolumeTests();
   assertRan("night-watch-core", __runNightWatchTests(), 36); // D182 S5: morning report from the night watch, red crew items first, a read error is never all clear; email and text built but OFF by default
   assertRan("ccrs-completeness-core", __runCcrsCompletenessTests(), 50); // D183 S6: every sale line filed or held with the same money, lot shortfalls diagnosed with one safe record-only fix
   assertRan("taxes-owed-core", __runTaxesOwedTests(), 20); // D183 S6: excise (LIQ-1295 by the 20th) and sales tax (DOR by the 25th rolled) per month, money check
+  assertRan("catch-up-core", __runCatchUpTests(), 30); // D-BACKLOG-1: every missed past compliance period, drawer history any age, old deposits, past checklist sheets
   assertRan("partner-core", __runPartnerTests(), 47); // D184 S7: Greenway Partner Level 2 by default; the AI never writes; fixes are deterministic proposals bound to approved audited tools; money, counts and CCRS wait for the owner
   assertRan("role-checklist-core", __runRoleChecklistTests(), 60); // D185 S8: My Day role checklists: opening / during / closing / Michael; the step you are on; loud when urgent; validated only when every staff step is done and none unknown
   assertRan("menu-retention-core", __runMenuRetentionTests(), 22); // PERF round P1/P2 (0344): old menu copies cleared after each publish; prune answer read, never guessed; latest_menu_facts walks only when the function is missing, else reports

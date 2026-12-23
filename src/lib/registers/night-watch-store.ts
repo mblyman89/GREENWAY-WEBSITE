@@ -15,9 +15,9 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
-import { listBagsInRange } from "@/lib/registers/deposit-bag-store";
+import { listBags } from "@/lib/registers/deposit-bag-store";
+import { missingBagDaysRecent } from "@/lib/registers/guided-cash-store";
 import { bagStage } from "@/lib/registers/deposit-bag-flow-core";
-import { missingBagDays } from "@/lib/registers/guided-cash-core";
 import { loudFlags } from "@/lib/registers/count-integrity-core";
 import { isOverShortWarning } from "@/lib/registers/over-short-warning-core";
 import { sendStaffAlertEmail } from "@/lib/orders/staff-alert-email";
@@ -109,16 +109,21 @@ export async function gatherFindings(now: Date = new Date()): Promise<WatchFindi
     admin
       .from("drawer_sessions")
       .select("register_id, business_day, status, second_count_minor, second_count_flags, over_short_minor, over_short_reason")
-      .gte("business_day", from)
+      // D-BACKLOG-1: the last LOOKBACK_DAYS, plus EVERY older drawer still open
+      // or awaiting its count/reconcile, so nothing old drops off the report.
+      .or(`status.in.(open,closed),business_day.gte.${from}`)
       .lt("business_day", day)
-      .order("business_day", { ascending: true }),
-    listBagsInRange(from, day),
+      .order("business_day", { ascending: true })
+      .limit(5000),
+    // every un-banked bag (any age) plus the window's banked ones
+    listBags({ sinceDay: from, untilDay: day }),
     admin.from("pos_sale_events").select("received_at").eq("status", "exception").order("received_at", { ascending: true }).limit(500),
     admin.from("time_punches").select("employee_id, clock_in_at").is("clock_out_at", null).eq("punch_kind", "work").lt("clock_in_at", punchCutoff),
     admin.from("platform_health_runs").select("status, created_at").eq("kind", "db_contract").order("created_at", { ascending: false }).limit(1),
     // D211 — breaks still open after LONG_OPEN_BREAK_HOURS (break_reason needs 0348).
     readOpenBreaks(admin, breakCutoff),
   ]);
+  const missingAll = await missingBagDaysRecent();
 
   const names = new Map(((regs.data as { id: string; name: string }[] | null) ?? []).map((r) => [r.id, r.name]));
   if (regs.error) f.readErrors.push(`register names (${regs.error.message}).`);
@@ -154,10 +159,10 @@ export async function gatherFindings(now: Date = new Date()): Promise<WatchFindi
     f.loudSecondCounts = loud;
     f.unexplainedOverShort = os;
 
-    if (!bags.ok) {
-      f.readErrors.push(`deposit bags (${bags.error}).`);
+    if (!missingAll.ok) {
+      f.readErrors.push(`deposit bags (${missingAll.error}).`);
     } else {
-      f.missingBagDays = missingBagDays({ drawerDays: rows.map((r) => r.business_day), bagDays: bags.bags.map((b) => b.businessDay), today: day });
+      f.missingBagDays = missingAll.days;
     }
   }
   if (bags.ok) {

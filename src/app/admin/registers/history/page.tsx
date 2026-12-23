@@ -4,7 +4,9 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs, HelpPanel, EmptyState } from "@/components/admin/ux";
 import { StatCard } from "@/components/admin/StatCard";
 import { Button, Badge } from "@/components/admin/ui";
-import { recentSessions } from "@/lib/registers/store";
+import { recentSessions, sessionsInRange, sessionsNeedingWork } from "@/lib/registers/store";
+import { resolveDrawerHistoryView } from "@/lib/compliance/catch-up-core";
+import { pacificToday } from "@/lib/reports/timezone";
 import { formatCents, overShortLabel } from "@/lib/registers/cash";
 import { CLOSER_COUNT_HIDDEN_TEXT, closerCountVisible, countedCashMinor, loudFlags, cleanFlags } from "@/lib/registers/count-integrity-core";
 import { backHref } from "@/lib/admin/back-link-core";
@@ -45,9 +47,10 @@ function fmtTime(iso: string | null): string {
 export default async function RegisterHistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ back?: string }>;
+  searchParams: Promise<{ back?: string; view?: string; from?: string; to?: string }>;
 }) {
-  const { back } = await searchParams;
+  const sp = await searchParams;
+  const { back } = sp;
   await requirePermission("inventory.manage");
 
   if (!isSupabaseServiceConfigured) {
@@ -60,7 +63,13 @@ export default async function RegisterHistoryPage({
     );
   }
 
-  const sessions = await recentSessions(80);
+  // D-BACKLOG-1: any age. "Needs work" = every drawer still open or awaiting
+  // reconcile; a From/To range reaches back to the first drawer ever.
+  const view = resolveDrawerHistoryView(sp, pacificToday());
+  const sessions =
+    view.mode === "needs_work" ? await sessionsNeedingWork() : view.mode === "range" ? await sessionsInRange(view.from, view.to) : await recentSessions(80);
+  const shownHint = view.mode === "needs_work" ? "All needing work, any age" : view.mode === "range" ? `${view.from} to ${view.to}` : "Most recent 80";
+  const FIELD = "rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-2 py-1 text-sm text-[var(--admin-text)]";
 
   const reconciledCount = sessions.filter((s) => s.status === "reconciled" || s.status === "verified").length;
   const awaiting = sessions.filter((s) => s.status === "closed").length;
@@ -108,7 +117,7 @@ export default async function RegisterHistoryPage({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Sessions shown" value={String(sessions.length)} hint="Most recent 80" accent="muted" />
+        <StatCard label="Sessions shown" value={String(sessions.length)} hint={shownHint} accent="muted" />
         <StatCard label="Awaiting reconcile" value={String(awaiting)} hint="Blind-closed" accent={awaiting > 0 ? "orange" : "muted"} />
         <StatCard
           label="Net over / short"
@@ -127,6 +136,30 @@ export default async function RegisterHistoryPage({
           accent={totalTips > 0 ? "gold" : "muted"}
         />
       </div>
+
+      <form method="get" className="flex flex-wrap items-end gap-2" data-testid="drawer-history-filter">
+        {back ? <input type="hidden" name="back" value={back} /> : null}
+        <label className="text-xs text-white/60">
+          From
+          <input type="date" name="from" defaultValue={view.from ?? ""} className={`${FIELD} mt-1 block`} />
+        </label>
+        <label className="text-xs text-white/60">
+          To
+          <input type="date" name="to" defaultValue={view.to ?? ""} className={`${FIELD} mt-1 block`} />
+        </label>
+        <Button type="submit" variant="neutral" size="sm">Show these days</Button>
+        <Button href={`${BASE}/history?view=needs_work`} variant={view.mode === "needs_work" ? "primary" : "neutral"} size="sm">
+          Everything still needing work (any age)
+        </Button>
+        <Button href={`${BASE}/history`} variant="neutral" size="sm">Most recent</Button>
+      </form>
+      {view.error ? <p className="text-sm text-orange-300">{view.error}</p> : null}
+      {view.mode === "needs_work" && sessions.length > 0 ? (
+        <p className="text-sm text-white/70">
+          Open a drawer&apos;s Till summary, or go to Register Activity: every closed drawer below, however old, is in its Needs
+          attention list for the second count and the reconcile.
+        </p>
+      ) : null}
 
       {sessions.length === 0 ? (
         <EmptyState

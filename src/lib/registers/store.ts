@@ -783,8 +783,9 @@ export async function cashDrawerSummary(): Promise<CashDrawerSummary> {
     }
   }
 
-  const recent = await recentSessions(120);
-  const awaitingReconcile = recent.filter((s) => s.status === "closed").length;
+  // D-BACKLOG-1: count EVERY closed drawer awaiting reconcile, however old.
+  const [recent, stuck] = await Promise.all([recentSessions(120), sessionsNeedingWork()]);
+  const awaitingReconcile = stuck.filter((s) => s.status === "closed").length;
   const reconciledTodaySessions = recent.filter(
     (s) =>
       s.business_day === today &&
@@ -805,6 +806,43 @@ export async function cashDrawerSummary(): Promise<CashDrawerSummary> {
     netOverShortTodayMinor,
     reconciledToday: reconciledTodaySessions.length,
   };
+}
+
+/**
+ * D-BACKLOG-1. Owner: "there are days I have missed in register activity that
+ * I can not access because they are too far back in history." Every drawer
+ * still needing work (closed awaiting second count / reconcile, or left open),
+ * with NO age or row limit. Newest first.
+ */
+export async function sessionsNeedingWork(): Promise<(DrawerSession & { register_name: string })[]> {
+  return sessionsWhere((q) => q.in("status", ["open", "closed"]));
+}
+
+/** D-BACKLOG-1: every drawer in a business-day range (any age), newest first. */
+export async function sessionsInRange(fromDay: string, toDay: string): Promise<(DrawerSession & { register_name: string })[]> {
+  return sessionsWhere((q) => q.gte("business_day", fromDay).lte("business_day", toDay));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function sessionsWhere(filter: (q: any) => any): Promise<(DrawerSession & { register_name: string })[]> {
+  if (!isSupabaseServiceConfigured) return [];
+  const admin = createSupabaseAdminClient();
+  const { data } = await filter(admin.from("drawer_sessions").select("*"))
+    .order("business_day", { ascending: false })
+    .order("opened_at", { ascending: false })
+    .limit(5000);
+  return withRegisterNames(admin, (data as DrawerSession[] | null) ?? []);
+}
+
+async function withRegisterNames(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  sessions: DrawerSession[],
+): Promise<(DrawerSession & { register_name: string })[]> {
+  if (sessions.length === 0) return [];
+  const ids = [...new Set(sessions.map((s) => s.register_id))];
+  const { data: regs } = await admin.from("registers").select("id, name").in("id", ids);
+  const byId = new Map(((regs as { id: string; name: string }[] | null) ?? []).map((r) => [r.id, r.name]));
+  return sessions.map((s) => ({ ...s, register_name: byId.get(s.register_id) ?? "—" }));
 }
 
 export async function recentSessions(limit = 40): Promise<(DrawerSession & { register_name: string })[]> {

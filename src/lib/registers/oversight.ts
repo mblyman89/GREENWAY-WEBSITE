@@ -37,6 +37,7 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
   liveRegisters,
   recentSessions,
+  sessionsNeedingWork,
   cashDrawerSummary,
   dropsForSession,
   type RegisterLive,
@@ -55,6 +56,7 @@ import {
 } from "@/lib/staffing/store";
 import { breakReasonLabel, isLongOpenBreak } from "@/lib/staffing/break-clock-core";
 import { listOrders } from "@/lib/orders/orders-store";
+import { mergeById } from "@/lib/compliance/catch-up-core";
 import type { OrderRow, OrderStatus } from "@/lib/orders/types";
 import { getCockpitSnapshot, type CockpitSnapshot } from "@/lib/admin/cockpit-data";
 import { businessDayFor } from "@/lib/staffing/time";
@@ -284,7 +286,8 @@ export async function getRegisterActivity(): Promise<RegisterActivitySnapshot> {
     getCockpitSnapshot(),
     cashDrawerSummary(),
     liveRegisters(),
-    recentSessions(60),
+    // D-BACKLOG-1: the 60 newest PLUS every older drawer still needing work.
+    Promise.all([recentSessions(60), sessionsNeedingWork()]).then(([r, w]) => mergeById(r, w)),
     onTheClock(),
     listRecentShifts(20),
     listOrders({ status: "all", limit: 40 }),

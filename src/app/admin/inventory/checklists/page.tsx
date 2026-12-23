@@ -30,6 +30,7 @@ import { Breadcrumbs } from "@/components/admin/ux";
 import { Badge } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/pos/format";
 import { pacificToday } from "@/lib/reports/timezone";
+import { catchUpDay } from "@/lib/compliance/catch-up-core";
 import { listAuditSessions, COUNT_QUEUE_STATUSES } from "@/lib/inventory/audit-hub-store";
 import { listSops } from "@/lib/sop-library/load.server";
 import {
@@ -69,14 +70,17 @@ const BASE = "/admin/inventory/checklists";
 export default async function DailyChecklistsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ list?: string; error?: string; ok?: string; edit?: string }>;
+  searchParams: Promise<{ list?: string; error?: string; ok?: string; edit?: string; day?: string }>;
 }) {
   const session = await requirePermission("inventory.count");
   const role = session.profile.role;
   const sp = await searchParams;
   const kind: ChecklistKind = isChecklistKind(sp.list) ? sp.list : "opening";
   const today = pacificToday();
-  const periodKey = checklistPeriodKey(kind, today);
+  // D-BACKLOG-1: managers open a missed past sheet with ?day= to finish it.
+  const pastDay = canSignOff(role) ? catchUpDay(sp.day, today) : null;
+  const periodKey = checklistPeriodKey(kind, pastDay ?? today);
+  const dayQs = pastDay ? `&day=${pastDay}` : "";
   const editing = sp.edit === "1" && canEditCatalog(role);
 
   const [tasksRes, runRes, recentRes, sops] = await Promise.all([
@@ -143,7 +147,7 @@ export default async function DailyChecklistsPage({
         {CHECKLIST_KINDS.map((k) => (
           <Link
             key={k}
-            href={`${BASE}?list=${k}`}
+            href={`${BASE}?list=${k}${dayQs}`}
             className={`rounded-full px-3 py-1 text-xs font-bold ${
               k === kind ? "bg-[var(--admin-accent)] text-white" : "bg-[var(--admin-surface-2)] text-[var(--admin-text-muted)]"
             }`}
@@ -152,6 +156,20 @@ export default async function DailyChecklistsPage({
           </Link>
         ))}
       </nav>
+      {canSignOff(role) ? (
+        <form method="get" className="flex flex-wrap items-end gap-2 text-xs text-[var(--admin-text-muted)]" data-testid="checklist-catch-up">
+          <input type="hidden" name="list" value={kind} />
+          <label>
+            Catch up a missed day
+            <input type="date" name="day" max={today} defaultValue={pastDay ?? ""} className={`${INPUT} ml-2`} />
+          </label>
+          <button className={BTN}>Open that sheet</button>
+          {pastDay ? (
+            <Link href={`${BASE}?list=${kind}`} className="font-bold text-[var(--admin-accent)]">Back to today</Link>
+          ) : null}
+          {pastDay ? <span className="font-bold text-[var(--admin-gold)]">Catching up a past sheet: initials are stamped with the real time you enter them.</span> : null}
+        </form>
+      ) : null}
 
       <section className={CARD} data-testid="checklist-sheet">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
@@ -187,6 +205,7 @@ export default async function DailyChecklistsPage({
                     countsLine={t.liveLine === "cycle_counts" ? countsLine : null}
                     canAct={mayInitial && !signedOff && !missing}
                     myInitials={myInitials}
+                    pastDay={pastDay}
                   />
                 ))}
             </ul>
@@ -204,6 +223,7 @@ export default async function DailyChecklistsPage({
           <form action={signOffAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--admin-border)] pt-4" data-testid="checklist-signoff">
             <input type="hidden" name="run_id" value={run.id} />
             <input type="hidden" name="kind" value={kind} />
+            {pastDay ? <input type="hidden" name="day" value={pastDay} /> : null}
             <label className="flex-1 text-xs text-[var(--admin-text-muted)]">
               Manager sign-off{openCount > 0 ? ` — ${openCount} task${openCount === 1 ? " is" : "s are"} not initialled; write why` : ""}
               <input name="note" className={`${INPUT} mt-1 w-full`} placeholder={openCount > 0 ? "Why tasks were left (required)" : "Note (optional)"} />
@@ -271,6 +291,11 @@ export default async function DailyChecklistsPage({
               <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
                 <span className="text-[var(--admin-text)]">
                   {CHECKLIST_KIND_LABELS[r.kind]} · {describePeriod(r.kind, r.periodKey)}
+                  {!r.signedOffAt && canSignOff(role) && r.periodKey < today ? (
+                    <Link href={`${BASE}?list=${r.kind}&day=${r.periodKey}`} className="ml-2 text-xs font-bold text-[var(--admin-accent)] underline">
+                      Finish it
+                    </Link>
+                  ) : null}
                 </span>
                 <span className="text-xs text-[var(--admin-text-muted)]">
                   {r.signedOffAt
@@ -296,6 +321,7 @@ function TaskRow({
   countsLine,
   canAct,
   myInitials,
+  pastDay,
 }: {
   task: ChecklistTask;
   kind: ChecklistKind;
@@ -304,6 +330,7 @@ function TaskRow({
   countsLine: string | null;
   canAct: boolean;
   myInitials: string;
+  pastDay: string | null;
 }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-2" data-testid="checklist-task">
@@ -343,6 +370,7 @@ function TaskRow({
         <form action={initialTaskAction} className="flex items-center gap-1">
           <input type="hidden" name="task_id" value={task.id} />
           <input type="hidden" name="kind" value={kind} />
+          {pastDay ? <input type="hidden" name="day" value={pastDay} /> : null}
           <input name="initials" defaultValue={myInitials} className={`${INPUT} w-14 uppercase`} aria-label="Initials" maxLength={4} />
           <input name="note" placeholder="Note" className={`${INPUT} w-32`} aria-label="Note" />
           <button className={BTN}>Initial</button>

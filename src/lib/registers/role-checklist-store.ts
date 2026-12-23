@@ -47,7 +47,7 @@ export async function myDayNow(hourOverride?: number): Promise<{ day: MyDay; fac
     safe(morningDutiesFor(yesterday), err),
     safe(morningDutiesFor(today), err),
     safe(liveDropStatuses(), err),
-    safe(missingBagDaysRecent(14), err),
+    safe(missingBagDaysRecent(), err),
     sheetFact("opening", today),
     sheetFact("during", today),
     sheetFact("closing", today),

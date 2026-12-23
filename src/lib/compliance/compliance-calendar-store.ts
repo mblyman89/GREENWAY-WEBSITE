@@ -22,6 +22,7 @@ import {
   type PlainDate,
 } from "./compliance-calendar-core";
 import { getObligationContext } from "./obligation-waiver-store";
+import { backlogStart, missedPeriods, type MissedPeriod } from "./catch-up-core";
 
 export const CALENDAR_KEY = "compliance_calendar_done";
 const CALENDAR_LABEL = "Compliance calendar — completed periods (S-18)";
@@ -54,6 +55,33 @@ export async function getCalendarEntries(): Promise<CalendarEntry[]> {
   // reporting tasks (fails safe: an unreadable context nags as before).
   const [doneMap, ctx] = await Promise.all([getDoneMap(), getObligationContext()]);
   return evaluateCalendar(todayPacific(), doneMap, ctx);
+}
+
+/** D-BACKLOG-1: every past period nobody signed off, since `since` / the first day of sales. */
+export async function getMissedCalendarPeriods(since?: string): Promise<{ start: string; missed: MissedPeriod[] }> {
+  const [doneMap, ctx] = await Promise.all([getDoneMap(), getObligationContext()]);
+  const today = todayPacific();
+  const start = backlogStart(since, ctx.startDate, today);
+  return { start, missed: missedPeriods(today, doneMap, start, ctx) };
+}
+
+/** D-BACKLOG-1: sign off many periods in ONE write (catch-up). */
+export async function setManyPeriodsDone(pairs: readonly { taskId: CalendarTaskId; periodKey: string }[], byEmail: string | null): Promise<{ ok: boolean; error?: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
+  if (pairs.length === 0) return { ok: false, error: "Tick at least one period." };
+  try {
+    const current = await getDoneMap();
+    const next: DoneMap = { ...current };
+    const doneAt = new Date().toISOString();
+    for (const p of pairs) next[p.taskId] = { ...(next[p.taskId] ?? {}), [p.periodKey]: { doneAt, byEmail } };
+    const { error } = await createSupabaseAdminClient().from("site_settings").upsert(
+      { key: CALENDAR_KEY, label: CALENDAR_LABEL, value_json: next as unknown as Record<string, unknown>, updated_by: null },
+      { onConflict: "key" },
+    );
+    return error ? { ok: false, error: error.message } : { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Save failed." };
+  }
 }
 
 /** Overdue count for the dashboard nag (0 when DB unavailable = quiet). */

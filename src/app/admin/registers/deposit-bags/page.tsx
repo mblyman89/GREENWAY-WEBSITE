@@ -128,7 +128,7 @@ export default async function DepositBagsPage({
     drawersForDay(nightDay),
     listEmployees({ includeInactive: true }),
     // D181: "There should be a deposit bag for every single day."
-    missingBagDaysRecent(14),
+    missingBagDaysRecent(),
     // D198e: the ATM card starts from the last stored PAI reading; pressing it reads PAI again.
     getLatestAtmTerminalStatus(atmSettings.terminalId),
     // D198e: who keeps taking $20s out of the deposit (owner only, below).

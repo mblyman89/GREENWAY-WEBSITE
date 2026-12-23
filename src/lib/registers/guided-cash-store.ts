@@ -13,6 +13,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { addPacificDays, pacificToday } from "@/lib/reports/timezone";
+import { ALL_HISTORY_FROM } from "@/lib/compliance/catch-up-core";
 import { listRegisters, openSessionForRegister, type DrawerSession } from "@/lib/registers/store";
 import { loadDrawerFigure } from "@/lib/registers/drawer-figure-store";
 import { listBagsInRange } from "@/lib/registers/deposit-bag-store";
@@ -96,25 +97,41 @@ export async function morningDutiesFor(day: string): Promise<{ ok: true; duties:
 }
 
 /** Days in the last `lookbackDays` (before today) that had drawers and no bag. */
-export async function missingBagDaysRecent(lookbackDays = 14): Promise<{ ok: true; days: string[] } | { ok: false; error: string }> {
+/**
+ * Business days with drawers but no deposit bag. D-BACKLOG-1: with no
+ * argument it covers ALL history (owner: "I need a way to go back and clear
+ * out any and all old and missed work"); a number keeps a short window.
+ */
+export async function missingBagDaysRecent(lookbackDays?: number): Promise<{ ok: true; days: string[] } | { ok: false; error: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Supabase is not configured." };
   const today = pacificToday();
-  const from = addPacificDays(today, -lookbackDays);
-  const admin = createSupabaseAdminClient();
-  const [sess, bags] = await Promise.all([
-    admin.from("drawer_sessions").select("business_day").gte("business_day", from).lt("business_day", today),
-    listBagsInRange(from, today),
-  ]);
-  if (sess.error) return { ok: false, error: `Drawers could not be read: ${sess.error.message}` };
+  const from = lookbackDays === undefined ? ALL_HISTORY_FROM : addPacificDays(today, -lookbackDays);
+  const [sess, bags] = await Promise.all([drawerDaysBetween(from, today), listBagsInRange(from, today)]);
+  if (!sess.ok) return { ok: false, error: `Drawers could not be read: ${sess.error}` };
   if (!bags.ok) return { ok: false, error: `Deposit bags could not be read: ${bags.error}` };
-  return {
-    ok: true,
-    days: missingBagDays({
-      drawerDays: ((sess.data as { business_day: string }[] | null) ?? []).map((r) => r.business_day),
-      bagDays: bags.bags.map((b) => b.businessDay),
-      today,
-    }),
-  };
+  return { ok: true, days: missingBagDays({ drawerDays: sess.days, bagDays: bags.bags.map((b) => b.businessDay), today }) };
+}
+
+/** Distinct drawer business days in [from, before), paged past the 1,000-row read cap. */
+async function drawerDaysBetween(from: string, before: string): Promise<{ ok: true; days: string[] } | { ok: false; error: string }> {
+  const admin = createSupabaseAdminClient();
+  const days = new Set<string>();
+  const PAGE = 1000;
+  for (let page = 0; page < 50; page++) {
+    const { data, error } = await admin
+      .from("drawer_sessions")
+      .select("business_day")
+      .gte("business_day", from)
+      .lt("business_day", before)
+      .order("business_day", { ascending: true })
+      .order("id", { ascending: true })
+      .range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) return { ok: false, error: error.message };
+    const rows = (data as { business_day: string }[] | null) ?? [];
+    for (const r of rows) days.add(r.business_day);
+    if (rows.length < PAGE) break;
+  }
+  return { ok: true, days: [...days] };
 }
 
 /** Registers whose configured float is not the owner's standard (D181). */

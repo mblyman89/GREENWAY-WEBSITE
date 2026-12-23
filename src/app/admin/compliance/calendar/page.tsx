@@ -5,6 +5,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { Badge, Button, Card } from "@/components/admin/ui";
 import {
   getCalendarEntries,
+  getMissedCalendarPeriods,
   todayPacific,
 } from "@/lib/compliance/compliance-calendar-store";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/lib/compliance/compliance-calendar-core";
 import { setPeriodDoneAction } from "./actions";
 import SendRemindersNowPanel from "@/components/admin/compliance/SendRemindersNowPanel";
+import MissedPeriodsPanel from "@/components/admin/compliance/MissedPeriodsPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -37,14 +39,16 @@ function statusBadge(entry: CalendarEntry) {
 export default async function ComplianceCalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; since?: string }>;
 }) {
   // books-23: OWNER ONLY. Was settings.manage (owner + admin). Michael, verbatim:
   // "I want it to be for me alone too, the employees should not be harassed by
   // the system for my not making a payment or filing a report etc. I'll keep
   // that burden for myself."
   await requirePermission("compliance.calendar");
-  const [entries, sp] = await Promise.all([getCalendarEntries(), searchParams]);
+  const sp = await searchParams;
+  // D-BACKLOG-1: every missed past period, not only the current one.
+  const [entries, backlog] = await Promise.all([getCalendarEntries(), getMissedCalendarPeriods(sp.since)]);
   const today = todayPacific();
   const overdue = overdueCount(entries);
   const dueSoon = entries.filter((e) => e.status === "due" && e.daysUntilDue <= 3).length;
@@ -68,6 +72,7 @@ export default async function ComplianceCalendarPage({
               "When you finish the real-world task, tick it done — who and when is logged for audit.",
               "Anything past due turns red here AND on the admin dashboard until it's ticked.",
               "Periods roll automatically: a new month/week/year re-opens the task by itself.",
+              "Missed earlier periods (bottom of the page) lists every older month/week/year never ticked, so old DOR or LIQ-1295 returns can still be signed off.",
             ]}
           />
         }
@@ -76,7 +81,7 @@ export default async function ComplianceCalendarPage({
       <div className="space-y-6 px-5 py-6 sm:px-8">
         {sp.saved ? (
           <div className="rounded-[var(--admin-radius-sm)] border border-emerald-300/40 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300">
-            Saved.
+            {Number(sp.saved) > 1 ? `Saved ${sp.saved} sign-offs.` : "Saved."}
           </div>
         ) : null}
         {sp.error ? (
@@ -85,10 +90,11 @@ export default async function ComplianceCalendarPage({
           </div>
         ) : null}
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-4">
           <StatCard label="Today (store time)" value={formatPlainDate(today)} accent="muted" />
           <StatCard label="Overdue" value={String(overdue)} accent={overdue > 0 ? "orange" : "green"} />
           <StatCard label="Due within 3 days" value={String(dueSoon)} accent={dueSoon > 0 ? "gold" : "muted"} />
+          <StatCard label="Missed earlier" value={String(backlog.missed.length)} accent={backlog.missed.length > 0 ? "orange" : "green"} />
         </div>
 
         {/* books-90: the reminder engine, made pressable. Sits above the task
@@ -132,6 +138,7 @@ export default async function ComplianceCalendarPage({
                   <input type="hidden" name="task_id" value={entry.task.id} />
                   <input type="hidden" name="period_key" value={entry.period.periodKey} />
                   <input type="hidden" name="done" value={entry.status === "done" ? "0" : "1"} />
+                  {sp.since ? <input type="hidden" name="since" value={sp.since} /> : null}
                   <Button
                     type="submit"
                     variant={entry.status === "done" ? "neutral" : "save"}
@@ -144,6 +151,8 @@ export default async function ComplianceCalendarPage({
             </Card>
           ))}
         </div>
+
+        <MissedPeriodsPanel start={backlog.start} missed={backlog.missed} />
       </div>
     </div>
   );

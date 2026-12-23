@@ -9,7 +9,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
-import { setPeriodDone } from "@/lib/compliance/compliance-calendar-store";
+import { setManyPeriodsDone, setPeriodDone } from "@/lib/compliance/compliance-calendar-store";
+import { parsePeriodPairs } from "@/lib/compliance/catch-up-core";
 import {
   runComplianceReminders,
   type ReminderRunResult,
@@ -27,6 +28,9 @@ export async function setPeriodDoneAction(formData: FormData): Promise<void> {
   const done = String(formData.get("done") ?? "") === "1";
 
   if (!taskId || !periodKey) redirect(BASE);
+  // D-BACKLOG-1: a catch-up sign-off returns to the same since= view.
+  const since = String(formData.get("since") ?? "");
+  const tail = /^\d{4}-\d{2}-\d{2}$/.test(since) ? `&since=${since}` : "";
 
   const res = await setPeriodDone({
     taskId,
@@ -50,7 +54,7 @@ export async function setPeriodDoneAction(formData: FormData): Promise<void> {
 
   revalidatePath(BASE);
   revalidatePath("/admin");
-  redirect(`${BASE}?saved=1`);
+  redirect(`${BASE}?saved=1${tail}`);
 }
 
 /**
@@ -96,4 +100,31 @@ export async function sendRemindersNowAction(): Promise<ReminderRunResult> {
 
   revalidatePath(BASE);
   return result;
+}
+
+/**
+ * D-BACKLOG-1: "I need a way to go back and clear out any and all old and
+ * missed work and tasks." Ticks many missed past periods done in one press.
+ * Same owner-only gate and the same audit row per period as the single tick.
+ */
+export async function markMissedDoneAction(formData: FormData): Promise<void> {
+  const session = await requirePermission("compliance.calendar");
+  const pairs = parsePeriodPairs(formData.getAll("pair"));
+  const since = String(formData.get("since") ?? "");
+  const tail = /^\d{4}-\d{2}-\d{2}$/.test(since) ? `&since=${since}` : "";
+  const res = await setManyPeriodsDone(pairs, session.email);
+  if (!res.ok) redirect(`${BASE}?error=${encodeURIComponent(res.error ?? "Could not save.")}${tail}`);
+  for (const p of pairs) {
+    await recordAudit({
+      actorId: session.profile.id,
+      actorEmail: session.email,
+      action: "compliance_calendar.done",
+      entityType: "compliance_calendar",
+      entityId: `${p.taskId}:${p.periodKey}`,
+      after: { taskId: p.taskId, periodKey: p.periodKey, done: true, catchUp: true },
+    });
+  }
+  revalidatePath(BASE);
+  revalidatePath("/admin");
+  redirect(`${BASE}?saved=${pairs.length}${tail}`);
 }
