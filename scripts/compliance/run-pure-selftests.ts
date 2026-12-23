@@ -1285,6 +1285,7 @@ import { __runCatchUpTests } from "../../src/lib/compliance/catch-up-core"; // D
 import { __runHoursNavTests } from "../../src/lib/staffing/hours-nav-core"; // D-LIST-2 S2
 import { __runPeriodPickerTests } from "../../src/lib/payroll/period-picker-core"; // D-LIST-2 S3
 import { __runOnlineOrderSignupTests } from "../../src/lib/loyalty/online-order-signup-core"; // D-LIST-2 S4
+import { __runShopDutiesTests } from "../../src/lib/registers/shop-duties-core"; // D-LIST-2 S5
 import { __runPartnerTests } from "../../src/lib/ai/partner-core";
 import { __runRoleChecklistTests } from "../../src/lib/registers/role-checklist-core";
 import { __runMenuRetentionTests } from "../../src/lib/menu/menu-retention-core";
@@ -3056,6 +3057,7 @@ __runLiquidVolumeTests();
   assertRan("hours-nav-core", __runHoursNavTests(), 25); // D-LIST-2 S2: Adjust Hours calendar grid + problem-punch finder (same flags as time cards)
   assertRan("period-picker-core", __runPeriodPickerTests(), 20); // D-LIST-2 S3: readable pay-period picker + window around today
   assertRan("online-order-signup-core", __runOnlineOrderSignupTests(), 25); // D-LIST-2 S4: online-order customers -> pending loyalty sign-ups, deduped
+  assertRan("shop-duties-core", __runShopDutiesTests(), 55); // D-LIST-2 S5: My day shop duties, cadences, supplies, reminder texts
   assertRan("partner-core", __runPartnerTests(), 47); // D184 S7: Greenway Partner Level 2 by default; the AI never writes; fixes are deterministic proposals bound to approved audited tools; money, counts and CCRS wait for the owner
   assertRan("role-checklist-core", __runRoleChecklistTests(), 60); // D185 S8: My Day role checklists: opening / during / closing / Michael; the step you are on; loud when urgent; validated only when every staff step is done and none unknown
   assertRan("menu-retention-core", __runMenuRetentionTests(), 22); // PERF round P1/P2 (0344): old menu copies cleared after each publish; prune answer read, never guessed; latest_menu_facts walks only when the function is missing, else reports

@@ -615,6 +615,7 @@ describe("L-4 · the cadence constant cannot drift from vercel.json", () => {
       "/api/cron/media-describe": 144, // every 10 minutes at :08, :18 ... (every 5-minute offset is taken; shares :08 only with exception-retry's one-read tick) (D221 M4: the media library vision + SEO worker; lease by compare-and-set, budget cap, an idle tick is one read and writes nothing)
       "/api/cron/merch-stock": 4, //      every 6 hours at :40 (D232 M-6 G-83: copies Printful US stock onto the published merch variants; one Printful read per garment, compare-and-set write, audited as cron:merch-stock)
       "/api/cron/ach-notice-mail": 24, //  hourly at :50 (R41 S17: the Fed's encrypted ACH notice emails; OFF by default and an off tick is one settings read with no Google call; each Gmail id stored once, each owner email claimed once per stored email)
+      "/api/cron/shop-duty-nag": 96, //   every 15 minutes at :06, :21, :36, :51 (D-LIST-2 S5: texts on-shift staff the open shop duties at the owner's frequency, 15 min to 3 h; OFF by default and an off tick is one settings read; each slot claimed once in compliance_reminder_log)
     };
     for (const c of crons) {
       const want = expected[c.path ?? ""] ?? 1;
