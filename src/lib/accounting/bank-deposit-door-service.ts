@@ -83,11 +83,12 @@ function toLine(r: TxnRow): DepositFeedLine {
  * empty list, because "no deposits" and "could not read the bank" call for
  * opposite reactions.
  */
-export async function listDepositCandidates(today: string): Promise<DepositCandidateList> {
+export async function listDepositCandidates(today: string, sinceOverride?: string): Promise<DepositCandidateList> {
   if (!isSupabaseServiceConfigured) {
     return { ok: false, error: "Database not connected, so the bank lines could not be read." };
   }
-  const since = lookbackStart(today);
+  // D-BACKLOG-1: the owner can reach back past the window to clear old deposits.
+  const since = sinceOverride ?? lookbackStart(today);
   if (since === null) {
     return { ok: false, error: `"${today}" is not a date, so no window could be set.` };
   }
@@ -115,7 +116,7 @@ export async function listDepositCandidates(today: string): Promise<DepositCandi
     .lt("amount_cents", 0)
     .gte("date", since)
     .order("date", { ascending: false })
-    .limit(200);
+    .limit(sinceOverride ? 3000 : 200);
   if (txnErr || !txns) {
     return { ok: false, error: `The bank feed could not be read: ${txnErr?.message ?? "no data"}.` };
   }

@@ -75,6 +75,7 @@ import { BANK_EVENT_KINDS } from "@/lib/accounting/bank-match-service";
 import { autoMatchBankAction, matchBankLineAction, unmatchBankLineAction } from "./actions";
 import RecordBankExpensesPanel from "@/components/admin/books/RecordBankExpensesPanel";
 import ClearBankDepositsPanel from "@/components/admin/books/ClearBankDepositsPanel";
+import { depositSince } from "@/lib/compliance/catch-up-core";
 import {
   listDepositCandidates,
   DEPOSIT_DOOR_FACTS,
@@ -187,7 +188,7 @@ const COST_CLASS_PLAIN: Record<string, string> = {
 export default async function BankBooksPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ ok?: string; error?: string; tab?: string }>;
+  searchParams?: Promise<{ ok?: string; error?: string; tab?: string; deposits_from?: string }>;
 }) {
   await requireBooksAccess();
   const sp = (await searchParams) ?? {};
@@ -217,7 +218,9 @@ export default async function BankBooksPage({
   // Fix Phase 2.5 (G-14). The money-in lines the owner can clear against the
   // sealed bags in 10400. Read on the server; a failed read is shown as a
   // failure, never as an empty list (rule 46).
-  const depositList = await listDepositCandidates(pacificToday());
+  // D-BACKLOG-1: ?deposits_from=YYYY-MM-DD or "all" reaches older deposits.
+  const depositsFrom = depositSince(sp.deposits_from, pacificToday());
+  const depositList = await (depositsFrom ? listDepositCandidates(pacificToday(), depositsFrom) : listDepositCandidates(pacificToday()));
   const depositRows = depositList.ok
     ? depositList.candidates.map((c) => ({
         transactionId: c.transactionId,
@@ -338,6 +341,7 @@ export default async function BankBooksPage({
             rows={depositRows}
             readError={depositList.ok ? null : depositList.error}
             lookbackDays={DEPOSIT_DOOR_FACTS.lookbackDays}
+            showingFrom={depositsFrom}
           />
         </div>
       </section>

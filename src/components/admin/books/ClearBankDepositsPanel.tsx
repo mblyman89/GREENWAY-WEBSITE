@@ -39,10 +39,13 @@ export default function ClearBankDepositsPanel({
   rows,
   readError,
   lookbackDays,
+  showingFrom = null,
 }: {
   rows: readonly DepositRowView[];
   readError: string | null;
   lookbackDays: number;
+  /** D-BACKLOG-1: the older "show from" day, when the owner picked one. */
+  showingFrom?: string | null;
 }) {
   const [results, setResults] = useState<Record<string, { kind: string; sentence: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -57,6 +60,22 @@ export default function ClearBankDepositsPanel({
     });
   }
 
+  // D-BACKLOG-1: reach older deposits than the default window.
+  const windowLabel = showingFrom ? (showingFrom <= "2000-01-01" ? "in all bank history" : `since ${showingFrom}`) : `in the last ${lookbackDays} days`;
+  const reach = (
+    <form method="get" className="mb-3 flex flex-wrap items-end gap-2 text-xs text-white/60" data-testid="deposits-reach-back">
+      <input type="hidden" name="tab" value="deposits" />
+      <label>
+        Older deposits: show from
+        <input type="date" name="deposits_from" defaultValue={showingFrom && showingFrom > "2000-01-01" ? showingFrom : ""} className="ml-2 rounded border border-white/15 bg-white/5 px-2 py-1 text-white" />
+      </label>
+      <button className="rounded-lg border border-white/20 px-3 py-1 font-semibold text-white">Show</button>
+      <a href="?tab=deposits&deposits_from=all" className="underline">All history</a>
+      {showingFrom ? <a href="?tab=deposits" className="underline">Back to the last {lookbackDays} days</a> : null}
+      <span>Showing {windowLabel}.</span>
+    </form>
+  );
+
   // Rule 46: a failed read is not "no deposits".
   if (readError !== null) {
     return (
@@ -69,16 +88,20 @@ export default function ClearBankDepositsPanel({
 
   if (rows.length === 0) {
     return (
+      <>
+      {reach}
       <p className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-sm text-white/60">
-        No money-in lines on a Main operating account in the last {lookbackDays} days.
+        No money-in lines on a Main operating account {windowLabel}.
         If you made a deposit, refresh the bank connection on the Plaid screen, and
         check that the account has the Main operating role.
       </p>
+      </>
     );
   }
 
   return (
     <div className="space-y-3">
+      {reach}
       <ul className="divide-y divide-white/10 rounded-xl border border-white/10">
         {rows.map((r) => {
           const res = results[r.transactionId];
