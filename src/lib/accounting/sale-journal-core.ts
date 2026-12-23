@@ -143,6 +143,19 @@ export type SaleJournalInput = {
    * is CHECKED, not trusted; a disagreement is a refusal. Null skips the check.
    */
   readonly posTotalCents: number | null;
+  /**
+   * BA-1 (owner, 2026-12-23, verbatim: "Go slow and make it all perfect. If the
+   * one thing you are working on is not, in your opinion, perfect, keep
+   * hardening it."). Which inventory accounts the units physically came out of,
+   * by the category each drawn LOT was received into (sale-cogs-core
+   * inventoryReliefFromDraws). Receipt and relief then always hit the same
+   * account, so a sale whose menu category differs from the lot's receipt
+   * category can no longer drive one inventory account negative while another
+   * piles up. COGS and revenue stay on the sale's own category. Absent = the
+   * pre-BA-1 behaviour (relieve the sale category). When present it must total
+   * the order's cost exactly, or the entry is refused.
+   */
+  readonly inventoryRelief?: readonly { readonly categorySlug: string; readonly costCents: number }[];
 };
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -159,6 +172,7 @@ export const SALE_JOURNAL_REFUSAL_CODES = [
   "NEGATIVE_UNIT_COST",
   "DATE_BEFORE_CUTOVER",
   "POS_TOTAL_DISAGREES",
+  "INVENTORY_RELIEF_DISAGREES",
 ] as const;
 
 export type SaleJournalRefusalCode = (typeof SALE_JOURNAL_REFUSAL_CODES)[number];
@@ -406,6 +420,35 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
     totalCost += agg.cost;
   }
 
+  // BA-1: where the goods physically came out of. Validated before anything is
+  // built, so a bad relief can never produce half an order.
+  const reliefBySlug = new Map<string, number>();
+  if (input.inventoryRelief !== undefined) {
+    let reliefTotal = 0;
+    for (const r of input.inventoryRelief) {
+      if (!INVENTORY_CATEGORIES.some((c) => c.slug === r.categorySlug) || !Number.isSafeInteger(r.costCents) || r.costCents < 0) {
+        return refuse(
+          "INVENTORY_RELIEF_DISAGREES",
+          `The inventory relief names "${r.categorySlug}" for ${r.costCents} cents, which is not a known ` +
+            "inventory account and a whole, non-negative number of cents.",
+          "The lot the units came from must carry a category the chart knows. Fix the lot's " +
+            "category on the receiving page, then re-post the order.",
+        );
+      }
+      reliefTotal += r.costCents;
+      reliefBySlug.set(r.categorySlug, (reliefBySlug.get(r.categorySlug) ?? 0) + r.costCents);
+    }
+    if (reliefTotal !== totalCost) {
+      return refuse(
+        "INVENTORY_RELIEF_DISAGREES",
+        `The lots the units came from cost ${reliefTotal} cents in total, but the order's cost of ` +
+          `goods sold is ${totalCost} cents.`,
+        "The cost entry must take out of inventory exactly what it charges to COGS. Re-post the " +
+          "order; if it still disagrees, the lot draws changed under the sale and need a look.",
+      );
+    }
+  }
+
   /* ---- Entry 1: the money ------------------------------------------------ */
   const revenueLines: JournalLineDraft[] = [];
   let lineNo = 1;
@@ -481,16 +524,32 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
       description: `COGS — ${s.categorySlug}`,
     });
   }
-  for (const s of splits) {
-    if (s.costCents === 0) continue;
-    cogsLines.push({
-      lineNo: lineNo++,
-      accountCode: s.inventoryAccount,
-      entityCode: "greenway",
-      amountCents: -s.costCents, // credit
-      costClass: "none",
-      description: `Inventory relieved — ${s.categorySlug}`,
-    });
+  if (input.inventoryRelief === undefined) {
+    for (const s of splits) {
+      if (s.costCents === 0) continue;
+      cogsLines.push({
+        lineNo: lineNo++,
+        accountCode: s.inventoryAccount,
+        entityCode: "greenway",
+        amountCents: -s.costCents, // credit
+        costClass: "none",
+        description: `Inventory relieved — ${s.categorySlug}`,
+      });
+    }
+  } else {
+    // BA-1: credit the account each lot was received into, in chart order.
+    for (const seed of INVENTORY_CATEGORIES) {
+      const cents = reliefBySlug.get(seed.slug) ?? 0;
+      if (cents === 0) continue;
+      cogsLines.push({
+        lineNo: lineNo++,
+        accountCode: inventoryAccountCode(seed.slot),
+        entityCode: "greenway",
+        amountCents: -cents, // credit
+        costClass: "none",
+        description: `Inventory relieved — ${seed.slug} (lot's received category)`,
+      });
+    }
   }
 
   const cogsJournal: JournalDraft = {
@@ -685,6 +744,7 @@ export function __runSaleJournalCoreTests(): void {
     }),
   );
   push(buildSaleJournal({ ...base, posTotalCents: 999 }));
+  push(buildSaleJournal({ ...base, inventoryRelief: [{ categorySlug: "flower", costCents: 1 }] }));
   for (const code of SALE_JOURNAL_REFUSAL_CODES) {
     assert(seen.has(code), "refusal code never emitted, so it is decoration: " + code);
   }
@@ -730,5 +790,42 @@ export function __runSaleJournalCoreTests(): void {
         );
       }
     }
+  }
+
+  // --- BA-1: inventory is relieved from the LOT's received account. --------
+  {
+    const x = buildSaleJournal({
+      ...base,
+      orderRef: "POS-BA1",
+      lines: [{ categorySlug: "flower", quantity: 1, paidCents: 1000, unitCostCentsTotal: 400 }],
+      inventoryRelief: [
+        { categorySlug: "infused-flower", costCents: 300 },
+        { categorySlug: "flower", costCents: 100 },
+      ],
+    });
+    assert(x.kind === "built", "BA-1 relief builds");
+    if (x.kind === "built") {
+      const L = x.cogsJournal.lines;
+      assert(L.length === 3, "BA-1: one COGS debit, two inventory credits");
+      assert(L[0].accountCode === "60010" && L[0].amountCents === 400, "BA-1: COGS stays on the sale's category");
+      assert(L[1].accountCode === "20010" && L[1].amountCents === -100, "BA-1: flower lot relieved from 20010");
+      assert(L[2].accountCode === "20030" && L[2].amountCents === -300, "BA-1: infused lot relieved from 20030");
+      assert(sumOf(x.cogsJournal) === 0, "BA-1: COGS entry balances");
+      assert(x.revenueJournal.lines.some((l) => l.accountCode === "50010"), "BA-1: revenue untouched");
+    }
+    const noRelief = buildSaleJournal(base);
+    const sameRelief = buildSaleJournal({ ...base, inventoryRelief: [{ categorySlug: "flower", costCents: 400 }] });
+    assert(
+      noRelief.kind === "built" && sameRelief.kind === "built" &&
+        JSON.stringify(noRelief.cogsJournal.lines.map((l) => [l.accountCode, l.amountCents])) ===
+          JSON.stringify(sameRelief.cogsJournal.lines.map((l) => [l.accountCode, l.amountCents])),
+      "BA-1: a same-category relief posts the same accounts and amounts as no relief",
+    );
+    const short = buildSaleJournal({ ...base, inventoryRelief: [{ categorySlug: "flower", costCents: 399 }] });
+    assert(short.kind === "refused" && short.code === "INVENTORY_RELIEF_DISAGREES", "BA-1: relief total must equal cost");
+    const bad = buildSaleJournal({ ...base, inventoryRelief: [{ categorySlug: "unicorn", costCents: 400 }] });
+    assert(bad.kind === "refused" && bad.code === "INVENTORY_RELIEF_DISAGREES", "BA-1: unknown relief slug refuses");
+    const frac = buildSaleJournal({ ...base, inventoryRelief: [{ categorySlug: "flower", costCents: 399.5 }, { categorySlug: "flower", costCents: 0.5 }] });
+    assert(frac.kind === "refused", "BA-1: fractional relief refuses");
   }
 }

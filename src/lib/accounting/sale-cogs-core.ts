@@ -273,6 +273,75 @@ export function drawsFromLotUpdates(
   }));
 }
 
+/* ------------------------------------------------------------------------ */
+/* BA-1: relieve inventory from the account each lot was RECEIVED into      */
+/* ------------------------------------------------------------------------ */
+/*
+ * Owner, 2026-12-23 (verbatim): "Go slow and make it all perfect. If the one
+ * thing you are working on is not, in your opinion, perfect, keep hardening
+ * it." / "Make sure the edits stick and are correct and accurate."
+ *
+ * Measured (books-accuracy FINDINGS-LOG Q13b): a receipt debits the inventory
+ * account of mapLotCategory(lot); a sale credited the account of the ORDER
+ * LINE's category. On $31,267.22 of Nov-Dec cost the two disagreed, so one
+ * account went negative (20120 Cartridge -$9,311) while another held cost that
+ * had already been sold (20030 Infused Flower +$10,866).
+ *
+ * The fix is the perpetual-inventory rule: stock leaves the books from the
+ * SAME account it entered. The cost of each drawn lot is credited to that
+ * lot's own account; the COGS debit (and revenue) stay on the sale's category.
+ * A lot the receiving mapper cannot place falls back to the sale's category
+ * and is named, so it is never silent.
+ */
+
+/** Cost relieved from one inventory category account. */
+export type InventoryRelief = { readonly categorySlug: string; readonly costCents: number };
+
+export type InventoryReliefOutcome =
+  | { readonly ok: true; readonly relief: readonly InventoryRelief[]; readonly fellBackLotIds: readonly string[] }
+  | { readonly ok: false; readonly problem: string };
+
+/**
+ * The inventory relief for a set of draws, by the drawn lot's own category.
+ *
+ * @param lotSlug  lot id -> the slug receiving filed it under (mapLotCategory),
+ *                 or null when receiving could not place it.
+ * @param keySlug  draw key -> the sale line's category, the fallback.
+ */
+export function inventoryReliefFromDraws(
+  draws: readonly LotDraw[],
+  lotCosts: readonly LotCost[],
+  lotSlug: ReadonlyMap<string, string | null>,
+  keySlug: ReadonlyMap<string, string>,
+): InventoryReliefOutcome {
+  const costById = new Map<string, number | null>();
+  for (const c of lotCosts) costById.set(c.lotId, c.unitCostCents);
+  const by = new Map<string, number>();
+  const order: string[] = [];
+  const fell: string[] = [];
+  for (const d of draws) {
+    if (d.qty === 0) continue;
+    if (!(Number.isInteger(d.qty) && d.qty > 0)) return { ok: false, problem: `lot ${d.lotId} has a draw of ${d.qty} units` };
+    const unit = costById.get(d.lotId);
+    if (unit === null || unit === undefined || !Number.isInteger(unit) || unit < 0) {
+      return { ok: false, problem: `lot ${d.lotId} has no usable unit cost (${String(unit)})` };
+    }
+    let slug = lotSlug.get(d.lotId) ?? null;
+    if (slug === null) {
+      slug = keySlug.get(d.posProductKey) ?? null;
+      if (slug === null) return { ok: false, problem: `lot ${d.lotId} has no category and its sale line has none either` };
+      if (!fell.includes(d.lotId)) fell.push(d.lotId);
+    }
+    if (!by.has(slug)) order.push(slug);
+    by.set(slug, (by.get(slug) ?? 0) + unit * d.qty);
+  }
+  return {
+    ok: true,
+    relief: order.map((s) => ({ categorySlug: s, costCents: by.get(s) as number })).filter((r) => r.costCents > 0),
+    fellBackLotIds: fell,
+  };
+}
+
 /* ══════════════════════════════════════════════════════════════════════ */
 /* Embedded self-tests                                                    */
 /* ══════════════════════════════════════════════════════════════════════ */
@@ -371,4 +440,32 @@ export function __runSaleCogsCoreTests(): void {
     [{ lotId: "a", unitCostCents: 10.5 }],
   );
   ok("fractional cost refuses", r8.kind === "refused" && r8.code === "FRACTIONAL_LOT_COST");
+
+  // BA-1: relief follows the LOT's own account, not the sale line's category.
+  // Real case: "MWAH 1g All-In-One" rang up as concentrate, received as a
+  // disposable (20130). Two lots, one of them unplaceable (falls back).
+  const rel = inventoryReliefFromDraws(
+    [
+      { lotId: "aio", posProductKey: "k1", qty: 2 },
+      { lotId: "cart", posProductKey: "k2", qty: 1 },
+      { lotId: "blank", posProductKey: "k2", qty: 1 },
+    ],
+    [
+      { lotId: "aio", unitCostCents: 900 },
+      { lotId: "cart", unitCostCents: 700 },
+      { lotId: "blank", unitCostCents: 650 },
+    ],
+    new Map<string, string | null>([["aio", "disposable-cartridge"], ["cart", "cartridge"], ["blank", null]]),
+    new Map([["k1", "concentrate"], ["k2", "cartridge"]]),
+  );
+  ok("BA-1 relief builds", rel.ok);
+  if (rel.ok) {
+    const get = (s: string) => rel.relief.find((r) => r.categorySlug === s)?.costCents ?? 0;
+    ok("BA-1 the AIO lot is relieved from disposable-cartridge, not concentrate", get("disposable-cartridge") === 1800 && get("concentrate") === 0);
+    ok("BA-1 an unplaceable lot falls back to the sale line's category", get("cartridge") === 1350);
+    ok("BA-1 the fallback is named", rel.fellBackLotIds.length === 1 && rel.fellBackLotIds[0] === "blank");
+    ok("BA-1 relief totals the draws' cost", rel.relief.reduce((a, r) => a + r.costCents, 0) === 3150);
+  }
+  ok("BA-1 a draw with no cost refuses", !inventoryReliefFromDraws([{ lotId: "x", posProductKey: "k", qty: 1 }], [{ lotId: "x", unitCostCents: null }], new Map([["x", "flower"]]), new Map()).ok);
+  ok("BA-1 no category anywhere refuses", !inventoryReliefFromDraws([{ lotId: "x", posProductKey: "k", qty: 1 }], [{ lotId: "x", unitCostCents: 5 }], new Map([["x", null]]), new Map()).ok);
 }
