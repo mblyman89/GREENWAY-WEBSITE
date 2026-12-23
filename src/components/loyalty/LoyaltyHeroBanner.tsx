@@ -8,7 +8,6 @@ import {
   heroTextLines,
 } from "@/lib/loyalty/loyalty-hero-core";
 import { BannerMedia } from "@/components/site/BannerMedia";
-import { ensureBoundBoxes } from "@/lib/cms/banner-design-core";
 import { clickZoneAttrs } from "@/lib/analytics/click-events-core";
 
 /**
@@ -56,7 +55,7 @@ export function LoyaltyHeroBanner({
     // R47: a line ticked "Show" after the design was made gets a box.
     return (
       <DesignedBanner
-        design={ensureBoundBoxes(presentation.design, legacy)}
+        design={presentation.design}
         imageSrc={presentation.image || presentation.imageMobile}
         imageAlt=""
         legacy={legacy}

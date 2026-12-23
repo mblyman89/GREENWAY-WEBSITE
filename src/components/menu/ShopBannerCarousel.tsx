@@ -42,7 +42,6 @@ import {
 } from "@/lib/cms/shop-carousel-core";
 import type { ShopRenderSlide } from "@/lib/cms/shop-carousel-types";
 import { BannerMedia } from "@/components/site/BannerMedia";
-import { ensureBoundBoxes } from "@/lib/cms/banner-design-core";
 import { clickZoneAttrs } from "@/lib/analytics/click-events-core";
 import { CarouselRotationButton } from "@/components/site/CarouselRotationButton";
 import { useCarouselAutoplay } from "@/components/site/useCarouselAutoplay";
@@ -256,7 +255,7 @@ export function SlideView({
     // add one so it actually appears (the owner's eyebrow bug).
     return (
       <DesignedBanner
-        design={ensureBoundBoxes(presentation.design, legacy)}
+        design={presentation.design}
         imageSrc={presentation.image || presentation.imageMobile}
         imageAlt=""
         legacy={legacy}

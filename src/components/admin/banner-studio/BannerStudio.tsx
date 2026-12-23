@@ -38,7 +38,8 @@ import { ArrangeBar } from "./ArrangeBar";
 import { KeySheet, StepStrip, Tip, TourStrip, useStudioHelp } from "./StudioHelp";
 import { CONTROL_HELP, STEP_TAB, TAB_HELP, makeBannerSteps, type StepId } from "@/lib/cms/studio-help-core";
 import { useStudioDock, type DockSize } from "./useStudioDock";
-import { toggleRef, type ItemRef } from "@/lib/cms/banner-arrange-core";
+import { type ItemRef } from "@/lib/cms/banner-arrange-core";
+import { expandGroups, groupMembers, pinPhoneLayout } from "@/lib/cms/banner-split-core";
 import type { PickerPost } from "./LinkPicker";
 import { useStudioAi } from "./StudioAi";
 import { PrintWorkspace } from "./PrintWorkspace";
@@ -123,10 +124,11 @@ export function BannerStudio({
         future.current = [];
       }
       lastPush.current = now;
-      onChange(next);
+      // D-HERO-1: computer edits never drag the phone layout along.
+      onChange(device === "desktop" && !design.frame.print ? pinPhoneLayout(design, next) : next);
       sync();
     },
-    [design, onChange, sync],
+    [design, device, onChange, sync],
   );
 
   const undo = useCallback(() => {
@@ -173,7 +175,12 @@ export function BannerStudio({
 
   function toggle(r: ItemRef) {
     const base = group.length ? group : selection ? [selection] : [];
-    const next = toggleRef(base, r);
+    // D-HERO-1: a saved group is added / removed as one.
+    const members = groupMembers(design, r);
+    const on = base.some((x) => x.target === r.target && x.id === r.id);
+    const next = on
+      ? base.filter((x) => !members.some((m) => m.target === x.target && m.id === x.id))
+      : expandGroups(design, [...base, ...members]);
     if (next.length > 1) {
       setGroup(next);
       setSelection(next[next.length - 1]!);
@@ -183,7 +190,8 @@ export function BannerStudio({
     }
   }
 
-  function selectMany(refs: ItemRef[]) {
+  function selectMany(raw: ItemRef[]) {
+    const refs = expandGroups(design, raw);
     if (refs.length > 1) {
       setGroup(refs);
       setSelection(refs[0]!);
@@ -191,7 +199,9 @@ export function BannerStudio({
   }
 
   function select(s: StudioSelection) {
-    setGroup([]);
+    // D-HERO-1: clicking any member of a saved group selects the whole group.
+    const members = s ? groupMembers(design, s) : [];
+    setGroup(members.length > 1 ? members : []);
     setSelection(s);
     if (s?.target === "box" && tab !== "text") setTab("text");
     if (s?.target === "button" && tab !== "buttons") setTab("buttons");
@@ -227,7 +237,13 @@ export function BannerStudio({
       ...design,
       image: { ...design.image, focusXMobile: null, focusYMobile: null },
       boxes: design.boxes.map((b) => ({ ...b, mx: null, my: null, mw: null })),
-      buttons: design.buttons.map((b) => ({ ...b, mx: null, my: null })),
+      buttons: design.buttons.map((b) => {
+        const rest = { ...b, mx: null, my: null };
+        delete rest.widthM;
+        delete rest.heightM;
+        delete rest.fontSizeM;
+        return rest;
+      }),
       ...(design.elements ? { elements: design.elements.map((e) => ({ ...e, mx: null, my: null, mw: null, mh: null })) } : {}),
     });
   }
@@ -236,7 +252,7 @@ export function BannerStudio({
     design.image.focusXMobile !== null ||
     design.image.focusYMobile !== null ||
     design.boxes.some((b) => b.mx !== null || b.my !== null || b.mw !== null) ||
-    design.buttons.some((b) => b.mx !== null || b.my !== null) ||
+    design.buttons.some((b) => b.mx !== null || b.my !== null || b.widthM !== undefined || b.heightM !== undefined || b.fontSizeM !== undefined) ||
     (design.elements ?? []).some((e) => e.mx !== null || e.my !== null || e.mw !== null || e.mh !== null);
 
   const siteFonts = useStudioSiteFonts();

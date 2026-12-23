@@ -36,6 +36,7 @@ import {
   type DesignWarning,
   type SizeMode,
 } from "./banner-design-core";
+import { buttonDims } from "./banner-split-core";
 import type { SiteFontIds } from "./studio-fonts-core";
 import { WIDTH_STOPS, canvasRefPx, fluidPxAt, layoutForWidth } from "./studio-widths-core";
 
@@ -62,7 +63,7 @@ export function layoutAt(design: BannerDesign, w: number, legacy: Legacy = {}, l
   const { w: W, h: H } = mode === "card" ? { w, h: Math.round(w / (device === "mobile" ? design.frame.card!.ratioMobile : design.frame.card!.ratio)) } : canvasRefPx(design, device, w);
   const items: ItemRect[] = [];
   for (const b of design.boxes) {
-    if (b.hidden || (device === "mobile" && b.hideOnMobile)) continue;
+    if (b.hidden || (device === "mobile" && b.hideOnMobile) || (device === "desktop" && b.hideOnDesktop)) continue;
     const text = resolveBoxText(b, legacy).trim();
     if (!text) continue;
     const p = boxPosition(b, device);
@@ -82,14 +83,18 @@ export function layoutAt(design: BannerDesign, w: number, legacy: Legacy = {}, l
     items.push({ id: b.id, kind: "box", label: `${roleInfo(b.role).label.toLowerCase()} box`, left: (p.x / 100) * W, top: (p.y / 100) * H, width, height: lines * fs * b.lineHeight });
   }
   for (const btn of design.buttons) {
-    if (!btn.enabled || (device === "mobile" && btn.hideOnMobile)) continue;
+    if (!btn.enabled || (device === "mobile" && btn.hideOnMobile) || (device === "desktop" && btn.hideOnDesktop)) continue;
     const sz = BUTTON_SIZE_PX[btn.size];
-    const h = sizeAt(sz.h, sz.hm, mode, w, SCALE_BUTTON_FLOOR_PX, device);
-    const fs = sizeAt(sz.font, sz.fontM, mode, w, SCALE_TEXT_FLOOR_PX, device);
+    // D-HERO-1: custom per-layout sizes (preset where not set).
+    const dd = buttonDims(btn, "desktop");
+    const dm = buttonDims(btn, "mobile");
+    const h = sizeAt(dd.h, dm.h, mode, w, SCALE_BUTTON_FLOOR_PX, device);
+    const fs = sizeAt(dd.font, dm.font, mode, w, SCALE_TEXT_FLOOR_PX, device);
     const x = device === "mobile" ? (btn.mx ?? btn.x) : btn.x;
     const y = device === "mobile" ? (btn.my ?? btn.y) : btn.y;
     const pad = mode === "fluid" ? sz.px : (sz.px / sz.font) * fs;
-    const width = btn.label.length * fs * (btn.uppercase ? 0.72 : 0.6) + 2 * pad;
+    const fixedW = device === "mobile" ? dm.w : dd.w;
+    const width = fixedW !== null ? (mode === "fluid" ? fixedW : sizeAt(fixedW, fixedW, mode, w, 0, device)) : btn.label.length * fs * (btn.uppercase ? 0.72 : 0.6) + 2 * pad;
     items.push({ id: btn.id, kind: "button", label: `button “${btn.label}”`, left: (x / 100) * W, top: (y / 100) * H, width, height: h });
   }
   return { W, H, device, items };
@@ -272,6 +277,8 @@ export const PHONE_SWAPS: Record<string, string> = {
   "--gbh": "var(--gmh, var(--gh))",
   "--gs-fontSize": "var(--gs-fontSize-m)",
   "--gs-height": "var(--gs-height-m)",
+  "--gbtw": "var(--gbtw-m, auto)",
+  "--gbtp": "var(--gbtp-m)",
   "--gs-ar": "var(--gs-ar-m)",
   "--gc-fontSize": "var(--gc-fontSize-m)",
   "--gc-height": "var(--gc-height-m)",

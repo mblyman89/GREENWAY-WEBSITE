@@ -298,6 +298,7 @@ export function AnimPanel({
           <div className="flex flex-wrap gap-3">
             <Toggle label="Show" checked={!el.hidden} onChange={(v) => patchEl(el.id, { hidden: !v })} />
             <Toggle label="Hide on phones" checked={el.hideOnMobile} onChange={(hideOnMobile) => patchEl(el.id, { hideOnMobile })} />
+            <Toggle label="Hide on computers" checked={!!el.hideOnDesktop} onChange={(on) => patchEl(el.id, { hideOnDesktop: on || undefined })} />
             <Toggle label="Lock in place" checked={!!el.locked} onChange={(v) => patchEl(el.id, { locked: v || undefined })} />
           </div>
           <div className="border-t border-white/10 pt-2">

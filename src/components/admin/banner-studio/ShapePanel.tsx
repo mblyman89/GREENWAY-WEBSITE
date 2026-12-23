@@ -157,6 +157,7 @@ export function ShapePanel({
           <div className="flex flex-wrap gap-3">
             <Toggle label="Show" checked={!el.hidden} onChange={(v) => patch(el.id, { hidden: !v })} />
             <Toggle label="Hide on phones" checked={el.hideOnMobile} onChange={(hideOnMobile) => patch(el.id, { hideOnMobile })} />
+            <Toggle label="Hide on computers" checked={!!el.hideOnDesktop} onChange={(on) => patch(el.id, { hideOnDesktop: on || undefined })} />
             <Toggle label="Lock in place" checked={!!el.locked} onChange={(v) => patch(el.id, { locked: v || undefined })} />
           </div>
           <div className="border-t border-white/10 pt-2">

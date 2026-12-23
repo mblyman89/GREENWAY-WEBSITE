@@ -28,6 +28,7 @@ import type { StudioSelection } from "./StudioCanvas";
 import { FontSelect } from "./TextFxFields";
 import { ButtonFxFields } from "./ButtonFxFields";
 import { EnterFields } from "./EnterFields";
+import { ButtonSizeFields } from "./ButtonSizeFields";
 
 const SIZE_LABEL: Record<DesignButtonSize, string> = { sm: "Small", md: "Medium", lg: "Large" };
 const SHAPE_LABEL: Record<DesignButtonShape, string> = { pill: "Pill", rounded: "Rounded", square: "Square" };
@@ -125,6 +126,7 @@ export function ButtonPanel({
           {picking ? <LinkPicker value={btn.href} posts={posts} onPick={(href) => patch(btn.id, { href })} onClose={() => setPicking(false)} /> : null}
 
           <Segmented<DesignButtonSize> label="Size" value={btn.size} options={BUTTON_SIZES.map((v) => ({ value: v, label: SIZE_LABEL[v] }))} onChange={(size) => patch(btn.id, { size })} />
+          <ButtonSizeFields btn={btn} device={device} patch={(p) => patch(btn.id, p)} />
           <Segmented<DesignButtonShape> label="Shape" value={btn.shape} options={BUTTON_SHAPES.map((v) => ({ value: v, label: SHAPE_LABEL[v] }))} onChange={(shape) => patch(btn.id, { shape })} />
           <Segmented<DesignButtonStyle> label="Style" value={btn.style} options={BUTTON_STYLES.map((v) => ({ value: v, label: STYLE_LABEL[v] }))} onChange={(style) => patch(btn.id, { style })} />
           {btn.style === "solid" ? <ColorField label="Button color" value={btn.bg} onChange={(bg) => patch(btn.id, { bg })} /> : null}
@@ -166,6 +168,7 @@ export function ButtonPanel({
             <Toggle label="Open in a new tab" checked={btn.newTab} onChange={(newTab) => patch(btn.id, { newTab })} />
             <Toggle label="Show" checked={btn.enabled} onChange={(enabled) => patch(btn.id, { enabled })} />
             <Toggle label="Hide on phones" checked={btn.hideOnMobile} onChange={(hideOnMobile) => patch(btn.id, { hideOnMobile })} />
+            <Toggle label="Hide on computers" checked={!!btn.hideOnDesktop} onChange={(on) => patch(btn.id, { hideOnDesktop: on || undefined })} />
           </div>
           <div className="border-t border-white/10 pt-2">
             <button type="button" className="rounded-full bg-[var(--admin-danger)]/80 px-3 py-1 text-xs font-semibold text-white hover:bg-[var(--admin-danger)]" onClick={() => onRequestDelete({ target: "button", id: btn.id })}>

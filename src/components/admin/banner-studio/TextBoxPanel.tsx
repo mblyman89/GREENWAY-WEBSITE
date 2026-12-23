@@ -342,6 +342,7 @@ export function TextBoxPanel({
           <div className="flex flex-wrap gap-3">
             <Toggle label="Hide this box" checked={box.hidden} onChange={(hidden) => patch(box.id, { hidden })} />
             <Toggle label="Hide on phones" checked={box.hideOnMobile} onChange={(hideOnMobile) => patch(box.id, { hideOnMobile })} />
+            <Toggle label="Hide on computers" checked={!!box.hideOnDesktop} onChange={(on) => patch(box.id, { hideOnDesktop: on || undefined })} />
           </div>
           <div className="flex flex-wrap gap-2 border-t border-white/10 pt-2">
             <button type="button" className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/80 hover:bg-white/20 disabled:opacity-40" disabled={design.boxes.length >= maxBoxes(design)} onClick={() => duplicate(box)}>

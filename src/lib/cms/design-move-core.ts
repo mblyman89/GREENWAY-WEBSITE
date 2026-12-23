@@ -21,14 +21,13 @@
  */
 import {
   applyMove,
-  ensureBoundBoxes,
   normalizeDesign,
   readDesign,
   writeDesign,
   type BannerDesign,
   type DesignMove,
 } from "./banner-design-core";
-import { homeLegacyWords, normalizeHomeSlideAdvanced, type HomeSlideAdvanced } from "./home-slide-advanced-core";
+import { normalizeHomeSlideAdvanced, type HomeSlideAdvanced } from "./home-slide-advanced-core";
 import {
   normalizeSpecialsPresentation,
   parseSpecialsPresentation,
@@ -134,7 +133,7 @@ export function moveInSpecialsJson(json: string | null | undefined, which: "hero
 /** Loyalty hero presentation JSON (pass draft_value ?? published_value). */
 export function moveInLoyaltyJson(json: string | null | undefined, move: DesignMove): MoveResult<string> {
   const pres = parseLoyaltyHeroPresentation(json) ?? normalizeLoyaltyHeroPresentation({});
-  const r = moveDesign(withLineBoxes(pres.design ?? null, pres), move);
+  const r = moveDesign(pres.design ?? null, move);
   if (!r.ok) return r;
   return { ok: true, value: serializeLoyaltyHeroPresentation({ ...pres, design: r.value }) };
 }
@@ -142,39 +141,23 @@ export function moveInLoyaltyJson(json: string | null | undefined, move: DesignM
 /** Shop slide presentation (pass draft_presentation ?? presentation). */
 export function moveInShopPresentation(pres: unknown, move: DesignMove): MoveResult<ShopHeroPresentation> {
   const p = normalizeShopHeroPresentation(pres);
-  const r = moveDesign(withLineBoxes(p.design ?? null, p), move);
+  const r = moveDesign(p.design ?? null, move);
   if (!r.ok) return r;
   return { ok: true, value: { ...p, design: r.value } };
 }
 
 /**
- * R48: the public banner adds a text box for a line that is ticked "Show" but
- * has no box yet (ensureBoundBoxes, R47 eyebrow fix). Movers apply the SAME
- * fill-in first, so dragging that line saves it into the draft instead of
- * failing with "isn't in this banner's draft".
- */
-type ShownLine = { show: boolean; text: string };
-function withLineBoxes(
-  design: BannerDesign | null,
-  p: { eyebrow: ShownLine; title: ShownLine; subtitle: ShownLine },
-): BannerDesign | null {
-  if (!design || !design.enabled) return design;
-  const w = (l: ShownLine) => (l.show ? l.text : "");
-  return ensureBoundBoxes(design, { eyebrow: w(p.eyebrow), title: w(p.title), subtitle: w(p.subtitle) });
-}
-
-/**
  * R48 — Home carousel slide: move inside the slide's advanced JSON (pass the
- * DRAFT advanced value and the slide's DRAFT words). Same fill-in as the
- * public Hero (ensureBoundBoxes with homeLegacyWords).
+ * DRAFT advanced value and the slide's DRAFT words). Like the public Hero,
+ * only boxes saved in the design exist (D-HERO-1).
  */
 export function moveInHomeAdvanced(
   advanced: unknown,
-  words: { eyebrow: string; title: string; description: string },
+  _words: { eyebrow: string; title: string; description: string },
   move: DesignMove,
 ): MoveResult<HomeSlideAdvanced> {
   const a = normalizeHomeSlideAdvanced(advanced);
-  const design = a?.design && a.design.enabled ? ensureBoundBoxes(a.design, homeLegacyWords(words, a)) : (a?.design ?? null);
+  const design = a?.design ?? null;
   const r = moveDesign(design, move);
   if (!r.ok || !a) return r.ok ? { ok: false, message: OFF } : r;
   return { ok: true, value: { ...a, design: r.value } };
@@ -270,7 +253,7 @@ export function __runDesignMoveCoreTests(): { passed: number; failed: number } {
 
   // R48: shop/loyalty fill in a shown line's missing box, then move it
   const shE = moveInShopPresentation({ design, eyebrow: { text: "NEW", show: true } }, { target: "box", id: "eyebrow", x: 10, y: 5, device: "desktop" });
-  ok(shE.ok && shE.value.design!.boxes.some((b) => b.bind === "eyebrow" && b.x === 10), "shop: shown eyebrow box saved + moved");
+  ok(!shE.ok, "shop: a line with no studio box is not invented (D-HERO-1)");
 
   // R48: home slides
   ok(parseDesignOwner(`home-slide:${U}`)?.kind === "home-slide", "home slide owner");
@@ -285,7 +268,7 @@ export function __runDesignMoveCoreTests(): { passed: number; failed: number } {
   ok(!moveInHomeAdvanced({}, hw, mv).ok, "home slide without design refused");
   ok(!moveInHomeAdvanced({ design: { ...design, enabled: false } }, hw, mv).ok, "home design off refused");
   const hE = moveInHomeAdvanced({ design }, { eyebrow: "DEAL", title: "Hi", description: "" }, { target: "box", id: "eyebrow", x: 12, y: 6, device: "mobile" });
-  ok(hE.ok && hE.value.design!.boxes.some((b) => b.bind === "eyebrow" && b.mx === 12), "home: shown eyebrow box saved + moved (phone)");
+  ok(!hE.ok, "home: a line with no studio box is not invented (D-HERO-1)");
   const hHidden = moveInHomeAdvanced({ design, eyebrow: { show: false } }, { eyebrow: "DEAL", title: "Hi", description: "" }, { target: "box", id: "eyebrow", x: 12, y: 6, device: "desktop" });
   ok(!hHidden.ok, "home: hidden eyebrow gets no box");
 

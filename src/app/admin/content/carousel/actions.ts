@@ -93,9 +93,9 @@ export async function saveCarouselSlideAction(formData: FormData): Promise<void>
       "right") as SlideImageFocus,
     text_align: (String(formData.get("text_align") ?? "left") ||
       "left") as SlideTextAlign,
-    eyebrow: String(formData.get("eyebrow") ?? "").trim() || null,
-    title: String(formData.get("title") ?? "").trim() || null,
-    description: String(formData.get("description") ?? "").trim() || null,
+    eyebrow: String(formData.get("eyebrow") ?? "").trim(), // D-HERO-1: "" = cleared (null kept the old words live)
+    title: String(formData.get("title") ?? "").trim(), // D-HERO-1: "" = cleared (null kept the old words live)
+    description: String(formData.get("description") ?? "").trim(), // D-HERO-1: "" = cleared (null kept the old words live)
     ctas: parseCtas(formData),
     draft_enabled: formData.get("draft_enabled") === "on",
   };

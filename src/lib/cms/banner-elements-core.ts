@@ -29,6 +29,7 @@ import { normalizeQrSpec, type QrSpec } from "@/lib/printing/qr-design-core";
 import { normalizePlacedImg, type PlacedImg } from "@/lib/printing/print-layers-core";
 import { elementMotion, normalizeElementMotion, type ElementMotionFields } from "./banner-motion-core";
 import { normalizeEnter, type Enter } from "./banner-enter-core";
+import { normalizeGrp } from "./banner-split-core";
 import { animLabel, normalizeAnim, type AnimSpec } from "./banner-anim-core";
 
 export const MAX_ELEMENTS = 12;
@@ -116,6 +117,10 @@ export type DesignElement = {
   opacity: number;
   hidden: boolean;
   hideOnMobile: boolean;
+  /** D-HERO-1: phone-only item (hidden on the computer layout). */
+  hideOnDesktop?: boolean;
+  /** D-HERO-1: group id — grouped items select/move together. */
+  grp?: string;
   locked?: boolean;
   /** R56: gradient fill (any colours); `fill` stays as the fallback. */
   gradient?: ElementGradient;
@@ -286,6 +291,9 @@ export function normalizeElement(raw: unknown, fallbackId: string): DesignElemen
     hideOnMobile: raw.hideOnMobile === true,
   };
   if (raw.locked === true) el.locked = true;
+  if (raw.hideOnDesktop === true) el.hideOnDesktop = true;
+  const grp = normalizeGrp(raw.grp).grp;
+  if (grp) el.grp = grp;
   // R56: optional fx, written only when used (older designs byte-identical).
   const g = raw.gradient;
   if (isObj(g) && typeof g.from === "string" && typeof g.to === "string" && el.shape !== "line" && !anim && !img) {

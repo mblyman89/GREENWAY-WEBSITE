@@ -724,6 +724,9 @@ tr[data-row-pending] {
     /* D234 C-3: Scale mode phone sizes (banner-design-core dualSize) */
     --gs-fontSize: var(--gs-fontSize-m);
     --gs-height: var(--gs-height-m);
+    /* D-HERO-1: custom button width + inner padding (phone; unset = fits the words) */
+    --gbtw: var(--gbtw-m, auto);
+    --gbtp: var(--gbtp-m);
   }
   /* D234 C-3: Scale mode phone shape (390 x phone height) */
   .gw-dframe {
@@ -741,6 +744,20 @@ tr[data-row-pending] {
   }
   .gw-dimg-m {
     display: block;
+  }
+}
+
+/* D-HERO-1: "Phone only" items are hidden in the COMPUTER layout (banner
+ * 768px+ wide; cards follow the screen). The studio's Phone preview never
+ * matches these rules, so phone-only items show there. */
+@container gwb (min-width: 768px) {
+  .gw-hide-lg {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  .gw-dcard:not(.gw-dcard-m) .gw-hide-lg {
+    display: none !important;
   }
 }
 
@@ -1298,6 +1315,8 @@ article {
  * inline by banner-design-core (cardPx / dualSize).
  * ------------------------------------------------------------------------- */
 .gw-dcard-m .gw-dbox {
+  --gbtw: var(--gbtw-m, auto);
+  --gbtp: var(--gbtp-m);
   --gbx: var(--gmx, var(--gx));
   --gby: var(--gmy, var(--gy));
   --gbw: var(--gmw, var(--gw));
@@ -1320,6 +1339,8 @@ article {
 }
 @media (max-width: 767px) {
   .gw-dcard .gw-dbox {
+    --gbtw: var(--gbtw-m, auto);
+    --gbtp: var(--gbtp-m);
     --gbx: var(--gmx, var(--gx));
     --gby: var(--gmy, var(--gy));
     --gbw: var(--gmw, var(--gw));

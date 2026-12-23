@@ -28,6 +28,7 @@ import {
   type ItemRef,
   type PctRect,
 } from "@/lib/cms/banner-arrange-core";
+import { groupItems, groupOf, isOneGroup, ungroupItems } from "@/lib/cms/banner-split-core";
 
 const btn = "rounded bg-white/10 px-2 py-1 text-[0.7rem] text-white/85 hover:bg-white/20 disabled:opacity-30";
 
@@ -114,6 +115,19 @@ export function ArrangeBar({
     }
   };
   const duplicate = () => refs.length && paste(JSON.stringify(copyItems(design, refs, legacy)), "Duplicated");
+  // D-HERO-1: saved groups — joined items select, drag and nudge together.
+  const grouped = isOneGroup(design, refs);
+  const anyGrouped = refs.some((r) => !!groupOf(design, r));
+  const doGroup = () => {
+    if (refs.length < 2) return setMsg("Shift-click (or Ctrl/⌘-click) 2 or more items on the banner, then press Group.");
+    onChange(groupItems(design, refs));
+    setMsg(`Grouped ${refs.length} items — they now select and move together. Not saved until you press Save.`);
+  };
+  const doUngroup = () => {
+    if (!anyGrouped) return;
+    onChange(ungroupItems(design, refs));
+    setMsg("Ungrouped — each item moves on its own again.");
+  };
   const readClip = () => {
     try {
       return localStorage.getItem(CLIPBOARD_KEY);
@@ -123,9 +137,9 @@ export function ArrangeBar({
   };
 
   // Ctrl/⌘ + C / V / D while focus is in the Studio (never while typing).
-  const api = useRef({ copy, duplicate, paste: () => paste(readClip(), "Pasted"), order });
+  const api = useRef({ copy, duplicate, paste: () => paste(readClip(), "Pasted"), order, doGroup, doUngroup });
   useEffect(() => {
-    api.current = { copy, duplicate, paste: () => paste(readClip(), "Pasted"), order };
+    api.current = { copy, duplicate, paste: () => paste(readClip(), "Pasted"), order, doGroup, doUngroup };
   });
   useEffect(() => {
     const el = rootRef.current;
@@ -139,8 +153,14 @@ export function ArrangeBar({
         api.current.order(e.code === "BracketRight" ? (e.shiftKey ? "front" : "forward") : e.shiftKey ? "back" : "backward");
         return;
       }
-      if (e.shiftKey) return;
       const k = e.key.toLowerCase();
+      if (k === "g") {
+        e.preventDefault();
+        if (e.shiftKey) api.current.doUngroup();
+        else api.current.doGroup();
+        return;
+      }
+      if (e.shiftKey) return;
       if (k === "c" && window.getSelection()?.toString()) return; // copying selected text
       if (k === "c") api.current.copy();
       else if (k === "v") api.current.paste();
@@ -154,7 +174,7 @@ export function ArrangeBar({
 
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-md bg-white/5 px-2 py-1.5" role="toolbar" aria-label="Arrange">
-      <span className="mr-1 text-[0.7rem] font-semibold text-white/60">{many ? `${refs.length} selected` : one ? "Arrange" : "Arrange (select an item)"}</span>
+      <span className="mr-1 text-[0.7rem] font-semibold text-white/60">{many ? `${refs.length} selected${grouped ? " · grouped" : ""}` : one ? "Arrange" : "Arrange (select an item · Shift-click to pick several)"}</span>
       {ALIGN.map((a) => (
         <button key={a.mode} type="button" className={btn} disabled={!refs.length} onClick={() => align(a.mode)} title={`${a.title}${many ? "" : " (to the banner)"}`} aria-label={a.title}>
           {a.label}
@@ -172,6 +192,19 @@ export function ArrangeBar({
           {o.label}
         </button>
       ))}
+      <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
+      <button
+        type="button"
+        className={`${btn} ${many && !grouped ? "!bg-[var(--admin-accent)] !text-black font-bold" : ""}`}
+        disabled={!many || grouped}
+        onClick={doGroup}
+        title="Group: join the selected items so they select, move and nudge together (Ctrl/⌘+G). Shift-click items to select 2 or more."
+      >
+        🔗 Group
+      </button>
+      <button type="button" className={btn} disabled={!anyGrouped} onClick={doUngroup} title="Ungroup: break the group apart (Ctrl/⌘+Shift+G)">
+        ✂ Ungroup
+      </button>
       <span className="mx-1 h-4 w-px bg-white/15" aria-hidden="true" />
       <button type="button" className={btn} disabled={!refs.length} onClick={duplicate} title="Duplicate (Ctrl/⌘+D)">
         ⧉ Duplicate

@@ -42,6 +42,7 @@ import { elementPosition } from "@/lib/cms/banner-elements-core";
 import { PrintGuides } from "./PrintGuides";
 import { BannerBeam, BannerPicture, BannerSmoke, StudioBoxText, StudioEntrances, CanvasGuides, CanvasShape, RotateHandle, WidthHandle, measureOthers } from "./CanvasParts";
 import { angleFromPointer, hasRef, moveGroup, rotateItem, type ItemRef } from "@/lib/cms/banner-arrange-core";
+import { groupMembers } from "@/lib/cms/banner-split-core";
 import { smartSnap, snapLimitPct, type GuideGap, type GuideLine, type GuideRect } from "@/lib/cms/banner-guides-core";
 import { ButtonInner } from "@/components/site/ButtonInner";
 import { buttonFxClass } from "@/lib/cms/button-fx-core";
@@ -163,12 +164,15 @@ export function StudioCanvas({
       onToggle({ target, id });
       return;
     }
-    const inGroup = mode === "move" && group.length > 1 && hasRef(group, { target, id });
+    // D-HERO-1: a saved group drags as one, even on the very first click.
+    const saved = mode === "move" ? groupMembers(designRef.current, { target, id }) : [];
+    const dragRefs = group.length > 1 && hasRef(group, { target, id }) ? group : saved.length > 1 ? saved : [];
+    const inGroup = mode === "move" && dragRefs.length > 1;
     // R53: preventDefault blocks the browser's focus-on-click — focus the item
     // ourselves so the arrow keys nudge it right after a click.
     const itemEl = (mode === "move" ? e.currentTarget : e.currentTarget.parentElement) as HTMLElement | null;
     itemEl?.focus({ preventScroll: true });
-    if (!inGroup) onSelect({ target, id });
+    if (!(group.length > 1 && hasRef(group, { target, id }))) onSelect({ target, id }); // selects a saved group whole
     if (!inGroup && isLocked(target, id)) return; // R55: locked = select only
     const rect = frame.getBoundingClientRect();
     const itemRect = (itemEl ?? e.currentTarget).getBoundingClientRect();
@@ -199,7 +203,7 @@ export function StudioCanvas({
     drag.current = {
       mode: inGroup ? "group" : mode,
       from: d,
-      refs: inGroup ? group : [],
+      refs: inGroup ? dragRefs : [],
       cx: itemRect.left + itemRect.width / 2,
       cy: itemRect.top + itemRect.height / 2,
       target,
@@ -396,7 +400,7 @@ export function StudioCanvas({
               {design.frame.print ? null : <StudioEntrances design={design} replayKey={replayKey} />}
 
               {(design.elements ?? []).map((el) =>
-                el.hidden || (device === "mobile" && el.hideOnMobile) ? null : (
+                el.hidden || (device === "mobile" && el.hideOnMobile) || (device === "desktop" && el.hideOnDesktop) ? null : (
                   <CanvasShape
                     key={el.id}
                     el={el}
@@ -415,7 +419,7 @@ export function StudioCanvas({
 
               {design.boxes.map((b) => {
                 if (b.hidden) return null;
-                if (device === "mobile" && b.hideOnMobile) return null;
+                if ((device === "mobile" && b.hideOnMobile) || (device === "desktop" && b.hideOnDesktop)) return null;
                 const text = resolveBoxText(b, legacy);
                 const sel = isSel("box", b.id);
                 const isEd = editing === b.id;
@@ -480,7 +484,7 @@ export function StudioCanvas({
 
               {design.buttons.map((btn) => {
                 if (!btn.enabled) return null;
-                if (device === "mobile" && btn.hideOnMobile) return null;
+                if ((device === "mobile" && btn.hideOnMobile) || (device === "desktop" && btn.hideOnDesktop)) return null;
                 const sel = isSel("button", btn.id);
                 return (
                   <div

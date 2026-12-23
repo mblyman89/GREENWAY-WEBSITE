@@ -226,7 +226,7 @@ export function pasteItems(design: BannerDesign, clip: ClipPayload, offset = 2):
   for (const it of clip.items) {
     const d = it.data;
     const shift = (k: string) => (typeof d[k] === "number" ? clamp((d[k] as number) + offset, 0, 100) : d[k]);
-    const raw = { ...d, x: shift("x"), y: shift("y"), ...(d.mx != null ? { mx: shift("mx") } : {}), ...(d.my != null ? { my: shift("my") } : {}) };
+    const raw = { ...d, grp: undefined /* D-HERO-1: copies are never in the old group */, x: shift("x"), y: shift("y"), ...(d.mx != null ? { mx: shift("mx") } : {}), ...(d.my != null ? { my: shift("my") } : {}) };
     const base = typeof d.id === "string" ? d.id.replace(/-copy(-\d+)?$/, "").slice(0, 18) + "-copy" : it.target;
     const id = nextId(next, base);
     if (it.target === "box") {
