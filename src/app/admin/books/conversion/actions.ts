@@ -17,6 +17,7 @@ import {
   deleteStagedRow,
   blessOpeningBalances,
   closeOpeningBalanceEquity,
+  approveOpeningInventory,
 } from "@/lib/accounting/opening-balance-service";
 
 const BASE = "/admin/books/conversion";
@@ -89,3 +90,22 @@ export async function closeOpeningEquityAction(fd: FormData) {
   revalidatePath(BASE);
   back(entity, r.ok, r.message);
 }
+
+/**
+ * BA-2. Owner, verbatim: "Can you build it so I can just approve the beginning
+ * inventory balances and they move into the correct places in the books?"
+ * Stages the shelf the system holds as 200xx rows plus the 40400 credit. It
+ * never posts: Bless is still the only door to the journal. Typed APPROVE.
+ */
+export async function approveOpeningInventoryAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const entity = String(fd.get("entity") ?? "greenway");
+  if (String(fd.get("confirm") ?? "").trim().toUpperCase() !== "APPROVE") {
+    back(entity, false, "Type APPROVE to stage the opening inventory.");
+  }
+  const r = await approveOpeningInventory(entity, session.userId);
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.opening.approve_inventory", entityType: "gl_opening_balances", entityId: entity, after: { ok: r.ok, stagedCents: r.stagedCents ?? null, message: r.message } });
+  revalidatePath(BASE);
+  back(entity, r.ok, r.message);
+}
+

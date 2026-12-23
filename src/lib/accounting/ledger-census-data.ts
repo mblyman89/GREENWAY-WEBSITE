@@ -420,7 +420,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     entityCode: "greenway",
     accountCodes: ["20000", "20010", "20890", "40400"],
     builder: "src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan",
-    poster: null,
+    poster: "src/lib/accounting/opening-balance-service.ts#approveOpeningInventory",
     layers: {
       exists: {
         status: "PARTIAL",
@@ -448,24 +448,34 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "20180, Infused Blunt 20100, Blunt 20070 = $6,900.07 re-routed), NO " +
           "fallback account, and CATEGORY_UNKNOWN naming anything it has not " +
           "seen. Gated twice (self-tests + 42 vitest assertions) and hardened " +
-          "by 39 mutants, 39 dead, 0 survivors.",
+          "by 39 mutants, 39 dead, 0 survivors. BA-2 (2026-12) added the " +
+          "missing UI and server action (see reachable). Still PARTIAL: the " +
+          "worksheet rows exist only once Michael presses Approve on the " +
+          "opening date, and the 2027-01-01 cut-over config (bible I-01) is " +
+          "owner-applied.",
       },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "STILL MISSING ON PURPOSE after books-72. The builder exists but " +
-          "NOTHING CALLS IT: grep -rn 'buildCutoverInventoryPlan' src/ finds " +
-          "only its own definition, and the only other references are the test " +
-          "and the self-test runner. src/app/admin/books/conversion/page.tsx is " +
-          "361 lines and deliberately read-only: grep for 'rpc(' in it -> 0 " +
-          "hits, and its own header says 'Nothing here posts anything.' No src/ " +
-          "file inserts into gl_opening_balances; ledger-store.ts:458 only " +
-          "SELECTs from it. Writing a builder does not make a path reachable, " +
-          "and recording otherwise would be the exact overstatement this census " +
-          "was built to prevent. books-73: this is now a DELIBERATE DEFERRAL " +
-          "with an owner quote behind it, not an unmeasured gap. Michael: 'we " +
-          "are not ready to migrate inventory over yet.' It must not be marked " +
-          "reachable until he asks for the wiring.",
+          "BA-2 WIRED IT, because Michael asked for the wiring in so many words: " +
+          "'the system knows what we brought over from Cultivera. We did a full " +
+          "store audit scanning every product. Can you build it so I can just " +
+          "approve the beginning inventory balances and they move into the " +
+          "correct places in the books?' The Opening inventory panel on " +
+          "src/app/admin/books/conversion/page.tsx previews the live shelf " +
+          "(opening-balance-service.ts#previewOpeningInventory: inventory_lots " +
+          "with stock, samples left out, plus ACTIVE noncannabis_products) through " +
+          "buildCutoverInventoryPlan, filing each lot with the SAME mapper " +
+          "receiving and sales use (receipt-category-core.ts#mapLotCategory, " +
+          "pos-catalog-core.ts#ncRegisterCategory). approveOpeningInventoryAction " +
+          "in src/app/admin/books/conversion/actions.ts (requireBooksAccess, typed " +
+          "APPROVE, recordAudit) calls approveOpeningInventory, which inserts the " +
+          "200xx debits and the single 40400 credit into gl_opening_balances as " +
+          "'staged' through the session client (RLS is_owner). It never posts: " +
+          "gl_bless_opening_balances is still the only door to the journal, and " +
+          "that journal is still a draft needing approval. History: books-73 " +
+          "deferred this on 'we are not ready to migrate inventory over yet'; the " +
+          "quote above lifts that deferral.",
       },
       correct: {
         status: "UNKNOWN",
@@ -504,16 +514,23 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "matching Michael's stated cut-over, and records that the old hard-coded " +
           "2025-12-31 would have stamped it TEN MONTHS EARLY while balancing. " +
           "0176:76 lists 'inventory_count' as a valid evidence_kind, so the " +
-          "worksheet is designed to accept exactly this row. Nothing has presented " +
-          "one.",
+          "worksheet is designed to accept exactly this row. BA-2 presents it " +
+          "(opening-balance-service.ts#approveOpeningInventory); PARTIAL until " +
+          "the owner approves the real closing shelf and blesses the worksheet.",
       },
       idempotent: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "Loading the cut-over count twice would double the largest asset on the " +
-          "balance sheet. gl_ob_guard_frozen (0176:162) freezes rows once blessed, " +
-          "which protects the WORKSHEET, but no ref convention protects the load " +
-          "itself because no load path exists.",
+          "BA-2: every row the approval writes carries evidence_kind " +
+          "'inventory_count' and evidence_ref 'inventory-snapshot:<date> <time> " +
+          "PT' (cutover-inventory-core.ts#SNAPSHOT_REF_PREFIX). Approving again " +
+          "inserts the new snapshot first and then deletes every OTHER unposted " +
+          "snapshot row, so exactly one snapshot is ever on the worksheet and a " +
+          "failure cannot leave it with none. Once blessed, approval refuses " +
+          "(worksheet posted), gl_ob_guard_frozen (0176) refuses edits to posted " +
+          "rows, and gl_bless_opening_balances returns GL_OB_ALREADY_BLESSED on a " +
+          "second press. cutover-core.ts#reviewOpeningBalances also warns " +
+          "CUT_INVENTORY_TWICE if a Sage inventory row sits beside the count.",
       },
       married: {
         status: "NOT_APPLICABLE",

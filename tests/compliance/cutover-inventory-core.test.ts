@@ -740,8 +740,9 @@ describe("cutover-inventory-core :: source-level drift guards", () => {
   });
 
   it("performs no I/O — it is a pure leaf with no imports", () => {
-    // The census records this module as unreachable on purpose. If it grows a
-    // Supabase import, that claim becomes false and this test says so.
+    // BA-2 made the cut-over load reachable, but through the CALLER
+    // (opening-balance-service.ts#approveOpeningInventory), never here: the
+    // builder stays a pure leaf. If it grows a Supabase import, this says so.
     expect(/^\s*import\s/m.test(MODULE_SRC)).toBe(false);
     expect(MODULE_SRC).not.toContain("supabase");
     expect(MODULE_SRC).not.toContain("createClient");

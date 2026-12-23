@@ -52,8 +52,8 @@ import {
   EVIDENCE_KINDS,
   formatCents,
   reviewOpeningBalances,
+  accountTypeForCode,
   type OpeningRow,
-  type AccountType,
   type EvidenceKind,
   type CutoverSeverity,
 } from "@/lib/accounting/cutover-core";
@@ -64,7 +64,9 @@ import {
   deleteOpeningRowAction,
   blessOpeningBalancesAction,
   closeOpeningEquityAction,
+  approveOpeningInventoryAction,
 } from "./actions";
+import { previewOpeningInventory } from "@/lib/accounting/opening-balance-service";
 
 export const dynamic = "force-dynamic";
 
@@ -83,32 +85,18 @@ const SEVERITY_LABEL: Record<CutoverSeverity, string> = {
 /**
  * Map a stored worksheet row onto the pure reviewer's input shape.
  *
- * The account TYPE is not stored on the worksheet row — it lives on
- * `gl_accounts`. Rather than join, we infer it from the account code, because
- * the only check that needs it (`CUT_PANDL_ACCOUNT`) cares about one thing:
- * whether the code is in the 4xxxx-9xxxx income-statement range. Getting this
- * wrong in either direction produces a WARNING, never a block, so an inference
- * is an acceptable cost for not widening the query.
+ * The account TYPE is not stored on the worksheet row; it lives on
+ * `gl_accounts`. accountTypeForCode (cutover-core) reads it from this chart's
+ * blocks (1-2 assets, 3 liabilities, 4 equity, 5 revenue, 6 COGS, 7 expense,
+ * 8 other). BA-2 replaced a local guess here that filed block 2 (inventory) as
+ * a liability and block 4 (equity) as income, which would have raised a false
+ * P&L warning on the very first equity row.
  */
-function inferAccountType(code: string): AccountType {
-  const first = code.trim().charAt(0);
-  if (first === "1") return "asset";
-  if (first === "2") return "liability";
-  if (first === "3") return "equity";
-  // 40300/40400 are equity in this chart despite the 4 prefix.
-  if (code === "40300" || code === "40400") return "equity";
-  if (first === "4") return "income";
-  if (first === "5") return "cogs";
-  if (first === "6" || first === "7") return "expense";
-  if (first === "8") return "other_income";
-  return "other_expense";
-}
-
 function toOpeningRow(r: OpeningBalanceRow): OpeningRow {
   return {
     accountCode: r.account_code,
     accountName: r.account_code,
-    accountType: inferAccountType(r.account_code),
+    accountType: accountTypeForCode(r.account_code),
     amountCents: r.amount_cents,
     evidenceKind: r.evidence_kind as EvidenceKind,
     evidenceRef: r.evidence_ref,
@@ -140,10 +128,12 @@ export default async function ConversionPage({
     );
   }
 
-  const [configResult, summaryResult, rowsResult] = await Promise.all([
+  const [configResult, summaryResult, rowsResult, inventoryPreview] = await Promise.all([
     getConversionConfig(),
     getOpeningBalanceSummary(entity),
     listOpeningBalanceRows(entity),
+    // BA-2: the shelf as it stands right now (read only; nothing is written).
+    entity === "greenway" ? previewOpeningInventory(entity) : Promise.resolve(null),
   ]);
 
   const cutover =
@@ -338,6 +328,103 @@ export default async function ConversionPage({
           </p>
         )}
       </section>
+
+      {/* BA-2: APPROVE THE OPENING INVENTORY -------------------------------- */}
+      {/* Owner, verbatim: "Can you build it so I can just approve the beginning
+          inventory balances and they move into the correct places in the books?" */}
+      {inventoryPreview && (
+        <section id="opening-inventory" className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+          <h2 className="text-base font-semibold text-white">Opening inventory: approve the shelf</h2>
+          <p className="max-w-3xl text-sm leading-relaxed text-white/55">
+            The system already holds every product on the shelf: what came over from Cultivera, corrected by the
+            full store audit, plus every sale and delivery since. Approving it stages one row per inventory
+            account (the same category accounts receiving and sales use) and one matching credit to 40400
+            Opening Balance Equity, because the stock was already paid for. Nothing is posted until you press
+            Post opening balances below.
+          </p>
+          {!inventoryPreview.ok ? (
+            <p className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">{inventoryPreview.message}</p>
+          ) : (
+            <>
+              <p
+                className={`rounded-xl border p-3 text-sm ${
+                  inventoryPreview.timing.verdict === "right"
+                    ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
+                    : "border-[var(--admin-gold)]/35 bg-[var(--admin-gold)]/[0.06] text-white/80"
+                }`}
+              >
+                <strong>Read {inventoryPreview.evidenceRef.replace("inventory-snapshot:", "")}.</strong>{" "}
+                {inventoryPreview.timing.message}
+              </p>
+              {!inventoryPreview.plan.ok ? (
+                <p className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">{inventoryPreview.plan.message}</p>
+              ) : (
+                <>
+                  <p className="text-sm text-white/75">{inventoryPreview.summary}</p>
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    <Stat label="Inventory value" value={formatCents(inventoryPreview.plan.totalInventoryCents)} />
+                    <Stat label="Cannabis lots" value={String(inventoryPreview.cannabisLots)} />
+                    <Stat label="Other Inventory items" value={String(inventoryPreview.otherInventoryItems)} />
+                    <Stat label="Can't be valued" value={String(inventoryPreview.plan.dropped.length)} tone={inventoryPreview.plan.dropped.length === 0 ? "good" : "warn"} />
+                  </div>
+                  <table className="w-full text-left text-sm text-white/75">
+                    <thead className="text-[11px] uppercase text-white/40">
+                      <tr><th>Account</th><th>What</th><th className="text-right">Lots</th><th className="text-right">Debit</th><th className="text-right">Credit</th></tr>
+                    </thead>
+                    <tbody>
+                      {inventoryPreview.plan.lines.map((l) => (
+                        <tr key={l.accountCode} className="border-t border-white/5">
+                          <td className="py-1.5 font-mono">{l.accountCode}</td>
+                          <td>{l.description}</td>
+                          <td className="text-right font-mono">{l.lotCount || ""}</td>
+                          <td className="text-right font-mono">{l.amountCents > 0 ? formatCents(l.amountCents) : ""}</td>
+                          <td className="text-right font-mono">{l.amountCents < 0 ? formatCents(-l.amountCents) : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {inventoryPreview.plan.dropped.length > 0 && (
+                    <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-3 text-sm text-white/85">
+                      <p className="font-semibold">Fix these in Inventory first. Approve refuses while any are left, so nothing is silently left off.</p>
+                      <ul className="mt-2 list-disc pl-5 text-xs text-white/70">
+                        {inventoryPreview.plan.dropped.slice(0, 25).map((d) => (
+                          <li key={d.id}>{d.message}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+              <p className="text-xs text-white/45">
+                Left out on purpose: {inventoryPreview.samplesLeftOut} sample lot(s) (they carry no cost) and{" "}
+                {inventoryPreview.archivedOtherLeftOut.items} archived Other Inventory item(s) worth{" "}
+                {formatCents(inventoryPreview.archivedOtherLeftOut.cents)} (not for sale; un-archive one in Other
+                Inventory if it is really on the shelf).
+                {inventoryPreview.existing.rows > 0 && (
+                  <>
+                    {" "}Already on the worksheet: {inventoryPreview.existing.evidenceRef} ({formatCents(inventoryPreview.existing.debitCents)}).
+                    Approving again replaces it.
+                  </>
+                )}
+              </p>
+              {inventoryPreview.worksheetPosted ? (
+                <p className="text-sm text-white/60">The opening balances are posted, so the opening inventory is final. Any correction is a journal entry.</p>
+              ) : (
+                inventoryPreview.plan.ok && inventoryPreview.plan.dropped.length === 0 && (
+                  <form action={approveOpeningInventoryAction} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="entity" value={entity} />
+                    <input name="confirm" required placeholder="Type APPROVE" className="rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
+                    <button className="rounded-lg bg-[var(--admin-accent)]/25 px-3 py-1.5 text-sm text-white">
+                      Approve opening inventory ({formatCents(inventoryPreview.plan.totalInventoryCents)})
+                    </button>
+                    <Link href="/admin/inventory" className="text-xs text-white/50 underline hover:text-white">Check it in Inventory first</Link>
+                  </form>
+                )
+              )}
+            </>
+          )}
+        </section>
+      )}
 
       {/* BK8: THE WORKSHEET DOORS ------------------------------------------ */}
       {rowsResult.ok && (

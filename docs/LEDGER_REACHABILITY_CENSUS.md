@@ -13,13 +13,13 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 6 cannot reach them at all. 5 have nothing that builds the entry, so wiring alone will not fix them. 6 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 5 cannot reach them at all. 5 have nothing that builds the entry, so wiring alone will not fix them. 6 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 6 |
-| Cannot reach the books at all | 6 |
+| Cannot reach the books at all | 5 |
 | Have nothing that even builds the entry | 5 |
 | Layers that could not be measured | 4 |
 
@@ -44,10 +44,10 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 | layer | rows missing |
 |---|---:|
 | `exists` | 5 of 40 |
-| `reachable` | 6 of 40 |
+| `reachable` | 5 of 40 |
 | `correct` | 4 of 40 |
 | `accepted` | 6 of 40 |
-| `idempotent` | 5 of 40 |
+| `idempotent` | 4 of 40 |
 | `married` | 13 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
@@ -132,7 +132,7 @@ A customer returns product, or a sale is voided after tender.
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `cogs_on_sale` | yes | yes | part | part | part | n/a | D-33 |
-| `cutover_inventory_load` | part | NO | ? | part | NO | n/a | D-48 |
+| `cutover_inventory_load` | part | yes | ? | part | yes | n/a | D-48 |
 | `cultivera_manifest_import` | part | yes | part | part | part | NO | D-49 |
 | `inventory_receipt` | yes | yes | yes | yes | yes | NO | D-34 |
 | `inventory_audit_adjustment` | yes | yes | yes | yes | yes | n/a | -- |
@@ -161,13 +161,13 @@ THE CUT-OVER. Inventory is counted on 2026-10-31 after close and loaded into thi
 
 - Accounts: `20000`, `20010`, `20890`, `40400`
 - Builds the entry: `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
-- Posts the entry: **nothing**
+- Posts the entry: `src/lib/accounting/opening-balance-service.ts#approveOpeningInventory`
 
-- **exists: PARTIAL** -- books-72 WROTE THE BUILDER: cutover-inventory-core.ts, a pure leaf with zero imports. buildCutoverInventoryPlan() turns a counted lot list into a balanced opening-balance line set — per-category 200xx debits and ONE 40400 credit — and returns a refusal rather than a half-usable result. Gated twice: __runCutoverInventoryCoreTests() in run-pure-selftests.ts, plus 45 vitest assertions in tests/compliance/cutover-inventory-core.test.ts that check parity against coa-core.INVENTORY_CATEGORIES, vendor-bill-core.CATEGORY_SLOTS and the real 0173 seed text. PARTIAL, not COMPLETE, because the builder is only the ENTRY: no migration, no UI, no server action and no posting call exist, so nothing can present its output to gl_opening_balances yet. inventoryAccountForCategory (vendor-bill-core.ts:966) already solved the ACCOUNT side; books-71 measured the CATEGORY side solved too (transform.ts CATEGORY_MAP covers 52 of 52 Cultivera categories, 100.00% of value, $0.00 to 20890 quarantine). books-73 THEN GAVE THE LEDGER ITS OWN MAP on Michael's decision: 'the ledger should use its own accounts and not the website map.' ledger-category-map-core.ts is a second pure leaf (zero imports) mapping 53 Cultivera categories to 16 block-2 accounts, with the four D-50 overrides applied (RSO 20150, Tincture 20180, Infused Blunt 20100, Blunt 20070 = $6,900.07 re-routed), NO fallback account, and CATEGORY_UNKNOWN naming anything it has not seen. Gated twice (self-tests + 42 vitest assertions) and hardened by 39 mutants, 39 dead, 0 survivors.
-- **reachable: MISSING** -- STILL MISSING ON PURPOSE after books-72. The builder exists but NOTHING CALLS IT: grep -rn 'buildCutoverInventoryPlan' src/ finds only its own definition, and the only other references are the test and the self-test runner. src/app/admin/books/conversion/page.tsx is 361 lines and deliberately read-only: grep for 'rpc(' in it -> 0 hits, and its own header says 'Nothing here posts anything.' No src/ file inserts into gl_opening_balances; ledger-store.ts:458 only SELECTs from it. Writing a builder does not make a path reachable, and recording otherwise would be the exact overstatement this census was built to prevent. books-73: this is now a DELIBERATE DEFERRAL with an owner quote behind it, not an unmeasured gap. Michael: 'we are not ready to migrate inventory over yet.' It must not be marked reachable until he asks for the wiring.
+- **exists: PARTIAL** -- books-72 WROTE THE BUILDER: cutover-inventory-core.ts, a pure leaf with zero imports. buildCutoverInventoryPlan() turns a counted lot list into a balanced opening-balance line set — per-category 200xx debits and ONE 40400 credit — and returns a refusal rather than a half-usable result. Gated twice: __runCutoverInventoryCoreTests() in run-pure-selftests.ts, plus 45 vitest assertions in tests/compliance/cutover-inventory-core.test.ts that check parity against coa-core.INVENTORY_CATEGORIES, vendor-bill-core.CATEGORY_SLOTS and the real 0173 seed text. PARTIAL, not COMPLETE, because the builder is only the ENTRY: no migration, no UI, no server action and no posting call exist, so nothing can present its output to gl_opening_balances yet. inventoryAccountForCategory (vendor-bill-core.ts:966) already solved the ACCOUNT side; books-71 measured the CATEGORY side solved too (transform.ts CATEGORY_MAP covers 52 of 52 Cultivera categories, 100.00% of value, $0.00 to 20890 quarantine). books-73 THEN GAVE THE LEDGER ITS OWN MAP on Michael's decision: 'the ledger should use its own accounts and not the website map.' ledger-category-map-core.ts is a second pure leaf (zero imports) mapping 53 Cultivera categories to 16 block-2 accounts, with the four D-50 overrides applied (RSO 20150, Tincture 20180, Infused Blunt 20100, Blunt 20070 = $6,900.07 re-routed), NO fallback account, and CATEGORY_UNKNOWN naming anything it has not seen. Gated twice (self-tests + 42 vitest assertions) and hardened by 39 mutants, 39 dead, 0 survivors. BA-2 (2026-12) added the missing UI and server action (see reachable). Still PARTIAL: the worksheet rows exist only once Michael presses Approve on the opening date, and the 2027-01-01 cut-over config (bible I-01) is owner-applied.
+- **reachable: PRESENT** -- BA-2 WIRED IT, because Michael asked for the wiring in so many words: 'the system knows what we brought over from Cultivera. We did a full store audit scanning every product. Can you build it so I can just approve the beginning inventory balances and they move into the correct places in the books?' The Opening inventory panel on src/app/admin/books/conversion/page.tsx previews the live shelf (opening-balance-service.ts#previewOpeningInventory: inventory_lots with stock, samples left out, plus ACTIVE noncannabis_products) through buildCutoverInventoryPlan, filing each lot with the SAME mapper receiving and sales use (receipt-category-core.ts#mapLotCategory, pos-catalog-core.ts#ncRegisterCategory). approveOpeningInventoryAction in src/app/admin/books/conversion/actions.ts (requireBooksAccess, typed APPROVE, recordAudit) calls approveOpeningInventory, which inserts the 200xx debits and the single 40400 credit into gl_opening_balances as 'staged' through the session client (RLS is_owner). It never posts: gl_bless_opening_balances is still the only door to the journal, and that journal is still a draft needing approval. History: books-73 deferred this on 'we are not ready to migrate inventory over yet'; the quote above lifts that deferral.
 - **correct: UNKNOWN** -- The account side is determined: 0173 seeds 21 per-category inventory accounts under control account 20000, and gl_guard_inventory_manual (0173:316) REFUSES any source_kind='manual' line touching a 2xxxx asset, so this load must be source_kind 'opening_balance', 'inventory' or 'purchase' by database law, never a typed journal. _Michael's Cultivera export has now been MEASURED (books-71 recon, scripts/recon/cultivera-measure.py): INVENTORIES.xlsx carries a usable non-zero Cost on 3,917 of 3,917 rows, zero blanks, zero zeros, zero negatives, extending to $176,824.62 and cross-verified by parsing the raw sheet XML. So per-unit cost EXISTS. THE LANDED-VS-INVOICE QUESTION IS NOW CLOSED by the owner directly: 'The cost from Cultivera is the invoice cost. There isn't any other cost associated with inventory purchases unfortunately... All that matters is the cost from the spreadsheet is the all inclusive cost for that product.' So the builder adds nothing to it. ONE unknown remains and it is not a code question: the 2026-10-31 physical count has not happened, so the actual quantities do not exist yet. Rule 1: the census will not invent the largest asset figure on the balance sheet. (Employee hours capitalised into COGS were explicitly excluded from this slice by the owner and are NOT modelled.) books-73 CLOSED THE BARCODE QUESTION: 41 barcodes repeat, 6 groups at DIFFERENT costs, and Michael said 'keep both layers.' So the builder keys on Id (3,917 distinct, 0 duplicates), never Barcode, and no cost is averaged. It already behaved this way, so the answer confirms the build rather than changing it._
-- **accepted: PARTIAL** -- Migration 0186 already moves the opening-balance date to 2026-10-31, matching Michael's stated cut-over, and records that the old hard-coded 2025-12-31 would have stamped it TEN MONTHS EARLY while balancing. 0176:76 lists 'inventory_count' as a valid evidence_kind, so the worksheet is designed to accept exactly this row. Nothing has presented one.
-- **idempotent: MISSING** -- Loading the cut-over count twice would double the largest asset on the balance sheet. gl_ob_guard_frozen (0176:162) freezes rows once blessed, which protects the WORKSHEET, but no ref convention protects the load itself because no load path exists.
+- **accepted: PARTIAL** -- Migration 0186 already moves the opening-balance date to 2026-10-31, matching Michael's stated cut-over, and records that the old hard-coded 2025-12-31 would have stamped it TEN MONTHS EARLY while balancing. 0176:76 lists 'inventory_count' as a valid evidence_kind, so the worksheet is designed to accept exactly this row. BA-2 presents it (opening-balance-service.ts#approveOpeningInventory); PARTIAL until the owner approves the real closing shelf and blesses the worksheet.
+- **idempotent: PRESENT** -- BA-2: every row the approval writes carries evidence_kind 'inventory_count' and evidence_ref 'inventory-snapshot:<date> <time> PT' (cutover-inventory-core.ts#SNAPSHOT_REF_PREFIX). Approving again inserts the new snapshot first and then deletes every OTHER unposted snapshot row, so exactly one snapshot is ever on the worksheet and a failure cannot leave it with none. Once blessed, approval refuses (worksheet posted), gl_ob_guard_frozen (0176) refuses edits to posted rows, and gl_bless_opening_balances returns GL_OB_ALREADY_BLESSED on a second press. cutover-core.ts#reviewOpeningBalances also warns CUT_INVENTORY_TWICE if a Sage inventory row sits beside the count.
 - **married: NOT_APPLICABLE** -- No bank row corresponds to a cut-over count. _This product was already bought and paid for under Cultivera and Sage. Its cash left the bank before this platform existed, so there is no second arrival to reconcile against._
 
 **If this stays broken:** This is the number every subsequent COGS figure is measured from. Book it as a PURCHASE and the books invent an accounts-payable balance to vendors who were already paid, overstating liabilities and understating equity by the entire value of the shelf. Book it at the wrong value and every 280E cost-of-goods deduction for the life of the business inherits the error, and the balance sheet balances either way.
@@ -816,7 +816,6 @@ all, so the work is to write it, then wire it.
 The cheapest real progress available. The accounting logic is written and tested; only
 the path from the screen to the ledger is absent.
 
-- `cost_of_goods_sold.cutover_inventory_load` (D-48) -- `src/lib/accounting/cutover-inventory-core.ts#buildCutoverInventoryPlan`
 
 ## What is deliberately not posted
 
