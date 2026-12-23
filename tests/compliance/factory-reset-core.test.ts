@@ -1381,7 +1381,8 @@ describe("D-65 — the connections survive the reset", () => {
     // WA1: +1 KEEP wa_quarter_comparisons (0379; typed WA quarterly figures, no FK).
     // PS1: +2 KEEP annual_form_comparisons, employee_sage_accounts (0380).
     // Register scan fixes A: +1 KEEP pos_scan_events (0387; append-only device scan log, 90-day prune, no FK).
-    expect(plan.keep.length).toBe(239);
+    // D-LIST-2 S5: +3 KEEP shop_duties, shop_duty_completions, shop_supply_requests (0389; FK only within the three).
+    expect(plan.keep.length).toBe(242);
     expect(plan.wipe.length).toBe(139);
   });
 

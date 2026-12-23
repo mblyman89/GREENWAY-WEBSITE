@@ -94,6 +94,6 @@ describe("D185 S8: My Day role checklists", () => {
 
   it("adds no cron", () => {
     const v = JSON.parse(read("vercel.json")) as { crons?: unknown[] };
-    expect(v.crons?.length ?? 0).toBe(23); // D232 M-6 later added /api/cron/merch-stock; D221 M4 later added /api/cron/media-describe; D206 later added /api/cron/coa-trust-all; D193 later added /api/cron/db-vitals; D185 itself added none
+    expect(v.crons?.length ?? 0).toBe(24); // 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log); D232 M-6 later added /api/cron/merch-stock; D221 M4 later added /api/cron/media-describe; D206 later added /api/cron/coa-trust-all; D193 later added /api/cron/db-vitals; D185 itself added none
   });
 });

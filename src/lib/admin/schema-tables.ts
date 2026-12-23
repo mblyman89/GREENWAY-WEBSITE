@@ -18,7 +18,7 @@
  *
  * To regenerate: npx tsx scripts/generate-schema-tables.ts
  *
- * Measured 378 tables across 387 migrations at the time of writing.
+ * Measured 381 tables across 389 migrations at the time of writing.
  */
 
 export const SCHEMA_TABLES: readonly string[] = [
@@ -366,6 +366,9 @@ export const SCHEMA_TABLES: readonly string[] = [
   "seo_entries",
   "shifts",
   "shop_carousel_slides",
+  "shop_duties",
+  "shop_duty_completions",
+  "shop_supply_requests",
   "sick_leave_ledger",
   "sick_leave_policy",
   "sick_leave_requests",
