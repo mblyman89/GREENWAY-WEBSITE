@@ -1,5 +1,5 @@
 /**
- * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance|sales_summary|discounts|sales_by_category|tax_liability|receivables|purchase_journal|vendor_ledger|payment_history|journal&from&to[&kind&q][&compare=prior_year]
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance|sales_summary|discounts|sales_by_category|tax_liability|receivables|purchase_journal|vendor_ledger|payment_history|journal|cogs_both_ways|income_statement|balance_sheet&from&to[&kind&q][&compare=prior_year]
  *
  * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
  * CSV + print). Builds exactly the same figures as the screens. No writes.
@@ -48,6 +48,11 @@ import {
   vendorLedgerToCsv,
 } from "@/lib/accounting/reports/history-core";
 import { loadHistoryLines, loadPaymentFacts } from "@/lib/accounting/reports/history-store";
+
+import { buildCogsBothWays, cogsBothWaysToCsv } from "@/lib/accounting/reports/cogs-both-ways-core";
+import { ENTITY_LABELS, isEntityCode } from "@/lib/accounting/ledger-store";
+import { loadFactsOnFile, loadFinancialStatementSource, loadNonCurrentAccountCodes } from "@/lib/accounting/financial-statements-store";
+import { buildFsScreen, statementsToCsv } from "@/lib/accounting/financial-statements-ui-core";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -113,6 +118,27 @@ export async function GET(request: Request) {
     if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
     const pl = buildPlColumns({ lines: src.lines, accounts: src.accounts, columns: [{ key: "p", label: "Period", from: period.from, to: period.to }], totalSpan: { from: period.from, to: period.to } });
     return csvResponse(s280eToCsv(build280eSummary(pl, src.accounts), label), `280e-summary_${stamp}.csv`);
+  }
+
+  if (report === "cogs_both_ways") {
+    const src = await loadPlSource("greenway", period.from, period.to);
+    if (!src.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    return csvResponse(cogsBothWaysToCsv(buildCogsBothWays({ lines: src.lines, accounts: src.accounts, from: period.from, to: period.to }), label), `cogs-both-ways_${stamp}.csv`);
+  }
+
+  if (report === "income_statement" || report === "balance_sheet") {
+    const books = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
+    const [src, factsOnFile, nonCurrentAccountCodes] = await Promise.all([
+      loadFinancialStatementSource(books, period.from, period.to),
+      loadFactsOnFile(),
+      loadNonCurrentAccountCodes(),
+    ]);
+    if (src.refusal) return new Response("The books could not be read. Try again.", { status: 503 });
+    const screen = buildFsScreen({ ...src, entityCode: books, fromDate: period.from, toDate: period.to, nonCurrentAccountCodes, factsOnFile });
+    const which = report === "income_statement" ? "income" : "balance";
+    const body = statementsToCsv(screen, which, ENTITY_LABELS[books]);
+    if (!body) return new Response("This statement cannot be produced yet. Open it on the screen to see why.", { status: 409 });
+    return csvResponse(body, `${which === "income" ? "income-statement" : "balance-sheet"}_${books}_${period.to}.csv`);
   }
 
   if (report === "cash_flow") {

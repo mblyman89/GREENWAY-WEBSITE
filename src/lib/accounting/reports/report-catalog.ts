@@ -41,6 +41,7 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
       { id: "pl_compare", title: "Profit & Loss Comparison", question: "Better or worse than last year?", href: "/admin/books/reports/pl-compare", status: "ready", usesPeriod: true },
       { id: "cash_flow", title: "Statement of Cash Flows", question: "Where did the cash come from and go?", href: "/admin/books/reports/cash-flow", status: "ready", usesPeriod: true },
       { id: "s280e", title: "280E Summary", question: "Which costs are deductible?", href: "/admin/books/reports/280e-summary", status: "ready", usesPeriod: true },
+      { id: "cogs_both_ways", title: "Cost of Goods Sold, Both Ways", question: "Our way against the conservative way: how big is the gap?", href: "/admin/books/reports/cogs-both-ways", status: "ready", usesPeriod: true },
     ],
   },
   {
@@ -127,12 +128,12 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
   {
     id: "payroll",
     title: "Payroll",
-    blurb: "Arrives with payroll go-live on 2027-01-01.",
+    blurb: "From the pay runs made here, starting 2027-01-01. Earlier pay is in Sage.",
     reports: [
       { id: "ytd", title: "Year-to-Date Totals", question: "Pay and taxes so far this year", href: "/admin/books/ytd", status: "ready", usesPeriod: false },
-      { id: "payroll_summary", title: "Payroll Summary", question: "Gross to net, by pay run", href: null, status: "later", when: "after 2027-01-01", usesPeriod: true },
-      { id: "payroll_tax_liab", title: "Payroll Tax Liability", question: "What payroll taxes are owed", href: null, status: "later", when: "after 2027-01-01", usesPeriod: true },
-      { id: "employer_cost", title: "Total Employer Cost", question: "What each employee really costs", href: null, status: "later", when: "after 2027-01-01", usesPeriod: true },
+      { id: "payroll_summary", title: "Payroll Summary", question: "Gross to net, by pay run", href: "/admin/books/reports/payroll-summary", status: "ready", usesPeriod: true },
+      { id: "payroll_tax_liab", title: "Payroll Tax Liability", question: "What payroll taxes are owed", href: "/admin/books/reports/payroll-liability", status: "ready", usesPeriod: true },
+      { id: "employer_cost", title: "Total Employer Cost", question: "What each employee really costs", href: "/admin/books/reports/employer-cost", status: "ready", usesPeriod: true },
     ],
   },
 ];

@@ -39,6 +39,8 @@ export type PlLedgerLine = {
   account_code: string;
   debit_cents: number;
   credit_cents: number;
+  /** The cost class stored on the posted line itself (gl_journal_lines.cost_class). */
+  cost_class?: string | null;
 };
 
 export type PlColumn = { key: string; label: string; from: string; to: string };
@@ -389,7 +391,7 @@ export function centsToCsv(c: number): string {
   return `${neg ? "-" : ""}${Math.floor(a / 100)}.${String(a % 100).padStart(2, "0")}`;
 }
 
-function csvLines(rows: (string | number)[][]): string {
+export function csvLines(rows: (string | number)[][]): string {
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 

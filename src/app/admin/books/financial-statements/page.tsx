@@ -61,14 +61,19 @@ import {
   disallowedSpendCents,
   losingMoneyButStillTaxed,
   STATEMENT_SCOPE_NOTE,
+  fsLedgerHref,
   type FsRatio,
   type FsRow,
   type FsStatementCard,
   type FsTone,
 } from "@/lib/accounting/financial-statements-ui-core";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
-import { validateRange, LINE_IN_THE_SAND } from "@/lib/accounting/books-view-core";
+import { fiscalYearStartOf } from "@/lib/accounting/books-ledger-guidance-core";
+import { validateRange } from "@/lib/accounting/books-view-core";
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
+import { pacificToday } from "@/lib/reports/timezone";
+import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
+import { PrintButton } from "@/components/admin/books/PrintButton";
 import { BooksToolbar } from "@/components/admin/books/BooksToolbar";
 import { StatementsMentor } from "./StatementsMentor";
 // books-overhaul (owner 2026-12-13): tabs. Each statement is the first thing on
@@ -105,8 +110,11 @@ export default async function FinancialStatementsPage({
   const sp = await searchParams;
 
   const entity = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
-  const from = sp.from || LINE_IN_THE_SAND;
-  const to = sp.to || "2026-12-31";
+  // This year so far, by Pacific date. It was fixed at 2026, which would have
+  // hidden every 2027 entry from anyone who did not change the dates.
+  const thisYear = resolvePeriod(pacificToday(), { period: "ytd" });
+  const from = sp.from || thisYear.from;
+  const to = sp.to || thisYear.to;
 
   if (!isSupabaseServiceConfigured) {
     return (
@@ -129,6 +137,7 @@ export default async function FinancialStatementsPage({
   const screen = source
     ? buildFsScreen({
         view: source.view,
+        balanceView: source.balanceView,
         facts: source.facts,
         entityCode: entity,
         fromDate: from,
@@ -166,6 +175,19 @@ export default async function FinancialStatementsPage({
         from={from}
         to={to}
       />
+      {(tab === "income" && income?.ok) || (tab === "balance" && balance?.ok) ? (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <PrintButton />
+          <Link
+            href={`/admin/books/reports/csv?${new URLSearchParams({ report: tab === "income" ? "income_statement" : "balance_sheet", entity, from, to }).toString()}`}
+            prefetch={false}
+            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
+          >
+            Download CSV
+          </Link>
+          <p className="text-xs text-white/50">Click any account to see the entries behind its number.</p>
+        </div>
+      ) : null}
 
       {/* THE SCOPE NOTE IS NOT SMALL PRINT AND IT IS NOT AT THE BOTTOM.
           A well-formatted page headed "Balance Sheet" gets handed to landlords,
@@ -249,8 +271,8 @@ export default async function FinancialStatementsPage({
 
           <table className="w-full text-sm">
             <tbody>
-              {incomeRows(income.statement).map((r) => (
-                <IncomeRowView key={r.key} row={r} />
+              {incomeRows(income.statement, screen?.adapted.trialBalance).map((r) => (
+                <IncomeRowView key={r.key} row={r} hrefFor={(code) => fsLedgerHref(entity, code, from, to)} />
               ))}
             </tbody>
           </table>
@@ -299,7 +321,14 @@ export default async function FinancialStatementsPage({
                 balance.statement.nonCurrentLiabilities,
                 balance.statement.equity,
               ].map((section) => (
-                <SectionView key={section.key} label={section.label} lines={section.lines} total={section.totalCents} />
+                <SectionView
+                  key={section.key}
+                  label={section.label}
+                  lines={section.lines}
+                  total={section.key === "equity" ? balance.statement.totalEquityCents : section.totalCents}
+                  profitCents={section.key === "equity" ? screen?.yearToDateProfitCents ?? null : null}
+                  hrefFor={(code) => fsLedgerHref(entity, code, fiscalYearStartOf(to), to)}
+                />
               ))}
               <tr className="border-t-2 border-white/25">
                 <td className="py-2 font-black text-white">Total liabilities and equity</td>
@@ -404,7 +433,7 @@ function StatementCard({ card }: { card: FsStatementCard }) {
   );
 }
 
-function IncomeRowView({ row }: { row: FsRow }) {
+function IncomeRowView({ row, hrefFor }: { row: FsRow; hrefFor: (accountCode: string) => string }) {
   // THE WALL IS A RULE ACROSS THE PAGE, NOT A NUMBER.
   // Everything above it reduces taxable income. Everything below it does not.
   // Drawing it as a line is the entire reason this layout exists.
@@ -428,6 +457,7 @@ function IncomeRowView({ row }: { row: FsRow }) {
   }
 
   return (
+    <>
     <tr className={row.isSubtotal ? "border-t border-white/15" : ""}>
       <td
         className={`py-1 ${row.isSubtotal ? "font-black text-white" : "text-white/75"}`}
@@ -443,6 +473,21 @@ function IncomeRowView({ row }: { row: FsRow }) {
         {row.amount}
       </td>
     </tr>
+    {row.accounts.map((a) => (
+      <tr key={`${row.key}-${a.code}`} className="text-xs text-white/55">
+        <td className="py-0.5" style={{ paddingLeft: `${(row.indent + 1) * 16}px` }}>
+          <Link href={hrefFor(a.code)} className="hover:text-white hover:underline">
+            {a.name} <span className="text-white/35">{a.code}</span>
+          </Link>
+        </td>
+        <td className="py-0.5 pr-24 text-right font-mono">
+          <Link href={hrefFor(a.code)} className="hover:text-white hover:underline">
+            {a.amount}
+          </Link>
+        </td>
+      </tr>
+    ))}
+    </>
   );
 }
 
@@ -450,10 +495,15 @@ function SectionView({
   label,
   lines,
   total,
+  profitCents,
+  hrefFor,
 }: {
   label: string;
   lines: readonly { key: string; label: string; amountCents: number; indent: number }[];
   total: number;
+  /** This year's profit so far: part of equity, but not an account you can open. */
+  profitCents: number | null;
+  hrefFor: (accountCode: string) => string;
 }) {
   return (
     <>
@@ -465,11 +515,25 @@ function SectionView({
       {lines.map((l) => (
         <tr key={l.key}>
           <td className="py-1 text-white/75" style={{ paddingLeft: `${(l.indent + 1) * 12}px` }}>
-            {l.label}
+            <Link href={hrefFor(l.key)} className="hover:text-white hover:underline">
+              {l.label}
+            </Link>
           </td>
-          <td className="py-1 text-right font-mono text-white/75">{formatCents(l.amountCents)}</td>
+          <td className="py-1 text-right font-mono text-white/75">
+            <Link href={hrefFor(l.key)} className="hover:text-white hover:underline">
+              {formatCents(l.amountCents)}
+            </Link>
+          </td>
         </tr>
       ))}
+      {profitCents !== null ? (
+        <tr>
+          <td className="py-1 text-white/75" style={{ paddingLeft: "12px" }}>
+            Profit so far this year
+          </td>
+          <td className="py-1 text-right font-mono text-white/75">{formatCents(profitCents)}</td>
+        </tr>
+      ) : null}
       <tr className="border-t border-white/15">
         <td className="py-1 font-bold text-white">Total {label.toLowerCase()}</td>
         <td className="py-1 text-right font-mono font-bold text-white">{formatCents(total)}</td>

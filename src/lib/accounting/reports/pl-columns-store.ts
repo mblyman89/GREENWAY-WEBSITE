@@ -30,6 +30,7 @@ export async function loadPlSource(entityCode: string, from: string, to: string)
       account_code: r.account_code,
       debit_cents: Number(r.debit_cents),
       credit_cents: Number(r.credit_cents),
+      cost_class: r.cost_class ?? null,
     })),
     accounts: accounts.data.map((a) => ({
       code: a.code,
