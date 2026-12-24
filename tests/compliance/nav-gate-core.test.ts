@@ -706,6 +706,8 @@ describe("N4 the Accounting and Lyman tabs", () => {
          * first payroll runs on 1 January 2027 - a return that exists only in
          * a test file does not get filed.
          */
+        // BA-10: Books Health, every books check with steps and links (owner mandate).
+        "/admin/books/health",
         "/admin/books/form-941",
         /*
          * books-47. The annual federal unemployment return.
