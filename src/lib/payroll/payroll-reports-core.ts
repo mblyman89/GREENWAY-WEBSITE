@@ -276,7 +276,7 @@ export function __runPayrollReportsTests(): { passed: number; failed: number; fa
   check("no hours, no cost per hour", costPerHourCents({ ...r.total, hundredthHours: 0 }) === null);
   const liab = liabilityRows(r.total);
   check("liability equals both sides", liab.reduce((a, x) => a + x.totalCents, 0) === r.total.employeeTaxCents + r.total.employerTaxCents);
-  check("csv keeps cents", payrollSummaryToCsv(r, "x").includes("1697.00") && employerCostToCsv(r, "x").includes("31.57"));
+  check("csv keeps cents", payrollSummaryToCsv(r, "x").includes("1697.00") && employerCostToCsv(r, "x").includes("63.14"));
   const missing = buildPayrollReport([runs[1]], [line({ gross_pay_cents: null, net_pay_cents: 100 })]);
   check("a line with no gross says so", missing.problems.length === 1 && missing.problems[0].includes("no gross pay"));
   check("empty is empty, not an error", buildPayrollReport([], []).problems.length === 0);

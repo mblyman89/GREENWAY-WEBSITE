@@ -642,7 +642,7 @@ Michael or the bookkeeper types a journal entry by hand.
 - **reachable: PRESENT** -- src/app/admin/books/journal/actions.ts:68 calls it from the journal screen.
 - **correct: PRESENT** -- Runs the advisor (evaluateJournalDraft) and refuses on ADV_BLOCKED before submitting.
 - **accepted: PRESENT** -- Posts through submitJournal with autoPost false, so a human posts it.
-- **idempotent: NOT_APPLICABLE** -- sourceRef is null; migration 0174 section 1 explicitly allows this for 'manual'. _A hand-keyed entry has no external event to key on. Two identical entries may be two genuine entries, so the ledger must not silently merge them._
+- **idempotent: NOT_APPLICABLE** -- sourceRef is null for a hand-typed entry; migration 0174 section 1 explicitly allows this for 'manual'. A repeating entry passes repeat:<id>:<month>, so one month cannot be made twice. _A hand-keyed entry has no external event to key on. Two identical entries may be two genuine entries, so the ledger must not silently merge them._
 - **married: NOT_APPLICABLE** -- A manual entry has no system-side counterpart. _Nothing automatic produced it, so nothing can duplicate it._
 
 **If this stays broken:** The second of two working paths, and the safety valve: anything not yet wired can be entered by hand without corrupting the ledger.
