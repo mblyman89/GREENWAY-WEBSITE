@@ -72,3 +72,10 @@ There is no tender/payment table: sales are cash (card buyers use the ATM). So t
 - Books Health: 20 checks and a guided walk-through on top.
 - Found by the refusal-catalogue test before push: the three new database refusals had no plain-English text. Added to gl-refusal-core and reused by the Discard screen.
 - For the audit: accounting stores that ignore read errors; form stores that do not page line reads; duplicate date, money and percent helpers; the unused payroll payment journal builder; no landing page at /admin/books; inventory audit `pendingJournalFor()` has no screen.
+
+## 2026-12-24: PR #2040 merged (c91158a), audit planned
+
+- Accounting Home, six more returns on the calendar, one LIQ-1295 due-date rule, reads that name their errors. No migrations.
+- Audit strategy written (owner copy). 10 passes, 5,018 checklist items generated from the code. Findings continue at GW-037.
+- New while planning: cogs-position-core (COGS both ways) is reached by no screen; Greenway Merchandising LLC (merch website) has no books here and no returns on the calendar; no accounting chapter in docs/audit/bible.
+- The audit itself has not started.
