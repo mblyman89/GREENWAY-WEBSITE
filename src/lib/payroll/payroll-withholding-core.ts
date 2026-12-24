@@ -175,6 +175,22 @@ export function formatCentsPlain(amountCents: number): string {
   return `${negative ? "-" : ""}$${grouped}.${String(cents).padStart(2, "0")}`;
 }
 
+/** "$192,300" - a whole-dollar wage base in a sentence. Integer-only, like formatCentsPlain. */
+export function formatWholeDollars(amountCents: number): string {
+  const s = formatCentsPlain(amountCents);
+  return s.endsWith(".00") ? s.slice(0, -3) : s;
+}
+
+/**
+ * A wage base passed in by a caller must be a positive integer number of cents.
+ * A zero or negative base would make every dollar exempt - a confident $0 tax.
+ */
+export function assertWageBase(where: string, cents: number): void {
+  if (!Number.isInteger(cents) || cents <= 0) {
+    throw new Error(`${where}: wage base must be a positive integer number of cents, got ${cents}`);
+  }
+}
+
 /**
  * A FLAT-RATE TAX ON CUMULATIVE WAGES, COMPUTED SO THE YEAR ALWAYS LANDS EXACTLY
  * WHERE THE STATUTE SAYS IT SHOULD.
@@ -354,6 +370,120 @@ export const STEP2_HEAD_OF_HOUSEHOLD: readonly WithholdingBracket[] = [
   { atLeastCents: 33_237_500, baseTaxCents: 9_558_550, rateMilliPct: 37_000 },
 ] as const;
 
+// ---------------------------------------------------------------------------
+// 2b) THE 2027 PERCENTAGE-METHOD TABLES (Pub. 15-T (2027), p.12) - BA-8b
+// ---------------------------------------------------------------------------
+//
+// Authority: pub15t-2027-percentage-method-tables (2027 edition mirrored at
+// docs/authorities/federal/irs-pub-15-t-2027.txt). Transcribed by script from
+// the IRS PDF text, not retyped, then PROVEN by the same two identities as the
+// 2026 tables (continuity; step-2 = standard + line 1g, halved). Line 1g and
+// the legacy allowance value are unchanged for 2027, so those constants are
+// shared rather than duplicated.
+//
+// WHY THIS MATTERS FOR THE SAGE PARALLEL RUN. Michael runs payroll in both
+// systems from 1 January 2027. Sage will apply the 2027 tables. Had this engine
+// kept the 2026 tables, the federal line would differ on EVERY check in a
+// direction (slightly over-withheld) and size (a few dollars) that looks like
+// noise - exactly the kind of difference that teaches a person to stop
+// looking at the compare screen.
+//
+// The 2027 Step 2 Single/MFS table has its OWN threshold-rounding
+// discontinuities (different from 2026's +12/-18); they are pinned by the
+// tests and computed rather than copied.
+
+export const STANDARD_MARRIED_FILING_JOINTLY_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 2_030_000, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 4_590_000, baseTaxCents: 256_000, rateMilliPct: 12_000 },
+  { atLeastCents: 12_435_000, baseTaxCents: 1_197_400, rateMilliPct: 22_000 },
+  { atLeastCents: 23_855_000, baseTaxCents: 3_709_800, rateMilliPct: 24_000 },
+  { atLeastCents: 43_695_000, baseTaxCents: 8_471_400, rateMilliPct: 32_000 },
+  { atLeastCents: 54_940_000, baseTaxCents: 12_069_800, rateMilliPct: 35_000 },
+  { atLeastCents: 81_395_000, baseTaxCents: 21_329_050, rateMilliPct: 37_000 },
+] as const;
+
+export const STANDARD_SINGLE_OR_MFS_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 800_000, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 2_080_000, baseTaxCents: 128_000, rateMilliPct: 12_000 },
+  { atLeastCents: 6_002_500, baseTaxCents: 598_700, rateMilliPct: 22_000 },
+  { atLeastCents: 11_712_500, baseTaxCents: 1_854_900, rateMilliPct: 24_000 },
+  { atLeastCents: 21_632_500, baseTaxCents: 4_235_700, rateMilliPct: 32_000 },
+  { atLeastCents: 27_255_000, baseTaxCents: 6_034_900, rateMilliPct: 35_000 },
+  { atLeastCents: 66_937_500, baseTaxCents: 19_923_775, rateMilliPct: 37_000 },
+] as const;
+
+export const STANDARD_HEAD_OF_HOUSEHOLD_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 1_632_500, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 3_457_500, baseTaxCents: 182_500, rateMilliPct: 12_000 },
+  { atLeastCents: 8_597_500, baseTaxCents: 799_300, rateMilliPct: 22_000 },
+  { atLeastCents: 12_542_500, baseTaxCents: 1_667_200, rateMilliPct: 24_000 },
+  { atLeastCents: 22_462_500, baseTaxCents: 4_048_000, rateMilliPct: 32_000 },
+  { atLeastCents: 28_087_500, baseTaxCents: 5_848_000, rateMilliPct: 35_000 },
+  { atLeastCents: 67_767_500, baseTaxCents: 19_736_000, rateMilliPct: 37_000 },
+] as const;
+
+export const STEP2_MARRIED_FILING_JOINTLY_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 1_660_000, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 2_940_000, baseTaxCents: 128_000, rateMilliPct: 12_000 },
+  { atLeastCents: 6_862_500, baseTaxCents: 598_700, rateMilliPct: 22_000 },
+  { atLeastCents: 12_572_500, baseTaxCents: 1_854_900, rateMilliPct: 24_000 },
+  { atLeastCents: 22_492_500, baseTaxCents: 4_235_700, rateMilliPct: 32_000 },
+  { atLeastCents: 28_115_000, baseTaxCents: 6_034_900, rateMilliPct: 35_000 },
+  { atLeastCents: 41_342_500, baseTaxCents: 10_664_525, rateMilliPct: 37_000 },
+] as const;
+
+export const STEP2_SINGLE_OR_MFS_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 830_000, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 1_470_000, baseTaxCents: 64_000, rateMilliPct: 12_000 },
+  { atLeastCents: 3_431_300, baseTaxCents: 299_350, rateMilliPct: 22_000 },
+  { atLeastCents: 6_286_300, baseTaxCents: 927_450, rateMilliPct: 24_000 },
+  { atLeastCents: 11_246_300, baseTaxCents: 2_117_850, rateMilliPct: 32_000 },
+  { atLeastCents: 14_057_500, baseTaxCents: 3_017_450, rateMilliPct: 35_000 },
+  { atLeastCents: 33_898_800, baseTaxCents: 9_961_888, rateMilliPct: 37_000 },
+] as const;
+
+export const STEP2_HEAD_OF_HOUSEHOLD_2027: readonly WithholdingBracket[] = [
+  { atLeastCents: 0, baseTaxCents: 0, rateMilliPct: 0 },
+  { atLeastCents: 1_246_300, baseTaxCents: 0, rateMilliPct: 10_000 },
+  { atLeastCents: 2_158_800, baseTaxCents: 91_250, rateMilliPct: 12_000 },
+  { atLeastCents: 4_728_800, baseTaxCents: 399_650, rateMilliPct: 22_000 },
+  { atLeastCents: 6_701_300, baseTaxCents: 833_600, rateMilliPct: 24_000 },
+  { atLeastCents: 11_661_300, baseTaxCents: 2_024_000, rateMilliPct: 32_000 },
+  { atLeastCents: 14_473_800, baseTaxCents: 2_924_000, rateMilliPct: 35_000 },
+  { atLeastCents: 34_313_800, baseTaxCents: 9_868_000, rateMilliPct: 37_000 },
+] as const;
+
+/** The tax years this engine holds Pub. 15-T percentage-method tables for. */
+export const WITHHOLDING_TABLE_YEARS: readonly number[] = [2026, 2027] as const;
+
+/**
+ * The year whose tables apply when a caller does not say. 2026, because every
+ * existing illustration, oracle and self-test was written against the 2026
+ * edition; a caller paying a real check passes the pay-date year explicitly.
+ */
+export const DEFAULT_WITHHOLDING_TABLE_YEAR = 2026;
+
+/** True when this engine holds tables for `taxYear`. */
+export function hasWithholdingTablesFor(taxYear: number): boolean {
+  return WITHHOLDING_TABLE_YEARS.includes(taxYear);
+}
+
+/**
+ * The calendar year of a pay date. Federal withholding follows the year the
+ * wages are PAID, not the period they were earned in (Pub. 15 "constructive
+ * receipt"), so a 2026 period paid on 2027-01-08 uses the 2027 tables.
+ */
+export function taxYearOfPayDate(payDateIso: string): number {
+  const m = /^(\d{4})-\d{2}-\d{2}$/.exec(payDateIso);
+  if (!m) throw new Error(`taxYearOfPayDate: "${payDateIso}" is not a YYYY-MM-DD date`);
+  return Number(m[1]);
+}
+
 /**
  * Worksheet 1A line 1g. VERBATIM: "If the box in Step 2 of Form W-4 is checked,
  * enter -0-. If the box is not checked, enter $12,900 if the taxpayer is
@@ -378,7 +508,36 @@ export const LEGACY_ALLOWANCE_VALUE_CENTS = 430_000;
 export function selectRateSchedule(
   filingStatus: W4FilingStatus,
   step2Checked: boolean,
+  taxYear: number = DEFAULT_WITHHOLDING_TABLE_YEAR,
 ): readonly WithholdingBracket[] {
+  if (taxYear === 2027) {
+    if (step2Checked) {
+      switch (filingStatus) {
+        case "married_filing_jointly":
+          return STEP2_MARRIED_FILING_JOINTLY_2027;
+        case "single_or_married_filing_separately":
+          return STEP2_SINGLE_OR_MFS_2027;
+        case "head_of_household":
+          return STEP2_HEAD_OF_HOUSEHOLD_2027;
+      }
+    }
+    switch (filingStatus) {
+      case "married_filing_jointly":
+        return STANDARD_MARRIED_FILING_JOINTLY_2027;
+      case "single_or_married_filing_separately":
+        return STANDARD_SINGLE_OR_MFS_2027;
+      case "head_of_household":
+        return STANDARD_HEAD_OF_HOUSEHOLD_2027;
+    }
+  }
+  if (taxYear !== 2026) {
+    // REFUSE, never fall back. Using 2026's tables for 2028 is a confident,
+    // slightly-wrong number on every check - the defect this guard exists for.
+    throw new Error(
+      `selectRateSchedule: no Pub. 15-T percentage-method tables are on file for ${taxYear}. ` +
+        "Load that year's IRS Publication 15-T tables before paying anyone in it.",
+    );
+  }
   if (step2Checked) {
     switch (filingStatus) {
       case "married_filing_jointly":
@@ -546,8 +705,15 @@ export function computeWorksheet1A(args: {
   w4: W4Record;
   payFrequency: PayFrequency;
   wagesThisPeriodCents: number;
+  /**
+   * The calendar year the wages are PAID in. Chooses the Pub. 15-T edition.
+   * Defaults to 2026 for the illustrations and oracles written against it; a
+   * real pay run passes the pay-date year (BA-8b).
+   */
+  taxYear?: number;
 }): Worksheet1AResult {
   const { w4, payFrequency, wagesThisPeriodCents } = args;
+  const taxYear = args.taxYear ?? DEFAULT_WITHHOLDING_TABLE_YEAR;
 
   if (!Number.isInteger(wagesThisPeriodCents)) {
     throw new Error("computeWorksheet1A: wagesThisPeriodCents must be integer cents");
@@ -618,7 +784,7 @@ export function computeWorksheet1A(args: {
   }
 
   // --- Step 2: tentative withholding --------------------------------------
-  const schedule = selectRateSchedule(w4.filingStatus, step2);
+  const schedule = selectRateSchedule(w4.filingStatus, step2, taxYear);
   const bracket = findBracket(schedule, adjusted);
   const line2e = adjusted - bracket.atLeastCents;
   const line2f = applyMilliPct(line2e, bracket.rateMilliPct);
@@ -1024,8 +1190,17 @@ export type FicaResult = {
 export function computeFicaForPeriod(args: {
   ytd: YtdWageAccumulators;
   periodWagesCents: number;
+  /**
+   * The Social Security wage base for the PAY-DATE year, from the evidenced
+   * registry row `fica_oasdi_wage_base`. Defaults to 2026's $184,500 for the
+   * oracles written against it; a real pay run passes the year's figure
+   * (2027: $192,300) - BA-8b.
+   */
+  oasdiWageBaseCents?: number;
 }): FicaResult {
   const { ytd, periodWagesCents } = args;
+  const oasdiBase = args.oasdiWageBaseCents ?? OASDI_WAGE_BASE_2026_CENTS;
+  assertWageBase("computeFicaForPeriod", oasdiBase);
   if (!Number.isInteger(periodWagesCents) || periodWagesCents < 0) {
     throw new Error("computeFicaForPeriod: periodWagesCents must be a non-negative integer");
   }
@@ -1035,20 +1210,20 @@ export function computeFicaForPeriod(args: {
   const oasdi = applyWageCeiling({
     ytdWagesCents: ytd.oasdiWagesCents,
     periodWagesCents,
-    ceilingCents: OASDI_WAGE_BASE_2026_CENTS,
+    ceilingCents: oasdiBase,
   });
   // TELESCOPING, NOT PER-PERIOD. See `telescopingTaxForPeriod` for the full
   // explanation. In one line: rounding 6.2% of each paycheck separately finishes
   // the year 4 to 31 cents over the $11,439.00 statutory maximum depending on
   // how often the employee is paid, so we tax the running total and subtract
   // what has already been taken.
-  const oasdiCumBefore = Math.min(ytd.oasdiWagesCents, OASDI_WAGE_BASE_2026_CENTS);
+  const oasdiCumBefore = Math.min(ytd.oasdiWagesCents, oasdiBase);
   const oasdiCumAfter = oasdiCumBefore + oasdi.taxableThisPeriodCents;
   const employeeOasdi = telescopingTaxForPeriod(oasdiCumBefore, oasdiCumAfter, OASDI_RATE_MILLI_PCT);
   const employerOasdi = employeeOasdi; // 3111(a) mirrors 3101(a) exactly.
   if (oasdi.ceilingReached && oasdi.taxableThisPeriodCents < periodWagesCents) {
     notes.push(
-      "This employee hit the $184,500 Social Security ceiling in this check. Social Security " +
+      `This employee hit the ${formatWholeDollars(oasdiBase)} Social Security ceiling in this check. Social Security ` +
         "stops for the rest of the year for them - but Medicare and WA Cares keep going on " +
         "every dollar, so their net pay will go UP without their deductions being wrong.",
     );
@@ -1287,6 +1462,12 @@ export function computeWaPfmlForPeriod(args: {
   employerSharePctMilliPct: number;
   /** The stored determination, not a live count. */
   employerHasFewerThan50WaEmployees: boolean;
+  /**
+   * The Paid Leave wage ceiling for the pay-date year. By statute it IS the
+   * Social Security base (RCW 50A.10.030(4)), so callers pass the same
+   * `fica_oasdi_wage_base` figure they pass to FICA. Defaults to 2026's.
+   */
+  wageBaseCents?: number;
 }): WaPfmlResult {
   const {
     ytd,
@@ -1295,6 +1476,8 @@ export function computeWaPfmlForPeriod(args: {
     employerSharePctMilliPct,
     employerHasFewerThan50WaEmployees,
   } = args;
+  const pfmlBase = args.wageBaseCents ?? WA_PFML_WAGE_BASE_2026_CENTS;
+  assertWageBase("computeWaPfmlForPeriod", pfmlBase);
 
   if (!Number.isInteger(totalRateMilliPct) || totalRateMilliPct < 0) {
     throw new Error("computeWaPfmlForPeriod: rate must be a non-negative integer milli-percent");
@@ -1315,13 +1498,13 @@ export function computeWaPfmlForPeriod(args: {
     ytdWagesCents: ytd.waPfmlWagesCents,
     periodWagesCents,
     // DERIVED from the Social Security base by statute - not a second constant.
-    ceilingCents: WA_PFML_WAGE_BASE_2026_CENTS,
+    ceilingCents: pfmlBase,
   });
   const taxable = band.taxableThisPeriodCents;
   // Telescoped. Paid Leave shares the $184,500 Social Security ceiling, so the
   // annual premium has an exact statutory maximum just like OASDI does, and the
   // ESD quarterly return should foot to it without a fractions-of-cents line.
-  const pfmlCumBefore = Math.min(ytd.waPfmlWagesCents, WA_PFML_WAGE_BASE_2026_CENTS);
+  const pfmlCumBefore = Math.min(ytd.waPfmlWagesCents, pfmlBase);
   const total = telescopingTaxForPeriod(pfmlCumBefore, pfmlCumBefore + taxable, totalRateMilliPct);
 
   // Split the premium, then make the halves reconcile by construction: compute
@@ -1581,8 +1764,15 @@ export function computeWaSutaForPeriod(args: {
   combinedRateMilliPct: number | null;
   /** The document id of the stored rate notice. */
   rateNoticeDocumentId: string | null;
+  /**
+   * The ESD taxable wage base for the pay-date year, from the evidenced
+   * registry row `wa_suta_wage_base` (2027: $82,000). Defaults to 2026's.
+   */
+  wageBaseCents?: number;
 }): Computed<WaSutaResult> {
   const { ytd, periodWagesCents, combinedRateMilliPct, rateNoticeDocumentId } = args;
+  const sutaBase = args.wageBaseCents ?? WA_SUTA_WAGE_BASE_2026_CENTS;
+  assertWageBase("computeWaSutaForPeriod", sutaBase);
 
   if (combinedRateMilliPct === null || rateNoticeDocumentId === null) {
     return {
@@ -1620,11 +1810,11 @@ export function computeWaSutaForPeriod(args: {
   const band = applyWageCeiling({
     ytdWagesCents: ytd.waSutaWagesCents,
     periodWagesCents,
-    ceilingCents: WA_SUTA_WAGE_BASE_2026_CENTS,
+    ceilingCents: sutaBase,
   });
   // Telescoped like every other capped tax here, so the year foots to
   // rate x $78,200 exactly and the ESD quarterly return needs no plug.
-  const sutaCumBefore = Math.min(ytd.waSutaWagesCents, WA_SUTA_WAGE_BASE_2026_CENTS);
+  const sutaCumBefore = Math.min(ytd.waSutaWagesCents, sutaBase);
   const employer = telescopingTaxForPeriod(
     sutaCumBefore,
     sutaCumBefore + band.taxableThisPeriodCents,
@@ -1925,6 +2115,16 @@ export function computePaycheckTaxes(args: {
   lniEmployerRateMilliCentsPerHour: number | null;
   lniRiskClassCode: string | null;
   lniRateNoticeDocumentId: string | null;
+  /**
+   * BA-8b. The calendar year the check is PAID in - chooses the Pub. 15-T
+   * edition. Omitted = 2026 (illustrations and the 2026 oracles). A real pay
+   * run MUST pass it; pay-run-core derives it from the pay date.
+   */
+  taxYear?: number;
+  /** Social Security (and, by statute, Paid Leave) wage base for that year. */
+  oasdiWageBaseCents?: number;
+  /** WA unemployment taxable wage base for that year. */
+  sutaWageBaseCents?: number;
 }): PaycheckTaxes {
   const gross = args.grossWagesCents;
 
@@ -1932,8 +2132,13 @@ export function computePaycheckTaxes(args: {
     w4: args.w4,
     payFrequency: args.payFrequency,
     wagesThisPeriodCents: gross,
+    taxYear: args.taxYear,
   });
-  const fica = computeFicaForPeriod({ ytd: args.ytd, periodWagesCents: gross });
+  const fica = computeFicaForPeriod({
+    ytd: args.ytd,
+    periodWagesCents: gross,
+    oasdiWageBaseCents: args.oasdiWageBaseCents,
+  });
 
   // FUTA's credit depends on the state rate. When the state rate is unknown we
   // must NOT silently credit 5.4% - that would understate the federal tax. Use
@@ -1953,6 +2158,8 @@ export function computePaycheckTaxes(args: {
     totalRateMilliPct: args.pfmlTotalRateMilliPct,
     employerSharePctMilliPct: args.pfmlEmployerSharePctMilliPct,
     employerHasFewerThan50WaEmployees: args.employerHasFewerThan50WaEmployees,
+    // RCW 50A.10.030(4): the Paid Leave ceiling IS the Social Security base.
+    wageBaseCents: args.oasdiWageBaseCents,
   });
 
   const waCares = computeWaCaresForPeriod({
@@ -1968,6 +2175,7 @@ export function computePaycheckTaxes(args: {
     periodWagesCents: gross,
     combinedRateMilliPct: args.stateUnemploymentRateMilliPct,
     rateNoticeDocumentId: args.sutaRateNoticeDocumentId,
+    wageBaseCents: args.sutaWageBaseCents,
   });
 
   const lni = computeLniForPeriod({

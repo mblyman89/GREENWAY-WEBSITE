@@ -98,9 +98,12 @@ import {
   type PayFrequency,
 } from "@/lib/payroll/payroll-w4-core";
 import {
+  WITHHOLDING_TABLE_YEARS,
   ZERO_YTD,
   computePaycheckTaxes,
   formatCentsPlain,
+  hasWithholdingTablesFor,
+  taxYearOfPayDate,
   type PaycheckTaxes,
   type YtdWageAccumulators,
 } from "@/lib/payroll/payroll-withholding-core";
@@ -271,6 +274,16 @@ export function payRunRatesOn(payDateIso: string): {
     ),
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
     lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", on),
+    oasdiWageBaseCents: readRate(
+      "Social Security wage base",
+      GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", on, "cents"),
+      missingRates,
+    ),
+    sutaWageBaseCents: readRate(
+      "WA unemployment wage base",
+      GREENWAY_RATES.lookupValue("wa_suta_wage_base", on, "cents"),
+      missingRates,
+    ),
 
     /*
      * The three below are FACTS ABOUT GREENWAY, not rates, and each is true
@@ -288,6 +301,20 @@ export function payRunRatesOn(payDateIso: string): {
     stateContributionsPaidTimely: true,
     creditReductionMilliPct: 0,
   };
+
+  // BA-8b. The federal tables are not a registry row, but a pay date in a year
+  // with no Pub. 15-T tables on file is a missing rate all the same - listed
+  // here so the pay-run store refuses the whole run and names it.
+  const year = taxYearOfPayDate(on);
+  if (!hasWithholdingTablesFor(year)) {
+    missingRates.push({
+      label: `Federal withholding tables (IRS Pub. 15-T) for ${year}`,
+      why:
+        `This system holds the IRS percentage-method tables only for ${WITHHOLDING_TABLE_YEARS.join(" and ")}. ` +
+        `The ${year} edition of Publication 15-T must be loaded (and proven by the table tests) before any ` +
+        `cheque dated in ${year} can be computed. Last year's tables are never carried forward.`,
+    });
+  }
 
   return { context, missingRates };
 }
@@ -512,6 +539,18 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
     missingRates,
   );
   const wages = minimumWageFactsOn(on, missingRates);
+  // BA-8b: the year's wage bases, read like every other rate (null = missing).
+  const oasdiBase = readRate(
+    "Social Security wage base",
+    GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", on, "cents"),
+    missingRates,
+  );
+  const sutaBase = readRate(
+    "WA unemployment wage base",
+    GREENWAY_RATES.lookupValue("wa_suta_wage_base", on, "cents"),
+    missingRates,
+  );
+  const payYear = taxYearOfPayDate(on);
 
   /*
    * ─────────────────────────────────────────────────────────────────────────
@@ -562,6 +601,16 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
     { rate: pfmlTotal, label: "Paid Family & Medical Leave total rate" },
     { rate: pfmlEmployerShare, label: "PFML employer share of the total" },
     { rate: waCares, label: "WA Cares rate" },
+    // BA-8b. Without the year's Social Security base the ceiling would fall
+    // back to 2026's - wrong for anyone near the cap, silently.
+    { rate: oasdiBase, label: "Social Security wage base" },
+    { rate: sutaBase, label: "WA unemployment wage base" },
+    // The federal tables are not a registry rate, but a year with none on file
+    // must stop this cheque the same way: 1 = on file, null = missing.
+    {
+      rate: hasWithholdingTablesFor(payYear) ? 1 : null,
+      label: `federal withholding table (IRS Pub. 15-T, ${payYear} edition)`,
+    },
   ];
   const silentlyZeroed = SILENTLY_ZEROABLE.filter((r) => r.rate === null);
   if (silentlyZeroed.length > 0) {
@@ -615,6 +664,10 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
     lniEmployerRateMilliCentsPerHour: lniEmployer,
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
     lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", on),
+    // BA-8b: the pay-date year's tables and wage bases (guarded above).
+    taxYear: payYear,
+    oasdiWageBaseCents: oasdiBase!,
+    sutaWageBaseCents: sutaBase!,
   });
 
   const result = computeNetPay({

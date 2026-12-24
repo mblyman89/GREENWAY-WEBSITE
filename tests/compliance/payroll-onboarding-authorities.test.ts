@@ -337,11 +337,20 @@ describe("verify-verbatim-quotes cite mapping — the new corpora", () => {
     // These are revised every year. A 2026 quote validated against a 2027 file
     // would be the most plausible-looking wrong answer this system could give,
     // because the prose barely changes while the numbers change completely.
+    //
+    // BA-8b: the 2027 edition IS now mirrored (the 2027 tables are cited to it),
+    // so 2027 must resolve to ITS OWN file - never the 2026 one - and the
+    // "year not mirrored" half of this test moves to 2028.
     const got = expectedCorpusFile("IRS Pub. 15-T (2027), Worksheet 1A", AUTHORITY_DIR);
     expect(got?.path).toBe(join(AUTHORITY_DIR, "federal", "irs-pub-15-t-2027.txt"));
+    expect(sourceFileFor("IRS Pub. 15-T (2027), Worksheet 1A", AUTHORITY_DIR)).toBe(
+      join(AUTHORITY_DIR, "federal", "irs-pub-15-t-2027.txt"),
+    );
+    const next = expectedCorpusFile("IRS Pub. 15-T (2028), Worksheet 1A", AUTHORITY_DIR);
+    expect(next?.path).toBe(join(AUTHORITY_DIR, "federal", "irs-pub-15-t-2028.txt"));
     // ...and that file does not exist, so the rule-48 guard must object rather
-    // than silently fall back to the 2026 text.
-    expect(sourceFileFor("IRS Pub. 15-T (2027), Worksheet 1A", AUTHORITY_DIR)).toBeNull();
+    // than silently fall back to an earlier year's text.
+    expect(sourceFileFor("IRS Pub. 15-T (2028), Worksheet 1A", AUTHORITY_DIR)).toBeNull();
   });
 
   it("expectedCorpusFile and sourceFileFor agree for every mirrored authority", () => {

@@ -31,6 +31,16 @@ import {
   STEP2_MARRIED_FILING_JOINTLY,
   STEP2_SINGLE_OR_MFS,
   STEP2_HEAD_OF_HOUSEHOLD,
+  STANDARD_MARRIED_FILING_JOINTLY_2027,
+  STANDARD_SINGLE_OR_MFS_2027,
+  STANDARD_HEAD_OF_HOUSEHOLD_2027,
+  STEP2_MARRIED_FILING_JOINTLY_2027,
+  STEP2_SINGLE_OR_MFS_2027,
+  STEP2_HEAD_OF_HOUSEHOLD_2027,
+  WITHHOLDING_TABLE_YEARS,
+  hasWithholdingTablesFor,
+  taxYearOfPayDate,
+  formatWholeDollars,
   LINE_1G_MFJ_CENTS,
   LINE_1G_OTHER_CENTS,
   LEGACY_ALLOWANCE_VALUE_CENTS,
@@ -616,6 +626,155 @@ describe("Pub. 15-T (2026) rate schedules", () => {
       expect(tax).toBeGreaterThanOrEqual(prev);
       prev = tax;
     }
+  });
+});
+
+// ===========================================================================
+// 4b) THE 2027 TABLES (BA-8b) - proven by the same identities, not proofread
+// ===========================================================================
+
+const ALL_TABLES_2027: Array<[string, readonly WithholdingBracket[]]> = [
+  ["2027 standard MFJ", STANDARD_MARRIED_FILING_JOINTLY_2027],
+  ["2027 standard single/MFS", STANDARD_SINGLE_OR_MFS_2027],
+  ["2027 standard HoH", STANDARD_HEAD_OF_HOUSEHOLD_2027],
+  ["2027 step2 MFJ", STEP2_MARRIED_FILING_JOINTLY_2027],
+  ["2027 step2 single/MFS", STEP2_SINGLE_OR_MFS_2027],
+  ["2027 step2 HoH", STEP2_HEAD_OF_HOUSEHOLD_2027],
+];
+
+describe("Pub. 15-T (2027) rate schedules", () => {
+  it("has all six schedules with eight brackets each, and every one differs from 2026", () => {
+    for (const [name, t] of ALL_TABLES_2027) expect(t.length, name).toBe(8);
+    // A copy-paste of the 2026 tables would pass every identity below, so
+    // assert the inflation adjustment actually happened, row by row.
+    for (let k = 0; k < 6; k += 1) {
+      const [name, t27] = ALL_TABLES_2027[k]!;
+      const t26 = ALL_TABLES[k]![1];
+      for (let i = 1; i < 8; i += 1) {
+        expect(t27[i]!.atLeastCents, `${name}[${i}]`).toBeGreaterThan(t26[i]!.atLeastCents);
+        expect(t27[i]!.rateMilliPct, `${name}[${i}] rate`).toBe(t26[i]!.rateMilliPct);
+      }
+    }
+  });
+
+  it.each(ALL_TABLES_2027.slice(0, 3))("%s is continuous", (_name, tbl) => {
+    for (let i = 0; i < tbl.length - 1; i += 1) {
+      const row = tbl[i]!;
+      const width = tbl[i + 1]!.atLeastCents - row.atLeastCents;
+      expect(row.baseTaxCents + applyMilliPct(width, row.rateMilliPct)).toBe(tbl[i + 1]!.baseTaxCents);
+    }
+  });
+
+  it.each([
+    ["MFJ", STANDARD_MARRIED_FILING_JOINTLY_2027, STEP2_MARRIED_FILING_JOINTLY_2027, LINE_1G_MFJ_CENTS],
+    ["single/MFS", STANDARD_SINGLE_OR_MFS_2027, STEP2_SINGLE_OR_MFS_2027, LINE_1G_OTHER_CENTS],
+    ["HoH", STANDARD_HEAD_OF_HOUSEHOLD_2027, STEP2_HEAD_OF_HOUSEHOLD_2027, LINE_1G_OTHER_CENTS],
+  ] as Array<[string, readonly WithholdingBracket[], readonly WithholdingBracket[], number]>)(
+    "2027 %s: step-2 is continuous against the exact halved breakpoints AND is the standard schedule halved",
+    (_name, std, s2, g) => {
+      const exactHalfCents = std.map((row, i) => (i === 0 ? 0 : row.atLeastCents + g));
+      for (let i = 0; i < s2.length - 1; i += 1) {
+        const row = s2[i]!;
+        const widthHalfCents = exactHalfCents[i + 1]! - exactHalfCents[i]!;
+        const topHalfCents = row.baseTaxCents * 2 + applyMilliPct(widthHalfCents, row.rateMilliPct);
+        expect(divideRoundHalfUp(topHalfCents, 2)).toBe(s2[i + 1]!.baseTaxCents);
+      }
+      for (let i = 1; i < std.length; i += 1) {
+        expect(s2[i]!.rateMilliPct).toBe(std[i]!.rateMilliPct);
+        expect(s2[i]!.atLeastCents).toBe(
+          roundToWholeDollarCents(divideRoundHalfUp(std[i]!.atLeastCents + g, 2)),
+        );
+        expect(s2[i]!.baseTaxCents).toBe(divideRoundHalfUp(std[i]!.baseTaxCents, 2));
+      }
+    },
+  );
+
+  it("pins the 2027 step-2 single/MFS threshold-rounding discontinuities (they moved from 2026's)", () => {
+    // 2026 broke at rows 4 (+12) and 6 (-18). 2027's printed thresholds break
+    // at rows 2, 5 and 6 instead. Computed by script from the printed table,
+    // not copied from the 2026 test.
+    const t = STEP2_SINGLE_OR_MFS_2027;
+    const printedTop = (i: number) =>
+      t[i]!.baseTaxCents + applyMilliPct(t[i + 1]!.atLeastCents - t[i]!.atLeastCents, t[i]!.rateMilliPct);
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => printedTop(i) - t[i + 1]!.baseTaxCents)).toEqual([
+      0, 0, 6, 0, 0, -16, 17,
+    ]);
+    for (const [name, tbl] of ALL_TABLES_2027.slice(3)) {
+      if (name === "2027 step2 single/MFS") continue;
+      for (let i = 0; i < tbl.length - 1; i += 1) {
+        const width = tbl[i + 1]!.atLeastCents - tbl[i]!.atLeastCents;
+        expect(tbl[i]!.baseTaxCents + applyMilliPct(width, tbl[i]!.rateMilliPct), `${name}[${i}]`).toBe(
+          tbl[i + 1]!.baseTaxCents,
+        );
+      }
+    }
+  });
+
+  it("kept the printed half-cent and odd figures intact", () => {
+    expect(STANDARD_MARRIED_FILING_JOINTLY_2027[7]!.baseTaxCents).toBe(21_329_050); // $213,290.50
+    expect(STANDARD_SINGLE_OR_MFS_2027[7]!.baseTaxCents).toBe(19_923_775); // $199,237.75
+    expect(STANDARD_HEAD_OF_HOUSEHOLD_2027[7]!.baseTaxCents).toBe(19_736_000); // $197,360.00
+    expect(STEP2_MARRIED_FILING_JOINTLY_2027[7]!.baseTaxCents).toBe(10_664_525); // $106,645.25
+    expect(STEP2_SINGLE_OR_MFS_2027[7]!.baseTaxCents).toBe(9_961_888); // $99,618.88
+    expect(STEP2_SINGLE_OR_MFS_2027[3]!.atLeastCents).toBe(3_431_300); // $34,313
+    expect(STEP2_HEAD_OF_HOUSEHOLD_2027[2]!.baseTaxCents).toBe(91_250); // $912.50
+  });
+
+  it("selects the 2027 schedules for 2027, the 2026 ones by default, and REFUSES a year it does not hold", () => {
+    expect(selectRateSchedule("single_or_married_filing_separately", false, 2027)).toBe(
+      STANDARD_SINGLE_OR_MFS_2027,
+    );
+    expect(selectRateSchedule("married_filing_jointly", true, 2027)).toBe(STEP2_MARRIED_FILING_JOINTLY_2027);
+    expect(selectRateSchedule("head_of_household", false, 2027)).toBe(STANDARD_HEAD_OF_HOUSEHOLD_2027);
+    expect(selectRateSchedule("head_of_household", true, 2027)).toBe(STEP2_HEAD_OF_HOUSEHOLD_2027);
+    expect(selectRateSchedule("single_or_married_filing_separately", true, 2027)).toBe(STEP2_SINGLE_OR_MFS_2027);
+    expect(selectRateSchedule("married_filing_jointly", false, 2027)).toBe(STANDARD_MARRIED_FILING_JOINTLY_2027);
+    expect(selectRateSchedule("single_or_married_filing_separately", false)).toBe(STANDARD_SINGLE_OR_MFS);
+    expect(() => selectRateSchedule("single_or_married_filing_separately", false, 2028)).toThrow(
+      /no Pub\. 15-T percentage-method tables are on file for 2028/,
+    );
+    expect(() => selectRateSchedule("single_or_married_filing_separately", false, 2025)).toThrow(/2025/);
+    expect(WITHHOLDING_TABLE_YEARS).toEqual([2026, 2027]);
+    expect(hasWithholdingTablesFor(2027)).toBe(true);
+    expect(hasWithholdingTablesFor(2028)).toBe(false);
+  });
+
+  it("follows the year the check is PAID, not the period it was earned in", () => {
+    expect(taxYearOfPayDate("2027-01-08")).toBe(2027);
+    expect(taxYearOfPayDate("2026-12-31")).toBe(2026);
+    expect(() => taxYearOfPayDate("01/08/2027")).toThrow(/not a YYYY-MM-DD/);
+  });
+
+  it("walks the same $2,000 biweekly single check through the 2027 worksheet (independent oracle)", () => {
+    // Oracle computed outside this engine (Python, from the printed table):
+    // 2,000 x 26 = 52,000; less 8,600 = 43,400; 2027 single row $20,800 /
+    // $1,280 / 12% -> 1,280 + 12% x 22,600 = 3,992.00 a year -> 153.54 per check.
+    // The same check in 2026 withholds 156.15 (see Worksheet 1A below), so a
+    // 2026-table engine would be $2.61 off Sage on every such check in 2027.
+    const r = computeWorksheet1A({
+      w4: W4,
+      payFrequency: "biweekly",
+      wagesThisPeriodCents: 200_000,
+      taxYear: 2027,
+    });
+    expect(r.adjustedAnnualWageCents).toBe(4_340_000);
+    expect(r.line2b_bracketFloorCents).toBe(2_080_000);
+    expect(r.line2c_baseTaxCents).toBe(128_000);
+    expect(r.line2g_annualTentativeCents).toBe(399_200);
+    expect(r.line4b_withholdingCents).toBe(15_354);
+    const s2 = computeWorksheet1A({
+      w4: { ...W4, step2MultipleJobs: true },
+      payFrequency: "biweekly",
+      wagesThisPeriodCents: 200_000,
+      taxYear: 2027,
+    });
+    expect(s2.line2g_annualTentativeCents).toBe(688_464);
+    expect(s2.line4b_withholdingCents).toBe(26_479);
+  });
+
+  it("states a passed-in wage base in its own words", () => {
+    expect(formatWholeDollars(19_230_000)).toBe("$192,300");
+    expect(formatWholeDollars(18_450_000)).toBe("$184,500");
   });
 });
 
@@ -1801,6 +1960,93 @@ function baseCheckArgs() {
     lniRateNoticeDocumentId: "lni-2026",
   };
 }
+
+describe("BA-8b: a 2027 check uses 2027's tables and wage bases, end to end", () => {
+  // $192,300 (SSA 2027) and $82,000 (ESD 2027), as the pay run reads them from
+  // the evidenced registry rows fica_oasdi_wage_base / wa_suta_wage_base.
+  const SS_2027 = 19_230_000;
+  const SUTA_2027 = 8_200_000;
+
+  it("Social Security keeps accruing past $184,500 up to $192,300, and lands on SSA's $11,922.60", () => {
+    const ytd = { ...ZERO_YTD, oasdiWagesCents: 18_450_000, medicareWagesCents: 18_450_000 };
+    const r2026 = computeFicaForPeriod({ ytd, periodWagesCents: 1_000_000 });
+    const r2027 = computeFicaForPeriod({ ytd, periodWagesCents: 1_000_000, oasdiWageBaseCents: SS_2027 });
+    expect(r2026.oasdiTaxableCents).toBe(0);
+    expect(r2027.oasdiTaxableCents).toBe(780_000); // 192,300 - 184,500
+    // SSA's own 2027 maximum: telescoped total at the base is exact.
+    const atCap = computeFicaForPeriod({
+      ytd: ZERO_YTD,
+      periodWagesCents: SS_2027,
+      oasdiWageBaseCents: SS_2027,
+    });
+    expect(atCap.employeeOasdiCents).toBe(1_192_260);
+    expect(atCap.notes.join(" ")).not.toContain("$184,500");
+    const over = computeFicaForPeriod({
+      ytd: ZERO_YTD,
+      periodWagesCents: SS_2027 + 100,
+      oasdiWageBaseCents: SS_2027,
+    });
+    expect(over.notes.join(" ")).toContain("$192,300 Social Security ceiling");
+  });
+
+  it("Paid Leave follows the same 2027 base by statute, and SUTA stops at $82,000", () => {
+    const ytd = { ...ZERO_YTD, waPfmlWagesCents: 18_450_000, waSutaWagesCents: 7_820_000 };
+    const pfml = computeWaPfmlForPeriod({
+      ytd,
+      periodWagesCents: 100_000,
+      totalRateMilliPct: 1_200,
+      employerSharePctMilliPct: 29_300,
+      employerHasFewerThan50WaEmployees: true,
+      wageBaseCents: SS_2027,
+    });
+    expect(pfml.pfmlTaxableCents).toBe(100_000);
+    const suta = computeWaSutaForPeriod({
+      ytd,
+      periodWagesCents: 500_000,
+      combinedRateMilliPct: 1_000,
+      rateNoticeDocumentId: "esd-2027",
+      wageBaseCents: SUTA_2027,
+    });
+    expect(suta.ok && suta.value.sutaTaxableCents).toBe(380_000); // 82,000 - 78,200
+    const suta2026 = computeWaSutaForPeriod({
+      ytd,
+      periodWagesCents: 500_000,
+      combinedRateMilliPct: 1_000,
+      rateNoticeDocumentId: "esd-2026",
+    });
+    expect(suta2026.ok && suta2026.value.sutaTaxableCents).toBe(0);
+  });
+
+  it("refuses a nonsense wage base rather than exempting every dollar", () => {
+    expect(() =>
+      computeFicaForPeriod({ ytd: ZERO_YTD, periodWagesCents: 100, oasdiWageBaseCents: 0 }),
+    ).toThrow(/positive integer/);
+    expect(() =>
+      computeWaSutaForPeriod({
+        ytd: ZERO_YTD,
+        periodWagesCents: 100,
+        combinedRateMilliPct: 1_000,
+        rateNoticeDocumentId: "x",
+        wageBaseCents: 1.5,
+      }),
+    ).toThrow(/positive integer/);
+  });
+
+  it("computePaycheckTaxes threads the year through to the federal line, and omitting it is still 2026", () => {
+    const c2026 = computePaycheckTaxes(baseCheckArgs());
+    const c2027 = computePaycheckTaxes({
+      ...baseCheckArgs(),
+      taxYear: 2027,
+      oasdiWageBaseCents: SS_2027,
+      sutaWageBaseCents: SUTA_2027,
+    });
+    expect(c2026.federalIncomeTax.line4b_withholdingCents).toBe(15_615);
+    expect(c2027.federalIncomeTax.line4b_withholdingCents).toBe(15_354);
+    // Everything else on an ordinary check is unaffected by the year.
+    expect(c2027.fica.employeeOasdiCents).toBe(c2026.fica.employeeOasdiCents);
+    expect(c2027.netPayCents - c2026.netPayCents).toBe(15_615 - 15_354);
+  });
+});
 
 describe("a whole paycheck", () => {
   it("reconciles exactly - gross equals net plus withholding, always", () => {

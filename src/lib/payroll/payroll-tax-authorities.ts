@@ -117,6 +117,38 @@ export const PUB15T_LINE_1G_STANDARD_AMOUNTS: GuidanceAuthority = {
 };
 
 /**
+ * BA-8b. The 2027 edition, mirrored at docs/authorities/federal/irs-pub-15-t-2027.txt.
+ *
+ * WHY A SECOND YEAR IS A SEPARATE AUTHORITY. The 2026 quotes above are verified
+ * against the 2026 file, and the verifier picks the file BY THE YEAR IN THE CITE.
+ * Citing the 2027 tables to the 2026 file would verify a 2026 sentence and say
+ * nothing about 2027 numbers. Parallel-running against Sage from 1 January 2027
+ * means every federal withholding figure is computed from this edition.
+ *
+ * The quote proves two facts the engine depends on: line 1g is UNCHANGED for 2027
+ * ($12,900 / $8,600 - so the halving identity still uses the same constants), and
+ * the tables that follow are the 2027 Percentage Method tables for automated
+ * payroll. The dollar rows themselves are read from the PDF (see the corpus
+ * header: numbers are never quoted from the text dump) and then PROVEN by the
+ * continuity and halving tests in payroll-withholding-core.test.ts.
+ */
+export const PUB15T_2027_PERCENTAGE_TABLES: GuidanceAuthority = {
+  id: "pub15t-2027-percentage-method-tables",
+  kind: "irs_guidance",
+  cite: "IRS Pub. 15-T (2027), Worksheet 1A, line 1g, and the 2027 Percentage Method Tables",
+  quote:
+    "If the box in Step 2 of Form W-4 is checked, enter -0-. If the box is not checked, enter $12,900 " +
+    "if the taxpayer is married filing jointly or $8,600 otherwise ... 2027 Percentage Method Tables " +
+    "for Automated Payroll Systems and Withholding on Periodic Payments of Pensions and Annuities",
+  soWhat:
+    "Every paycheck dated in 2027 uses the 2027 federal withholding tables, not 2026's. The brackets " +
+    "moved for inflation, so using last year's tables would withhold a few dollars too much from every " +
+    "check - small enough that nobody notices, large enough that our numbers would never match Sage's " +
+    "during the parallel run. The standard-deduction amounts on line 1g did not change.",
+  source: "https://www.irs.gov/pub/irs-pdf/p15t.pdf",
+};
+
+/**
  * The no-W-4 default. Important because it is a DEFAULT WE MUST DISCLOSE, not a
  * default we may apply quietly.
  */
@@ -1551,6 +1583,7 @@ export const PAYROLL_TAX_AUTHORITIES: readonly GuidanceAuthority[] = [
   PUB15T_AUTOMATED_METHOD,
   PUB15T_WORKSHEET_1A_CLAMPS,
   PUB15T_LINE_1G_STANDARD_AMOUNTS,
+  PUB15T_2027_PERCENTAGE_TABLES,
   PUB15T_NO_W4_DEFAULT,
   PUB15T_EXEMPT_IS_INCOME_TAX_ONLY,
   IRC_3401B_ANNUAL_PAYROLL_PERIOD,

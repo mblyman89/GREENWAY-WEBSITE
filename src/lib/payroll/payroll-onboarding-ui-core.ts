@@ -56,9 +56,12 @@ import {
   type PayRecord,
 } from "@/lib/payroll/payroll-onboarding-core";
 import {
+  DEFAULT_WITHHOLDING_TABLE_YEAR,
   ZERO_YTD,
   computePaycheckTaxes,
   formatCentsPlain,
+  hasWithholdingTablesFor,
+  taxYearOfPayDate,
   type PaycheckTaxes,
   type PayrollRefusal,
 } from "@/lib/payroll/payroll-withholding-core";
@@ -421,6 +424,27 @@ export function buildWorkedPaycheck(args: {
     GREENWAY_RATES.lookupValue("lni_employer_rate", onIsoDate, "milli_cents_per_hour"),
   );
 
+  // BA-8b: the year's wage bases and federal tables, by the same rule as rates.
+  const oasdiBase = rate(
+    "Social Security wage base",
+    GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", onIsoDate, "cents"),
+  );
+  const sutaBase = rate(
+    "WA unemployment wage base",
+    GREENWAY_RATES.lookupValue("wa_suta_wage_base", onIsoDate, "cents"),
+  );
+  const illustratedYear = taxYearOfPayDate(onIsoDate);
+  const tablesOnFile = hasWithholdingTablesFor(illustratedYear);
+  if (!tablesOnFile) {
+    // An illustration still renders (as it does for every other missing rate),
+    // but the gap is stated on the same list - never a silent substitution.
+    refusals.push(
+      `Federal income tax: the IRS Publication 15-T tables for ${illustratedYear} are not on file, so ` +
+        `the federal line below uses the ${DEFAULT_WITHHOLDING_TABLE_YEAR} tables and is NOT the ` +
+        `${illustratedYear} figure. Load the ${illustratedYear} edition before paying anyone in it.`,
+    );
+  }
+
   const taxes = computePaycheckTaxes({
     w4,
     payFrequency: pay.payFrequency,
@@ -450,6 +474,10 @@ export function buildWorkedPaycheck(args: {
     lniEmployerRateMilliCentsPerHour: lniEmployer.value,
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
     lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", onIsoDate),
+    taxYear: tablesOnFile ? illustratedYear : DEFAULT_WITHHOLDING_TABLE_YEAR,
+    // Undefined (2026 default) only where the refusal above already names it.
+    oasdiWageBaseCents: oasdiBase.value ?? undefined,
+    sutaWageBaseCents: sutaBase.value ?? undefined,
   });
 
   // The engine's own refusals matter as much as the registry's - a SUTA rate
