@@ -74,15 +74,21 @@ export async function saveComputedPayRun(input: {
   if (runError) return dbFail("Could not read the payroll runs for this pay date", runError.message);
   const runs = (runData ?? []) as RunRow[];
 
-  let lineRows: LineRow[] = [];
+  const lineRows: LineRow[] = [];
   if (runs.length > 0) {
-    const { data, error } = await db
-      .from("payroll_run_lines")
-      .select("id, run_id, employee_id, employee_name, net_pay_cents, oasdi_wages_cents")
-      .in("run_id", runs.map((r) => r.id))
-      .limit(1000);
-    if (error) return dbFail("Could not read the saved pay lines for this pay date", error.message);
-    lineRows = (data ?? []) as LineRow[];
+    // Paged: a short read here would look like "nobody is saved yet".
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await db
+        .from("payroll_run_lines")
+        .select("id, run_id, employee_id, employee_name, net_pay_cents, oasdi_wages_cents")
+        .in("run_id", runs.map((r) => r.id))
+        .order("id", { ascending: true })
+        .range(from, from + 499);
+      if (error) return dbFail("Could not read the saved pay lines for this pay date", error.message);
+      const page = (data ?? []) as LineRow[];
+      lineRows.push(...page);
+      if (page.length < 500) break;
+    }
   }
 
   const chosen = chooseRun(runs.map((r) => ({ id: r.id, status: r.status, gl_journal_id: r.gl_journal_id, lineCount: lineRows.filter((l) => l.run_id === r.id).length })));
