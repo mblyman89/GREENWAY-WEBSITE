@@ -270,8 +270,10 @@ export const PAY_RUN_REFUSAL_LESSONS: readonly PayRunRefusalLesson[] = [
       "nothing for it, which overstates take-home pay AND overstates the disposable earnings " +
       "that any garnishment is measured against.",
     whatToDo:
-      "Books → Payroll rates. Enter the rate from the agency notice and attach the notice " +
-      "itself, so the figure can be traced back to its source years later.",
+      "Books → Net pay shows which rates are missing for the pay date. Send the agency notice " +
+      "for each to your developer; it goes into the rate table as a reviewed change citing the " +
+      "notice itself, so the figure can be traced back to its source years later. There is no " +
+      "rate-entry screen, so do not go looking for one.",
     costOfGuessing:
       "This one is not hypothetical. Carrying a missing PFML rate through as zero made a test " +
       "cheque $19.37 too high, and because a creditor garnishment takes 25% of disposable " +

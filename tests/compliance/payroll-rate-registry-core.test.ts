@@ -811,39 +811,53 @@ describe("Greenway's actual 2026 rates", () => {
     ).toBe(7_820_000);
   });
 
-  // 2027-01-01 IS MICHAEL'S FIRST PAYROLL. Every rate that resets annually must
-  // refuse on that day, because the notice that sets it has not been mailed yet.
+  // 2027-01-01 IS MICHAEL'S FIRST PAYROLL. A key may answer on that day ONLY if
+  // a document dated for 2027 (or a biennium covering it) is on file. Every
+  // other key must refuse, and the message must send him to fetch the notice.
   //
-  // Exactly one key is allowed to answer: WA Cares is set BIENNIALLY. RCW
-  // 50B.04.080(1): "Beginning January 1, 2026, and biennially thereafter, the
-  // premium rate shall be set by the pension funding council at a rate no
-  // greater than .58 percent." A biennium beginning 2026-01-01 covers 2027 too.
+  // WA Cares answers because it is set BIENNIALLY. RCW 50B.04.080(1):
+  // "Beginning January 1, 2026, and biennially thereafter, the premium rate
+  // shall be set by the pension funding council at a rate no greater than .58
+  // percent." A biennium beginning 2026-01-01 covers 2027 too.
   //
-  // This list is a WHITELIST OF EXCEPTIONS, not a list of keys to check. Every
-  // other key is derived by subtraction, so a key added to the registry later
-  // is automatically REQUIRED to refuse unless someone justifies it here.
-  const BIENNIAL_KEYS_THAT_LEGITIMATELY_ANSWER_IN_2027: readonly PayrollRateKey[] = [
-    "wa_cares_total",
+  // BA-8 added the statewide 2027 figures that were published by October 2026:
+  // the PFML premium and split (ESD, 2026-10-16), the SSA base (SSA), the WA
+  // unemployment wage base (ESD, 2026-06-10) and both minimum wages (L&I release
+  // 26-17, 2026-09-30). What still refuses is what only GREENWAY'S OWN notices
+  // can answer: the experience-rated SUTA rate (and its UI/EAF components) and
+  // the L&I class 6403 hourly rates.
+  //
+  // This is a WHITELIST OF EXCEPTIONS, not a list of keys to check. Every other
+  // key is derived by subtraction, so a key added to the registry later is
+  // automatically REQUIRED to refuse in 2027 unless someone justifies it here.
+  const KEYS_ANSWERED_FOR_2027: Readonly<Partial<Record<PayrollRateKey, string>>> = {
+    wa_cares_total: "biennial - RCW 50B.04.080(1)",
+    pfml_total: "esd-pfml-2027-rate-announcement",
+    pfml_employee_share_of_total: "esd-pfml-2027-rate-announcement",
+    pfml_employer_share_of_total: "esd-pfml-2027-rate-announcement",
+    fica_oasdi_wage_base: "ssa-2027-contribution-benefit-base",
+    wa_suta_wage_base: "esd-2027-taxable-wage-base",
+    wa_minimum_wage: "lni-2027-minimum-wage-announcement",
+    federal_minimum_wage: "lni-2027-minimum-wage-announcement",
+  };
+  const ANSWERED_2027 = Object.keys(KEYS_ANSWERED_FOR_2027) as PayrollRateKey[];
+  const GREENWAY_OWN_NOTICE_KEYS_2027: readonly PayrollRateKey[] = [
+    "wa_suta_total",
+    "wa_suta_ui",
+    "wa_suta_eaf",
+    "lni_employee_rate",
+    "lni_employer_rate",
   ];
 
-  it("REFUSES every 2027 rate, because no 2027 notice has arrived", () => {
-    // This is the behaviour Michael will actually meet, next January. It must
-    // refuse loudly rather than reuse 2026 - and the message must tell him to
-    // go get the notice.
-    //
-    // books-26 DEFECT THIS TEST USED TO HIDE: it was named "every" but looped
-    // over three hand-picked keys out of nine. The three PFML rows carried
-    // `effectiveTo: null` and so served 2026 numbers on Michael's first
-    // payroll, silently, and this test stayed green the whole time. The fix is
-    // to iterate the registry's own key list rather than a hand-typed subset.
-    const mustRefuseKeys = ALL_PAYROLL_RATE_KEYS.filter(
-      (k) => !BIENNIAL_KEYS_THAT_LEGITIMATELY_ANSWER_IN_2027.includes(k),
-    );
+  it("REFUSES every 2027 rate that only Greenway's own ESD and L&I notices can answer", () => {
+    const mustRefuseKeys = ALL_PAYROLL_RATE_KEYS.filter((k) => !ANSWERED_2027.includes(k));
 
     // Rule 39: if the filter ever empties this list, the loop below would prove
-    // nothing while still passing.
-    expect(mustRefuseKeys.length).toBe(ALL_PAYROLL_RATE_KEYS.length - 1);
-    expect(mustRefuseKeys.length).toBeGreaterThanOrEqual(8);
+    // nothing while still passing. And it must be EXACTLY the account-specific
+    // keys - a statewide figure sneaking into the refusal set (or an
+    // account-specific one sneaking out) both fail here.
+    expect([...mustRefuseKeys].sort()).toEqual([...GREENWAY_OWN_NOTICE_KEYS_2027].sort());
+    expect(mustRefuseKeys.length).toBe(ALL_PAYROLL_RATE_KEYS.length - ANSWERED_2027.length);
 
     for (const key of mustRefuseKeys) {
       const ref = mustRefuse(GREENWAY_RATES.lookup(key, "2027-01-01"));
@@ -855,15 +869,49 @@ describe("Greenway's actual 2026 rates", () => {
   });
 
   it("lets WA Cares answer in 2027 ONLY because its rate is set biennially", () => {
-    // The exception has to be earned, not asserted. If this row ever stops
-    // covering 2027, the whitelist above is a lie and must be deleted.
-    for (const key of BIENNIAL_KEYS_THAT_LEGITIMATELY_ANSWER_IN_2027) {
+    const got = mustGet(GREENWAY_RATES.lookup("wa_cares_total", "2027-01-01"));
+    expect(got.value).toBe(580);
+    // It must be the row the statute describes: one that STARTS in or before
+    // the biennium beginning 2026-01-01.
+    expect(got.effectiveFrom <= "2026-01-01").toBe(true);
+  });
+
+  it("answers every other 2027 exception from a row that STARTS in 2027 and cites the 2027 document", () => {
+    // The exception has to be earned: a 2026 row stretched into 2027 would
+    // pass a plain lookup, so require the row to begin on 2027-01-01 and to
+    // carry the authority named in the whitelist.
+    const annual = ANSWERED_2027.filter((k) => k !== "wa_cares_total");
+    expect(annual.length).toBe(7); // rule 39
+    for (const key of annual) {
       const got = mustGet(GREENWAY_RATES.lookup(key, "2027-01-01"));
-      expect(got.value).toBe(580);
-      // And it must be the row the statute describes: one that STARTS in or
-      // before the biennium beginning 2026-01-01.
-      expect(got.effectiveFrom <= "2026-01-01").toBe(true);
+      expect(got.effectiveFrom, `${key} 2027 row`).toBe("2027-01-01");
+      expect(got.effectiveTo, `${key} 2027 row`).toBe("2027-12-31");
+      expect(got.authorityId, `${key} authority`).toBe(KEYS_ANSWERED_FOR_2027[key]);
     }
+  });
+
+  it("serves the published 2027 figures exactly", () => {
+    const v = (k: PayrollRateKey, u: Parameters<typeof GREENWAY_RATES.lookupValue>[2]) =>
+      mustGet(GREENWAY_RATES.lookupValue(k, "2027-06-15", u));
+    // ESD 2026-10-16: "The premium rate will be 1.2% ... Employers will pay
+    // 29.3% of the total premium and employees will pay 70.7%."
+    expect(v("pfml_total", "milli_percent")).toBe(1_200);
+    expect(v("pfml_employee_share_of_total", "milli_percent")).toBe(70_700);
+    expect(v("pfml_employer_share_of_total", "milli_percent")).toBe(29_300);
+    expect(
+      v("pfml_employee_share_of_total", "milli_percent") +
+        v("pfml_employer_share_of_total", "milli_percent"),
+    ).toBe(100_000);
+    // SSA: "For earnings in 2027, this base is $192,300." and the oracle
+    // "$11,922.60": 6.2% of the base, to the cent.
+    const base = v("fica_oasdi_wage_base", "cents");
+    expect(base).toBe(19_230_000);
+    expect(Math.round((base * 62) / 1000)).toBe(1_192_260);
+    // ESD 2026-06-10: "the first $82,000 paid to each employee".
+    expect(v("wa_suta_wage_base", "cents")).toBe(8_200_000);
+    // L&I 26-17: "$17.73 an hour" and "The federal minimum wage remains $7.25".
+    expect(v("wa_minimum_wage", "milli_cents_per_hour")).toBe(1_773_000);
+    expect(v("federal_minimum_wage", "milli_cents_per_hour")).toBe(725_000);
   });
 
   it("REFUSES all nine rates in 2028, when even the biennial rate has run out", () => {
@@ -923,13 +971,16 @@ describe("Greenway's actual 2026 rates", () => {
     }
   });
 
-  it("REFUSES the minimum wage for 2027, because L&I announces it on September 30", () => {
-    // This is the one that matters on Michael's first payroll. RCW
-    // 49.46.020(2)(b) has L&I calculate the next figure "on each following
-    // September 30th", effective the following January 1. On 2027-01-01 that
-    // notice does not exist, so the honest answer is a refusal - NOT $17.13,
-    // which would authorise underpaying every hour of 2027.
-    const ref = mustRefuse(GREENWAY_RATES.lookup("wa_minimum_wage", "2027-01-01"));
+  it("serves the 2027 minimum wage L&I announced on September 30, and refuses 2028", () => {
+    // RCW 49.46.020(2)(b) has L&I calculate the next figure "on each following
+    // September 30th", effective the following January 1. L&I release 26-17
+    // (2026-09-30) did exactly that: $17.73. Before BA-8 this test pinned a
+    // refusal for 2027, which was correct while the notice did not exist.
+    // 2028 has no notice yet, so it must refuse - NOT reuse $17.73.
+    expect(
+      mustGet(GREENWAY_RATES.lookupValue("wa_minimum_wage", "2027-01-01", "milli_cents_per_hour")),
+    ).toBe(1_773_000);
+    const ref = mustRefuse(GREENWAY_RATES.lookup("wa_minimum_wage", "2028-01-01"));
     expect(ref.code).toBe("rate_not_evidenced_for_date");
     expect(ref.message).toContain("Washington minimum wage");
   });

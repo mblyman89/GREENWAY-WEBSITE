@@ -642,8 +642,10 @@ describe("the counts the report states are the counts the code has", () => {
       "utf8",
     );
     const registryTests = countTests(registrySuite, "payroll-rate-registry-core.test.ts");
-    expect(flat).toContain("The rate registry has 108");
-    expect(registryTests, `the registry suite defines ${registryTests} tests`).toBe(108);
+    // 108 when books-41 shipped; BA-8 added two (the published 2027 rates) and
+    // the report says so in the same sentence.
+    expect(flat).toContain("The rate registry has 110");
+    expect(registryTests, `the registry suite defines ${registryTests} tests`).toBe(110);
   });
 
   it("the test counter can still see the tests a naive regex cannot", () => {
@@ -925,10 +927,12 @@ describe("the walkthrough describes the screen that actually exists", () => {
     const missing = waResolveRates(GREENWAY_RATES, waRateAsOfDate({ year: 2027, quarter: 1 }));
     expect(missing.ok).toBe(false);
     if (missing.ok) return;
-    // The report says "all six". When a 2027 notice is entered this goes red
-    // and the sentence gets updated, which is the correct outcome.
-    expect(missing.missing).toHaveLength(6);
-    expect(flat).toContain("all six");
+    // The report said "all six" until BA-8 loaded ESD's published 2027 PFML
+    // rate and employee share. It now says "all four" - the account-specific
+    // UI, EAF and two L&I rates. When those notices are entered this goes red
+    // again and the sentence gets updated, which is the correct outcome.
+    expect(missing.missing).toHaveLength(4);
+    expect(flat).toContain("all four");
   });
 
   it("the gold band really does start on the first day of the filing month", () => {

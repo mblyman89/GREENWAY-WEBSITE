@@ -400,9 +400,16 @@ describe("the 2027 readiness figures are recomputed, not remembered", () => {
     // was the system working: it caught a shipped owner document that had
     // gone stale on a number Michael was going to plan around. The fix was
     // to update the document, never to revert the registry or relax this.
+    //
+    // BA-8 MOVED IT AGAIN, 12 -> 5, FOR THE OPPOSITE REASON: the agencies
+    // published their statewide 2027 figures (ESD PFML 2026-10-16, SSA 2027
+    // base, ESD wage base 2026-06-10, L&I 26-17 on 2026-09-30) and each went
+    // in as a 2027-dated evidenced row. The five that remain are exactly the
+    // account-specific ones - Greenway's own ESD and L&I rate notices - and
+    // the registry test pins that set by name.
     expect(readiness.rates.length).toBe(13);
-    expect(readiness.missingCount).toBe(12);
-    expect(flat).toContain("Twelve of your thirteen rates are missing");
+    expect(readiness.missingCount).toBe(5);
+    expect(flat).toContain("Five of your thirteen rates are missing");
   });
 
   it("the report explains WHY the count rose, rather than silently swapping numbers", () => {
@@ -418,6 +425,8 @@ describe("the 2027 readiness figures are recomputed, not remembered", () => {
     // And it must say the load-bearing reassurance: no new paperwork is
     // needed, because both components are on the one notice he already gets.
     expect(flat).toContain("both numbers are already printed on the one ESD notice");
+    // And the second change (BA-8) is owned the same way.
+    expect(flat).toContain("This paragraph then said twelve of thirteen");
   });
 
   it("the report reproduces the system's own summary sentence verbatim", () => {
@@ -426,10 +435,15 @@ describe("the 2027 readiness figures are recomputed, not remembered", () => {
     expect(flat).toContain(norm(readiness.summary));
   });
 
-  it("WA Cares is the one rate on file, and the report says why", () => {
-    const onFile = readiness.rates.filter((r) => r.onFile).map((r) => r.key);
-    expect(onFile).toEqual(["wa_cares_total"]);
-    expect(flat).toContain("Only the WA Cares premium is on file");
+  it("only the account-specific rates are missing, and the report says why", () => {
+    const missing = readiness.rates.filter((r) => !r.onFile).map((r) => r.key);
+    expect([...missing].sort()).toEqual(
+      ["lni_employee_rate", "lni_employer_rate", "wa_suta_eaf", "wa_suta_total", "wa_suta_ui"].sort(),
+    );
+    expect(flat).toContain("Only the WA Cares premium is on file from an earlier document");
+    expect(flat).toContain("the ones only your own notices can supply");
+    // And it no longer sends him to a rates screen that does not exist.
+    expect(flat).toContain("That screen does not exist.");
   });
 
   it("every missing rate's label appears in the report", () => {
