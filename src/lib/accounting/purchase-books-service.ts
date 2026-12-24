@@ -19,6 +19,7 @@ import { planFreightBill, type FreightBillInput } from "@/lib/accounting/freight
 import { postManifestVendorBill } from "@/lib/accounting/vendor-bill-service";
 import { NOT_MIGRATION_OR, PAYLOAD_KIND_SELECT, withoutMigrationManifests } from "@/lib/accounting/migration-stock-core";
 import { pacificToday } from "@/lib/reports/timezone";
+import { billDateForAccepted } from "@/lib/accounting/vendor-bill-core";
 
 export type UnbilledManifest = { id: string; manifestNumber: string; vendor: string; acceptedAt: string | null; lastRefusal: string | null };
 
@@ -65,6 +66,15 @@ export async function listUnbilledManifests(limit = 200): Promise<UnbilledManife
 
 export async function retryManifestBill(manifestId: string): Promise<{ ok: boolean; message: string }> {
   if (!manifestId) return { ok: false, message: "That manifest could not be read." };
-  const r = await postManifestVendorBill(manifestId, pacificToday());
+  // BA-4c: the bill belongs on the day the delivery was accepted (the day the
+  // payable arose), not the day someone pressed Retry. A retry on 12/14 for a
+  // delivery accepted 11/03 used to land the payable a month late.
+  let billDate = pacificToday();
+  if (isSupabaseServiceConfigured) {
+    const { data } = await createSupabaseAdminClient().from("inbound_manifests").select("accepted_at").eq("id", manifestId).maybeSingle();
+    const acc = (data as { accepted_at: string | null } | null)?.accepted_at ?? null;
+    billDate = billDateForAccepted(acc, billDate);
+  }
+  const r = await postManifestVendorBill(manifestId, billDate);
   return { ok: r.ok, message: r.message };
 }

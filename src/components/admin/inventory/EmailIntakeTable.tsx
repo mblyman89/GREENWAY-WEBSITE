@@ -264,7 +264,16 @@ export function EmailIntakeTable({
                           <span title={tip}>
                             {formatUsdCents(inv.amountMinor)}
                             {inv.creditMinor < 0 && (
-                              <span className="block text-[0.65rem] text-[var(--admin-accent)]">credit {formatUsdCents(inv.creditMinor)}</span>
+                              <span className="block text-[0.65rem] text-[var(--admin-accent)]" data-testid="invoice-credit-note">
+                                credit {formatUsdCents(inv.creditMinor)}
+                                {inv.labels.some((l) => /credit inferred/i.test(l)) ? " (inferred - check invoice)" : ""}
+                              </span>
+                            )}
+                            {/* BA-4c: the vendor's printed total disagrees with lines - credits: say so, never hide it. */}
+                            {inv.printedTotalMinor !== null && inv.printedTotalMinor > 0 && inv.unpriced === 0 && inv.printedTotalMinor !== inv.amountMinor && (
+                              <span className="block text-[0.65rem] text-[var(--admin-gold)]" data-testid="invoice-printed-mismatch">
+                                invoice prints {formatUsdCents(inv.printedTotalMinor)}
+                              </span>
                             )}
                             {inv.unpriced > 0 && (
                               <span className="block text-[0.65rem] text-[var(--admin-gold)]">{inv.unpriced} unpriced</span>
