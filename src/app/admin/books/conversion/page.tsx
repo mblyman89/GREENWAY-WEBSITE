@@ -67,6 +67,30 @@ import {
   approveOpeningInventoryAction,
 } from "./actions";
 import { previewOpeningInventory } from "@/lib/accounting/opening-balance-service";
+import { buildCutoverChecklist, checklistProgress, type ChecklistStatus } from "@/lib/accounting/cutover-checklist-core";
+import { listSageUploads } from "@/lib/accounting/sage-helper";
+import { listLoans } from "@/lib/loans/loan-store";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+
+/** BA-7: payroll year-to-date rows for the cut-over year (read-only count). */
+async function countPayrollYtd(year: number): Promise<number> {
+  try {
+    const { count } = await createSupabaseAdminClient()
+      .from("payroll_ytd_accumulators")
+      .select("*", { count: "exact", head: true })
+      .eq("tax_year", year);
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+const CHECK_TONE: Record<ChecklistStatus, string> = {
+  done: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+  todo: "border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] text-white/85",
+  not_needed: "border-white/10 bg-white/[0.03] text-white/45",
+};
+const CHECK_LABEL: Record<ChecklistStatus, string> = { done: "Done", todo: "To do", not_needed: "Not needed" };
 
 export const dynamic = "force-dynamic";
 
@@ -128,12 +152,15 @@ export default async function ConversionPage({
     );
   }
 
-  const [configResult, summaryResult, rowsResult, inventoryPreview] = await Promise.all([
+  const [configResult, summaryResult, rowsResult, inventoryPreview, sageUploads, loans] = await Promise.all([
     getConversionConfig(),
     getOpeningBalanceSummary(entity),
     listOpeningBalanceRows(entity),
     // BA-2: the shelf as it stands right now (read only; nothing is written).
     entity === "greenway" ? previewOpeningInventory(entity) : Promise.resolve(null),
+    // BA-7: facts for the cut-over checklist (read only).
+    listSageUploads(200),
+    listLoans(),
   ]);
 
   const cutover =
@@ -146,6 +173,23 @@ export default async function ConversionPage({
   const review = rowsResult.ok
     ? reviewOpeningBalances(rowsResult.data.map(toOpeningRow))
     : null;
+
+  // BA-7: the Sage → Greenway checklist, every status read from live data.
+  const liveRows = rowsResult.ok ? rowsResult.data.filter((r) => r.status !== "excluded") : [];
+  const rowsByEvidence: Record<string, number> = {};
+  for (const r of liveRows) rowsByEvidence[r.evidence_kind] = (rowsByEvidence[r.evidence_kind] ?? 0) + 1;
+  const latestUploadAt: Record<string, string> = {};
+  for (const u of sageUploads) if (!latestUploadAt[u.report_kind] || u.created_at > latestUploadAt[u.report_kind]) latestUploadAt[u.report_kind] = u.created_at;
+  const checklist = buildCutoverChecklist({
+    openingDate,
+    entity,
+    rowsByEvidence,
+    accountCodes: rowsResult.ok ? rowsResult.data.map((r) => r.account_code) : [],
+    latestUploadAt,
+    loanCount: entity === "greenway" ? loans.length : 0,
+    payrollYtdRows: entity === "greenway" ? await countPayrollYtd(Number(cutover.slice(0, 4))) : 0,
+  });
+  const progress = checklistProgress(checklist);
 
   return (
     <div className="space-y-6">
@@ -242,6 +286,35 @@ export default async function ConversionPage({
             you it is.
           </p>
         </article>
+      </section>
+
+      {/* BA-7: WHAT TO BRING OVER FROM SAGE ------------------------------ */}
+      <section id="sage-checklist" className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold text-white">What to bring over from Sage — {ENTITY_LABELS[entity]}</h2>
+          <span className="text-sm text-white/60" data-testid="cutover-progress">
+            {progress.done} of {progress.needed} done
+          </span>
+        </div>
+        <p className="max-w-3xl text-sm text-white/55">
+          Every piece of opening data, where it is in Sage 50 (exact menu path), and where it goes here.
+          Each status is read live from the books, so a line only turns green when the data is really in.
+          Do this for each business (switch above).
+        </p>
+        <ol className="space-y-2">
+          {checklist.map((c, i) => (
+            <li key={c.id} className={`rounded-xl border p-3 text-sm ${CHECK_TONE[c.status]}`} data-testid={`cutover-item-${c.id}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-semibold text-white">{i + 1}. {c.what}</p>
+                <span className="text-xs uppercase tracking-wide">{CHECK_LABEL[c.status]}</span>
+              </div>
+              <p className="mt-1 text-white/60">{c.why}</p>
+              <p className="mt-1"><span className="text-white/45">In Sage:</span> <strong className="text-white/85">{c.sagePath}</strong>. {c.sageOptions}</p>
+              <p className="mt-1"><span className="text-white/45">Here:</span> {c.whereHere} <Link href={c.href} className="underline">Open →</Link></p>
+              <p className="mt-1 text-xs text-white/55">{c.statusWhy}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* ---------------------------------------------------------------- */}
@@ -428,7 +501,7 @@ export default async function ConversionPage({
 
       {/* BK8: THE WORKSHEET DOORS ------------------------------------------ */}
       {rowsResult.ok && (
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <section id="worksheet" className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <h2 className="text-base font-semibold text-white">Enter the worksheet</h2>
           <p className="text-sm text-white/55">
             One row per balance-sheet account from the Sage trial balance at {openingDate}. Any
@@ -488,7 +561,7 @@ export default async function ConversionPage({
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <form action={blessOpeningBalancesAction} className="space-y-2 rounded-xl border border-[var(--admin-orange)]/30 p-4">
+            <form id="bless" action={blessOpeningBalancesAction} className="space-y-2 rounded-xl border border-[var(--admin-orange)]/30 p-4">
               <input type="hidden" name="entity" value={entity} />
               <p className="text-sm font-semibold text-white">Post the opening balances</p>
               <p className="text-xs text-white/50">Freezes the worksheet and writes the opening journal dated {openingDate}. Pressing it twice changes nothing.</p>
