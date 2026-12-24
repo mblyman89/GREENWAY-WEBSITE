@@ -332,6 +332,11 @@ const REFUSALS: Record<
     whatToDo:
       "Inventory moves when goods move. Post the receipt, the sale, or a counted adjustment so the number has evidence behind it. This matters more here than anywhere else: inventory is what makes cost of goods sold deductible under 280E.",
   },
+  GL_ATTACHMENT_KEPT: {
+    title: "A receipt that has been attached is kept.",
+    whatToDo:
+      "The books never delete a receipt, because it is the proof behind the entry. If it is on the wrong entry, open Receipts and bills for that entry and choose Remove, with a reason. The file and your reason stay on record. Then attach the right one.",
+  },
   GL_COST_CLASS_REQUIRED: {
     title: "This line needs to say how it is treated for tax.",
     whatToDo:
