@@ -8,7 +8,9 @@ import { tillSummaryData } from "@/lib/registers/eod-store";
 import { compareCounts, secondCountSentence } from "@/lib/registers/second-count-core";
 import { can } from "@/lib/auth/roles";
 import { OVER_SHORT_REASON_MAX_LEN } from "@/lib/registers/over-short-warning-core";
-import { correctReconciledDrawerAction } from "../../actions";
+import { correctReconciledDrawerAction, sendDrawerToBooksAction } from "../../actions";
+import { hasJournal } from "@/lib/registers/drawer-correction-store";
+import { canReadBooks } from "@/lib/accounting/books-view-core";
 import { getSecondCountBreakdown } from "@/lib/registers/store";
 import { countTableRows } from "@/lib/registers/drawer-close-slip-core";
 import {
@@ -60,7 +62,7 @@ export default async function TillSummaryPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ error?: string; corrected?: string }>;
+  searchParams?: Promise<{ error?: string; corrected?: string; books?: string }>;
 }) {
   const staff = await requirePermission("inventory.manage");
   const { id } = await params;
@@ -71,6 +73,8 @@ export default async function TillSummaryPage({
 
   const data = await tillSummaryData(id);
   if (!data) notFound();
+  // BA-15: a reconciled drawer with no ledger entry gets a "Send to the books" button (owner only).
+  const booksState = data.session.status === "reconciled" && canReadBooks(staff.profile.role) ? await hasJournal(id) : null;
   const { session, registerName, openedByName, closedByName, secondCountedByName, drops, swaps } = data;
   // Owner D154 (2026-11-03): the second count's bill-by-bill table, read only.
   const secondTable =
@@ -112,6 +116,10 @@ export default async function TillSummaryPage({
         <div className="mx-auto mt-4 max-w-2xl rounded border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 print:hidden">
           Drawer corrected · now {overShortLabel(Number(sp.corrected) || 0)}. The old and new figures are in the notes below and in the audit log. The books were not touched.
         </div>
+      ) : null}
+
+      {sp.books ? (
+        <div className="mx-auto mt-4 max-w-2xl rounded border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 print:hidden">{sp.books}</div>
       ) : null}
 
       <div className="ticket-print mx-auto mt-4 max-w-2xl bg-white px-8 py-8 text-black">
@@ -341,6 +349,27 @@ export default async function TillSummaryPage({
           Greenway Marijuana · WA license 413541 · file with the day&apos;s physical records
         </p>
       </div>
+
+      {/* BA-15: the way back into the books for a drawer with no entry. Not printed. */}
+      {booksState && !booksState.ok ? (
+        <p className="mx-auto mt-4 max-w-2xl text-sm text-red-700 print:hidden">{booksState.error}</p>
+      ) : null}
+      {booksState && booksState.ok && !booksState.exists ? (
+        <form
+          action={sendDrawerToBooksAction}
+          className="mx-auto mt-4 max-w-2xl rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3 text-sm text-[var(--admin-text)] print:hidden"
+        >
+          <input type="hidden" name="session_id" value={session.id} />
+          <p className="font-semibold">This drawer is not in the books</p>
+          <p className="mt-1 text-xs text-[var(--admin-text-muted)]">
+            Check the count first and correct it below if it is wrong: the entry uses the figures on this sheet. Then send it. Inside your cash
+            tolerance it posts by itself; outside it, it waits for you on Waiting to Post.
+          </p>
+          <button type="submit" className="mt-2 rounded bg-[var(--admin-accent)] px-3 py-1.5 text-xs font-semibold text-white">
+            Send to the books
+          </button>
+        </form>
+      ) : null}
 
       {/* Owner D127: correct a reconciled drawer (owner / admin). Not printed. */}
       {canCorrect && session.status === "reconciled" && reconciledOn != null && session.expected_close_minor != null ? (

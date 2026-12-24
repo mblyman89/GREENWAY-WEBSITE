@@ -10,11 +10,13 @@
  */
 "use client";
 
+import Link from "next/link";
 import { Fragment, useMemo, useState, useTransition } from "react";
 
 import type { QueueRow, OutlierFlag } from "@/lib/accounting/draft-queue-core";
 import { BULK_CAP, OUTLIER_LABEL, kindLabel } from "@/lib/accounting/draft-queue-core";
-import { bulkPostDraftsAction, postDraftAction } from "./actions";
+import { DISCARD_REASON_MAX, DISCARD_REASON_MIN, planDiscard } from "@/lib/accounting/draft-discard-core";
+import { bulkPostDraftsAction, discardDraftAction, postDraftAction } from "./actions";
 
 export type QueueLine = {
   readonly accountCode: string;
@@ -54,7 +56,60 @@ const FLAG_TONE: Record<OutlierFlag, string> = {
   LARGE_FOR_KIND: "bg-white/10 text-white/70",
 };
 
-type Banner = { ok: boolean; message: string; reasons?: { code: string; count: number; example: string }[] } | null;
+type Banner = { ok: boolean; message: string; reasons?: { code: string; count: number; example: string }[]; next?: { label: string; href: string } } | null;
+
+function NextLink({ next }: { next?: { label: string; href: string } }) {
+  return next ? (
+    <Link href={next.href} className="underline underline-offset-2 hover:text-white">
+      Open {next.label}
+    </Link>
+  ) : null;
+}
+
+/** BA-15: the Discard box inside an opened draft. Reason first, then two presses. */
+function DiscardBox({ item, pending, onDiscard }: { item: QueueItem; pending: boolean; onDiscard: (id: string, reason: string) => void }) {
+  const [reason, setReason] = useState("");
+  const [sure, setSure] = useState(false);
+  const plan = planDiscard(item);
+  if (!plan.ok) return <p className="mt-3 max-w-3xl text-xs text-white/45">{plan.why}</p>;
+  const ready = reason.trim().length >= DISCARD_REASON_MIN;
+  return (
+    <details className="mt-3 max-w-3xl rounded-md border border-white/10 p-2 text-xs text-white/70">
+      <summary className="cursor-pointer text-white/60 hover:text-white">This draft is wrong: discard it</summary>
+      <p className="mt-2">
+        Use this only when the entry itself is wrong. It leaves this list and never reaches the ledger; a full copy and your reason stay in the
+        audit trail.{item.sourceKind === "intercompany" ? " Both halves of the transfer go together." : ""}
+      </p>
+      <p className="mt-1">
+        <strong>To make it again:</strong> {plan.remake.how}{" "}
+        <Link href={plan.remake.href} className="underline underline-offset-2 hover:text-white">
+          {plan.remake.label}
+        </Link>
+      </p>
+      <label className="mt-2 block">
+        Why is it wrong? (required)
+        <input
+          value={reason}
+          maxLength={DISCARD_REASON_MAX}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setSure(false);
+          }}
+          placeholder="For example: the drawer was counted as $0 by mistake"
+          className="mt-1 block w-full rounded-md border border-white/15 bg-black/30 px-2 py-1.5 text-white"
+        />
+      </label>
+      <button
+        type="button"
+        disabled={pending || !ready}
+        onClick={() => (sure ? onDiscard(item.journalId, reason) : setSure(true))}
+        className="mt-2 rounded-md border border-[var(--admin-orange)]/50 px-3 py-1.5 text-orange-100 hover:bg-[var(--admin-orange)]/10 disabled:opacity-40"
+      >
+        {pending ? "Working" : sure ? `Yes, discard ${money(item.totalCents)}` : "Discard draft"}
+      </button>
+    </details>
+  );
+}
 
 export function DraftQueue({
   rows,
@@ -107,10 +162,29 @@ export function DraftQueue({
     });
   }
 
+  // BA-15: one draft at a time, on purpose. A wrong draft deserves a look and a
+  // written reason; there is no "discard all".
+  function discard(id: string, reason: string) {
+    setBanner(null);
+    start(async () => {
+      const r = await discardDraftAction(id, reason);
+      if (r.ok) {
+        setDone((p) => new Set([...p, ...r.journalIds]));
+        setSelected((p) => new Set([...p].filter((x) => !r.journalIds.includes(x))));
+        setOpen(null);
+      }
+      setBanner({ ok: r.ok, message: r.message, next: r.remake ? { label: r.remake.label, href: r.remake.href } : undefined });
+    });
+  }
+
   if (live.length === 0) {
     return (
       <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6 text-sm text-white/60">
-        {banner ? <p className="mb-2 text-emerald-200/90">{banner.message}</p> : null}
+        {banner ? (
+          <p className="mb-2 text-emerald-200/90">
+            {banner.message} <NextLink next={banner.next} />
+          </p>
+        ) : null}
         Nothing matches. Every entry here has reached the ledger, or the filter hides it.
       </div>
     );
@@ -167,7 +241,7 @@ export function DraftQueue({
               : "border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] text-white/85")
           }
         >
-          {banner.message}
+          {banner.message} <NextLink next={banner.next} />
           {banner.reasons && banner.reasons.length > 0 && (
             <ul className="mt-2 space-y-1 text-xs text-white/70">
               {banner.reasons.map((r) => (
@@ -281,6 +355,7 @@ export function DraftQueue({
                             ))}
                           </tbody>
                         </table>
+                        <DiscardBox item={d} pending={pending} onDiscard={discard} />
                       </td>
                     </tr>
                   )}

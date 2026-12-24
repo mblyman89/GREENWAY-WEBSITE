@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
+import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { parseDenoms, denomTotalMinor } from "@/lib/registers/cash";
@@ -650,4 +651,44 @@ export async function correctReconciledDrawerAction(formData: FormData): Promise
   revalidatePath(back);
   revalidatePath(`${BASE}/over-short`);
   redirect(`${back}?corrected=${fixed.newOverShortMinor}`);
+}
+
+/**
+ * BA-15: send ONE reconciled drawer's close to the books again. Used after a
+ * wrong till-close draft was discarded, or when a drawer was reconciled and its
+ * entry never landed. Owner only (it writes to the ledger). Same service the
+ * reconcile itself calls, so the same rules and the same "never twice"
+ * reference apply; nothing is posted here that reconcile would not post.
+ */
+export async function sendDrawerToBooksAction(formData: FormData): Promise<void> {
+  const session = await requireBooksAccess();
+  const sessionId = str(formData, "session_id");
+  if (!sessionId) redirect(`${BASE}/history?error=` + encodeURIComponent("Missing drawer."));
+  const back = `${BASE}/history/${sessionId}`;
+  let good = false;
+  let message: string;
+  let code: string;
+  try {
+    const outcome = await postDrawerCloseForSession(sessionId);
+    good = outcome.kind === "posted";
+    code = outcome.kind;
+    message =
+      outcome.kind === "posted" && outcome.outcome !== "duplicate" && outcome.journalNo == null
+        ? "Drafted. It is on Accounting, Waiting to Post: approve it there."
+        : describeDrawerPostOutcome(outcome);
+  } catch (err) {
+    code = "error";
+    message = `The drawer could not be sent to the books: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: session.email,
+    action: "drawer.sent_to_books",
+    entityType: "drawer_session",
+    entityId: sessionId,
+    after: { outcome: code, message },
+  });
+  revalidatePath(back);
+  revalidatePath("/admin/books/drafts");
+  redirect(`${back}?${good ? "books" : "error"}=` + encodeURIComponent(message));
 }

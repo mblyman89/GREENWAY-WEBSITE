@@ -18,9 +18,24 @@ import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
 import { listTransferProposals } from "@/lib/accounting/intercompany-service";
 import { previewOpeningInventory } from "@/lib/accounting/opening-balance-service";
 import { loadTaxRateReport } from "@/lib/accounting/tax-rate-verification";
+import type { TaxRateReport } from "@/lib/accounting/tax-rate-verification-core";
 import { ROLE_TO_CASH_ACCOUNT } from "@/lib/accounting/bank-expense-core";
 import { planAtmPairing } from "@/lib/accounting/bank-match-service";
-import { buildBooksHealth, type BooksHealthFacts, type BooksHealthReport, type TbRow, type Unread } from "./books-health-core";
+import { listPeriods } from "@/lib/accounting/period-service";
+import { payeesToSetUp } from "@/lib/accounting/vendor-rule-core";
+import { loadPastCharges, loadVendorRules } from "@/lib/accounting/vendor-rule-store";
+import { payDateReadiness } from "@/lib/payroll/net-pay-ui-core";
+import { daysBetween, planPeriods } from "@/lib/payroll/pay-schedule-core";
+import { loadPayrollHubFacts, loadPaySchedule } from "@/lib/payroll/pay-schedule-store";
+import { KIND_SPEC, PAYROLL_STARTS, openObligations, type Obligation } from "@/lib/payroll/payroll-payment-core";
+import { loadPayrollOwing } from "@/lib/payroll/payroll-payment-store";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
+import { tillCloseSourceRef } from "@/lib/registers/drawer-posting-service";
+import { chunkedIn } from "@/lib/supabase/chunked-in";
+import {
+  buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS,
+  type BooksHealthFacts, type BooksHealthReport, type DrawerRef, type PaymentDue, type TbRow, type Unread,
+} from "./books-health-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -148,12 +163,113 @@ async function readConversion(db: Admin) {
   const { data, error } = await db.from("gl_conversion_config").select("cutover_date, parallel_run_end").eq("id", 1).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("The conversion settings row is missing.");
-  const { data: ent } = await db.from("gl_entities").select("id").eq("code", "greenway").maybeSingle();
-  const { count } = ent
-    ? await db.from("gl_opening_balances").select("id", { count: "exact", head: true }).eq("entity_id", (ent as { id: string }).id).eq("status", "posted")
-    : { count: 0 };
+  // A failed read must turn the check grey, never "not posted yet".
+  const { data: ent, error: entErr } = await db.from("gl_entities").select("id").eq("code", "greenway").maybeSingle();
+  if (entErr) throw new Error(entErr.message);
+  if (!ent) throw new Error("The Greenway books are missing.");
+  const { count, error: obErr } = await db.from("gl_opening_balances").select("id", { count: "exact", head: true }).eq("entity_id", (ent as { id: string }).id).eq("status", "posted");
+  if (obErr) throw new Error(obErr.message);
   const d = data as { cutover_date: string; parallel_run_end: string };
   return { cutoverDate: d.cutover_date, parallelEnd: d.parallel_run_end, greenwayOpeningPosted: (count ?? 0) > 0 };
+}
+
+/** Set only when every open item is a rate change that has not started yet. */
+function taxWaitUntil(tax: TaxRateReport): string | undefined {
+  const open = tax.checks.filter((c) => c.level !== "ok");
+  if (tax.level !== "warning" || tax.problems.length > 0 || open.length === 0) return undefined;
+  const starts = open.map((c) => c.next?.effectiveFrom);
+  return starts.every((d): d is string => !!d) ? [...starts].sort()[0] : undefined;
+}
+
+/** Drawers since the cut-over with no closing entry, and ones closed but never reconciled. */
+async function readDrawers(db: Admin, since: string, todayIso: string): Promise<{ noEntry: DrawerRef[]; notReconciled: DrawerRef[] }> {
+  const rows = await allRows<{ id: string; status: string; business_day: string }>((a, b) =>
+    db.from("drawer_sessions").select("id, status, business_day").in("status", ["closed", "reconciled", "verified"]).gte("business_day", since).order("id").range(a, b),
+  );
+  const finished = rows.filter((r) => r.status !== "closed");
+  const entries = await chunkedIn<string, { source_ref: string }>(finished.map((r) => tillCloseSourceRef(r.id)), async (chunk, from, to) => {
+    const { data, error } = await db.from("gl_journals").select("source_ref").in("source_ref", chunk).in("status", ["draft", "posted"]).order("id").range(from, to);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { source_ref: string }[];
+  });
+  const have = new Set(entries.map((e) => e.source_ref));
+  const refs = (list: typeof rows) => list.map((r) => ({ id: r.id, day: r.business_day })).sort((x, y) => x.day.localeCompare(y.day));
+  return {
+    noEntry: refs(finished.filter((r) => !have.has(tillCloseSourceRef(r.id)))),
+    notReconciled: refs(rows.filter((r) => r.status === "closed" && daysBetween(r.business_day, todayIso) >= DRAWER_RECONCILE_DAYS)),
+  };
+}
+
+async function readPayeesToSetUp(db: Admin, todayIso: string): Promise<string[]> {
+  const [rules, history] = await Promise.all([loadVendorRules(db), loadPastCharges(db, todayIso)]);
+  if (!rules.ok) throw new Error(rules.error);
+  if (!history.ok) throw new Error(history.error);
+  return payeesToSetUp(history.value, rules.value).map((p) => p.payee);
+}
+
+async function readPayrollSetup(db: Admin) {
+  const [schedule, people, banked] = await Promise.all([
+    loadPaySchedule(db),
+    loadPayrollHubFacts(db),
+    // A count only: the account numbers never leave the database.
+    db.from("employees").select("id", { count: "exact", head: true }).eq("active", true).not("bank_account_number", "is", null),
+  ]);
+  if (banked.error) throw new Error(banked.error.message);
+  return {
+    scheduleSet: schedule !== null,
+    activeEmployees: people.activeEmployees,
+    missingPay: people.missingPayNames,
+    missingW4: people.missingW4Names,
+    withoutBank: people.activeEmployees - (banked.count ?? 0),
+  };
+}
+
+/** Payday to payday, with the holiday rule applied. Payroll here starts 2027-01-01. */
+async function readPaydays(db: Admin, todayIso: string): Promise<{ past: string[]; next: string | null } | null> {
+  const s = await loadPaySchedule(db);
+  if (!s) return null;
+  const from = todayIso > PAYROLL_STARTS ? todayIso : PAYROLL_STARTS;
+  const days = planPeriods(s, PAYROLL_STARTS, `${Number(from.slice(0, 4)) + 1}-02-01`).map((p) => p.payDate).filter((d) => d >= PAYROLL_STARTS);
+  return { past: days.filter((d) => d <= todayIso), next: days.find((d) => d >= from) ?? null };
+}
+
+async function readPayrollRates(db: Admin, todayIso: string) {
+  const days = await readPaydays(db, todayIso);
+  if (!days?.next) return { payday: null, missing: [], note: null };
+  const load = await loadRateRegistry();
+  if (!load.ok) throw new Error(load.message);
+  const ready = payDateReadiness(days.next, load.registry);
+  return { payday: days.next, missing: ready.rates.filter((r) => !r.onFile).map((r) => r.label), note: load.note };
+}
+
+async function readPayrollMoney(db: Admin, todayIso: string): Promise<Pick<BooksHealthFacts, "payRuns" | "payrollPayments">> {
+  const [days, owing] = await Promise.all([readPaydays(db, todayIso), loadPayrollOwing(todayIso, db)]);
+  if (!owing.ok) throw new Error(owing.error);
+  // A run paid a day or two off the schedule (a holiday, a late start) still covers its payday.
+  const covered = (d: string) => owing.value.runs.some((r) => Math.abs(daysBetween(r.payDate, d)) <= 3);
+  const open = openObligations(owing.value.obligations);
+  const say = (o: Obligation): PaymentDue => ({ label: KIND_SPEC[o.kind].label, forWhat: o.forWhat, dueDate: o.dueDate, cents: o.remainingCents, how: KIND_SPEC[o.kind].how });
+  return {
+    payRuns: { nextPayday: days?.next ?? null, missing: (days?.past ?? []).filter((d) => !covered(d)) },
+    payrollPayments: { late: open.late.map(say), due: open.due.map(say) },
+  };
+}
+
+/** Only the two sets of books that take daily entries. */
+const CLOSING_BOOKS: readonly string[] = ["greenway", "atm"];
+
+async function readOpenMonths(since: string, todayIso: string) {
+  const out: { books: string; month: string; drafts: number }[] = [];
+  for (let year = Number(since.slice(0, 4)); year <= Number(todayIso.slice(0, 4)); year += 1) {
+    const res = await listPeriods(year);
+    if (!res.ok) throw new Error(res.message);
+    for (const p of res.rows) {
+      if (p.status !== "open" || !CLOSING_BOOKS.includes(p.entityCode)) continue;
+      if (p.endDate < since || daysBetween(p.endDate, todayIso) <= CLOSE_AFTER_DAYS) continue;
+      out.push({ books: p.entityCode, month: p.startDate.slice(0, 7), drafts: p.drafts });
+    }
+  }
+  return out.sort((a, b) => a.month.localeCompare(b.month) || b.books.localeCompare(a.books));
 }
 
 export async function getBooksHealth(): Promise<BooksHealthReport> {
@@ -173,7 +289,15 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const unmatchedBank = await safe(() => readUnmatchedBank(db, since));
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths] = await Promise.all([
+    safe(() => readUnmatchedBank(db, since)),
+    safe(() => readDrawers(db, since, todayIso)),
+    safe(() => readPayeesToSetUp(db, todayIso)),
+    safe(() => readPayrollSetup(db)),
+    safe(() => readPayrollRates(db, todayIso)),
+    safe(() => readPayrollMoney(db, todayIso)),
+    safe(() => readOpenMonths(since, todayIso)),
+  ]);
 
   const facts: BooksHealthFacts = {
     todayIso,
@@ -201,8 +325,16 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
               ...tax.checks.filter((c) => c.level !== "ok").map((c) => `${c.label}: ${c.message}`),
               ...tax.problems.map((p) => p.message),
             ],
+            waitUntil: taxWaitUntil(tax),
           },
     cutover: conversion,
+    drawers,
+    payeesToSetUp: payees,
+    payrollSetup,
+    payrollRates,
+    payRuns: "error" in payrollMoney ? payrollMoney : payrollMoney.payRuns,
+    payrollPayments: "error" in payrollMoney ? payrollMoney : payrollMoney.payrollPayments,
+    openMonths,
   };
   return buildBooksHealth(facts);
 }

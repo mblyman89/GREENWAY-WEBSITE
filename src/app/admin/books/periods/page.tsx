@@ -118,7 +118,7 @@ export default async function PeriodsPage({
                           <input type="hidden" name="period_id" value={p.id} />
                           <input type="hidden" name="year" value={year} />
                           <input name="note" placeholder="note (optional)" className={`${input} w-40`} />
-                          <button className={btn} disabled={p.drafts > 0} title={p.drafts > 0 ? "Post or delete the drafts first" : ""}>Close</button>
+                          <button className={btn} disabled={p.drafts > 0} title={p.drafts > 0 ? "Post or discard the drafts first, on the Drafts page" : ""}>Close</button>
                         </form>
                       ) : p.status === "closed" ? (
                         <form action={reopenPeriodAction} className="flex gap-1">

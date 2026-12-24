@@ -638,6 +638,7 @@ import { __runMergeBrandAbsorbCoreTests } from "../../src/lib/vendors/merge-bran
 import { __runPdfGeminiReadCoreTests } from "../../src/lib/pos/pdf-gemini-read-core";
 import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-core";
 import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
+import { __runDraftDiscardCoreTests } from "../../src/lib/accounting/draft-discard-core"; // BA-15
 import { __runTimeCardCoreTests } from "../../src/lib/payroll/time-card-core";
 import { __runPayPreviewCoreTests } from "../../src/lib/payroll/pay-preview-core";
 import { __runSageCompareCoreTests } from "../../src/lib/payroll/sage-compare-core";
@@ -3196,6 +3197,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("competitions-core", __runCompetitionsCoreTests(), 52); // COMP C5 +3 composite doc example; COMP C3 +17 fair scoring (composite index, busy-day factors, per hour, per customer)
   // COMP C1: vendor/brand sales competitions - OR within / AND across dimensions, returns netted, ties share rank, goal + minimum
   assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
+  assertRan("draft-discard-core", __runDraftDiscardCoreTests(), 20); // BA-15: which drafts may be discarded and where each is made again
   console.log("ALL PURE SELF-TESTS PASSED");
 }
 

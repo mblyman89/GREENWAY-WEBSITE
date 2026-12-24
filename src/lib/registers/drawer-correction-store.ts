@@ -51,7 +51,7 @@ async function inSealedBag(sessionId: string): Promise<{ ok: true; sealed: boole
 }
 
 /** True when a draft or posted ledger entry stands for this drawer's close. */
-async function hasJournal(sessionId: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: string }> {
+export async function hasJournal(sessionId: string): Promise<{ ok: true; exists: boolean } | { ok: false; error: string }> {
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin
     .from("gl_journals")

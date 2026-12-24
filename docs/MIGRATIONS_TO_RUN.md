@@ -4451,3 +4451,24 @@ from public.gl_posting_templates t join public.gl_entities e on e.id = t.entity_
 select status, count(*) from public.gl_journals where source_ref like 'atm-settle:%' group by 1;                  -- posted = days since 2026-11-01
 ```
 **Rollback:** `update public.gl_posting_templates set is_active=false, change_reason='ATM-AP rollback: switched off by owner' where code='ATM-SETTLE';` The button and the daily job then book nothing and say the template is off; already-posted days are reversed from the journal, never deleted.
+
+## BA13 — 0390 — ESD and L&I rate notices
+
+**Why:** the 2027 pay run refuses to run until the ESD and L&I rates from your own letters are on file. This table keeps them.
+
+1. Run `supabase/migrations/0390_payroll_rate_notices.sql`.
+2. Open Accounting → Payroll Rates and type in both letters.
+
+**Verify:** `select count(*) from public.payroll_rate_notices;` answers a number (0 at first), not an error.
+
+**Rollback:** none needed. The table only holds what you typed in; leave it in place. Without rows the pay run says which rates are missing.
+
+## BA15 — 0391 — Discard a wrong draft
+
+**Why:** a wrong draft could only be posted and then reversed. This adds one owner-only function that removes a draft and keeps a full copy, with your reason, in the audit trail. Posted entries are untouched.
+
+1. Run `supabase/migrations/0391_discard_draft.sql`.
+
+**Verify:** `select to_regprocedure('public.gl_discard_draft(uuid,text)') is not null as ready;` answers true.
+
+**Rollback:** `supabase/rollbacks/0391_discard_draft.rollback.sql`

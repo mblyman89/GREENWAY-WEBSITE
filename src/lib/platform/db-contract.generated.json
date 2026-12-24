@@ -421,6 +421,7 @@
     "gl_bless_opening_balances",
     "gl_close_opening_balance_equity",
     "gl_close_period",
+    "gl_discard_draft",
     "gl_factory_reset",
     "gl_factory_reset_preview",
     "gl_general_ledger",

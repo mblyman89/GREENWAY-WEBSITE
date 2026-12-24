@@ -694,6 +694,9 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       expect(called.has("gl_close_period"), "BK7 period close lost its caller").toBe(true);
       expect(called.has("gl_bless_opening_balances"), "BK8 opening balance door lost its caller").toBe(true);
       expect(called.has("gl_post_bank_match"), "BK9 bank match door lost its caller").toBe(true);
+      // BA-15: gl_discard_draft (0391) voids a DRAFT with a reason; it writes no
+      // new entry. approval-service.discardDraft is its one caller.
+      expect(called.has("gl_discard_draft"), "BA-15 Discard door lost its caller").toBe(true);
     },
   );
 });

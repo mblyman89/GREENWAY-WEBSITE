@@ -118,6 +118,11 @@ export default async function DraftsPage({
             &ldquo;Routine&rdquo; means balanced, under your approval limit, with nothing unusual. Each click approves
             up to {BULK_CAP}; every entry still passes every check one at a time.
           </p>
+          <p>
+            A draft that is wrong can be thrown away before it is posted: open it, press &ldquo;This draft is wrong&rdquo;,
+            write why, and discard it. The box tells you which screen makes it again. A few entries are written only
+            once (opening balances, delivery receipts, inventory audits, excise payments); those cannot be discarded.
+          </p>
           <JournalSpecimen />
         </HelpProse>
       ) : null}

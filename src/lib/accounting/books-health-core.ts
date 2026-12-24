@@ -30,6 +30,8 @@ export type BooksHealthCheck = {
   steps: string[];
   links: BooksHealthLink[];
   details?: string[];
+  /** Nothing can be done before this day (YYYY-MM-DD). The walk-through files it under Later until then. */
+  waitUntil?: string;
 };
 
 export type BooksHealthReport = {
@@ -72,9 +74,31 @@ export type BooksHealthFacts = {
   intercompanyOpen: { count: number; oldest: string | null } | Unread;
   /** Shelf value (opening-inventory preview total) vs inventory accounts. */
   shelf: { shelfCents: number; openingPosted: boolean } | Unread;
-  taxRates: { level: "ok" | "warning" | "critical"; problems: string[] } | Unread;
+  taxRates: { level: "ok" | "warning" | "critical"; problems: string[]; waitUntil?: string } | Unread;
   cutover: { cutoverDate: string; parallelEnd: string; greenwayOpeningPosted: boolean } | Unread;
+  /** BA-15. Drawers since the cut-over whose close never reached the books. */
+  drawers: { noEntry: DrawerRef[]; notReconciled: DrawerRef[] } | Unread;
+  /** BA-15. Payees charged twice or more that nothing can file yet, most frequent first. */
+  payeesToSetUp: string[] | Unread;
+  payrollSetup: { scheduleSet: boolean; activeEmployees: number; missingPay: readonly string[]; missingW4: readonly string[]; withoutBank: number } | Unread;
+  /** The next payday this system runs, and the rates it still lacks. Null payday = no pay schedule yet. */
+  payrollRates: { payday: string | null; missing: string[]; note: string | null } | Unread;
+  /** Paydays from 2027-01-01 to today, and the ones with no pay run in the books. */
+  payRuns: { nextPayday: string | null; missing: string[] } | Unread;
+  payrollPayments: { late: PaymentDue[]; due: PaymentDue[] } | Unread;
+  /** Months still open well after they ended, oldest first. */
+  openMonths: { books: string; month: string; drafts: number }[] | Unread;
 };
+
+export type DrawerRef = { id: string; day: string };
+export type PaymentDue = { label: string; forWhat: string; dueDate: string; cents: number; how: string };
+
+/** A month is due for closing this many days after it ends (late bank lines have settled by then). */
+export const CLOSE_AFTER_DAYS = 10;
+/** A closed drawer is normally reconciled the next morning. */
+export const DRAWER_RECONCILE_DAYS = 2;
+/** Missing payroll rates turn red this close to the payday they stop. */
+export const PAYDAY_SOON_DAYS = 7;
 
 export const IN_TRANSIT_CODE = "20800";
 export const UNCLASSIFIED_CODE = "20890";
@@ -101,6 +125,15 @@ function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
+function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "A, B, C and 4 more" */
+function shortList(names: readonly string[], max = 4): string {
+  return names.length <= max ? names.join(", ") : `${names.slice(0, max).join(", ")} and ${names.length - max} more`;
+}
+
 const LINK = {
   drafts: { label: "Waiting to Post", href: "/admin/books/drafts" },
   draftsPurchase: { label: "Waiting to Post → purchases", href: "/admin/books/drafts?kind=purchase" },
@@ -123,7 +156,24 @@ const LINK = {
   taxSettings: { label: "Settings → Tax", href: "/admin/settings/tax" },
   waTaxes: { label: "WA taxes", href: "/admin/books/wa-taxes" },
   regulatory: { label: "Regulatory Watch", href: "/admin/compliance/regulatory" },
+  tills: { label: "Registers & Drawers", href: "/admin/registers" },
+  tillHistory: { label: "Till history", href: "/admin/registers/history" },
+  vendorRules: { label: "Bank → Vendor rules", href: "/admin/books/bank?tab=rules" },
+  payrollRates: { label: "Payroll Rates", href: "/admin/books/payroll-rates" },
+  payRun: { label: "Pay Run", href: "/admin/books/pay-run" },
+  payCompare: { label: "Compare with Sage", href: "/admin/payroll-center/compare" },
+  paySchedule: { label: "Pay schedule", href: "/admin/payroll-center/schedule" },
+  payrollSetup: { label: "Payroll Setup (W-4)", href: "/admin/books/payroll-setup" },
+  employeeBank: { label: "Banking → Employees", href: "/admin/settings/banking?tab=employees" },
+  payrollPayments: { label: "Payroll Payments", href: "/admin/books/payroll-payments" },
+  periods: { label: "Periods & Reversals", href: "/admin/books/periods" },
 } as const;
+
+/** Opening balances can only be typed in once Sage has closed. */
+function afterSage(f: BooksHealthFacts): { waitUntil?: string } {
+  if (isUnread(f.cutover) || f.todayIso > f.cutover.parallelEnd) return {};
+  return { waitUntil: addDays(f.cutover.parallelEnd, 1) };
+}
 
 function unknownCheck(key: string, title: string, u: Unread, links: BooksHealthLink[]): BooksHealthCheck {
   return {
@@ -210,7 +260,7 @@ function checkDrafts(f: BooksHealthFacts): BooksHealthCheck {
     steps: [
       "Open Waiting to Post. Pick a chip (for example Bank, drawer & cash, or Purchases) to see one kind at a time.",
       "Open a draft, read the lines and the note under it. If it is right, tick it; tick all the routine ones the same way.",
-      "Press Approve & post (up to 200 per press). If one is wrong, press Reject and say why; the screen that made it can make it again.",
+      "Press Approve & post (up to 200 per press). If one is wrong, open it, press \"This draft is wrong\", write why and discard it; the box links to the screen that makes it again.",
       "Purchase drafts that wait on an invoice credit: follow docs/sql/ba4c_credit_bills_and_check_7182.sql step 3, then approve here.",
     ],
     links: [LINK.drafts, LINK.draftsPurchase, LINK.draftsBank],
@@ -290,6 +340,7 @@ function checkNegativeInventory(f: BooksHealthFacts): BooksHealthCheck {
           "Approve any purchase drafts (receipts add cost back) and re-check.",
         ],
     links: openingMissing ? [LINK.openingInventory, LINK.tb] : [LINK.tb, LINK.draftsPurchase],
+    ...(openingMissing ? afterSage(f) : {}),
   };
 }
 
@@ -319,6 +370,7 @@ function checkBooksVsShelf(f: BooksHealthFacts): BooksHealthCheck {
         "Reload: if the difference is still over the tolerance, this check turns red with the next steps.",
       ],
       links: [LINK.openingInventory, LINK.draftsPurchase],
+      ...afterSage(f),
     };
   }
   return {
@@ -428,6 +480,7 @@ function checkTaxRates(f: BooksHealthFacts): BooksHealthCheck {
       "Reload: this check turns green when the stored rate matches the law for today.",
     ],
     links: [LINK.taxSettings, LINK.waTaxes, LINK.regulatory],
+    ...(f.taxRates.waitUntil && f.taxRates.waitUntil > f.todayIso ? { waitUntil: f.taxRates.waitUntil } : {}),
   };
 }
 
@@ -449,6 +502,202 @@ function checkCutover(f: BooksHealthFacts): BooksHealthCheck {
       "Post the worksheet when it balances. This check turns green.",
     ],
     links: [LINK.checklist, LINK.openingInventory],
+    ...afterSage(f),
+  };
+}
+
+// ----------------------------------------------------------- BA-15 checks ----
+
+function checkDrawers(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "drawers";
+  const title = "Every drawer close is in the books";
+  if (isUnread(f.drawers)) return unknownCheck(key, title, f.drawers, [LINK.tillHistory, LINK.tills]);
+  const { noEntry, notReconciled } = f.drawers;
+  if (noEntry.length + notReconciled.length === 0) {
+    return { key, title, level: "ok", summary: "Every drawer since the cut-over is reconciled and has its entry.", steps: [], links: [LINK.tillHistory] };
+  }
+  const said = [
+    noEntry.length ? `${noEntry.length} reconciled drawer${noEntry.length === 1 ? " has" : "s have"} no entry (${shortList(noEntry.map((d) => d.day))})` : "",
+    notReconciled.length ? `${notReconciled.length} closed drawer${notReconciled.length === 1 ? " was" : "s were"} never reconciled (${shortList(notReconciled.map((d) => d.day))})` : "",
+  ].filter(Boolean);
+  return {
+    key,
+    title,
+    level: noEntry.length ? "critical" : "warning",
+    summary: `${said.join("; ")}. That day's drawer cash and over/short are missing from the books.`,
+    steps: [
+      ...(notReconciled.length ? ["Never reconciled: open Registers & Drawers, find the drawer by its date and reconcile it. Its entry is then written by itself."] : []),
+      ...(noEntry.length
+        ? [
+            "No entry: open the drawer with the button below and read the count. If the count is wrong (for example $0, or less than the starting cash), correct it there.",
+            "On the same page press Send to the books. If it is refused, the message says what is still wrong.",
+          ]
+        : []),
+      "Open Waiting to Post and approve the new drawer entry.",
+    ],
+    links: [
+      ...noEntry.slice(0, 4).map((d) => ({ label: `Drawer of ${d.day}`, href: `/admin/registers/history/${d.id}` })),
+      ...(notReconciled.length ? [LINK.tills] : []),
+      LINK.tillHistory,
+      LINK.draftsBank,
+    ],
+  };
+}
+
+function checkVendorRules(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "vendor_rules";
+  const title = "Repeat vendors file themselves";
+  if (isUnread(f.payeesToSetUp)) return unknownCheck(key, title, f.payeesToSetUp, [LINK.vendorRules]);
+  const names = f.payeesToSetUp;
+  if (names.length === 0) return { key, title, level: "ok", summary: "Every payee charged more than once has a rule.", steps: [], links: [LINK.vendorRules] };
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `${names.length} payee${names.length === 1 ? " has" : "s have"} been charged more than once with no rule yet: ${shortList(names)}. Until then you pick the account by hand every time.`,
+    steps: [
+      "Open Bank → Vendor rules. The vendors waiting for a rule are listed, most frequent first.",
+      "Press Set up on one, pick the account, press Test it to see which charges it would catch, then Save this rule.",
+      "Open Bank → Bank charges and press File charges. Everything the new rules catch is drafted for you.",
+    ],
+    links: [LINK.vendorRules, LINK.bankCharges],
+  };
+}
+
+function checkPayrollSetup(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "payroll_setup";
+  const title = "Everyone is set up to be paid";
+  if (isUnread(f.payrollSetup)) return unknownCheck(key, title, f.payrollSetup, [LINK.payrollSetup, LINK.paySchedule]);
+  const p = f.payrollSetup;
+  // Checks are a legal way to pay, so missing bank details are said, not failed.
+  const bank = p.withoutBank
+    ? [`${p.withoutBank} of ${p.activeEmployees} employees have no direct-deposit details. Add them on Banking → Employees, or plan to hand out checks.`]
+    : [];
+  const wrong = [
+    p.scheduleSet ? "" : "no pay schedule is set",
+    p.missingPay.length ? `no pay rate for ${shortList(p.missingPay)}` : "",
+    p.missingW4.length ? `no W-4 for ${shortList(p.missingW4)}` : "",
+  ].filter(Boolean);
+  if (wrong.length === 0) {
+    return {
+      key, title, level: "ok",
+      summary: `The pay schedule is set, and all ${p.activeEmployees} active employees have a pay rate and a W-4.`,
+      details: bank, steps: [], links: [LINK.payrollSetup, LINK.employeeBank],
+    };
+  }
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `Payroll can't run for everyone yet: ${wrong.join("; ")}.`,
+    details: bank,
+    steps: [
+      ...(p.scheduleSet ? [] : ["Open Pay schedule and set the pay Friday, how often you pay and the days in between."]),
+      "Open Payroll Setup (W-4), pick each person named above and fill in what is missing.",
+      "Reload this page to confirm it turns green.",
+    ],
+    links: [...(p.scheduleSet ? [] : [LINK.paySchedule]), LINK.payrollSetup, LINK.employeeBank],
+  };
+}
+
+function checkPayrollRates(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "payroll_rates";
+  const title = "Payroll tax rates on file for the next payday";
+  if (isUnread(f.payrollRates)) return unknownCheck(key, title, f.payrollRates, [LINK.payrollRates]);
+  const { payday, missing, note } = f.payrollRates;
+  if (!payday) {
+    return {
+      key, title, level: "warning",
+      summary: "No pay schedule is set, so the next payday isn't known.",
+      steps: ["Open Pay schedule and set it.", "Reload this page: it then checks the rates for that payday."],
+      links: [LINK.paySchedule],
+    };
+  }
+  if (missing.length === 0) {
+    return { key, title, level: "ok", summary: `Every rate the ${payday} payday needs is on file.`, steps: [], links: [LINK.payrollRates] };
+  }
+  return {
+    key,
+    title,
+    level: daysBetween(f.todayIso, payday) <= PAYDAY_SOON_DAYS ? "critical" : "warning",
+    summary: `The ${payday} payday can't be calculated yet. Missing: ${missing.join(", ")}.`,
+    details: note ? [note] : undefined,
+    steps: [
+      ...(note ? ["Run migration 0390 (supabase/migrations/0390_payroll_rate_notices.sql) in the Supabase SQL editor first. The screen can't save a notice without it."] : []),
+      "Find the two letters: ESD's tax rate notice (Employer Account Management Services) and L&I's rate notice for risk class 6403 (My L&I).",
+      "Open Payroll Rates and type in the numbers exactly as printed.",
+      "Reload this page. The pay run works as soon as this is green.",
+    ],
+    links: [LINK.payrollRates],
+  };
+}
+
+function checkPayRuns(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "pay_run";
+  const title = "Every payday has its pay run in the books";
+  if (isUnread(f.payRuns)) return unknownCheck(key, title, f.payRuns, [LINK.payRun]);
+  const { missing, nextPayday } = f.payRuns;
+  if (missing.length === 0) {
+    return { key, title, level: "ok", summary: `No payday is behind.${nextPayday ? ` The next one is ${nextPayday}.` : ""}`, steps: [], links: [LINK.payRun] };
+  }
+  const past = missing.some((d) => d < f.todayIso);
+  return {
+    key,
+    title,
+    level: past ? "critical" : "warning",
+    summary: `No pay run in the books for ${shortList(missing)}. Wages, payroll taxes and what you owe the IRS and the state are all missing for ${missing.length === 1 ? "it" : "them"}.`,
+    steps: [
+      "Open Pay Run and pick the pay period paid on the oldest payday named above. It calculates by itself.",
+      "Read each person's pay, then press Post this payroll to the books.",
+      "Open Compare with Sage and clear every red cell (during the three months both systems run).",
+      "Open Waiting to Post and approve the payroll entry.",
+    ],
+    links: [LINK.payRun, LINK.payCompare, LINK.drafts],
+  };
+}
+
+function checkPayrollPayments(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "payroll_payments";
+  const title = "Payroll taxes and paychecks paid on time";
+  if (isUnread(f.payrollPayments)) return unknownCheck(key, title, f.payrollPayments, [LINK.payrollPayments]);
+  const { late, due } = f.payrollPayments;
+  if (late.length + due.length === 0) return { key, title, level: "ok", summary: "Nothing is late and nothing is due.", steps: [], links: [LINK.payrollPayments] };
+  const line = (p: PaymentDue) => `${p.label}, ${p.forWhat}: ${money(p.cents)}, due ${p.dueDate}. ${p.how}`;
+  const all = [...late, ...due];
+  return {
+    key,
+    title,
+    level: late.length ? "critical" : "warning",
+    summary: `${late.length ? `${late.length} late` : ""}${late.length && due.length ? " and " : ""}${due.length ? `${due.length} due` : ""}. The first is ${all[0].label} for ${all[0].forWhat} (${money(all[0].cents)}, due ${all[0].dueDate}).`,
+    details: [...late.slice(0, 6).map((p) => `LATE: ${line(p)}`), ...due.slice(0, 6).map(line)],
+    steps: [
+      "Pay the ones listed above at the agency's site, oldest first. If you already paid, go straight to step 2.",
+      "When the money leaves the bank, open Payroll Payments, find that bank line and say what it paid. Keep the confirmation number.",
+      "Open Waiting to Post and approve the payment entry.",
+    ],
+    links: [LINK.payrollPayments, LINK.drafts],
+  };
+}
+
+function checkMonthClose(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "month_close";
+  const title = "Finished months are closed";
+  if (isUnread(f.openMonths)) return unknownCheck(key, title, f.openMonths, [LINK.periods]);
+  const open = f.openMonths;
+  if (open.length === 0) return { key, title, level: "ok", summary: `Every month that ended more than ${CLOSE_AFTER_DAYS} days ago is closed.`, steps: [], links: [LINK.periods] };
+  const drafts = open.reduce((n, m) => n + m.drafts, 0);
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `${open.length} month${open.length === 1 ? " is" : "s are"} still open: ${shortList(open.map((m) => `${m.books} ${m.month}`))}. While a month is open its numbers can still change.`,
+    details: drafts ? [`${drafts} draft${drafts === 1 ? " is" : "s are"} dated in these months. A month can't close until each one is approved or discarded.`] : undefined,
+    steps: [
+      "Do this last: get every check above it in the walk-through green first, because a closed month refuses new entries.",
+      "Open Periods & Reversals, pick the year, and close the oldest month first, for each set of books.",
+      "Closed one too early? Reopen on the same screen asks for a reason and opens it again.",
+    ],
+    links: [LINK.periods, LINK.drafts],
   };
 }
 
@@ -469,6 +718,13 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkIntercompany(f),
     checkTaxRates(f),
     checkCutover(f),
+    checkDrawers(f),
+    checkVendorRules(f),
+    checkPayrollSetup(f),
+    checkPayrollRates(f),
+    checkPayRuns(f),
+    checkPayrollPayments(f),
+    checkMonthClose(f),
   ];
   // Worst first, keeping the order above within a level.
   const sorted = checks.map((c, i) => ({ c, i })).sort((a, b) => RANK[b.c.level] - RANK[a.c.level] || a.i - b.i).map((x) => x.c);
@@ -482,4 +738,54 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     unknownCount: count("unknown"),
     okCount: count("ok"),
   };
+}
+
+// ------------------------------------------------------- the walk-through ----
+
+/**
+ * THE ORDER TO WORK IN (BA-15). Owner: "please move on to the discard button
+ * and the guided walk through." The checks above are sorted by how bad they
+ * are; this puts the same checks in the order the work depends on. A draft has
+ * to exist before it can be approved, and has to be approved before the bank
+ * can match it, and all of it has to be done before a month is closed.
+ */
+export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
+  { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany"] },
+  { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
+  { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
+  { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },
+  { title: "Opening balances", why: "Needs Sage's final numbers, and the entries above to be in.", keys: ["cutover", "negative_inventory", "books_vs_shelf"] },
+  { title: "Close the month", why: "Last, because a closed month refuses new entries.", keys: ["month_close"] },
+];
+
+export type WalkState = "done" | "now" | "todo" | "later" | "unknown";
+export type WalkStep = { key: string; title: string; state: WalkState; waitUntil: string | null };
+export type Walkthrough = {
+  /** The one thing to do next. Null when nothing can be done today. */
+  now: BooksHealthCheck | null;
+  phases: { title: string; why: string; steps: WalkStep[] }[];
+  done: number;
+  total: number;
+};
+
+export function buildWalkthrough(report: BooksHealthReport, todayIso: string): Walkthrough {
+  const by = new Map(report.checks.map((c) => [c.key, c]));
+  let now: BooksHealthCheck | null = null;
+  const phases = WALKTHROUGH.map((p) => ({
+    title: p.title,
+    why: p.why,
+    steps: p.keys.flatMap((k): WalkStep[] => {
+      const c = by.get(k);
+      if (!c) return [];
+      const step = (state: WalkState): WalkStep[] => [{ key: k, title: c.title, state, waitUntil: state === "later" ? c.waitUntil ?? null : null }];
+      if (c.level === "ok") return step("done");
+      if (c.level === "unknown") return step("unknown");
+      if (c.waitUntil && c.waitUntil > todayIso) return step("later");
+      if (now) return step("todo");
+      now = c;
+      return step("now");
+    }),
+  }));
+  return { now, phases, done: report.okCount, total: report.checks.length };
 }
