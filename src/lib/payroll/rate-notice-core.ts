@@ -16,9 +16,26 @@
  * `checkNotice`, so the screen cannot promise what the save refuses.
  */
 import { formatMilliPct } from "@/lib/accounting/ledger-core";
-import { dollarsToMilliCents, formatMilliCentsAsRate } from "@/lib/payroll/payroll-onboarding-ui-core";
+import { formatMilliCentsAsRate } from "@/lib/payroll/payroll-onboarding-ui-core";
 import { PayrollRateRegistry, isValidIsoDate, type PayrollRateKey, type PayrollRateRow } from "@/lib/payroll/payroll-rate-registry-core";
 import { GREENWAY_RATE_ROWS } from "@/lib/payroll/payroll-rates-2026";
+
+/**
+ * Dollars text to integer MILLI-CENTS (1000 x a cent). The inverse of
+ * formatMilliCentsAsRate, shared with the employee setup form.
+ *
+ * Five decimal places are accepted because real rates need them: L&I charges
+ * $0.16445 per hour worked. Rounding the RATE before multiplying is the classic
+ * silent shortfall, so the rate is kept exact and the PRODUCT is rounded once.
+ */
+export function dollarsToMilliCents(text: string): number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  if (!/^\d*(\.\d{0,5})?$/.test(t)) return null;
+  const [whole, frac = ""] = t.split(".");
+  const value = Number(whole || "0") * 100_000 + Number(frac.padEnd(5, "0"));
+  return Number.isFinite(value) ? value : null;
+}
 
 export type NoticeAgency = "esd" | "lni";
 export const NOTICE_AGENCIES: readonly NoticeAgency[] = ["esd", "lni"];

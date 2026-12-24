@@ -682,20 +682,6 @@ export const PAYROLL_ONBOARDING_LESSONS: readonly MentorLesson[] = [
     authorityIds: ["lni-premium-rate-formula"],
   },
   {
-    fn: "dollarsToMilliCents",
-    plainEnglish:
-      "Turns a typed dollar rate into a whole number of thousandths of a cent, so 0.16445 is kept " +
-      "exactly. Anything with more than five decimals, or that is not a number, is refused.",
-    whyItExists:
-      "Your pay rates and your L&I notice both use it, so a rate typed on either screen is read the " +
-      "same way.",
-    theTrap:
-      "Rounding the rate to whole cents before multiplying by hours. The rate has to stay exact; only " +
-      "the finished premium is rounded, once.",
-    whatIWouldDo: "Type the rate exactly as the notice prints it, with every decimal.",
-    authorityIds: ["lni-premium-rate-formula"],
-  },
-  {
     fn: "formatMilliPct",
     plainEnglish: "Prints a percentage that is stored as thousandths of a percent, so 920 shows as 0.92%.",
     whyItExists:
