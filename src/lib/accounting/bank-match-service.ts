@@ -12,7 +12,8 @@ import "server-only";
  *   matchBankLine    -> one manual match (transaction id + entity + journal #).
  *   autoMatchPosted  -> DETERMINISTIC only: journals our own bank doors wrote
  *                       carry the Plaid transaction id in source_ref
- *                       (`<txn>`, `card-payment:<txn>`, `deposit-clear:<txn>`).
+ *                       (`<txn>`, `card-payment:<txn>`, `deposit-clear:<txn>`,
+ *                       `payroll-payment:<kind>:<target>:<txn>`).
  *                       BA-6: plus ATM settled days and ATM sweep halves,
  *                       paired by the exact rules in bank-auto-match-core
  *                       (exact amount + sign, terminal / destination named in
@@ -22,6 +23,7 @@ import "server-only";
  */
 
 import { createBooksClient } from "@/lib/supabase/books-client";
+import { parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
 import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type ExplainedLine, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
 
 type BooksDb = Awaited<ReturnType<typeof createBooksClient>>;
@@ -53,6 +55,8 @@ export function eventKindForSourceRef(ref: string): { txn: string; kind: (typeof
   // Cash taken out of the bank into the store's own safe (owner Q3, BA-5):
   // money moving between two of the store's own cash homes, not a payment.
   if (ref.startsWith("cash-withdrawal:")) return { txn: ref.slice(16), kind: "own_transfer" };
+  const pay = parsePaymentRef(ref);
+  if (pay) return { txn: pay.transactionId, kind: pay.kind === "net_pay" ? "payroll_funding" : pay.kind === "owner_tax" ? "owner_draw" : "tax_payment" };
   if (ref.includes(":") || ref.includes("#") || ref.trim() === "") return null;
   return { txn: ref, kind: "vendor_payment" };
 }

@@ -22,6 +22,7 @@ import {
 } from "@/lib/accounting/payroll-cogs-core";
 import { OWNER_DRAW_ACCOUNT } from "@/lib/accounting/card-payment-core";
 import { normalizeMerchant } from "@/lib/accounting/expense-classification-core";
+import { addCalendarDays } from "@/lib/payments/ach-authorization-core";
 import { form940DepositSchedule } from "@/lib/payroll/form-940-core";
 import { form941DueDates } from "@/lib/payroll/form-941-core";
 import {
@@ -35,60 +36,46 @@ import {
   type QuarterRef,
 } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { daysBetween, quarterOf } from "@/lib/payroll/pay-schedule-core";
+import { PAYMENT_KINDS, buildPaymentRef, parsePaymentRef, paymentKindFromBankText, type PaymentKind } from "@/lib/payroll/payroll-payee-core";
 import { waQuarterDueDate } from "@/lib/payroll/wa-quarterly-core";
 
-export const PAYMENT_REF_PREFIX = "payroll-payment:";
 export const PENALTY_ACCOUNT = "75050";
 
 /** A return adds up a quarter at once and a pay run adds up each person, so they can differ by pennies. */
 export const ROUNDING_CENTS = 200;
 
-export const PAYMENT_KINDS = ["net_pay", "federal_941", "futa", "wa_esd", "wa_pfml_cares", "wa_lni", "child_support", "owner_tax"] as const;
-export type PaymentKind = (typeof PAYMENT_KINDS)[number];
+/** Sage ran payroll up to 12/31/2026. Its last taxes are paid in January and February. */
+export const PAYROLL_STARTS = "2027-01-01";
+export const SAGE_TARGET = "sage2026";
+const SAGE_ENDS = "2027-02-28";
+/** The bank can take the money for direct deposit a few days before the payday. */
+const FUNDING_DAYS_EARLY = 5;
+/** Paper checks clear when people cash them, so a payday is not behind until this long after. */
+const CHECKS_CLEAR_DAYS = 14;
 
 type KindSpec = {
   readonly label: string;
   readonly payTo: string;
   /** What to do outside this system, in one sentence. */
   readonly how: string;
+  /** What happens if it is left. */
+  readonly why: string;
+  /** Where Sage's 12/31 balance for this sits in the opening balances. */
+  readonly sageAccount: string;
   /** True for a tax: pennies of rounding and penalties can happen. */
   readonly tax: boolean;
 };
 
 export const KIND_SPEC: Readonly<Record<PaymentKind, KindSpec>> = {
-  net_pay: { label: "Paychecks", payTo: "Your staff", how: "Send the ACH file or hand out the checks.", tax: false },
-  federal_941: { label: "Federal payroll tax (941 deposit)", payTo: "IRS", how: "Pay it at eftps.gov as Form 941, for the quarter shown.", tax: true },
-  futa: { label: "Federal unemployment (940 deposit)", payTo: "IRS", how: "Pay it at eftps.gov as Form 940, for the year shown.", tax: true },
-  wa_esd: { label: "State unemployment (ESD)", payTo: "ESD", how: "File the quarter in EAMS, then pay the amount due there.", tax: true },
-  wa_pfml_cares: { label: "Paid Leave and WA Cares", payTo: "ESD Paid Leave", how: "File the quarter in your Paid Leave account, then pay. Two bank lines are fine: record each one.", tax: true },
-  wa_lni: { label: "Workers' compensation (L&I)", payTo: "L&I", how: "File the quarter at My L&I, then pay the amount due there.", tax: true },
-  child_support: { label: "Child support and garnishments", payTo: "DSHS or the court", how: "Send what was held from the paycheck to the address on the order.", tax: false },
-  owner_tax: { label: "Your own income tax (not payroll)", payTo: "IRS", how: "Nothing to do for payroll. It is recorded as money you took out.", tax: false },
+  net_pay: { label: "Paychecks", payTo: "Your staff", how: "Send the ACH file or hand out the checks.", why: "The books keep saying you owe your staff until the bank line is recorded.", sageAccount: ACCRUED_PAYROLL_ACCOUNT, tax: false },
+  federal_941: { label: "Federal payroll tax (941 deposit)", payTo: "IRS", how: "Pay it at eftps.gov as Form 941, for the quarter shown.", why: "The IRS adds 2% after one day, 5% after five days and 10% after fifteen (IRC 6656). Part of this is money held from your staff.", sageAccount: WITHHELD_TAX_ACCOUNT, tax: true },
+  futa: { label: "Federal unemployment (940 deposit)", payTo: "IRS", how: "Pay it at eftps.gov as Form 940, for the year shown.", why: "The IRS adds 2% to 10% to a late deposit (IRC 6656).", sageAccount: EMPLOYER_TAX_PAYABLE_ACCOUNT, tax: true },
+  wa_esd: { label: "State unemployment (ESD)", payTo: "ESD", how: "File the quarter in EAMS, then pay the amount due there.", why: "ESD adds penalties and interest, and paying late also costs you part of the federal unemployment credit.", sageAccount: EMPLOYER_TAX_PAYABLE_ACCOUNT, tax: true },
+  wa_pfml_cares: { label: "Paid Leave and WA Cares", payTo: "ESD Paid Leave", how: "File the quarter in your Paid Leave account, then pay. Two bank lines are fine: record each one.", why: "Most of this was held from your staff, and the state adds interest when it is late.", sageAccount: WITHHELD_TAX_ACCOUNT, tax: true },
+  wa_lni: { label: "Workers' compensation (L&I)", payTo: "L&I", how: "File the quarter at My L&I, then pay the amount due there.", why: "L&I adds penalties and interest when it is late.", sageAccount: EMPLOYER_TAX_PAYABLE_ACCOUNT, tax: true },
+  child_support: { label: "Child support and garnishments", payTo: "DSHS or the court", how: "Send what was held from the paycheck to the address on the order.", why: "A family is waiting for it, and an employer can be made to pay what was held and not sent on.", sageAccount: GARNISHMENT_ACCOUNT, tax: false },
+  owner_tax: { label: "Your own income tax (not payroll)", payTo: "IRS", how: "Nothing to do for payroll. It is recorded as money you took out.", why: "", sageAccount: OWNER_DRAW_ACCOUNT, tax: false },
 };
-
-/* ---------------------------------------------------------------- refs --- */
-
-export function buildPaymentRef(kind: PaymentKind, target: string, transactionId: string): string {
-  return `${PAYMENT_REF_PREFIX}${kind}:${target}:${transactionId}`;
-}
-
-export function parsePaymentRef(ref: string | null | undefined): { kind: PaymentKind; target: string; transactionId: string } | null {
-  if (!ref?.startsWith(PAYMENT_REF_PREFIX)) return null;
-  const [k, target, transactionId, ...rest] = ref.slice(PAYMENT_REF_PREFIX.length).split(":");
-  const kind = PAYMENT_KINDS.find((p) => p === k);
-  return kind && target && transactionId && rest.length === 0 ? { kind, target, transactionId } : null;
-}
-
-/** Plaid renames these payees ("Elfi" is L&I, "Family Med 101" is Paid Leave), so the bank's own text is read first. */
-export function paymentKindFromBankText(name: string | null, merchant: string | null): PaymentKind | null {
-  const n = normalizeMerchant(`${name ?? ""} ${merchant ?? ""}`);
-  if (/\bUSATAXPYMT\b|\bEFTPS\b|\bINTERNAL REVENUE SERVICE\b/.test(n)) return "federal_941";
-  if (/\bDSHS\b|\bCHILD SUPPORT\b/.test(n)) return "child_support";
-  if (/\bPAID FAMILY\b|\bFAMILY MED\b|\bWA CARES\b|\bCARES OF WASHINGTON\b/.test(n)) return "wa_pfml_cares";
-  if (/\bL I ELF\b|\bLABOR (AND )?INDUSTRIES\b/.test(n)) return "wa_lni";
-  if (/\bESD\b|\bEMPLOYMENT SECURITY\b/.test(n)) return "wa_esd";
-  return null;
-}
 
 /* ------------------------------------------------------------ what is owed --- */
 
@@ -97,6 +84,8 @@ export type PostedRun = {
   readonly payDate: string;
   /** Each person's net pay, so a check can be recognised by its amount. */
   readonly netPays: readonly number[];
+  /** The direct deposit file's total: the people with bank details on the run. */
+  readonly achCents: number;
   readonly federalWithheldCents: number;
   readonly federalEmployerCents: number;
   readonly futaCents: number;
@@ -172,6 +161,7 @@ function obligation(
     .map((p) => ({ account: p.account, cents: p.cents - sum(mine.map((m) => m.byAccount[p.account] ?? 0)) }))
     .filter((p) => p.cents > 0);
   const remainingCents = sum(remaining.map((p) => p.cents));
+  const behindAfter = o.kind === "net_pay" ? addCalendarDays(o.dueDate, CHECKS_CLEAR_DAYS) : o.dueDate;
   const paidOn = mine.length > 0 ? mine.map((m) => m.date).sort().at(-1)! : null;
   return {
     id: `${o.kind}:${o.target}`,
@@ -183,8 +173,8 @@ function obligation(
     remainingCents,
     remaining,
     paidOn,
-    paidLate: paidOn !== null && paidOn > o.dueDate,
-    status: remainingCents === 0 ? "paid" : today > o.dueDate ? "late" : o.settled ? "due" : "building",
+    paidLate: paidOn !== null && paidOn > behindAfter,
+    status: remainingCents === 0 ? "paid" : today > behindAfter ? "late" : o.settled ? "due" : "building",
     settled: o.settled,
     note: o.note ?? null,
   };
@@ -283,6 +273,9 @@ export function openObligations(all: readonly Obligation[]) {
 
 export type BankLine = { readonly transactionId: string; readonly date: string; readonly amountCents: number; readonly name: string | null; readonly merchantName: string | null };
 
+/** "CHECK 7148", and not a business whose name starts with the word. */
+export const isPaperCheck = (line: BankLine): boolean => /^CHECK( \d+)?$/.test(normalizeMerchant(line.name));
+
 export type Suggestion = { readonly obligationId: string | null; readonly why: string };
 
 /**
@@ -302,19 +295,54 @@ export function suggestObligation(line: BankLine, open: readonly Obligation[], r
     return { obligationId: null, why: mine.length > 0 ? "The amount does not match anything owed, so please choose." : "Nothing is owed here for this yet." };
   }
   // Paychecks: the ACH total, or one person's check.
-  const paid = open.filter((o) => o.kind === "net_pay" && o.target <= line.date && daysBetween(o.target, line.date) <= 45);
+  const paid = open.filter((o) => o.kind === "net_pay" && startOf(o) <= line.date && daysBetween(o.target, line.date) <= 45);
   const whole = paid.find((o) => o.remainingCents === line.amountCents);
   if (whole) return { obligationId: whole.id, why: "The amount matches the whole payday." };
-  if (/^CHECK( \d+)?$/.test(normalizeMerchant(line.name))) {
+  const file = paid.find((o) => o.remainingCents >= line.amountCents && runs.some((r) => r.payDate === o.target && r.achCents === line.amountCents));
+  if (file) return { obligationId: file.id, why: "The amount matches the direct deposit file. The rest of that payday is paper checks." };
+  if (isPaperCheck(line)) {
     const one = paid.find((o) => o.remainingCents >= line.amountCents && runs.some((r) => r.payDate === o.target && r.netPays.includes(line.amountCents)));
     if (one) return { obligationId: one.id, why: "The amount matches one person's paycheck." };
   }
   return null;
 }
 
+/** The earliest a payment for this could leave the bank. */
 function startOf(o: Obligation): string {
+  if (o.kind === "net_pay") return addCalendarDays(o.target, -FUNDING_DAYS_EARLY);
   if (!/Q\d$/.test(o.target)) return o.target;
   return quarterDateRange({ year: Number(o.target.slice(0, 4)), quarter: Number(o.target.slice(5)) as QuarterRef["quarter"] }).start;
+}
+
+export type PaymentChoice = { readonly id: string; readonly label: string };
+type Chosen = Obligation | "owner_tax" | { readonly sage: PaymentKind };
+
+/**
+ * Everything this line could be recorded as. The screen offers this list and the
+ * server refuses anything outside it, so a payment to L&I cannot be filed as ESD.
+ */
+export function choicesFor(line: BankLine, open: readonly Obligation[]): PaymentChoice[] {
+  const kind = paymentKindFromBankText(line.name, line.merchantName);
+  const fits = (k: PaymentKind) => kind === null || k === kind || (kind === "federal_941" && k === "futa");
+  const out: PaymentChoice[] = open
+    .filter((o) => fits(o.kind) && startOf(o) <= line.date)
+    .map((o) => ({ id: o.id, label: `${KIND_SPEC[o.kind].label}, ${o.forWhat}: ${formatCents(o.remainingCents)} owed` }));
+  if (line.date <= SAGE_ENDS) {
+    for (const k of PAYMENT_KINDS) {
+      if (k !== "owner_tax" && fits(k)) out.push({ id: `${k}:${SAGE_TARGET}`, label: `${KIND_SPEC[k].label}, for 2026 pay that Sage ran` });
+    }
+  }
+  if (kind === "federal_941") out.push({ id: "owner_tax", label: KIND_SPEC.owner_tax.label });
+  return out;
+}
+
+/** The picked choice, or null when it is not one this line can be. */
+export function resolveChoice(id: string, line: BankLine, open: readonly Obligation[]): Chosen | null {
+  if (!choicesFor(line, open).some((c) => c.id === id)) return null;
+  if (id === "owner_tax") return id;
+  const [kind, target] = id.split(":");
+  if (target === SAGE_TARGET) return { sage: kind as PaymentKind };
+  return open.find((o) => o.id === id) ?? null;
 }
 
 /* ------------------------------------------------------------- the entry --- */
@@ -333,7 +361,7 @@ const no = (message: string, penaltyWouldFix = false): PaymentPlan => ({ ok: fal
 
 export function planPayment(args: {
   readonly line: BankLine;
-  readonly obligation: Obligation | "owner_tax";
+  readonly obligation: Chosen;
   readonly cashAccount: string;
   readonly confirmation?: string | null;
   readonly extraIsPenalty?: boolean;
@@ -353,6 +381,18 @@ export function planPayment(args: {
       memo: `Owner's income tax paid from the store account ${line.date}${tail}`,
       lines: [{ accountCode: OWNER_DRAW_ACCOUNT, amountCents: amount, costClass: "none", description: "Owner's own income tax, not a payroll tax" }, bank],
       says: `${formatCents(amount)} is recorded as money you took out. It does not count toward the 941.`,
+    };
+  }
+
+  if ("sage" in args.obligation) {
+    const kind = args.obligation.sage;
+    const spec = KIND_SPEC[kind];
+    return {
+      ok: true,
+      sourceRef: buildPaymentRef(kind, SAGE_TARGET, line.transactionId),
+      memo: `${spec.label} paid for 2026 pay run in Sage${tail}`,
+      lines: [{ accountCode: spec.sageAccount, amountCents: amount, costClass: "none", description: `${spec.label}, 2026 pay run in Sage` }, bank],
+      says: `Brings down what Sage still owed on 12/31, in account ${spec.sageAccount}. It does not count toward a 2027 return.`,
     };
   }
 
@@ -420,7 +460,7 @@ export function __runPayrollPaymentCoreTests(): { passed: number; failed: number
     passed += 1;
   };
   const run = (payDate: string, o: Partial<PostedRun> = {}): PostedRun => ({
-    payDate, netPays: [100_000, 80_000], federalWithheldCents: 30_000, federalEmployerCents: 15_000, futaCents: 1_200, esdCents: 800,
+    payDate, netPays: [100_000, 80_000], achCents: 100_000, federalWithheldCents: 30_000, federalEmployerCents: 15_000, futaCents: 1_200, esdCents: 800,
     pfmlCaresWithheldCents: 2_000, pfmlEmployerCents: 0, lniWithheldCents: 1_300, lniEmployerCents: 3_100, garnishedCents: 15_212, ...o,
   });
   const runs = [run("2027-01-08"), run("2027-01-22")];
@@ -461,12 +501,21 @@ export function __runPayrollPaymentCoreTests(): { passed: number; failed: number
   const net = get("net_pay:2027-01-08");
   ok("a paycheck is never rounded", !planPayment({ line: line(180_001, "CHECK 7301"), obligation: net, cashAccount: "10200", extraIsPenalty: true }).ok);
   const own = planPayment({ line: line(3_500_000, "USATAXPYMT IRS WEB"), obligation: "owner_tax", cashAccount: "10200" });
+  const jan = line(24_738, "ESD ACH 6 STATE OF WA-ESD CCD", "2027-01-29");
+  ok("Sage's last quarter can be paid in January", choicesFor(jan, obs).some((c) => c.id === "wa_esd:sage2026") && !choicesFor({ ...jan, date: "2027-04-20" }, obs).some((c) => c.id.endsWith(SAGE_TARGET)));
+  const picked = resolveChoice("wa_esd:sage2026", jan, obs);
+  const sage = picked && planPayment({ line: jan, obligation: picked, cashAccount: "10200" });
+  ok("and brings down the opening balance", !!sage && bal(sage) && sage.ok && sage.lines[0].accountCode === EMPLOYER_TAX_PAYABLE_ACCOUNT && parsePaymentRef(sage.sourceRef)?.target === SAGE_TARGET);
+  ok("an ESD payment cannot be filed as L&I", resolveChoice("wa_lni:2027Q1", jan, obs) === null && resolveChoice("owner_tax", jan, obs) === null);
+  ok("direct deposit can leave the day before payday", suggestObligation(line(180_000, "ACH BATCH", "2027-01-07"), obs, runs)?.obligationId === "net_pay:2027-01-08");
+  ok("an uncashed check is not late the next day", get("net_pay:2027-01-08").status === "due" && get("net_pay:2027-01-08", buildObligations(runs, [], "2027-01-25")).status === "late");
   ok("own income tax is a draw", own.ok && bal(own) && own.lines[0].accountCode === OWNER_DRAW_ACCOUNT);
   ok("only the IRS can be own income tax", !planPayment({ line: line(500, "ASTOUND"), obligation: "owner_tax", cashAccount: "10200" }).ok);
 
   ok("suggests the exact amount", suggestObligation(line(45_000, "USATAXPYMT IRS CCD"), obs, runs)?.obligationId === "federal_941:2027-01-08");
   ok("does not guess a wrong amount", suggestObligation(line(35_000, "USATAXPYMT IRS CCD"), obs, runs)?.obligationId === null);
   ok("finds one person's check", suggestObligation(line(80_000, "CHECK 7301"), obs, runs)?.obligationId === "net_pay:2027-01-08");
+  ok("finds the direct deposit file when someone is paid by check", suggestObligation(line(100_000, "ACH BATCH", "2027-01-08"), obs, runs)?.why.includes("direct deposit file") === true);
   ok("leaves other checks alone", suggestObligation(line(17_500, "CHECK 6674"), obs, runs) === null);
 
   const pay: RecordedPayment = { kind: "federal_941", target: "2027-01-08", transactionId: "t", date: "2027-01-15", status: "draft", memo: "", towardCents: 45_000, penaltyCents: 0, byAccount: { [WITHHELD_TAX_ACCOUNT]: 30_000, [EMPLOYER_TAX_PAYABLE_ACCOUNT]: 15_000 } };

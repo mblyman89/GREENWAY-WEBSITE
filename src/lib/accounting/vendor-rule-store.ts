@@ -28,6 +28,7 @@ import {
   type VendorRule,
 } from "@/lib/accounting/vendor-rule-core";
 import { formatCents } from "@/lib/accounting/bank-match-core";
+import { merchantTextFor } from "@/lib/accounting/bank-expense-core";
 import { pacificToday } from "@/lib/reports/timezone";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
@@ -40,7 +41,7 @@ export const HISTORY_DAYS = 400;
 const yes = <T,>(value: T): Read<T> => ({ ok: true, value });
 const no = (error: string): { readonly ok: false; readonly error: string } => ({ ok: false, error });
 
-async function readAll<Row>(
+export async function readAll<Row>(
   what: string,
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
 ): Promise<Read<Row[]>> {
@@ -197,7 +198,7 @@ export async function loadPastCharges(db: Admin = createSupabaseAdminClient(), t
   return yes(
     rows.value.map((r) => ({
       transactionId: r.transaction_id,
-      payee: r.merchant_name?.trim() || r.name?.trim() || "",
+      payee: merchantTextFor({ merchantName: r.merchant_name, name: r.name }) ?? "",
       amountCents: Number(r.amount_cents),
       date: r.date,
       entity: booksOf.get(r.account_id) as RuleEntity,
