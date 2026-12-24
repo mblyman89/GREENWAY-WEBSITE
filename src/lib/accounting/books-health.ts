@@ -1,0 +1,194 @@
+import "server-only";
+
+/**
+ * src/lib/accounting/books-health.ts   (BA-10)
+ *
+ * Gathers the facts for Books Health from the stores that already exist and
+ * hands them to the pure scorer (books-health-core). Read-only: nothing here
+ * writes. Every fact is read independently, so one failing read turns ONE
+ * check grey ("unknown") instead of blanking the page.
+ *
+ * Callers must have passed requireBooksAccess() (the admin client bypasses RLS).
+ */
+
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pacificToday } from "@/lib/reports/timezone";
+import { readUnbooked } from "@/lib/accounting/unbooked-sales-store";
+import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
+import { listTransferProposals } from "@/lib/accounting/intercompany-service";
+import { previewOpeningInventory } from "@/lib/accounting/opening-balance-service";
+import { loadTaxRateReport } from "@/lib/accounting/tax-rate-verification";
+import { ROLE_TO_CASH_ACCOUNT } from "@/lib/accounting/bank-expense-core";
+import { buildBooksHealth, type BooksHealthFacts, type BooksHealthReport, type TbRow, type Unread } from "./books-health-core";
+
+type Admin = ReturnType<typeof createSupabaseAdminClient>;
+
+const asUnread = (e: unknown): Unread => ({ error: e instanceof Error ? e.message : String(e) });
+
+async function safe<T>(fn: () => Promise<T>): Promise<T | Unread> {
+  try {
+    return await fn();
+  } catch (e) {
+    return asUnread(e);
+  }
+}
+
+/** Read every page of a query (the Data API caps a page at 1,000 rows). */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await page(from, from + 999);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+
+async function readTrialBalance(db: Admin): Promise<TbRow[]> {
+  const rows = await allRows<{
+    entity_code: string; account_code: string; account_name: string; account_type: string;
+    normal_balance: "debit" | "credit"; is_contra: boolean | null; balance_cents: number | string; is_abnormal: boolean;
+  }>((a, b) =>
+    db.from("gl_trial_balance")
+      .select("entity_code, account_code, account_name, account_type, normal_balance, is_contra, balance_cents, is_abnormal")
+      .order("entity_code").order("account_code").range(a, b),
+  );
+  return rows.map((r) => ({
+    entity: r.entity_code,
+    code: r.account_code,
+    name: r.account_name,
+    type: r.account_type,
+    normalBalance: r.normal_balance,
+    isContra: r.is_contra ?? false,
+    balanceCents: Number(r.balance_cents),
+    isAbnormal: r.is_abnormal,
+  }));
+}
+
+async function readChartFlags(db: Admin) {
+  const { data, error } = await db.from("gl_accounts").select("code, name, type, is_contra, normal_balance").eq("type", "asset").eq("active", true);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { code: string; name: string; type: string; is_contra: boolean | null; normal_balance: string }[]).map((a) => ({
+    code: a.code, name: a.name, type: a.type, isContra: a.is_contra ?? false, normalBalance: a.normal_balance,
+  }));
+}
+
+async function readDrafts(db: Admin) {
+  const rows = await allRows<{ source_kind: string; journal_date: string }>((a, b) =>
+    db.from("gl_journals").select("source_kind, journal_date").eq("status", "draft").order("id").range(a, b),
+  );
+  const by = new Map<string, { kind: string; count: number; oldest: string }>();
+  for (const r of rows) {
+    const cur = by.get(r.source_kind) ?? { kind: r.source_kind, count: 0, oldest: r.journal_date };
+    cur.count += 1;
+    if (r.journal_date < cur.oldest) cur.oldest = r.journal_date;
+    by.set(r.source_kind, cur);
+  }
+  return [...by.values()].sort((x, y) => y.count - x.count);
+}
+
+async function readUnmatchedBank(db: Admin, since: string) {
+  // Business accounts only: a role that posts to a chart account (main, atm,
+  // credit) on the Greenway or ATM books. Personal accounts are not matched.
+  const { data: accts, error } = await db.from("plaid_accounts").select("account_id, role, books_entity").eq("active", true);
+  if (error) throw new Error(error.message);
+  const business = ((accts ?? []) as { account_id: string; role: string | null; books_entity: string | null }[]).filter(
+    (a) => a.role && Object.prototype.hasOwnProperty.call(ROLE_TO_CASH_ACCOUNT, a.role) && (a.books_entity === "greenway" || a.books_entity === "atm"),
+  );
+  const out: { role: string; count: number; oldest: string | null }[] = [];
+  for (const a of business) {
+    const { count, error: cErr } = await db.from("plaid_transactions").select("id", { count: "exact", head: true })
+      .eq("account_id", a.account_id).eq("pending", false).eq("removed", false).is("gl_match_id", null).gte("date", since);
+    if (cErr) throw new Error(cErr.message);
+    if (!count) continue;
+    const { data: first } = await db.from("plaid_transactions").select("date")
+      .eq("account_id", a.account_id).eq("pending", false).eq("removed", false).is("gl_match_id", null).gte("date", since)
+      .order("date").limit(1);
+    const prev = out.find((o) => o.role === a.role);
+    const oldest = ((first ?? []) as { date: string }[])[0]?.date ?? null;
+    if (prev) {
+      prev.count += count;
+      if (oldest && (!prev.oldest || oldest < prev.oldest)) prev.oldest = oldest;
+    } else out.push({ role: a.role as string, count, oldest });
+  }
+  return out;
+}
+
+async function readIntercompanyOpen(db: Admin) {
+  const proposals = (await listTransferProposals()).filter((p) => !p.refusal && p.sourceRefA);
+  if (proposals.length === 0) return { count: 0, oldest: null };
+  const refs = proposals.map((p) => p.sourceRefA);
+  const have = new Set<string>();
+  for (let i = 0; i < refs.length; i += 200) {
+    const { data, error } = await db.from("gl_journals").select("source_ref").in("source_ref", refs.slice(i, i + 200)).in("status", ["draft", "posted"]);
+    if (error) throw new Error(error.message);
+    for (const r of (data ?? []) as { source_ref: string }[]) have.add(r.source_ref);
+  }
+  const open = proposals.filter((p) => !have.has(p.sourceRefA));
+  return { count: open.length, oldest: open.map((p) => p.journalDate).sort()[0] ?? null };
+}
+
+async function readConversion(db: Admin) {
+  const { data, error } = await db.from("gl_conversion_config").select("cutover_date, parallel_run_end").eq("id", 1).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The conversion settings row is missing.");
+  const { data: ent } = await db.from("gl_entities").select("id").eq("code", "greenway").maybeSingle();
+  const { count } = ent
+    ? await db.from("gl_opening_balances").select("id", { count: "exact", head: true }).eq("entity_id", (ent as { id: string }).id).eq("status", "posted")
+    : { count: 0 };
+  const d = data as { cutover_date: string; parallel_run_end: string };
+  return { cutoverDate: d.cutover_date, parallelEnd: d.parallel_run_end, greenwayOpeningPosted: (count ?? 0) > 0 };
+}
+
+export async function getBooksHealth(): Promise<BooksHealthReport> {
+  const db = createSupabaseAdminClient();
+  const todayIso = pacificToday();
+
+  const [trialBalance, chartFlags, drafts, conversion, refused, manifests, intercompanyOpen, preview, tax] = await Promise.all([
+    safe(() => readTrialBalance(db)),
+    safe(() => readChartFlags(db)),
+    safe(() => readDrafts(db)),
+    safe(() => readConversion(db)),
+    safe(async () => (await readUnbooked(db)).refused),
+    safe(() => listUnbilledManifests(500)),
+    safe(() => readIntercompanyOpen(db)),
+    safe(() => previewOpeningInventory("greenway")),
+    loadTaxRateReport(),
+  ]);
+
+  const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
+  const unmatchedBank = await safe(() => readUnmatchedBank(db, since));
+
+  const facts: BooksHealthFacts = {
+    todayIso,
+    trialBalance,
+    chartFlags,
+    drafts,
+    unmatchedBank,
+    refusedSales: "error" in refused ? refused : { count: refused.length, totalCents: refused.reduce((s, r) => s + r.totalCents, 0) },
+    unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },
+    intercompanyOpen,
+    shelf:
+      "error" in preview
+        ? preview
+        : !preview.ok
+          ? { error: preview.message }
+          : !preview.plan.ok
+            ? { error: `the shelf could not be valued: ${preview.plan.message}` }
+            : { shelfCents: preview.plan.totalInventoryCents, openingPosted: preview.worksheetPosted },
+    taxRates:
+      "error" in tax
+        ? tax
+        : {
+            level: tax.level,
+            problems: [
+              ...tax.checks.filter((c) => c.level !== "ok").map((c) => `${c.label}: ${c.message}`),
+              ...tax.problems.map((p) => p.message),
+            ],
+          },
+    cutover: conversion,
+  };
+  return buildBooksHealth(facts);
+}
