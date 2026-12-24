@@ -55,7 +55,7 @@ beforeEach(() => {
 
 describe("rate notices", () => {
   it("passes its pure self-tests", () => {
-    expect(__runRateNoticeCoreTests()).toBeGreaterThanOrEqual(19);
+    expect(__runRateNoticeCoreTests().passed).toBeGreaterThanOrEqual(19);
   });
 
   it("typing both notices makes the first 2027 payday computable, and the numbers are the notice's", async () => {

@@ -299,7 +299,7 @@ export function whatItMeans(n: Pick<RateNotice, "agency" | "partA" | "partB">): 
   return `On an 80-hour cheque the worker pays ${money(h80(n.partA))} and Greenway pays ${money(h80(n.partB))}.`;
 }
 
-export function __runRateNoticeCoreTests(): number {
+export function __runRateNoticeCoreTests(): { passed: number; failed: number } {
   let passed = 0;
   const ok = (c: boolean, m: string) => {
     if (!c) throw new Error(`rate-notice-core: ${m}`);
@@ -336,5 +336,5 @@ export function __runRateNoticeCoreTests(): number {
   ok(splitInForce(reg, "esd", 2026)?.partA === 370, "2026 split from the built-in rows");
   ok(isNoticeKey("wa_suta_ui") && !isNoticeKey("pfml_total"), "only his own rates");
   ok(noticeYears("2026-12-22", []).next === 2027 && noticeYears("2027-12-22", [fix.notice, l.notice]).next === 2028, "asks for the next missing year");
-  return passed;
+  return { passed, failed: 0 };
 }
