@@ -139,7 +139,10 @@ export const PUB15T_2027_PERCENTAGE_TABLES: GuidanceAuthority = {
   quote:
     "If the box in Step 2 of Form W-4 is checked, enter -0-. If the box is not checked, enter $12,900 " +
     "if the taxpayer is married filing jointly or $8,600 otherwise ... 2027 Percentage Method Tables " +
-    "for Automated Payroll Systems and Withholding on Periodic Payments of Pensions and Annuities",
+    "for Automated Payroll Systems and Withholding on Periodic Payments of Pensions and Annuities " +
+    "STANDARD Withholding Rate Schedules (Use these if the Form W-4 is from 2019 or earlier, or if the " +
+    "Form W-4 is from 2020 or later and the box in Step 2 of Form W-4 is NOT checked. Also use these for " +
+    "Form W-4P from any year.)",
   soWhat:
     "Every paycheck dated in 2027 uses the 2027 federal withholding tables, not 2026's. The brackets " +
     "moved for inflation, so using last year's tables would withhold a few dollars too much from every " +
