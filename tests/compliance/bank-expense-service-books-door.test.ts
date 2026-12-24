@@ -71,8 +71,12 @@ vi.mock("@/lib/supabase/admin", () => ({
       },
       eq: () => q,
       gte: () => q,
+      in: () => q,
+      is: () => q,
       order: () => q,
-      limit: () => Promise.resolve({ data: [project(TXN_ROW, cols)], error: null }),
+      // BA-12: the feed is paged. Rules, filed entries and matches are read too,
+      // and are empty here.
+      range: () => Promise.resolve({ data: table === "plaid_transactions" ? [project(TXN_ROW, cols)] : [], error: null }),
       maybeSingle: () =>
         Promise.resolve({
           data:

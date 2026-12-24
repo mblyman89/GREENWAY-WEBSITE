@@ -143,7 +143,9 @@ export type CardPaymentDeclineCode =
   /** Direction is wrong for the feed it arrived on. */
   | "UNEXPECTED_DIRECTION"
   /** Zero, fractional, or otherwise not real money. */
-  | "BAD_AMOUNT";
+  | "BAD_AMOUNT"
+  /** No connected card shows this payment arriving, so we cannot say whose card it was. */
+  | "CARD_NOT_IDENTIFIED";
 
 /* ══════════════════════════════════════════════════════════════════════════
  * 3) THE FACTS THIS MODULE NEEDS
@@ -158,7 +160,65 @@ export type CardPaymentLine = {
   readonly categoryDetailed: string | null;
   /** The owner-set role of the account this row arrived on. */
   readonly role: string | null;
+  /**
+   * BA-12: WHOSE card was paid, from `whoseCardWasPaid`. Checking pays both the
+   * shop's Citi card and Michael's own Costco card, and the bank describes both
+   * as "PAYMENT CITI CARD". Paying his own card is a draw, not a shop card bill.
+   * Absent means the caller has no card feeds to compare with (old behaviour).
+   */
+  readonly cardBooks?: CardBooks;
 };
+
+export type CardBooks = "shop" | "personal" | "unknown";
+
+/** Shareholder Distributions: money the business paid for the owner personally. */
+export const OWNER_DRAW_ACCOUNT = "41000";
+
+/** The card's own record of a payment arriving, from the card feed. */
+export type CardMirror = {
+  readonly transactionId: string;
+  /** PLAID sign: negative on a card feed. */
+  readonly amountCents: number;
+  readonly date: string;
+  readonly booksEntity: string | null;
+};
+
+/** The two sides of one payment post within this many days of each other. */
+export const CARD_MIRROR_DAYS = 5;
+
+function dayNumber(iso: string): number {
+  return Math.round(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+}
+
+/**
+ * Match each payment leaving checking to the card it arrived on: same amount,
+ * nearest date, each card row used once. Two equal payments on one day to two
+ * different cards still come out right in total. No match means "unknown".
+ */
+export function whoseCardWasPaid(
+  payments: readonly { readonly transactionId: string; readonly amountCents: number; readonly date: string }[],
+  mirrors: readonly CardMirror[],
+): Map<string, CardBooks> {
+  const used = new Set<string>();
+  const out = new Map<string, CardBooks>();
+  const inOrder = [...payments].sort((a, b) =>
+    a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.transactionId < b.transactionId ? -1 : 1,
+  );
+  for (const p of inOrder) {
+    const best = mirrors
+      .filter((m) => !used.has(m.transactionId) && m.amountCents === -p.amountCents)
+      .map((m) => ({ m, gap: Math.abs(dayNumber(m.date) - dayNumber(p.date)) }))
+      .filter((x) => x.gap <= CARD_MIRROR_DAYS)
+      .sort((a, b) => a.gap - b.gap || (a.m.transactionId < b.m.transactionId ? -1 : 1))[0];
+    if (!best) {
+      out.set(p.transactionId, "unknown");
+      continue;
+    }
+    used.add(best.m.transactionId);
+    out.set(p.transactionId, best.m.booksEntity === "greenway" ? "shop" : best.m.booksEntity === "personal" ? "personal" : "unknown");
+  }
+  return out;
+}
 
 /**
  * Is this row Plaid's card-payment category?
@@ -230,6 +290,18 @@ export function planCardPayment(line: CardPaymentLine): CardPaymentOutcome {
     };
   }
 
+  if (line.cardBooks === "unknown") {
+    return {
+      kind: "declined",
+      code: "CARD_NOT_IDENTIFIED",
+      explanation:
+        "This paid a credit card, but none of your connected cards shows the payment arriving. " +
+        "If it is your own card (Synchrony and Capital One are not connected here), press \"This was personal\" " +
+        "and it is recorded as money you took out. If it is the shop card, refresh that card on Bank connections and run this again.",
+    };
+  }
+  const personalCard = line.cardBooks === "personal";
+
   // THE SIGN WALL. plaidToLedgerCashCents is the ONE sanctioned crossing from
   // Plaid's convention (positive = money out) to the ledger's (positive =
   // debit). A positive Plaid amount becomes a NEGATIVE ledger amount: a credit
@@ -240,11 +312,11 @@ export function planCardPayment(line: CardPaymentLine): CardPaymentOutcome {
   const lines: JournalLineDraft[] = [
     {
       lineNo: 1,
-      accountCode: CARD_LIABILITY_ACCOUNT,
+      accountCode: personalCard ? OWNER_DRAW_ACCOUNT : CARD_LIABILITY_ACCOUNT,
       entityCode: "greenway",
       amountCents: liabilityLedgerCents,
       costClass: "none",
-      description: "Shop card balance paid down",
+      description: personalCard ? "Owner's own card paid by the business" : "Shop card balance paid down",
     },
     {
       lineNo: 2,
@@ -258,8 +330,10 @@ export function planCardPayment(line: CardPaymentLine): CardPaymentOutcome {
 
   return {
     kind: "transfer",
-    explanation:
-      `${money(line.amountCents)} moved from checking to the shop card. This is a ` +
+    explanation: personalCard
+      ? `${money(line.amountCents)} from the business account paid your own card. That is money you took out ` +
+        `(a shareholder distribution), not a business expense and not the shop card's bill.`
+      : `${money(line.amountCents)} moved from checking to the shop card. This is a ` +
       `TRANSFER, not an expense - the things bought on the card were already ` +
       `recorded as expenses when they were purchased. Booking this as an expense ` +
       `too would count every card purchase twice.`,
@@ -268,7 +342,7 @@ export function planCardPayment(line: CardPaymentLine): CardPaymentOutcome {
       journalDate: line.date,
       sourceKind: "bank",
       sourceRef: `card-payment:${line.transactionId}`,
-      memo: "Shop card payment",
+      memo: personalCard ? "Owner's own card paid by the business" : "Shop card payment",
       lines,
     },
   };
@@ -305,6 +379,30 @@ function checkingLine(over: Partial<CardPaymentLine> = {}): CardPaymentLine {
 }
 
 export function __runCardPaymentTests(): void {
+  // BA-12: whose card. Real rows from 2026-11-11/12 and the equal pair of 2026-08-13.
+  {
+    const mirrors: CardMirror[] = [
+      { transactionId: "m1", amountCents: -650_766, date: "2026-11-11", booksEntity: "personal" },
+      { transactionId: "m2", amountCents: -1_000_000, date: "2026-11-11", booksEntity: "greenway" },
+      { transactionId: "m3", amountCents: -500_000, date: "2026-08-12", booksEntity: "personal" },
+      { transactionId: "m4", amountCents: -500_000, date: "2026-08-12", booksEntity: "greenway" },
+    ];
+    const pay = (transactionId: string, amountCents: number, date: string) => ({ transactionId, amountCents, date });
+    const who = whoseCardWasPaid(
+      [pay("a", 650_766, "2026-11-12"), pay("b", 1_000_000, "2026-11-12"), pay("c", 500_000, "2026-08-13"), pay("d", 500_000, "2026-08-13"), pay("e", 17_669, "2026-12-21"), pay("f", 650_766, "2026-12-12")],
+      mirrors,
+    );
+    ok("the Costco card is personal", who.get("a") === "personal");
+    ok("the Citi card is the shop's", who.get("b") === "shop");
+    ok("an equal pair splits one each", [who.get("c"), who.get("d")].sort().join() === "personal,shop");
+    ok("no connected card is unknown", who.get("e") === "unknown");
+    ok("a month apart is not the same payment", who.get("f") === "unknown");
+    const draw = planCardPayment(checkingLine({ cardBooks: "personal" }));
+    ok("a personal card is a draw", draw.kind === "transfer" && draw.journal.lines[0].accountCode === OWNER_DRAW_ACCOUNT && draw.journal.lines.every((l) => l.costClass === "none"));
+    const unk = planCardPayment(checkingLine({ cardBooks: "unknown" }));
+    ok("an unknown card is asked about, not guessed", unk.kind === "declined" && unk.code === "CARD_NOT_IDENTIFIED");
+  }
+
   /* ── recognition ─────────────────────────────────────────────────────── */
   ok("the exact category is recognised", isCardPaymentCategory(CARD_PAYMENT_CATEGORY));
   ok("case and padding do not matter", isCardPaymentCategory("  loan_payments_credit_card_payment "));

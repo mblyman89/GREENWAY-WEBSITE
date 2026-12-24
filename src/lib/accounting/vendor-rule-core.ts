@@ -40,6 +40,7 @@ import {
   type ExpenseMatchKind,
   type ExpenseRule,
 } from "@/lib/accounting/expense-classification-core";
+import { OWNER_DRAW_ACCOUNT } from "@/lib/accounting/card-payment-core";
 
 /** Below the seeds' 10 (exact) and 50 (contains), so the owner's word wins. */
 export const OWNER_EXACT_PRIORITY = 5;
@@ -50,8 +51,6 @@ export const MIN_CONTAINS_LENGTH = 4;
 export const MIN_PRIOR_CHARGES = 2;
 /** The usual amount looks at this many most recent earlier charges. */
 export const USUAL_AMOUNT_WINDOW = 6;
-/** Personal spending paid by the business: equity, never an expense. */
-export const OWNER_DRAW_ACCOUNT = "41000";
 
 /** The sets of books a bank account can pay business expenses from. */
 export const RULE_ENTITIES = ["greenway", "atm", "landholding"] as const;

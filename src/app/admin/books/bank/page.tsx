@@ -75,6 +75,8 @@ import { BANK_EVENT_KINDS } from "@/lib/accounting/bank-match-service";
 import { autoMatchBankAction, matchBankLineAction, unmatchBankLineAction } from "./actions";
 import RecordBankExpensesPanel from "@/components/admin/books/RecordBankExpensesPanel";
 import ClearBankDepositsPanel from "@/components/admin/books/ClearBankDepositsPanel";
+import { loadAccountChoices } from "@/lib/accounting/vendor-rule-store";
+import VendorRulesTab from "./VendorRulesTab";
 import { depositSince } from "@/lib/compliance/catch-up-core";
 import {
   listDepositCandidates,
@@ -188,7 +190,7 @@ const COST_CLASS_PLAIN: Record<string, string> = {
 export default async function BankBooksPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ ok?: string; error?: string; tab?: string; deposits_from?: string }>;
+  searchParams?: Promise<{ ok?: string; error?: string; tab?: string; deposits_from?: string; payee?: string; account?: string; entity?: string; kind?: string }>;
 }) {
   await requireBooksAccess();
   const sp = (await searchParams) ?? {};
@@ -207,6 +209,7 @@ export default async function BankBooksPage({
           .filter(Boolean)
           .join(" ") || a.accountId,
       role: a.role,
+      booksEntity: a.booksEntity,
       // `postable` mirrors resolveCashAccount(): a role only counts if it maps
       // to a chart account. Reading ROLE_TO_CASH_ACCOUNT rather than repeating
       // the list of roles means the screen cannot drift from the engine.
@@ -239,10 +242,13 @@ export default async function BankBooksPage({
   const tabs: TabSpec[] = [
     { key: "match", label: "Match lines" },
     { key: "charges", label: "Bank charges" },
+    { key: "rules", label: "Vendor rules" },
     { key: "deposits", label: "Cash deposits", count: pendingDeposits },
     { key: "help", label: "Help" },
   ];
   const tab = resolveTab(tabs, { tab: sp.tab }, "match");
+  // BA-12: accounts the owner can pick for a line nothing could place.
+  const ledger = tab === "charges" ? await loadAccountChoices() : null;
 
   return (
     <div className="space-y-6">
@@ -307,14 +313,18 @@ export default async function BankBooksPage({
           have already settled, works out which expense account each one belongs to,
           and files each as a draft entry for you to approve. Anything it cannot
           classify with confidence is refused by name and listed below rather than
-          guessed at.
+          guessed at. On each of those you can have it remember the vendor, or file just
+          that one line.
         </p>
+        {ledger && !ledger.ok ? <p className="mt-2 text-sm text-rose-300">{ledger.error}</p> : null}
         <div className="mt-4">
-          <RecordBankExpensesPanel accounts={bankChoices} />
+          <RecordBankExpensesPanel accounts={bankChoices} ledger={ledger?.ok ? ledger.value : []} />
         </div>
       </section>
       </>
       ) : null}
+
+      {tab === "rules" ? <VendorRulesTab payee={sp.payee} account={sp.account} entity={sp.entity} kind={sp.kind} /> : null}
 
       {tab === "deposits" ? (
       <>

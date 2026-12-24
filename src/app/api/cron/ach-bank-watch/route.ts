@@ -24,6 +24,11 @@
  * week while they stay open. A failed read is its own email, once per day:
  * silence is never "all clear".
  *
+ * THEN IT FILES APPROVED VENDORS (BA-12): the charges of payees whose vendor rule
+ * the owner approved for automatic posting, and nothing else. The owner,
+ * verbatim: "so future expenses can be auto booked". A failure is reported in the
+ * response with a 500 and never stops the watch or its email.
+ *
  * AUTH: the same fail-closed preamble as the other ACH crons (copied, not
  * shared, as in the other crons).
  */
@@ -39,6 +44,7 @@ import { resolveNotifyContacts } from "@/lib/payments/ach-authorization-core";
 import { resendOpsMailer } from "@/lib/payments/ach-ops-store";
 import { opsSiteUrl } from "@/lib/payments/ach-ops-ui-core";
 import { escapeHtml } from "@/lib/pos/cutover-watch-core";
+import { recordApprovedPayees } from "@/lib/accounting/bank-expense-service";
 import { pacificDayKey } from "@/lib/reports/timezone";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +101,14 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // BA-12: owner-approved vendor rules only.
+  const vendorRules = await recordApprovedPayees().catch((e: unknown) => ({
+    ok: false,
+    filed: 0,
+    drafts: 0,
+    errors: [e instanceof Error ? e.message : "filing failed"],
+  }));
+
   // 2. build the watch
   const load = await loadBankWatch(day);
   const report = buildBankWatch(load.input);
@@ -114,8 +128,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const summary = { ok: true, day, synced, counts: report.counts, problems: load.problems.length };
-  if (!planned) return NextResponse.json({ ...summary, emailed: false });
+  const summary = { ok: true, day, synced, counts: report.counts, problems: load.problems.length, vendorRules };
+  if (!planned) return NextResponse.json({ ...summary, emailed: false }, { status: vendorRules.ok ? 200 : 500 });
 
   const to = resolveNotifyContacts(process.env).contacts.michael.email;
   const db = createSupabaseAdminClient();
@@ -138,7 +152,7 @@ export async function GET(req: NextRequest) {
       await db.from("compliance_reminder_log").delete().eq("dedupe_key", planned.dedupeKey);
     }
   }
-  return NextResponse.json({ ...summary, emailed, emailError }, { status: emailError === null ? 200 : 500 });
+  return NextResponse.json({ ...summary, emailed, emailError }, { status: emailError === null && vendorRules.ok ? 200 : 500 });
 }
 
 // Vercel Cron uses GET. POST runs the same path.
