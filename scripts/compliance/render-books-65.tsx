@@ -41,6 +41,7 @@ import React from "react";
 
 import { WaSheetHeader } from "../../src/components/admin/books/WaSheetHeader";
 import { EmployeePayrollSetupForm } from "../../src/components/admin/payroll/EmployeePayrollSetupForm";
+import { rateRowsWithNotices } from "../../src/lib/payroll/rate-notice-core";
 import { socCodeCanonical, eamsSocCode } from "../../src/lib/payroll/esd-eams-csv-core";
 
 const OUT = join(process.cwd(), ".render");
@@ -179,6 +180,7 @@ for (const [i, s] of STATES.entries()) {
             socCodeOnFile={s.onFile}
             defaultFormYear={2026}
             todayYmd="2026-08-26"
+            rateRows={rateRowsWithNotices([])}
           />,
         ),
     ),
