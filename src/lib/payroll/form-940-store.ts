@@ -142,8 +142,8 @@ export const FORM_940_FACTS_ONLY_MICHAEL_KNOWS: readonly string[] = [
   "The experience rate Washington assigned you for the year, in basis points. A rate below 5.4% is worth extra federal credit, so a good experience rating saves you money twice.",
   "Your taxable state unemployment wages. This is NOT the federal figure - the federal base is $7,000 per person and Washington's is many times that.",
   "The DOL credit reduction rate for Washington. It is zero today, but 'not this year' is a fact with an expiry date, so it is asked rather than assumed.",
-  "How much FUTA you have already deposited during the year.",
-  "Your FUTA liability incurred in each quarter, for Part 5.",
+  "How much FUTA you have already deposited during the year. Record each deposit in Payroll Payments and this fills itself in.",
+  "Your FUTA liability incurred in each quarter, for Part 5. This fills itself in from the posted pay runs.",
   "Whether any employee's wages were excluded from state unemployment tax.",
   "How many different weeks had at least one employee, this year and last. The obligation is sticky: cross the threshold once and the following year is captured too.",
 ];

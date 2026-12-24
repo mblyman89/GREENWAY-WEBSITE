@@ -23,7 +23,7 @@ import {
 import { OWNER_DRAW_ACCOUNT } from "@/lib/accounting/card-payment-core";
 import { normalizeMerchant } from "@/lib/accounting/expense-classification-core";
 import { addCalendarDays } from "@/lib/payments/ach-authorization-core";
-import { form940DepositSchedule } from "@/lib/payroll/form-940-core";
+import { FUTA_NET_RATE_MILLI_PCT, form940DepositSchedule } from "@/lib/payroll/form-940-core";
 import { form941DueDates } from "@/lib/payroll/form-941-core";
 import {
   addBusinessDays,
@@ -36,6 +36,7 @@ import {
   type QuarterRef,
 } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { daysBetween, quarterOf } from "@/lib/payroll/pay-schedule-core";
+import { applyMilliPct } from "@/lib/payroll/payroll-withholding-core";
 import { PAYMENT_KINDS, buildPaymentRef, parsePaymentRef, paymentKindFromBankText, type PaymentKind } from "@/lib/payroll/payroll-payee-core";
 import { waQuarterDueDate } from "@/lib/payroll/wa-quarterly-core";
 
@@ -89,6 +90,8 @@ export type PostedRun = {
   readonly federalWithheldCents: number;
   readonly federalEmployerCents: number;
   readonly futaCents: number;
+  /** Wages under the $7,000 ceiling, which is what the 940 taxes. */
+  readonly futaWagesCents: number;
   readonly esdCents: number;
   readonly pfmlCaresWithheldCents: number;
   readonly pfmlEmployerCents: number;
@@ -262,6 +265,17 @@ export function buildObligations(runs: readonly PostedRun[], payments: readonly 
 export function futaByQuarter(runs: readonly Pick<PostedRun, "payDate" | "futaCents">[], year: number) {
   const of = (n: number) => sum(runs.filter((r) => { const q = quarterOfDate(r.payDate); return q.year === year && q.quarter === n; }).map((r) => r.futaCents));
   return { q1Cents: of(1), q2Cents: of(2), q3Cents: of(3), q4Cents: of(4) };
+}
+
+/**
+ * Form 940 Part 5. Worked from the year's running wages, the way line 8 is, so the
+ * four quarters add up to line 12 exactly. Adding each paycheck's rounded tax would
+ * leave the return a few cents off, and it refuses when it is one cent off.
+ */
+export function form940Quarters(runs: readonly Pick<PostedRun, "payDate" | "futaWagesCents">[], year: number) {
+  const taxThrough = (n: number) =>
+    applyMilliPct(sum(runs.filter((r) => { const q = quarterOfDate(r.payDate); return q.year === year && q.quarter <= n; }).map((r) => r.futaWagesCents)), FUTA_NET_RATE_MILLI_PCT);
+  return { q1Cents: taxThrough(1), q2Cents: taxThrough(2) - taxThrough(1), q3Cents: taxThrough(3) - taxThrough(2), q4Cents: taxThrough(4) - taxThrough(3) };
 }
 
 /** What still needs doing, as one figure each. */
@@ -460,7 +474,7 @@ export function __runPayrollPaymentCoreTests(): { passed: number; failed: number
     passed += 1;
   };
   const run = (payDate: string, o: Partial<PostedRun> = {}): PostedRun => ({
-    payDate, netPays: [100_000, 80_000], achCents: 100_000, federalWithheldCents: 30_000, federalEmployerCents: 15_000, futaCents: 1_200, esdCents: 800,
+    payDate, netPays: [100_000, 80_000], achCents: 100_000, federalWithheldCents: 30_000, federalEmployerCents: 15_000, futaCents: 1_200, futaWagesCents: 200_000, esdCents: 800,
     pfmlCaresWithheldCents: 2_000, pfmlEmployerCents: 0, lniWithheldCents: 1_300, lniEmployerCents: 3_100, garnishedCents: 15_212, ...o,
   });
   const runs = [run("2027-01-08"), run("2027-01-22")];
@@ -483,6 +497,10 @@ export function __runPayrollPaymentCoreTests(): { passed: number; failed: number
   ok("small FUTA waits for the return", get("futa:2027Q4").owedCents === 2_400 && !obs.some((o) => o.id === "futa:2027Q1"));
   const bigFuta = buildObligations([run("2027-01-08", { futaCents: 30_000 }), run("2027-04-02", { futaCents: 30_000 })], [], "2027-04-05");
   ok("FUTA over $500 is deposited after the quarter that crosses it", !bigFuta.some((o) => o.id === "futa:2027Q1") && get("futa:2027Q2", bigFuta).owedCents === 60_000 && get("futa:2027Q2", bigFuta).dueDate === "2027-08-02");
+  // Rounding each paycheck and rounding the year give different pennies; only the running total foots.
+  const thirds = ["2027-01-08", "2027-01-22", "2027-04-02", "2027-07-09"].map((d) => run(d, { futaWagesCents: 33_325 }));
+  const part5 = form940Quarters(thirds, 2027);
+  ok("Part 5 adds up to line 8 exactly", part5.q1Cents + part5.q2Cents + part5.q3Cents + part5.q4Cents === applyMilliPct(4 * 33_325, FUTA_NET_RATE_MILLI_PCT) && part5.q4Cents === 0);
   ok("late once the date passes", get("federal_941:2027-01-08", buildObligations(runs, [], "2027-01-14")).status === "late");
 
   const dep = get("federal_941:2027-01-08");

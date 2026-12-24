@@ -66,6 +66,7 @@ import { nine40IdentityText, type W2Employer } from "@/lib/payroll/form-facsimil
 import { form940Boxes, FORM_ID_940 } from "@/lib/payroll/form-box-adapters";
 import { teachingBoxes } from "@/lib/payroll/form-box-teaching-core";
 import { loadForm940 } from "@/lib/payroll/form-940-store";
+import { futaForYear } from "@/lib/payroll/payroll-payment-store";
 import { readScope, scopeYears, type FormScope } from "@/lib/payroll/form-scope-core";
 
 export const metadata = { title: "Form 940 — the form itself" };
@@ -97,7 +98,7 @@ export default async function Form940SheetPage({
   const scope: FormScope = readScope(sp, now, "year");
   const year = scope.year;
 
-  const loaded = await loadForm940(year);
+  const loaded = await loadForm940(year, await futaForYear(year));
 
   /*
    * A read failure is NOT the same as "no facts yet", and the two must not

@@ -55,6 +55,7 @@ import Link from "next/link";
 
 import { FiledForm941ConfirmationPanel } from "@/components/admin/books/FiledForm941ConfirmationPanel";
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
+import { MissingDepositsNote } from "@/components/admin/payroll/MissingDepositsNote";
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { form941Boxes, FORM_ID_941 } from "@/lib/payroll/form-box-adapters";
@@ -96,6 +97,8 @@ import {
   scopeYears,
   type FormScope,
 } from "@/lib/payroll/form-scope-core";
+
+import { pacificToday } from "@/lib/reports/timezone";
 
 export const dynamic = "force-dynamic";
 
@@ -152,7 +155,7 @@ export default async function Form941Page({
     quarter: scope.quarter ?? mostRecentlyClosedQuarter(now).quarter,
   };
 
-  const today = now.toISOString().slice(0, 10);
+  const today = pacificToday();
   const loaded = await loadForm941(quarter);
 
   if (!loaded.ok) {
@@ -214,6 +217,7 @@ export default async function Form941Page({
         <p className="mt-3 max-w-3xl text-sm text-[var(--admin-text-muted)]">
           {statusMeaning(status)}
         </p>
+        <MissingDepositsNote deposits={loaded.deposits} />
       </section>
 
       {/* ── 2. THE DEADLINE ────────────────────────────────────────────── */}

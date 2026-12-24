@@ -13,14 +13,14 @@ The answer is measured, never assumed. Each cell cites what was checked.
 
 ## The headline
 
-> 40 money events that should reach the books. 5 cannot reach them at all. 5 have nothing that builds the entry, so wiring alone will not fix them. 6 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
+> 40 money events that should reach the books. 2 cannot reach them at all. 2 have nothing that builds the entry, so wiring alone will not fix them. 6 are proven on all six layers. 4 carry a layer this census could not measure, and say so.
 
 | | count |
 |---|---:|
 | Money events catalogued | 40 |
 | Proven on all six layers | 6 |
-| Cannot reach the books at all | 5 |
-| Have nothing that even builds the entry | 5 |
+| Cannot reach the books at all | 2 |
+| Have nothing that even builds the entry | 2 |
 | Layers that could not be measured | 4 |
 
 ## The six layers
@@ -43,12 +43,12 @@ Legend: `yes` proven, `NO` missing, `part` partial, `n/a` not applicable, `?` un
 
 | layer | rows missing |
 |---|---:|
-| `exists` | 5 of 40 |
-| `reachable` | 5 of 40 |
-| `correct` | 4 of 40 |
-| `accepted` | 6 of 40 |
-| `idempotent` | 4 of 40 |
-| `married` | 13 of 40 |
+| `exists` | 2 of 40 |
+| `reachable` | 2 of 40 |
+| `correct` | 1 of 40 |
+| `accepted` | 3 of 40 |
+| `idempotent` | 1 of 40 |
+| `married` | 11 of 40 |
 
 ## Sales, and the tax you collect on someone else's behalf
 
@@ -376,9 +376,9 @@ The shop credit card's statement is paid from the operating account. The purchas
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | `payroll_run_accrued` | yes | yes | yes | yes | yes | NO | D-68 |
-| `net_pay_disbursed` | NO | NO | NO | NO | NO | part | D-38 |
-| `payroll_tax_remitted` | NO | NO | NO | NO | NO | NO | D-38 |
-| `garnishment_remitted` | NO | NO | NO | NO | NO | NO | D-38 |
+| `net_pay_disbursed` | yes | yes | yes | part | yes | part | D-38 |
+| `payroll_tax_remitted` | yes | yes | yes | part | yes | yes | D-38 |
+| `garnishment_remitted` | yes | yes | yes | part | yes | yes | D-38 |
 
 ### `payroll_cycle.payroll_run_accrued`
 
@@ -402,15 +402,15 @@ A payroll run is calculated: gross wages, employee withholding, employer taxes, 
 Net pay leaves the operating account by ACH, then the debit appears in the Plaid feed.
 
 - Accounts: `31000`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/payroll/payroll-payment-core.ts#planPayment`
+- Posts the entry: `src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment`
 
-- **exists: MISSING** -- No builder clears 31000 Accrued Payroll against cash.
-- **reachable: MISSING** -- No payroll path reaches the ledger.
-- **correct: MISSING** -- Nothing to evaluate.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No ref convention for an ACH batch.
-- **married: PARTIAL** -- payroll-reconcile-core.ts (P6b) matches the run to the withdrawal with a tolerance. Match logic present, posting absent.
+- **exists: PRESENT** -- payroll-payment-core.ts#planPayment debits 31000 and credits the bank.
+- **reachable: PRESENT** -- BA-14: /admin/books/payroll-payments lists the bank line and recordPayrollPaymentAction submits the draft. The whole ACH file or one person's check can be recorded.
+- **correct: PRESENT** -- A payment larger than what is still owed for that payday is refused.
+- **accepted: PARTIAL** -- Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.
+- **idempotent: PRESENT** -- sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that already has an entry is refused by alreadyExplained.
+- **married: PARTIAL** -- The entry is made from the bank line itself. payroll-reconcile-core.ts still compares the ACH file with the bank separately, and the two are not joined.
 
 **If this stays broken:** Exactly the workflow Michael described: 'tracked through the system, paid via ACH through the system, then the expense will show up in the system via Plaid.' Booking both arrivals would double payroll expense.
 
@@ -419,15 +419,15 @@ Net pay leaves the operating account by ACH, then the debit appears in the Plaid
 Withheld and employer payroll taxes are paid to the IRS, ESD and L&I.
 
 - Accounts: `31100`, `31200`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/payroll/payroll-payment-core.ts#planPayment`
+- Posts the entry: `src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment`
 
-- **exists: MISSING** -- No builder clears 31100 or 31200 against cash.
-- **reachable: MISSING** -- No remittance path posts.
-- **correct: MISSING** -- The 941/940/5208A calculators exist and are proven, but they compute form figures rather than journal entries.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No ref convention.
-- **married: MISSING** -- The remittance also arrives as a Plaid debit; nothing links them.
+- **exists: PRESENT** -- payroll-payment-core.ts#planPayment debits 31100 before 31200.
+- **reachable: PRESENT** -- BA-14: /admin/books/payroll-payments lists the bank line and recordPayrollPaymentAction submits the draft. The choices are limited to what that agency could have been paid for.
+- **correct: PRESENT** -- Anything over what is owed asks first, and a penalty goes to 75050 rather than into the tax.
+- **accepted: PARTIAL** -- Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.
+- **idempotent: PRESENT** -- sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that already has an entry is refused by alreadyExplained.
+- **married: PRESENT** -- The entry is made from the bank line itself, and the same record fills in 941 line 13 and 940 line 13.
 
 **If this stays broken:** Withheld tax is trust money. If the liability is never relieved, 31100 grows forever and the balance sheet shows tax owed that was in fact paid.
 
@@ -436,15 +436,15 @@ Withheld and employer payroll taxes are paid to the IRS, ESD and L&I.
 A child-support or garnishment withholding is forwarded to the agency.
 
 - Accounts: `31300`, `10200`
-- Builds the entry: **nothing**
-- Posts the entry: **nothing**
+- Builds the entry: `src/lib/payroll/payroll-payment-core.ts#planPayment`
+- Posts the entry: `src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment`
 
-- **exists: MISSING** -- No builder targets 31300.
-- **reachable: MISSING** -- src/app/admin/books/garnishments/actions.ts exists but contains no ledger call.
-- **correct: MISSING** -- 31300 is seeded (0173) and never referenced in src/.
-- **accepted: MISSING** -- Never presented.
-- **idempotent: MISSING** -- No ref convention.
-- **married: MISSING** -- Arrives again as a bank debit.
+- **exists: PRESENT** -- payroll-payment-core.ts#planPayment debits 31300.
+- **reachable: PRESENT** -- BA-14: /admin/books/payroll-payments lists the bank line and recordPayrollPaymentAction submits the draft. DSHS bank lines are recognised by paymentKindFromBankText.
+- **correct: PRESENT** -- The amount owed is read from the 31300 lines of the pay run's own entry.
+- **accepted: PARTIAL** -- Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.
+- **idempotent: PRESENT** -- sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that already has an entry is refused by alreadyExplained.
+- **married: PRESENT** -- The entry is made from the bank line itself.
 
 **If this stays broken:** Garnishments carry legal exposure separate from tax. A missing remittance record is the hardest kind of gap to defend to a court.
 
@@ -806,9 +806,6 @@ These rows are not a wiring job. There is no code that produces the journal entr
 all, so the work is to write it, then wire it.
 
 - `vendor_cycle.purchase_order_commitment` (D-35)
-- `payroll_cycle.net_pay_disbursed` (D-38)
-- `payroll_cycle.payroll_tax_remitted` (D-38)
-- `payroll_cycle.garnishment_remitted` (D-38)
 - `periodic_and_other.crypto_activity` (D-45)
 
 ## Where a builder already exists and nothing calls it

@@ -73,6 +73,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       gte: () => q,
       in: () => q,
       is: () => q,
+      like: () => q,
+      neq: () => q,
       order: () => q,
       // BA-12: the feed is paged. Rules, filed entries and matches are read too,
       // and are empty here.
