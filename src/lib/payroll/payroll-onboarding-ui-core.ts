@@ -704,22 +704,6 @@ export function formatMilliCentsAsRate(milliCents: number): string {
   return `$${parts[0]}.${decimals.padEnd(2, "0")}`;
 }
 
-/**
- * Dollars text to integer MILLI-CENTS (1000 x a cent). The inverse of the above.
- *
- * Five decimal places are accepted because real rates need them: L&I charges
- * $0.16445 per hour worked. Rounding the RATE before multiplying is the classic
- * silent shortfall, so the rate is kept exact and the PRODUCT is rounded once.
- */
-export function dollarsToMilliCents(text: string): number | null {
-  const t = text.trim();
-  if (t === "") return null;
-  if (!/^\d*(\.\d{0,5})?$/.test(t)) return null;
-  const [whole, frac = ""] = t.split(".");
-  const value = Number(whole || "0") * 100_000 + Number(frac.padEnd(5, "0"));
-  return Number.isFinite(value) ? value : null;
-}
-
 /** 920 milli-percent -> "0.92%". */
 export function formatMilliPct(milliPct: number): string {
   const pct = milliPct / 1000;

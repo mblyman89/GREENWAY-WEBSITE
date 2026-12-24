@@ -79,11 +79,11 @@ import {
 import {
   buildChecklistView,
   buildWorkedPaycheck,
-  dollarsToMilliCents,
   formatHours,
   formatMilliCentsAsRate,
   type ChecklistRowState,
 } from "@/lib/payroll/payroll-onboarding-ui-core";
+import { dollarsToMilliCents } from "@/lib/payroll/rate-notice-core";
 import {
   ALL_PAY_FREQUENCIES,
   ALL_W4_FILING_STATUSES,
