@@ -700,10 +700,12 @@ describe("the screen core stays a screen core", () => {
     // newlines, and both forms were checked to return the identical six call
     // sites before the flag was dropped.
     const calls = [...CODE_ONLY.matchAll(/lookupValue\(([^)]*)\)/g)];
-    // Observed count, not a guess: six rates are read here (PFML total, PFML
-    // employer share, WA Cares, SUTA, and the two L&I rates). Pinned exactly so
-    // that a seventh rate read has to come past this test.
-    expect(calls.length).toBe(6);
+    // Observed count, not a guess: eight rates are read here (PFML total, PFML
+    // employer share, WA Cares, SUTA, the two L&I rates, and - since BA-8b - the
+    // year's Social Security and WA unemployment wage bases, so a 2027
+    // illustration caps at 2027's figures). Pinned exactly so that a ninth rate
+    // read has to come past this test.
+    expect(calls.length).toBe(8);
     for (const c of calls) {
       expect(c[1], `lookupValue call without a unit: ${c[1]}`).toMatch(
         /"milli_percent"|"milli_cents_per_hour"|"cents"/,

@@ -46,7 +46,9 @@ import {
   buildNetPayWorkedExample,
   orderingHolds,
   payDateReadiness,
+  payRunRatesOn,
 } from "@/lib/payroll/net-pay-ui-core";
+import { computeWorksheet1A } from "@/lib/payroll/payroll-withholding-core";
 
 const ROOT = join(__dirname, "..", "..");
 const PAGE_PATH = join(ROOT, "src/app/admin/books/net-pay/page.tsx");
@@ -268,6 +270,47 @@ describe("3 an unevidenced rate stops the cheque", () => {
 /* ═══════════════════════════════════════════════════════════════════════════
  * 4) READINESS IS A FUNCTION OF A DATE
  * ═══════════════════════════════════════════════════════════════════════════ */
+
+describe("3b BA-8b: a 2027 pay date is worked with 2027's federal tables and wage bases", () => {
+  it("the pay-run context for 2027-01-01 carries the 2027 SS and SUTA bases, read from evidence", () => {
+    const { context } = payRunRatesOn(FIRST_PAYROLL_DATE);
+    expect(context.oasdiWageBaseCents).toBe(19_230_000); // $192,300 (SSA)
+    expect(context.sutaWageBaseCents).toBe(8_200_000); // $82,000 (ESD)
+    const { context: c26 } = payRunRatesOn(ILLUSTRATION_DATE);
+    expect(c26.oasdiWageBaseCents).toBe(18_450_000);
+    expect(c26.sutaWageBaseCents).toBe(7_820_000);
+  });
+
+  it("a year with no IRS tables on file is a NAMED missing rate, not a silent 2026 fallback", () => {
+    const { missingRates } = payRunRatesOn(NO_EMPLOYEE_RATES_DATE);
+    expect(missingRates.map((m) => m.label)).toContain(
+      "Federal withholding tables (IRS Pub. 15-T) for 2028",
+    );
+    const { missingRates: m27 } = payRunRatesOn(FIRST_PAYROLL_DATE);
+    expect(m27.map((m) => m.label).join("|")).not.toMatch(/Pub\. 15-T/);
+  });
+
+  it("the worked example's federal line on 2027-01-01 is the 2027 worksheet, not 2026's", () => {
+    const built = buildIllustrationScenario(FIRST_PAYROLL_DATE, "child_support");
+    const worked = buildNetPayWorkedExample(built.scenario);
+    if (!worked.ok) throw new Error("precondition: 2027-01-01 must work (PFML/WA Cares/min wage on file)");
+    const want27 = computeWorksheet1A({
+      w4: built.scenario.w4,
+      payFrequency: built.scenario.payFrequency,
+      wagesThisPeriodCents: built.scenario.grossWagesCents,
+      taxYear: 2027,
+    }).line4b_withholdingCents;
+    const want26 = computeWorksheet1A({
+      w4: built.scenario.w4,
+      payFrequency: built.scenario.payFrequency,
+      wagesThisPeriodCents: built.scenario.grossWagesCents,
+    }).line4b_withholdingCents;
+    const fed = worked.requiredLines.find((l) => l.label === "Federal income tax");
+    expect(fed?.amountCents).toBe(want27);
+    // Non-vacuous: the two editions really do disagree on this cheque.
+    expect(want27).not.toBe(want26);
+  });
+});
 
 describe("4 whether the first payroll can run is computed, not remembered", () => {
   it("a fully-evidenced date reports that it can run", () => {

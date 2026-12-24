@@ -59,6 +59,8 @@ import type { PayFrequency, W4Record } from "./payroll-w4-core";
 import { defaultW4WhenNoneFurnished } from "./payroll-w4-core";
 import {
   computePaycheckTaxes,
+  hasWithholdingTablesFor,
+  taxYearOfPayDate,
   type PaycheckTaxes,
   type YtdWageAccumulators,
 } from "./payroll-withholding-core";
@@ -242,6 +244,14 @@ export type PayRunContext = {
   readonly lniEmployerRateMilliCentsPerHour: number | null;
   readonly lniRiskClassCode: string | null;
   readonly lniRateNoticeDocumentId: string | null;
+
+  // ── BA-8b: the year's WAGE BASES, also evidenced registry rows ────────────
+  // Social Security (fica_oasdi_wage_base; by statute also the Paid Leave
+  // ceiling) and WA unemployment (wa_suta_wage_base). Null means refuse: a
+  // 2027 check computed against 2026's $184,500 base is right until it is
+  // wrong, and nobody is looking by then.
+  readonly oasdiWageBaseCents: number | null;
+  readonly sutaWageBaseCents: number | null;
 
   /** Greenway facts that are policy, not rates. */
   readonly employerHasFewerThan50WaEmployees: boolean;
@@ -496,6 +506,15 @@ export function computePayRunLine(args: {
     missingRates.push("WA Paid Leave employer share");
   }
   if (context.waCaresRateMilliPct === null) missingRates.push("WA Cares rate");
+  if (context.oasdiWageBaseCents === null) missingRates.push("Social Security wage base");
+  if (context.sutaWageBaseCents === null) missingRates.push("WA unemployment wage base");
+  // BA-8b. Federal withholding follows the year the check is PAID. Tables for
+  // a year we do not hold are a missing rate like any other - never "use the
+  // latest ones we have", which would be quietly wrong on every cheque.
+  const payYear = taxYearOfPayDate(context.payDateIso);
+  if (!hasWithholdingTablesFor(payYear)) {
+    missingRates.push(`IRS Pub. 15-T federal withholding tables for ${payYear}`);
+  }
 
   if (missingRates.length > 0) {
     refusals.push({
@@ -528,9 +547,11 @@ export function computePayRunLine(args: {
           `exemption is measured in multiples of the minimum hourly wage, so the amount that ` +
           `may lawfully be taken cannot be determined.`,
         whatToDo:
-          "Enter the Washington and federal minimum wage for this year in Books → Payroll " +
-          "rates. Washington's is recalculated every September 30th and takes effect the " +
-          "following January 1st, so a new figure is needed every year.",
+          "Books → Net pay lists which minimum wage is missing for this pay date. Send the " +
+          "L&I (Washington) or DOL (federal) announcement to your developer: rates are evidenced " +
+          "rows in the rate table, entered as a reviewed change with the notice cited (there is " +
+          "no rate-entry screen). Washington's is recalculated every September 30th and takes " +
+          "effect the following January 1st, so a new figure is needed every year.",
       });
     } else {
       attentionNotes.push(
@@ -569,6 +590,10 @@ export function computePayRunLine(args: {
     lniEmployerRateMilliCentsPerHour: context.lniEmployerRateMilliCentsPerHour,
     lniRiskClassCode: context.lniRiskClassCode,
     lniRateNoticeDocumentId: context.lniRateNoticeDocumentId,
+    // BA-8b: the pay-date year's tables and wage bases, never 2026's by default.
+    taxYear: payYear,
+    oasdiWageBaseCents: context.oasdiWageBaseCents!,
+    sutaWageBaseCents: context.sutaWageBaseCents!,
   });
 
   // ── 4. Gross to net, in the only order the law permits ────────────────────
