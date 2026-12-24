@@ -31,6 +31,7 @@
 
 import "server-only";
 
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/auth/session";
 import { canReadBooks } from "./books-view-core";
@@ -140,12 +141,12 @@ export async function loadAdvisorContext(
     // Column names verified against migration 0172's create table for
     // public.gl_accounts: type / normal_balance / is_control /
     // requires_cost_class / allowed_entity_codes / active.
-    const { data } = await supabase
+    const data = mustRead("the chart of accounts", await supabase
       .from("gl_accounts")
       .select(
         "code, name, type, normal_balance, requires_cost_class, is_control, active, allowed_entity_codes",
       )
-      .in("code", codes);
+      .in("code", codes));
 
     for (const row of data ?? []) {
       const r = row as {
@@ -176,10 +177,10 @@ export async function loadAdvisorContext(
   // Excise-holding accounts, resolved by name so the advisor's hard block works
   // even if the chart is renumbered. Cheap query, 184 rows at most.
   {
-    const { data } = await supabase
+    const data = mustRead("the chart of accounts", await supabase
       .from("gl_accounts")
       .select("code, name")
-      .ilike("name", "%excise%");
+      .ilike("name", "%excise%"));
     for (const row of data ?? []) {
       const r = row as { code: string; name: string };
       exciseAccountCodes.push(r.code);
@@ -188,10 +189,10 @@ export async function loadAdvisorContext(
 
   // Employee-advance receivables, so a correctly coded loan draws no objection.
   {
-    const { data } = await supabase
+    const data = mustRead("the chart of accounts", await supabase
       .from("gl_accounts")
       .select("code, name")
-      .or("name.ilike.%employee advance%,name.ilike.%employee receivable%");
+      .or("name.ilike.%employee advance%,name.ilike.%employee receivable%"));
     for (const row of data ?? []) {
       const r = row as { code: string; name: string };
       employeeAdvanceAccountCodes.push(r.code);
@@ -208,13 +209,13 @@ export async function loadAdvisorContext(
   // guardrail that lies is worse than no guardrail.
   let periodClosed = false;
   {
-    const { data } = await supabase
+    const data = mustRead("the month's open or closed status", await supabase
       .from("gl_periods")
       .select("status, start_date, end_date, gl_entities!inner(code)")
       .eq("gl_entities.code", entityCode)
       .lte("start_date", journalDate)
       .gte("end_date", journalDate)
-      .maybeSingle();
+      .maybeSingle());
     const row = data as { status?: string } | null;
     if (row?.status && row.status !== "open") periodClosed = true;
   }

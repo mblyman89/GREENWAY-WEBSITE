@@ -21,6 +21,7 @@
  *  - merging the "needs work" drawers into the Register Activity list;
  *  - the bank-deposit "show from" date and the checklist catch-up day.
  */
+import { dueDateForPeriod } from "./ccrs-deadline-core";
 import {
   CALENDAR_TASKS,
   addDays,
@@ -28,7 +29,11 @@ import {
   daysInMonth,
   dorExciseDueDate,
   formatPlainDate,
+  isQuarterlyReturn,
+  isYearlyReturn,
   pendingPeriodFor,
+  quarterlyReturnPeriod,
+  yearlyReturnPeriod,
   weekdayOf,
   type CalendarTaskDef,
   type CalendarTaskId,
@@ -89,12 +94,24 @@ export function pastPeriodsFor(id: CalendarTaskId, today: PlainDate, startIso: s
     }
     return out;
   }
+  if (isYearlyReturn(id)) {
+    for (let y = start.y; String(y) < pending.periodKey && out.length < MAX_MISSED; y++) out.push(yearlyReturnPeriod(id, y));
+    return out;
+  }
+  if (isQuarterlyReturn(id)) {
+    let [y, q] = [start.y, Math.ceil(start.m / 3)];
+    while (`${y}-Q${q}` < pending.periodKey && out.length < MAX_MISSED) {
+      out.push(quarterlyReturnPeriod(id, { year: y, quarter: q as 1 | 2 | 3 | 4 }));
+      [y, q] = q === 4 ? [y + 1, 1] : [y, q + 1];
+    }
+    return out;
+  }
   let [y, m] = [start.y, start.m];
   while (mk(y, m) < pending.periodKey && out.length < MAX_MISSED) {
     const label = `${MONTHS[m - 1]} ${y}`;
     const [ny, nm] = nextMonth(y, m);
     const due: PlainDate =
-      id === "liq1295" ? { y: ny, m: nm, d: 20 } : id === "dor_excise" ? toPlain(dorExciseDueDate(y, m).dueDate) : { y, m, d: daysInMonth(y, m) };
+      id === "liq1295" ? toPlain(dueDateForPeriod({ year: y, month: m })) : id === "dor_excise" ? toPlain(dorExciseDueDate(y, m).dueDate) : { y, m, d: daysInMonth(y, m) };
     out.push({ periodKey: mk(y, m), periodLabel: label, dueDate: due });
     [y, m] = [ny, nm];
   }
@@ -206,6 +223,9 @@ export function __runCatchUpTests(): { passed: number; failed: number } {
   ok(wk.length === 2 && wk[0]!.periodKey === "W-2026-11-29" && wk[1]!.periodKey === "W-2026-12-06", "weeks before the pending one");
   ok(formatPlainDate(wk[1]!.dueDate) === "2026-12-13", "week due the Sunday after");
   ok(pastPeriodsFor("scale_calibration", today, "2024-05-01").map((p) => p.periodKey).join() === "2024,2025", "past years");
+  ok(pastPeriodsFor("form_941", { y: 2027, m: 8, d: 1 }, "2026-11-01").map((p) => p.periodKey).join() === "2026-Q4,2027-Q1", "941 quarters from the first live one");
+  ok(pastPeriodsFor("wa_quarterly", today, "2026-11-01").length === 0, "Q4 2026 has not ended yet: nothing missed");
+  ok(pastPeriodsFor("form_940", { y: 2029, m: 1, d: 5 }, "2026-11-01").map((p) => p.periodKey).join() === "2026,2027", "940 years");
   ok(pastPeriodsFor("dor_excise", today, "bad").length === 0, "bad start: nothing");
   ok(pastPeriodsFor("dor_excise", { y: 2027, m: 1, d: 5 }, "2026-11-01").map((p) => p.periodKey).join() === "2026-11", "year roll");
   ok(pastPeriodsFor("ccrs_weekly", today, "2000-01-01").length === MAX_MISSED, "capped");
@@ -219,7 +239,8 @@ export function __runCatchUpTests(): { passed: number; failed: number } {
   ok(!m.some((x) => x.task.id === "liq1295" && x.period.periodKey === "2026-07"), "dismissed LIQ month not missed");
   ok(m.find((x) => x.task.id === "liq1295" && x.period.periodKey === "2026-10")!.daysLate === 33, "days late counted");
   const g = groupMissed(m);
-  ok(g.length === 5 && g.every((x) => x.periods.length > 0), "one group per task with work (no past year yet)");
+  // plus Q2 2026 on the two quarterly returns (Q3 is pending)
+  ok(g.length === 7 && g.every((x) => x.periods.length > 0), "one group per task with work (no past year yet)");
 
   const pairs = parsePeriodPairs(["dor_excise|2026-07", "dor_excise|2026-07", "nope|2026-01", "liq1295|", "liq1295|a|b", 7, "ccrs_weekly|W-2026-11-29"]);
   ok(pairs.length === 2 && pairs[1]!.periodKey === "W-2026-11-29", "bulk pairs cleaned");

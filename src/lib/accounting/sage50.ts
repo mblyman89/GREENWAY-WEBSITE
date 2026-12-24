@@ -23,6 +23,7 @@ import "server-only";
  * of double quotes per Sage 50 guidance.
  */
 
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
@@ -63,30 +64,25 @@ export {
 
 export async function getAccountingSettings(): Promise<AccountingSettings> {
   if (!isSupabaseServiceConfigured) return { ...DEFAULT_ACCOUNTING_SETTINGS };
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data } = await admin
-      .from("accounting_settings")
-      .select(
-        "gl_cash_clearing, gl_sales_cannabis, gl_sales_non_cannabis, gl_sales_tax_payable, gl_excise_tax_payable, gl_cogs, gl_inventory, gl_discounts, journal_ref_prefix",
-      )
-      .eq("id", true)
-      .maybeSingle();
-    if (!data) return { ...DEFAULT_ACCOUNTING_SETTINGS };
-    return {
-      glCashClearing: data.gl_cash_clearing ?? "",
-      glSalesCannabis: data.gl_sales_cannabis ?? "",
-      glSalesNonCannabis: data.gl_sales_non_cannabis ?? "",
-      glSalesTaxPayable: data.gl_sales_tax_payable ?? "",
-      glExciseTaxPayable: data.gl_excise_tax_payable ?? "",
-      glCogs: data.gl_cogs ?? "",
-      glInventory: data.gl_inventory ?? "",
-      glDiscounts: data.gl_discounts ?? "",
-      journalRefPrefix: data.journal_ref_prefix ?? "GW",
-    };
-  } catch {
-    return { ...DEFAULT_ACCOUNTING_SETTINGS };
-  }
+  const data = mustRead("the accounting settings", await createSupabaseAdminClient()
+    .from("accounting_settings")
+    .select(
+      "gl_cash_clearing, gl_sales_cannabis, gl_sales_non_cannabis, gl_sales_tax_payable, gl_excise_tax_payable, gl_cogs, gl_inventory, gl_discounts, journal_ref_prefix",
+    )
+    .eq("id", true)
+    .maybeSingle());
+  if (!data) return { ...DEFAULT_ACCOUNTING_SETTINGS };
+  return {
+    glCashClearing: data.gl_cash_clearing ?? "",
+    glSalesCannabis: data.gl_sales_cannabis ?? "",
+    glSalesNonCannabis: data.gl_sales_non_cannabis ?? "",
+    glSalesTaxPayable: data.gl_sales_tax_payable ?? "",
+    glExciseTaxPayable: data.gl_excise_tax_payable ?? "",
+    glCogs: data.gl_cogs ?? "",
+    glInventory: data.gl_inventory ?? "",
+    glDiscounts: data.gl_discounts ?? "",
+    journalRefPrefix: data.journal_ref_prefix ?? "GW",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -107,11 +103,11 @@ async function buildCategoryAndCostLookup(admin: ReturnType<typeof createSupabas
   // weighted-avg cost lookup (S-7: paged)
   type LotCostRow = { pos_product_key: string | null; received_qty: number | null; unit_cost_minor_units: number | null };
   const lotData = await pagedAll<LotCostRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the inventory lots", await admin
       .from("inventory_lots")
       .select("pos_product_key, received_qty, unit_cost_minor_units, id")
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as LotCostRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   const num = new Map<string, number>();
@@ -186,13 +182,13 @@ export async function buildSage50Journal(fromISO: string, toISO: string): Promis
   // Completed orders in range. S-7: paged so busy months post completely.
   type Sage50OrderRow = { id: string; status: string; placed_at: string; completed_at: string | null };
   const orders = await pagedAll<Sage50OrderRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the sales", await admin
       .from("orders")
       .select("id, status, placed_at, completed_at")
       .gte("placed_at", fromISO)
       .lte("placed_at", toISO)
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as Sage50OrderRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   const completed = orders.filter((o) => o.status === "completed");
@@ -212,12 +208,12 @@ export async function buildSage50Journal(fromISO: string, toISO: string): Promis
   // S-7: chunked + paginated — the GL journal must include every line.
   type Sage50LineRow = { order_id: string; product_id: string | null; quantity: number; price_minor_units: number; regular_price_minor_units: number | null };
   const lines = await chunkedIn<string, Sage50LineRow>(orderIds, async (chunk, from, to) => {
-    const { data } = await admin
+    const data = mustRead("the sale lines", await admin
       .from("order_lines")
       .select("order_id, product_id, quantity, price_minor_units, regular_price_minor_units")
       .in("order_id", chunk)
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as Sage50LineRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
 

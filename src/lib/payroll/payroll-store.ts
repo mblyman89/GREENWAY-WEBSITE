@@ -11,6 +11,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
   validatePayrollRun,
@@ -290,20 +291,23 @@ export type PayrollLineRow = {
 
 export type PayrollRunDetail = { run: PayrollRunFull; lines: PayrollLineRow[] } | null;
 
+/** Throws when the database cannot be read: an unread run must never look like a missing or empty one. */
 export async function getPayrollRun(runId: string): Promise<PayrollRunDetail> {
   if (!isSupabaseServiceConfigured) return null;
   const admin = createSupabaseAdminClient();
-  const { data: run } = await admin
+  const { data: run, error: runError } = await admin
     .from("payroll_runs")
     .select("*")
     .eq("id", runId)
     .maybeSingle();
+  if (runError) throw new Error(`The pay run could not be read: ${runError.message}`);
   if (!run) return null;
-  const { data: lines } = await admin
+  const { data: lines, error: linesError } = await admin
     .from("payroll_run_lines")
     .select("id,employee_id,employee_name,net_pay_cents,gross_pay_cents,taxes_cents,deductions_cents,bank_routing,bank_account_number,bank_account_type,oasdi_wages_cents")
     .eq("run_id", runId)
     .order("employee_name", { ascending: true });
+  if (linesError) throw new Error(`The people on the pay run could not be read: ${linesError.message}`);
   // S-10: line banking snapshots are envelope-encrypted at rest; decrypt for
   // the payroll editor + NACHA generation (legacy plaintext passes through).
   const decrypted = ((lines ?? []) as PayrollLineRow[]).map((l) => ({
@@ -317,6 +321,16 @@ export async function getPayrollRun(runId: string): Promise<PayrollRunDetail> {
     run: run as PayrollRunFull,
     lines: decrypted,
   };
+}
+
+/** The same read for a button press: the problem comes back as a sentence, not a crash. */
+async function runForAction(runId: string): Promise<{ ok: true; detail: NonNullable<PayrollRunDetail> } | { ok: false; error: string }> {
+  try {
+    const detail = await getPayrollRun(runId);
+    return detail ? { ok: true, detail } : { ok: false, error: "Payroll run not found." };
+  } catch (e) {
+    return { ok: false, error: `${e instanceof Error ? e.message : String(e)}. Nothing was changed. Try again.` };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -435,8 +449,9 @@ export async function savePayrollLines(
   lines: PayrollLineInput[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
-  const detail = await getPayrollRun(runId);
-  if (!detail) return { ok: false, error: "Payroll run not found." };
+  const got = await runForAction(runId);
+  if (!got.ok) return got;
+  const detail = got.detail;
   if (detail.run.status !== "draft") return { ok: false, error: "This run's ACH file has already been released, so its amounts are locked. Nothing was saved." };
   const computed = detail.lines.filter((l) => l.oasdi_wages_cents !== null);
   const refusal = achEditRefusal(lines, computed);
@@ -519,8 +534,8 @@ function isPaidByCheck(l: PayrollLineRow): boolean {
 /**
  * Gather the recent-history facts the PURE guardrail evaluator needs, then run
  * it. Used both by the UI (to preview findings) and by generatePayrollNacha (to
- * enforce them). Degrades to "no history" if the guardrail migration/tables are
- * absent, so nothing breaks pre-migration.
+ * enforce them). Throws when the history cannot be read: "I could not check
+ * whether these bank details changed" must never pass as "nothing changed".
  */
 export async function evaluateRunGuardrails(
   runId: string,
@@ -532,61 +547,46 @@ export async function evaluateRunGuardrails(
   const admin = createSupabaseAdminClient();
 
   // Employees on this run.
-  const empIds = Array.from(
-    new Set(detail.lines.map((l) => l.employee_id).filter((x): x is string => !!x)),
-  );
+  const empIds = new Set(detail.lines.map((l) => l.employee_id).filter((x): x is string => !!x));
 
-  // Per-employee last generated payment (from other runs' lines whose run is
-  // file_generated/submitted). Best-effort — falls back to empty history.
+  // Every other run whose bank file was made, newest first: the cadence rule
+  // needs the dates, the bank-change rule needs each person's last payment.
+  const { data: paidData, error: paidError } = await admin
+    .from("payroll_runs")
+    .select("id,pay_date")
+    .neq("id", runId)
+    .in("status", ["file_generated", "submitted"])
+    .order("pay_date", { ascending: false })
+    .order("id");
+  if (paidError) throw new Error(`Earlier paydays could not be read: ${paidError.message}`);
+  const paidRuns = (paidData ?? []) as { id: string; pay_date: string }[];
+  const otherGeneratedRunDates = paidRuns.map((r) => r.pay_date);
+
+  const past = await readRunLines<{
+    run_id: string;
+    employee_id: string | null;
+    net_pay_cents: number;
+    bank_routing: string | null;
+    bank_account_number: string | null;
+  }>(admin, "run_id,employee_id,net_pay_cents,bank_routing,bank_account_number", paidRuns.map((r) => r.id));
+  if (!past.ok) throw new Error(`Earlier payments could not be read: ${past.error}`);
+  const newestFirst = new Map(paidRuns.map((r, i) => [r.id, i] as const));
+  past.lines.sort((x, y) => (newestFirst.get(x.run_id) ?? 0) - (newestFirst.get(y.run_id) ?? 0));
+
   const history: EmployeePaymentHistory[] = [];
-  try {
-    for (const empId of empIds) {
-      const { data } = await admin
-        .from("payroll_run_lines")
-        .select("net_pay_cents,bank_routing,bank_account_number,run_id,payroll_runs!inner(pay_date,status,id)")
-        .eq("employee_id", empId)
-        .neq("run_id", runId)
-        .in("payroll_runs.status", ["file_generated", "submitted"])
-        .order("payroll_runs(pay_date)", { ascending: false })
-        .limit(1);
-      const row = (data ?? [])[0] as
-        | {
-            net_pay_cents: number;
-            bank_routing: string | null;
-            bank_account_number: string | null;
-            payroll_runs: { pay_date: string } | { pay_date: string }[];
-          }
-        | undefined;
-      if (row) {
-        const pr = Array.isArray(row.payroll_runs) ? row.payroll_runs[0] : row.payroll_runs;
-        history.push({
-          employeeId: empId,
-          lastPaidDate: pr?.pay_date ?? null,
-          lastPaidNetCents: row.net_pay_cents ?? null,
-          // S-10: stored snapshots may be encrypted — decrypt so the
-          // banking-change guardrail compares real values, not ciphertexts.
-          lastRouting: row.bank_routing ? decryptSecret(row.bank_routing) || null : null,
-          lastAccountNumber: row.bank_account_number
-            ? decryptSecret(row.bank_account_number) || null
-            : null,
-        });
-      }
-    }
-  } catch {
-    // No guardrail history available — evaluator will treat as first payment.
-  }
-
-  // Other generated runs' pay dates (for the period-cadence block).
-  let otherGeneratedRunDates: string[] = [];
-  try {
-    const { data } = await admin
-      .from("payroll_runs")
-      .select("pay_date,status,id")
-      .neq("id", runId)
-      .in("status", ["file_generated", "submitted"]);
-    otherGeneratedRunDates = ((data ?? []) as { pay_date: string }[]).map((r) => r.pay_date);
-  } catch {
-    otherGeneratedRunDates = [];
+  const seen = new Set<string>();
+  for (const l of past.lines) {
+    if (!l.employee_id || !empIds.has(l.employee_id) || seen.has(l.employee_id)) continue;
+    seen.add(l.employee_id);
+    history.push({
+      employeeId: l.employee_id,
+      lastPaidDate: paidRuns[newestFirst.get(l.run_id) ?? 0]?.pay_date ?? null,
+      lastPaidNetCents: l.net_pay_cents ?? null,
+      // S-10: stored snapshots may be encrypted: decrypt so the bank-change
+      // rule compares real values, not ciphertexts.
+      lastRouting: l.bank_routing ? decryptSecret(l.bank_routing) || null : null,
+      lastAccountNumber: l.bank_account_number ? decryptSecret(l.bank_account_number) || null : null,
+    });
   }
 
   const report = evaluatePayrollGuardrails({
@@ -637,8 +637,9 @@ export async function generatePayrollNacha(
   opts: { overrideWarnings?: boolean; overrideReason?: string | null } = {},
 ): Promise<GenerateResult> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
-  const detail = await getPayrollRun(runId);
-  if (!detail) return { ok: false, error: "Payroll run not found." };
+  const got = await runForAction(runId);
+  if (!got.ok) return got;
+  const detail = got.detail;
   if (detail.run.status !== "draft") return { ok: false, error: "This run already has its ACH file. Download it, or void it (owner, with a reason) to release a new one." };
 
   // R41 S5: the Timberland deadline, before any other work. Schedule D: a
@@ -683,7 +684,12 @@ export async function generatePayrollNacha(
   // document required; one payment per employee per two weeks; one file per
   // two-week period) plus the research-backed fraud red flags. Hard blocks can
   // never be bypassed; soft warnings require an explicit, recorded override.
-  const guard = await evaluateRunGuardrails(runId, { releaserId: actorId });
+  let guard: Awaited<ReturnType<typeof evaluateRunGuardrails>>;
+  try {
+    guard = await evaluateRunGuardrails(runId, { releaserId: actorId });
+  } catch (e) {
+    return { ok: false, error: `The safety checks on this bank file could not be run, so no file was made. ${e instanceof Error ? e.message : String(e)}. Try again.` };
+  }
   if (guard) {
     const { report } = guard;
     if (!guardrailsPermitGeneration(report, !!opts.overrideWarnings)) {

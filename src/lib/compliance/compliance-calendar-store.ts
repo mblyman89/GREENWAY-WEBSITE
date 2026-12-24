@@ -5,6 +5,10 @@
  * EXISTING `site_settings` KV table (same pattern as sales-hours-store) — no
  * migration required. Reads degrade to an empty map (everything shows due),
  * which fails SAFE: a lost row can only make the calendar nag MORE.
+ *
+ * WRITES are the opposite. A sign-off rewrites the whole map, so a sign-off
+ * built on a failed read would erase every earlier one: the owner's own record
+ * of having filed. Writes therefore refuse when the map cannot be read.
  */
 import "server-only";
 
@@ -15,12 +19,15 @@ import {
   evaluateCalendar,
   normalizeDoneMap,
   overdueCount,
+  upcomingDeadlines,
   CALENDAR_TASKS,
   type CalendarEntry,
   type CalendarTaskId,
   type DoneMap,
   type PlainDate,
+  type UpcomingDeadline,
 } from "./compliance-calendar-core";
+import { mustRead } from "@/lib/supabase/must-read";
 import { getObligationContext } from "./obligation-waiver-store";
 import { backlogStart, missedPeriods, type MissedPeriod } from "./catch-up-core";
 
@@ -33,18 +40,23 @@ export function todayPacific(): PlainDate {
   return { y: p.year, m: p.month, d: p.day };
 }
 
-/** Read the done map; empty (everything pending) when unset/unavailable. */
+/** Read the done map, or throw ReadFailed. The only read a write may build on. */
+async function readDoneMap(): Promise<DoneMap> {
+  const row = mustRead("the calendar's sign-offs", await createSupabaseAdminClient()
+    .from("site_settings")
+    .select("value_json")
+    .eq("key", CALENDAR_KEY)
+    .maybeSingle());
+  return normalizeDoneMap(row?.value_json ?? null);
+}
+
+/** The done map for showing and reminding; empty (everything pending) when unset/unavailable. */
 export async function getDoneMap(): Promise<DoneMap> {
   if (!isSupabaseServiceConfigured) return {};
   try {
-    const admin = createSupabaseAdminClient();
-    const { data } = await admin
-      .from("site_settings")
-      .select("value_json")
-      .eq("key", CALENDAR_KEY)
-      .maybeSingle();
-    return normalizeDoneMap(data?.value_json ?? null);
-  } catch {
+    return await readDoneMap();
+  } catch (e) {
+    console.error("[compliance-calendar] sign-offs could not be read; showing everything as pending:", e instanceof Error ? e.message : e);
     return {};
   }
 }
@@ -55,6 +67,12 @@ export async function getCalendarEntries(): Promise<CalendarEntry[]> {
   // reporting tasks (fails safe: an unreadable context nags as before).
   const [doneMap, ctx] = await Promise.all([getDoneMap(), getObligationContext()]);
   return evaluateCalendar(todayPacific(), doneMap, ctx);
+}
+
+/** Unfinished deadlines due within `horizonDays`, soonest first (Accounting home). */
+export async function getUpcomingDeadlines(horizonDays: number): Promise<UpcomingDeadline[]> {
+  const [doneMap, ctx] = await Promise.all([getDoneMap(), getObligationContext()]);
+  return upcomingDeadlines(todayPacific(), doneMap, horizonDays, ctx);
 }
 
 /** D-BACKLOG-1: every past period nobody signed off, since `since` / the first day of sales. */
@@ -70,7 +88,7 @@ export async function setManyPeriodsDone(pairs: readonly { taskId: CalendarTaskI
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
   if (pairs.length === 0) return { ok: false, error: "Tick at least one period." };
   try {
-    const current = await getDoneMap();
+    const current = await readDoneMap();
     const next: DoneMap = { ...current };
     const doneAt = new Date().toISOString();
     for (const p of pairs) next[p.taskId] = { ...(next[p.taskId] ?? {}), [p.periodKey]: { doneAt, byEmail } };
@@ -113,7 +131,7 @@ export async function setPeriodDone(opts: {
   }
   try {
     const admin = createSupabaseAdminClient();
-    const current = await getDoneMap();
+    const current = await readDoneMap();
     const taskId = opts.taskId as CalendarTaskId;
     const periods = { ...(current[taskId] ?? {}) };
     if (opts.done) {

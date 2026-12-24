@@ -4,6 +4,7 @@ import "server-only";
  * Reads the newest uploaded list (tab 2), matches it (sage-lists-core) and applies only the rows
  * Michael ticked. The match is recomputed on save, never trusted from the form.
  */
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { latestUploadText } from "@/lib/accounting/sage-helper";
 import { listActiveEmployees, listVendorPicks } from "@/lib/accounting/sage-bridge";
@@ -47,7 +48,7 @@ export async function applySageList(kind: "employee" | "vendor", picked: Set<str
         const { error } = await admin.from("employees").update({ sage_employee_id: sageId }).eq("id", p.matchId);
         if (error) return { linked, created, skipped, error: error.message };
       } else {
-        const { data: cur } = await admin.from("vendors").select("phone, email, website, billing_address1, billing_address2, billing_city, billing_state, billing_zip").eq("id", p.matchId).maybeSingle();
+        const cur = mustRead("the vendors", await admin.from("vendors").select("phone, email, website, billing_address1, billing_address2, billing_city, billing_state, billing_zip").eq("id", p.matchId).maybeSingle());
         const { error } = await admin.from("vendors").update({ sage_vendor_id: sageId, ...vendorPatch(details.get(sageId), (cur ?? {}) as Record<string, string | null>) }).eq("id", p.matchId);
         if (error) return { linked, created, skipped, error: error.message };
       }

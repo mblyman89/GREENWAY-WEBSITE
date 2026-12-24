@@ -69,6 +69,7 @@
 import Link from "next/link";
 
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadPayRun } from "@/lib/payroll/pay-run-store";
@@ -129,7 +130,7 @@ export default async function PayRunPage({
   // NOT hardcoded to 2027: Michael's first payroll is 2027-01-01 and this
   // screen will still be here in 2031. Same reasoning as the Timesheets page.
   const parsedYear = Number.parseInt(sp.year ?? "", 10);
-  const taxYear = Number.isFinite(parsedYear) ? parsedYear : new Date().getUTCFullYear();
+  const taxYear = Number.isFinite(parsedYear) ? parsedYear : Number(pacificToday().slice(0, 4));
 
   const periodsRes = await loadPayPeriods(taxYear);
 

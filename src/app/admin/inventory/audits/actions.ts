@@ -52,7 +52,7 @@ import {
   reassignCount,
 } from "@/lib/inventory/audit-hub-store";
 import { VARIANCE_REASONS } from "@/lib/inventory/audit-hub-guidance-core";
-import { postAuditSession } from "@/lib/inventory/inventory-audit-store";
+import { draftOwedAuditEntry, postAuditSession } from "@/lib/inventory/inventory-audit-store";
 import { inventoryAccountByCategory } from "@/lib/inventory/audit-posting-accounts";
 import type { AuditSessionStatus } from "@/lib/inventory/inventory-audit-post-core";
 import { isImportId } from "@/lib/inventory/flagged-count-scope-core";
@@ -663,4 +663,30 @@ export async function postAuditAction(form: FormData): Promise<void> {
   // The books drafts list is now different, and it is a different route segment,
   // so it needs saying explicitly or the owner sees a stale draft count.
   revalidatePath("/admin/books/journal");
+  revalidatePath("/admin/books/drafts");
+}
+
+/**
+ * Draft the entry a posted audit still owes (the shelf moved, the entry did
+ * not get in). Same permission as posting; moves no stock; makes a draft only.
+ */
+export async function draftOwedEntryAction(form: FormData): Promise<void> {
+  const session = await requirePermission("inventory.audit");
+  const sessionId = requiredField(form, "sessionId");
+  const result = await draftOwedAuditEntry(sessionId, inventoryAccountByCategory());
+  if (!result.ok) refuse(HUB, result.refusal.code, result.refusal.message);
+
+  await recordAudit({
+    actorId: session.profile.id,
+    actorEmail: session.email,
+    action: "inventory_audit.owed_entry",
+    entityType: "inventory_audit_sessions",
+    entityId: sessionId,
+    after: { journalId: result.data.journalId, journalNo: result.data.journalNo, linked: result.data.linked },
+  });
+  revalidatePath(HUB);
+  revalidatePath(`${HUB}/${sessionId}`);
+  revalidatePath("/admin/books/journal");
+  revalidatePath("/admin/books/drafts");
+  redirect(`${HUB}?done=${encodeURIComponent(result.data.message)}`);
 }

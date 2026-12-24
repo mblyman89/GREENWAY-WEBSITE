@@ -303,7 +303,8 @@ export async function resumeRun(admin: Admin, runId: string, acceptFileIds: read
  * (no confirmation page, no email). Only then may a later run send it.
  */
 export async function markNotReceived(admin: Admin, runFileId: string, note: string): Promise<boolean> {
-  const { data: rf } = await admin.from("ccrs_upload_run_files").select("id, run_id, step").eq("id", runFileId).maybeSingle();
+  const { data: rf, error: rfError } = await admin.from("ccrs_upload_run_files").select("id, run_id, step").eq("id", runFileId).maybeSingle();
+  if (rfError) throw new Error(`ccrs_upload_run_files: ${rfError.message}`);
   const row = rf as { id: string; run_id: string; step: string } | null;
   if (!row || (row.step !== "unknown" && row.step !== "claimed")) return false;
   const active = await getActiveRun(admin);
@@ -557,7 +558,8 @@ export async function deviceCheckIn(admin: Admin, device: UploaderDevice, rawTab
 async function claimedBy(admin: Admin, device: UploaderDevice, runFileId: string): Promise<{ run: UploadRun; rf: UploadRunFile } | null> {
   const run = await getActiveRun(admin);
   if (!run || run.state !== "running") return null;
-  const { data } = await admin.from("ccrs_upload_run_files").select(RF_COLS).eq("id", runFileId).eq("run_id", run.id).maybeSingle();
+  const { data, error } = await admin.from("ccrs_upload_run_files").select(RF_COLS).eq("id", runFileId).eq("run_id", run.id).maybeSingle();
+  if (error) throw new Error(`ccrs_upload_run_files: ${error.message}`);
   const rf = data as UploadRunFile | null;
   if (!rf || rf.step !== "claimed" || rf.claimed_by_device !== device.id) return null;
   return { run, rf };
@@ -616,12 +618,14 @@ export async function deviceReport(admin: Admin, device: UploaderDevice, runFile
     return { ok: false, verdict: v.kind, text };
   }
 
-  const { data: moved } = await admin
+  const { data: moved, error: movedError } = await admin
     .from("ccrs_upload_run_files")
     .update({ step: "posted", posted_at: now, ccrs_received_at: v.receivedAtISO, receipt: clip(v.receipt), report: stored, updated_at: now })
     .eq("id", rf.id)
     .eq("step", "claimed")
     .select("id");
+  // A failed write must not read as "already reported": the file WAS received.
+  if (movedError) throw new Error(`ccrs_upload_run_files: CCRS received ${rf.file_name}, but it could not be recorded: ${movedError.message}`);
   if (((moved as unknown[] | null) ?? []).length === 0) return { ok: false, verdict: "not-held", text: "The file was already reported." };
 
   const at = uploadTimeISO(v.receivedAtISO, rf.claimed_at ?? now, nowMs);

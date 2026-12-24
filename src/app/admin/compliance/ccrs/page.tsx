@@ -155,7 +155,7 @@ const STATUS_META: Record<
 
 /** S-12d: monthly LIQ-1295 status words for the owner. */
 const MONTH_STATUS_LABEL: Record<string, string> = {
-  filed: "export on record",
+  filed: "marked filed",
   before_start: "before sales start (not tracked)",
   dismissed: "dismissed",
   overdue: "overdue",
@@ -1330,8 +1330,8 @@ export default async function CcrsCommandCenterPage({
           <p className="text-xs text-white/40">Connect Supabase to track the monthly deadline.</p>
         )}
         <p className="mt-2 text-[11px] text-white/35">
-          The LIQ-1295 is required every month even with no sales, so a month only goes quiet once it is filed
-          (export on record), dismissed with your reason, or before your first day of sales AND past its due date.
+          The LIQ-1295 is required every month even with no sales, so a month only goes quiet once it is marked done
+          on the compliance calendar, dismissed with your reason, or before your first day of sales AND past its due date.
         </p>
       </Section>
 

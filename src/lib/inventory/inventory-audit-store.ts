@@ -102,11 +102,16 @@ import {
   enrichAuditLots,
   type AuditLotRow,
 } from "@/lib/inventory/audit-lot-loader";
+import { ReadFailed, mustRead } from "@/lib/supabase/must-read";
+import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
+import { pacificDayKey } from "@/lib/reports/timezone";
 import { submitJournal } from "@/lib/accounting/posting-service";
 import type { EntityCode } from "@/lib/accounting/posting-core";
 import {
   buildPostPlan,
   gateSessionForPosting,
+  owedEntryLines,
+  type PostJournalLine,
   type PostPlan,
   type SessionForPosting,
 } from "./inventory-audit-post-core";
@@ -185,6 +190,7 @@ function explainAuditRefusal(err: unknown): AuditStoreRefusal {
 }
 
 function refused<T>(err: unknown): AuditStoreResult<T> {
+  if (err instanceof ReadFailed) return { ok: false, refusal: { code: "INVENTORY_AUDIT_READ_FAILED", message: err.message } };
   return { ok: false, refusal: explainAuditRefusal(err) };
 }
 
@@ -286,6 +292,60 @@ function toLine(r: LineRow): AuditCountLine {
   };
 }
 
+type BooksClient = Awaited<ReturnType<typeof createBooksClient>>;
+
+/** The lots themselves, in full, or a ReadFailed. */
+async function loadAuditLots(supabase: BooksClient, lotIds: readonly string[]): Promise<AuditLot[]> {
+  const rows = await chunkedIn<string, AuditLotRow>([...lotIds], async (chunk, from, to) =>
+    (mustRead("the lots on this audit", await supabase
+      .from("inventory_lots")
+      .select(AUDIT_LOT_COLUMNS.join(","))
+      .in("id", chunk)
+      .order("id", { ascending: true })
+      .range(from, to)) ?? []) as unknown as AuditLotRow[]);
+  return enrichAuditLots(rows, asLotFetcher(supabase));
+}
+
+/** DRAFT the entry for one audit. The only place an audit's journal is written. */
+async function draftAuditEntry(
+  sessionId: string,
+  label: string,
+  approvedAt: string | null,
+  lines: readonly PostJournalLine[],
+) {
+  return submitJournal({
+    entityCode: AUDIT_ENTITY_CODE,
+    // Dated when the count was APPROVED, not today, on the PACIFIC calendar: an
+    // approval after 4 pm is already tomorrow in UTC, and on the last evening of
+    // a month that is the wrong period.
+    journalDate: pacificDayKey(approvedAt ?? new Date().toISOString()),
+    sourceKind: "inventory",
+    // Stable and derived from the session, so a retry can never create a second
+    // journal for the same audit.
+    sourceRef: `audit:${sessionId}`,
+    memo: `Inventory count adjustment — ${label}`,
+    lines: lines.map((l) => ({
+      accountCode: l.accountCode,
+      amountCents: l.amountCents,
+      description: l.memo,
+    })),
+    // `autoPost` IS DELIBERATELY NOT PASSED. `inventory` is on the never-autopost
+    // list: "Inventory moves only when goods move, and a person confirms goods
+    // moved." Michael reads this entry and posts it himself.
+  });
+}
+
+/** Write the entry's id on the audit. False when nothing was written. */
+async function linkAuditEntry(supabase: BooksClient, sessionId: string, journalId: string | null): Promise<boolean> {
+  if (journalId === null) return false;
+  const { data, error } = await supabase
+    .from("inventory_audit_sessions")
+    .update({ gl_journal_id: journalId })
+    .eq("id", sessionId)
+    .select("id");
+  return !error && (data ?? []).length === 1;
+}
+
 /**
  * Build the approval screen. Reads only; writes nothing, ever.
  *
@@ -316,13 +376,21 @@ export async function previewAuditPosting(
     };
   }
 
-  const { data: lineRows, error: lErr } = await supabase
-    .from("inventory_audit_lines")
-    .select(AUDIT_LINE_COLUMNS.join(","))
-    .eq("session_id", sessionId);
-  if (lErr) return refused(lErr);
-
-  const lines = (lineRows ?? []).map((r) => toLine(r as unknown as LineRow));
+  // Every page: a full count can hold more lots than one database answer.
+  let lines: AuditCountLine[];
+  try {
+    lines = (
+      await pagedAll<LineRow>(async (from, to) =>
+        (mustRead("the count lines", await supabase
+          .from("inventory_audit_lines")
+          .select(AUDIT_LINE_COLUMNS.join(","))
+          .eq("session_id", sessionId)
+          .order("lot_id", { ascending: true })
+          .range(from, to)) ?? []) as unknown as LineRow[])
+    ).map(toLine);
+  } catch (e) {
+    return refused(e);
+  }
   const lotIds = lines.map((l) => l.lotId);
 
   // An audit with no lines is not an audit. Answered before the lot query so a
@@ -332,16 +400,12 @@ export async function previewAuditPosting(
     return { ok: false, refusal: { code: gate.code, message: gate.reason } };
   }
 
-  const { data: lotRows, error: loErr } = await supabase
-    .from("inventory_lots")
-    .select(AUDIT_LOT_COLUMNS.join(","))
-    .in("id", lotIds);
-  if (loErr) return refused(loErr);
-
-  const lots = await enrichAuditLots(
-    (lotRows ?? []) as unknown as AuditLotRow[],
-    asLotFetcher(supabase),
-  );
+  let lots: AuditLot[];
+  try {
+    lots = await loadAuditLots(supabase, lotIds);
+  } catch (e) {
+    return refused(e);
+  }
   const session = toSession(sessionRow as SessionRow);
 
   const built = buildPostPlan({ session, lots, lines, accountByCategory });
@@ -477,25 +541,7 @@ export async function postAuditSession(
     return { ok: true, data: outcome };
   }
 
-  const journal = await submitJournal({
-    entityCode: AUDIT_ENTITY_CODE,
-    // Dated when the count was APPROVED, not today. The entry belongs in the
-    // period the physical evidence belongs to.
-    journalDate: (session.resultApprovedAt ?? new Date().toISOString()).slice(0, 10),
-    sourceKind: "inventory",
-    // Stable and derived from the session, so a retry can never create a second
-    // journal for the same audit.
-    sourceRef: `audit:${sessionId}`,
-    memo: `Inventory count adjustment — ${session.label}`,
-    lines: plan.journalLines.map((l) => ({
-      accountCode: l.accountCode,
-      amountCents: l.amountCents,
-      description: l.memo,
-    })),
-    // `autoPost` IS DELIBERATELY NOT PASSED. `inventory` is on the never-autopost
-    // list: "Inventory moves only when goods move, and a person confirms goods
-    // moved." Michael reads this entry and posts it himself.
-  });
+  const journal = await draftAuditEntry(sessionId, session.label, session.resultApprovedAt, plan.journalLines);
 
   if (!journal.ok) {
     // The shelf is already correct and must stay correct. This is reported as a
@@ -513,15 +559,11 @@ export async function postAuditSession(
 
   outcome.journalId = journal.journalId;
   outcome.journalNo = journal.journalNo;
-
-  const { error: linkErr } = await supabase
-    .from("inventory_audit_sessions")
-    .update({ gl_journal_id: journal.journalId })
-    .eq("id", sessionId);
-  if (linkErr) {
+  if (!(await linkAuditEntry(supabase, sessionId, journal.journalId))) {
     outcome.warnings.push(
       "The entry was drafted but could not be linked back to this audit. The entry is real and " +
-        "is in your drafts; the link is cosmetic and can be repaired.",
+        "is in your drafts. The audit will show under Books entry still owed; pressing Draft the " +
+        "entry there repairs the link and does not book it twice.",
     );
   }
 
@@ -574,7 +616,9 @@ export async function pendingJournalFor(): Promise<AuditStoreResult<PendingJourn
 
   return {
     ok: true,
-    data: rows.map((r) => ({
+    // A gross of zero means no corrected lot had a recorded cost: the shelf
+    // moved, no money did, and there is no entry to owe.
+    data: rows.filter((r) => Number(r.gross_variance_cents ?? 0) !== 0).map((r) => ({
       sessionId: r.id,
       label: r.label,
       postedAt: r.posted_at,
@@ -585,6 +629,74 @@ export async function pendingJournalFor(): Promise<AuditStoreResult<PendingJourn
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// 3b) CLOSING THE SEAM
+// ════════════════════
+
+/**
+ * Draft the entry an audit still owes, from the amounts recorded when the shelf
+ * moved. Never moves stock. Pressing it twice cannot book it twice: the ledger
+ * keys the entry on the audit, and a second press only repairs the link.
+ */
+export async function draftOwedAuditEntry(
+  sessionId: string,
+  accountByCategory: Readonly<Record<string, string>>,
+): Promise<AuditStoreResult<{ journalId: string | null; journalNo: number | null; message: string; linked: boolean }>> {
+  const no = (code: string, message: string) => ({ ok: false as const, refusal: { code, message } });
+  const supabase = await createBooksClient();
+  try {
+    const row = mustRead("the audit", await supabase
+      .from("inventory_audit_sessions")
+      .select("id,label,posted_at,result_approved_at,gl_journal_id")
+      .eq("id", sessionId)
+      .maybeSingle()) as { id: string; label: string; posted_at: string | null; result_approved_at: string | null; gl_journal_id: string | null } | null;
+    if (!row) return no("INVENTORY_AUDIT_NOT_FOUND", "That audit does not exist. Nothing was changed.");
+    if (row.posted_at === null) {
+      return no("AUDIT_NOT_POSTED", `"${row.label}" has not been posted yet. Open it and press Post: that corrects the shelf and drafts the entry together.`);
+    }
+    if (row.gl_journal_id !== null) return no("AUDIT_ENTRY_EXISTS", `"${row.label}" already has its entry. Look in Drafts or the ledger.`);
+
+    type P = { lot_id: string | null; lot_label: string | null; variance_cents: number | string | null };
+    const posted = await pagedAll<P>(async (from, to) =>
+      (mustRead("what this audit changed", await supabase
+        .from("inventory_audit_postings")
+        .select("lot_id,lot_label,variance_cents")
+        .eq("session_id", sessionId)
+        .order("id", { ascending: true })
+        .range(from, to)) ?? []) as P[]);
+    const recorded = posted.map((r) => ({
+      lotId: r.lot_id,
+      label: r.lot_label ?? r.lot_id ?? "a deleted lot",
+      varianceCents: r.variance_cents === null ? null : Number(r.variance_cents),
+    }));
+    const lotIds = recorded.filter((r) => r.varianceCents !== null && r.lotId !== null).map((r) => r.lotId as string);
+    const lots = lotIds.length ? await loadAuditLots(supabase, lotIds) : [];
+    const built = owedEntryLines(recorded, new Map(lots.map((l) => [l.lotId, l.categorySlug])), accountByCategory);
+    if (!built.ok) return no("ACCOUNT_UNRESOLVED", built.problem);
+    if (built.lines.length === 0) {
+      return no("NO_ENTRY_NEEDED", `None of the lots "${row.label}" corrected has a recorded cost, so there is no money to book. The shelf is right.`);
+    }
+
+    const journal = await draftAuditEntry(sessionId, row.label, row.result_approved_at ?? row.posted_at, built.lines);
+    if (!journal.ok) return no("ENTRY_REFUSED", `The entry was not drafted: ${journal.message} The shelf was not touched.`);
+    const linked = await linkAuditEntry(supabase, sessionId, journal.journalId);
+    return {
+      ok: true,
+      data: {
+        journalId: journal.journalId,
+        journalNo: journal.journalNo,
+        linked,
+        message:
+          `The entry for "${row.label}" is in Drafts for you to read and post.` +
+          (built.unvalued ? ` ${built.unvalued} lot(s) with no recorded cost are not in it.` : "") +
+          (linked ? "" : " It could not be linked to the audit, so this row will stay until you press the button again. That does not book it twice."),
+      },
+    };
+  } catch (e) {
+    return refused(e);
+  }
+}
+
+// ════════════════════
 // 4) THE TRACK RECORD
 // ═══════════════════════════════════════════════════════════════════════════
 

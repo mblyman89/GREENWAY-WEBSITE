@@ -41,6 +41,7 @@
  * the exact defect this slice closes.
  */
 
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { buildSaleJournal, type SaleLineInput } from "@/lib/accounting/sale-journal-core";
@@ -127,12 +128,15 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
 
   try {
     // ── Idempotency: fast path, then the real latch ─────────────────────
-    const { data: marker } = await admin
+    const { data: marker, error: markerError } = await admin
       .from("order_events")
       .select("id")
       .eq("order_id", orderId)
       .eq("event_type", SALE_POSTING_EVENT_TYPE)
       .limit(1);
+    if (markerError) {
+      return result(false, "SALE_READ_FAILED", `Could not check whether this sale is already in the books: ${markerError.message}`);
+    }
     if (marker && marker.length > 0) {
       return result(true, "SALE_ALREADY_POSTED", "This sale was already recorded in the books; nothing was posted twice.");
     }
@@ -476,12 +480,15 @@ async function gatherCosts(
     }
     const drawn = new Map<string, number>();
     for (const d of plan.groupDraws ?? plan.lotUpdates) drawn.set(d.posProductKey, (drawn.get(d.posProductKey) ?? 0) - d.delta);
-    const { data: dec } = await admin
+    const { data: dec, error: decErr } = await admin
       .from("order_events")
       .select("id")
       .eq("order_id", orderId)
       .eq("event_type", "inventory_decremented")
       .limit(1);
+    // A failed read must never look like "stock not taken yet": that would add
+    // units to a lot the sale already came out of.
+    if (decErr) return { kind: "failed", message: `Could not check whether stock was already taken for this sale: ${decErr.message}` };
     const live = !dec || dec.length === 0;
     for (const [gk, need] of demand) {
       const short = need - (drawn.get(gk) ?? 0);
@@ -493,7 +500,7 @@ async function gatherCosts(
       let moved = false;
       if (live && !lot.aliased) {
         const { applyLotDelta } = await import("@/lib/inventory/atomic-quantity");
-        const { data: adj } = await admin
+        const { data: adj, error: adjErr } = await admin
           .from("inventory_adjustments")
           .insert({
             lot_id: lot.id,
@@ -503,6 +510,7 @@ async function gatherCosts(
           })
           .select("id")
           .single();
+        if (adjErr) notes.push(`lot ${lot.code ?? lot.id} was NOT topped up (${adjErr.message}); recount it`);
         if (adj) {
           const w = await applyLotDelta(admin, {
             lotId: lot.id,
@@ -670,7 +678,7 @@ async function findTopUpLot(
     if (!aliased) q = q.eq("pos_product_key", key);
     else if (/^[\w.-]+$/.test(key)) q = q.or(`lot_code.eq.${key},ccrs_inventory_external_id.eq.${key}`);
     else return null;
-    const { data } = await q.order("created_at", { ascending: false }).limit(1);
+    const data = mustRead("the lots this item could be costed from", await q.order("created_at", { ascending: false }).limit(1));
     const r = (data as { id: string; unit_cost_minor_units: number; on_hand_qty: number; lot_code: string | null }[] | null)?.[0];
     return r ? { id: r.id, unitCost: r.unit_cost_minor_units, onHand: Number(r.on_hand_qty) || 0, code: r.lot_code, aliased } : null;
   };

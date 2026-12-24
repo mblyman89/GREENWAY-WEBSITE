@@ -52,6 +52,7 @@
  */
 
 import Link from "next/link";
+import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
 
 import { FiledForm941ConfirmationPanel } from "@/components/admin/books/FiledForm941ConfirmationPanel";
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
@@ -142,7 +143,7 @@ export default async function Form941Page({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
 
   /*
    * The quarter comes from the URL when present and otherwise defaults to the
@@ -217,6 +218,7 @@ export default async function Form941Page({
         <p className="mt-3 max-w-3xl text-sm text-[var(--admin-text-muted)]">
           {statusMeaning(status)}
         </p>
+        <LinesLeftOutNote count={loaded.linesMissingTaxDetail} form="941" />
         <MissingDepositsNote deposits={loaded.deposits} />
       </section>
 

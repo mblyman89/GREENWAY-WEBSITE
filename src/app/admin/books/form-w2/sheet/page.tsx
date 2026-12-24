@@ -79,6 +79,7 @@
  */
 
 import Link from "next/link";
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { FormSheet } from "@/components/admin/books/FormSheet";
 import { FormFacsimile } from "@/components/admin/books/FormFacsimile";
@@ -147,7 +148,7 @@ export default async function FormW2SheetPage({
    * than quietly ignored.
    */
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   const scope: FormScope = readScope(sp, now, "year");
   const taxYear = scope.year;
 

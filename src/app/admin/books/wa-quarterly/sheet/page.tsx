@@ -74,7 +74,9 @@
  */
 
 import Link from "next/link";
+import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
 
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadCompanyProfile } from "@/lib/accounting/company-profile-store";
 import { FormSheet } from "@/components/admin/books/FormSheet";
@@ -125,7 +127,7 @@ export default async function WaQuarterlySheetPage({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   const scope: FormScope = readScope(sp, now, "quarter");
   const quarter: QuarterRef = {
     year: scope.year,
@@ -210,6 +212,7 @@ export default async function WaQuarterlySheetPage({
           missingRates={resolved === null || resolved.ok ? [] : resolved.missing.map((m: { label: string }) => m.label)}
           readFailed={readFailed}
         />
+        {loaded?.ok ? <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" /> : null}
 
         <div className="mt-4">
           <FormScopeBar

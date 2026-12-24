@@ -164,7 +164,12 @@ describe("compliance calendar + dashboard count honour the context", () => {
     expect(st(raw, "ccrs_weekly")).toBe("overdue");
     expect(st(quiet, "liq1295")).toBe("before_start");
     expect(st(quiet, "ccrs_weekly")).toBe("before_start");
-    expect(overdueCount(quiet)).toBe(overdueCount(raw) - 2);
+    // CLEAN-POLISH-1: the four yearly returns for 2025 are quiet too (Sage's year, before go-live).
+    for (const id of ["form_940", "form_w2", "form_1099", "form_1120s"]) {
+      expect(st(raw, id)).toBe("overdue");
+      expect(st(quiet, id)).toBe("before_start");
+    }
+    expect(overdueCount(quiet)).toBe(overdueCount(raw) - 6);
   });
   it("the other calendar tasks are NOT affected (CCTV, scale, badge log)", () => {
     const raw = evaluateCalendar(d("2026-12-31"), {});
@@ -181,10 +186,10 @@ describe("compliance calendar + dashboard count honour the context", () => {
       if (e.task.id === "liq1295" || e.task.id === "ccrs_weekly") continue;
       waivers.set(`${e.task.id}:${e.period.periodKey}`, { obligation: "liq1295", periodKey: e.period.periodKey, reason: "should be ignored", waivedAt: "t", waivedByEmail: null });
     }
-    // R-3 added dor_excise: a DOR return can NOT be dismissed on the CCRS page either.
-    expect(waivers.size).toBe(4);
+    // Neither a DOR return (R-3) nor a payroll or year-end return can be dismissed on the CCRS page.
+    expect(waivers.size).toBe(10);
     const withStray = evaluateCalendar(today, {}, { startDate: null, waivers } as unknown as ObligationContext);
-    for (const id of ["cctv_retention", "scale_calibration", "badge_visitor_log", "dor_excise"]) {
+    for (const id of ["cctv_retention", "scale_calibration", "badge_visitor_log", "dor_excise", "form_941", "wa_quarterly", "form_940", "form_w2", "form_1099", "form_1120s"]) {
       const e = withStray.find((x) => x.task.id === id)!;
       expect(e.status).toBe(raw.find((x) => x.task.id === id)!.status);
       expect(e.waiver).toBeNull();

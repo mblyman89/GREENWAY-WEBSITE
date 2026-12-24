@@ -69,6 +69,7 @@
  *     number, because they land on different lines of the tax return.
  */
 
+import { dueDateForPeriod } from "@/lib/compliance/ccrs-deadline-core";
 import type { GuidanceAuthority } from "@/lib/accounting/books-guidance-core";
 import { formatSection6699MaximumUsd } from "@/lib/accounting/interest-core";
 import { GREENWAY_SHAREHOLDER_COUNT } from "@/lib/accounting/shareholder-roster-core";
@@ -241,8 +242,9 @@ export type RolledDueDate = {
   readonly original: string;
   readonly effective: string;
   readonly rolledDays: number;
-  readonly rolledReason: "none" | "saturday" | "sunday";
-  readonly holidayUnchecked: true;
+  readonly rolledReason: "none" | "saturday" | "sunday" | "holiday";
+  /** False only where the legal-holiday table was consulted (the LCB date). */
+  readonly holidayUnchecked: boolean;
 };
 
 export function rollWeekendForward(iso: string): RolledDueDate {
@@ -963,7 +965,7 @@ export const LCB_DUE_DAY_OF_MONTH = 20;
 
 /**
  * The LCB due date for a given sales month: the 20th of the FOLLOWING month,
- * rolled forward off a weekend.
+ * rolled forward off a weekend or legal holiday by the site's one LIQ-1295 rule.
  *
  * @param salesMonthIso any date inside the month of sale (e.g. "2026-01-15")
  */
@@ -975,7 +977,15 @@ export function lcbDueDateForSalesMonth(salesMonthIso: string): RolledDueDate {
   const raw = new Date(Date.UTC(year, month, LCB_DUE_DAY_OF_MONTH))
     .toISOString()
     .slice(0, 10);
-  return rollWeekendForward(raw);
+  const effective = dueDateForPeriod({ year, month });
+  const dow = dayOfWeek(raw);
+  return {
+    original: raw,
+    effective,
+    rolledDays: daysBetween(raw, effective),
+    rolledReason: effective === raw ? "none" : dow === 6 ? "saturday" : dow === 0 ? "sunday" : "holiday",
+    holidayUnchecked: false,
+  };
 }
 
 /**

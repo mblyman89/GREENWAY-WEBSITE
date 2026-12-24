@@ -43,6 +43,7 @@ import "server-only";
  * 'bank' is approval-exempt (as for the drawer close and the bag seal): the
  * two-PIN cash out and the counted settle ARE the human acts.
  */
+import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
@@ -66,7 +67,7 @@ async function readRun(admin: Admin, runId: string) {
 
 async function employeeName(admin: Admin, id: string | null): Promise<string> {
   if (!id) return "";
-  const { data } = await admin.from("employees").select("full_name").eq("id", id).maybeSingle();
+  const data = mustRead("who took the cash", await admin.from("employees").select("full_name").eq("id", id).maybeSingle());
   return ((data as { full_name: string } | null)?.full_name ?? "").trim();
 }
 
@@ -81,7 +82,9 @@ export async function postAdvanceForRun(runId: string, client?: Admin): Promise<
   const run = got.run;
   if (!run) return { kind: "refused", runId, code: "RUN_NOT_FOUND", message: "That supply run was not found. Nothing was posted." };
 
-  const who = await employeeName(admin, run.takenBy);
+  const name = await orRefuse(async () => ({ ok: true as const, who: await employeeName(admin, run.takenBy) }));
+  if (!name.ok) return { kind: "failed", runId, sourceRef: null, code: "READ_FAILED", message: name.message };
+  const who = name.who;
   const sourceRef = advanceSourceRef(run.id);
   const built = buildSupplyAdvanceJournal({ journalDate: run.businessDay, employeeName: who, amountMinor: run.amountMinor, sourceRef });
   if (built.kind !== "journal") return { kind: "refused", runId, code: built.code, message: built.explanation };
@@ -149,7 +152,9 @@ export async function postSettleForRun(runId: string, client?: Admin): Promise<S
     };
   }
 
-  const who = await employeeName(admin, run.takenBy);
+  const name = await orRefuse(async () => ({ ok: true as const, who: await employeeName(admin, run.takenBy) }));
+  if (!name.ok) return { kind: "failed", runId, sourceRef: null, code: "READ_FAILED", message: name.message };
+  const who = name.who;
   const sourceRef = settleSourceRef(run.id);
   const built = buildSupplySettleJournal({
     journalDate: run.settledDay,

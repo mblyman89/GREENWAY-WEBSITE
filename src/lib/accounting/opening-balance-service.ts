@@ -22,6 +22,7 @@ import "server-only";
  * Session client (RLS: is_owner()) so the database is the gate, not this file.
  */
 
+import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createBooksClient } from "@/lib/supabase/books-client";
 import { pagedAll, ADMIN_PAGED_CONCURRENCY } from "@/lib/supabase/chunked-in";
 import { mapLotCategory } from "@/lib/accounting/receipt-category-core";
@@ -47,7 +48,7 @@ function msg(e: { message?: string } | null | undefined): string {
 
 async function entityId(code: string): Promise<string | null> {
   const db = await createBooksClient();
-  const { data } = await db.from("gl_entities").select("id").eq("code", code).maybeSingle();
+  const data = mustRead("the set of books", await db.from("gl_entities").select("id").eq("code", code).maybeSingle());
   return (data as { id: string } | null)?.id ?? null;
 }
 
@@ -62,6 +63,10 @@ export type StageInput = {
 };
 
 export async function stageOpeningRow(i: StageInput): Promise<ObResult> {
+  return orRefuse(() => stageRow(i));
+}
+
+async function stageRow(i: StageInput): Promise<ObResult> {
   if (!Number.isInteger(i.amountCents) || i.amountCents === 0) {
     return { ok: false, message: "Enter a non-zero amount (debit positive, credit negative)." };
   }
@@ -284,7 +289,7 @@ async function readShelf(): Promise<{ lots: LotRow[]; other: NcRow[] } | { error
 
 async function openingDateFromConfig(): Promise<string | null> {
   const db = await createBooksClient();
-  const { data } = await db.from("gl_conversion_config").select("opening_balance_date").eq("id", 1).maybeSingle();
+  const data = mustRead("the conversion settings", await db.from("gl_conversion_config").select("opening_balance_date").eq("id", 1).maybeSingle());
   return (data as { opening_balance_date: string } | null)?.opening_balance_date ?? null;
 }
 
@@ -315,6 +320,10 @@ async function worksheetIsPosted(entityIdValue: string): Promise<boolean | { err
 
 /** Read the shelf now and show what Approve would stage. Writes nothing. */
 export async function previewOpeningInventory(entityCode: string, nowIso: string = new Date().toISOString()): Promise<OpeningInventoryPreview> {
+  return orRefuse(() => previewInventory(entityCode, nowIso));
+}
+
+async function previewInventory(entityCode: string, nowIso: string): Promise<OpeningInventoryPreview> {
   if (entityCode !== "greenway") {
     return { ok: false, message: "Opening inventory belongs to the Greenway books only (the inventory accounts are greenway-only)." };
   }
@@ -383,7 +392,8 @@ export async function approveOpeningInventory(
         `Fix them in Inventory so nothing is left off the opening balance, then approve again.`,
     };
   }
-  const id = await entityId(entityCode);
+  const id = await orRefuse(() => entityId(entityCode));
+  if (id !== null && typeof id !== "string") return id;
   if (!id) return { ok: false, message: `There is no set of books called ${entityCode}.` };
 
   const timingNote = `${preview.timing.verdict === "right" ? "Timing: correct." : "Timing: " + preview.timing.verdict + "."} ${preview.timing.message}`;

@@ -439,6 +439,81 @@ export function checkJournalBalance(
 }
 
 /**
+ * The two journal lines one counted difference makes. One rule, two callers:
+ * `buildPostPlan` (before the shelf moves) and `owedEntryLines` (an audit that
+ * already moved the shelf and never got its entry).
+ *
+ * THE SIGN WALL. Positive = DEBIT.
+ * Shrink  -> DEBIT cost of goods sold, CREDIT inventory.
+ * Overage -> CREDIT cost of goods sold, DEBIT inventory.
+ */
+export function varianceJournalLines(
+  v: { label: string; categorySlug: string | null; varianceCents: number },
+  accountByCategory: Readonly<Record<string, string>>,
+): { ok: true; lines: PostJournalLine[] } | { ok: false; problem: string } {
+  const slug = v.categorySlug ?? "";
+  const invCode = accountByCategory[slug];
+  if (!invCode) {
+    return {
+      ok: false,
+      problem:
+        `${v.label} is in category "${slug || "(none)"}", which has no inventory account ` +
+        "assigned. Rather than post it somewhere plausible and let it drift, nothing was " +
+        "posted. Assign the account and run this again.",
+    };
+  }
+  const pair = deriveCogsAccount(invCode);
+  if (!pair.ok) return { ok: false, problem: `${v.label}: ${pair.problem}` };
+  const memo = `${v.varianceCents < 0 ? "Count shortage" : "Count overage"} — ${v.label}`;
+  return {
+    ok: true,
+    lines: [
+      { accountCode: pair.cogsAccountCode, amountCents: -v.varianceCents, memo },
+      { accountCode: pair.inventoryAccountCode, amountCents: v.varianceCents, memo },
+    ],
+  };
+}
+
+export type RecordedVariance = { lotId: string | null; label: string; varianceCents: number | null };
+
+/**
+ * The entry an already-posted audit still owes, rebuilt from the amounts the
+ * database RECORDED when the shelf moved, never recomputed from today's stock.
+ * Owner: "check everything, verify and validate everything".
+ */
+export function owedEntryLines(
+  recorded: readonly RecordedVariance[],
+  categoryByLot: ReadonlyMap<string, string | null>,
+  accountByCategory: Readonly<Record<string, string>>,
+): { ok: true; lines: PostJournalLine[]; unvalued: number } | { ok: false; problem: string } {
+  const lines: PostJournalLine[] = [];
+  let unvalued = 0;
+  for (const v of recorded) {
+    if (v.varianceCents === null) {
+      unvalued += 1;
+      continue;
+    }
+    if (v.varianceCents === 0) continue;
+    if (v.lotId === null || !categoryByLot.has(v.lotId)) {
+      return {
+        ok: false,
+        problem:
+          `${v.label} is no longer in inventory, so its category, and with it the account to use, ` +
+          `cannot be looked up. Write this entry by hand at Accounting → Journal Entry for ${formatCents(v.varianceCents)}.`,
+      };
+    }
+    const booked = varianceJournalLines(
+      { label: v.label, categorySlug: categoryByLot.get(v.lotId) ?? null, varianceCents: v.varianceCents },
+      accountByCategory,
+    );
+    if (!booked.ok) return booked;
+    lines.push(...booked.lines);
+  }
+  const balance = checkJournalBalance(lines);
+  return balance.balanced ? { ok: true, lines, unvalued } : { ok: false, problem: balance.problem };
+}
+
+/**
  * Turn an approved session into the exact set of writes the store should make.
  *
  * Everything is computed here and nothing is left for the store to work out,
@@ -566,22 +641,8 @@ export function buildPostPlan(input: BuildPostPlanInput): BuildPostPlanResult {
     net += varianceCents;
     gross += Math.abs(varianceCents);
 
-    const slug = lot.categorySlug ?? "";
-    const invCode = accountByCategory[slug];
-    if (!invCode) {
-      return {
-        ok: false,
-        code: "ACCOUNT_UNRESOLVED",
-        problem:
-          `${label} is in category "${slug || "(none)"}", which has no inventory account ` +
-          "assigned. Rather than post it somewhere plausible and let it drift, nothing was " +
-          "posted. Assign the account and run this again.",
-      };
-    }
-    const pair = deriveCogsAccount(invCode);
-    if (!pair.ok) {
-      return { ok: false, code: "ACCOUNT_UNRESOLVED", problem: `${label}: ${pair.problem}` };
-    }
+    const booked = varianceJournalLines({ label, categorySlug: lot.categorySlug, varianceCents }, accountByCategory);
+    if (!booked.ok) return { ok: false, code: "ACCOUNT_UNRESOLVED", problem: booked.problem };
 
     const isShrink = varianceCents < 0;
     // "Documented" means a human wrote SOMETHING down. A structured reason code
@@ -599,19 +660,7 @@ export function buildPostPlan(input: BuildPostPlanInput): BuildPostPlanResult {
       authorityIds.add("WAC_314_55_089_4_C_DEEMED_SALES");
     }
 
-    // THE SIGN WALL. Positive = DEBIT.
-    // Shrink  -> DEBIT cost of goods sold, CREDIT inventory.
-    // Overage -> CREDIT cost of goods sold, DEBIT inventory.
-    journalLines.push({
-      accountCode: pair.cogsAccountCode,
-      amountCents: -varianceCents,
-      memo: `${isShrink ? "Count shortage" : "Count overage"} — ${label}`,
-    });
-    journalLines.push({
-      accountCode: pair.inventoryAccountCode,
-      amountCents: varianceCents,
-      memo: `${isShrink ? "Count shortage" : "Count overage"} — ${label}`,
-    });
+    journalLines.push(...booked.lines);
   }
 
   const balance = checkJournalBalance(journalLines);

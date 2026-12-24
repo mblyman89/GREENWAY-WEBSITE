@@ -168,7 +168,8 @@ describe("addPersonToPayroll creates a person, and only a person", () => {
   it("every refusal states that nothing happened, rather than going quiet", () => {
     // A refusal the user cannot distinguish from success is worse than a crash.
     const refusals = FN.split("ok: false,").slice(1);
-    expect(refusals.length).toBe(4);
+    // 5: a duplicate check that could not be read refuses too (clean-up round).
+    expect(refusals.length).toBe(5);
     for (const r of refusals) {
       const message = r.slice(0, 600).toLowerCase();
       expect(

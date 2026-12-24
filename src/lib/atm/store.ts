@@ -224,12 +224,13 @@ export async function saveAtmConnection(
 
   try {
     // Find the existing singleton (if any).
-    const { data: existing } = await admin
+    const { data: existing, error: readError } = await admin
       .from("atm_connection")
       .select("id")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (readError) return { ok: false, error: `Could not read the saved PAI connection, so nothing was changed: ${readError.message}` };
 
     const base: Record<string, unknown> = {
       portal_base_url: portalBaseUrl,
@@ -272,12 +273,13 @@ export async function mergeAtmReportConfig(
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
   const admin = createSupabaseAdminClient();
   try {
-    const { data: existing } = await admin
+    const { data: existing, error: readError } = await admin
       .from("atm_connection")
       .select("id,report_config")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (readError) return { ok: false, error: `Could not read the saved PAI connection, so nothing was changed: ${readError.message}` };
     if (!existing?.id) return { ok: false, error: "No PAI connection is saved yet." };
     const current = (existing.report_config as Record<string, unknown> | null) ?? {};
     const merged = { ...current, ...patch };
@@ -294,12 +296,13 @@ export async function clearAtmCredentials(): Promise<{ ok: true } | { ok: false;
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
   const admin = createSupabaseAdminClient();
   try {
-    const { data: existing } = await admin
+    const { data: existing, error: readError } = await admin
       .from("atm_connection")
       .select("id")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (readError) return { ok: false, error: `Could not read the saved PAI connection, so nothing was changed: ${readError.message}` };
     if (!existing?.id) return { ok: true };
     const { error } = await admin
       .from("atm_connection")
@@ -975,12 +978,16 @@ export async function setAtmSyncResult(
   const admin = createSupabaseAdminClient();
   const at = result.at ?? new Date().toISOString();
   try {
-    const { data: existing } = await admin
+    const { data: existing, error: readError } = await admin
       .from("atm_connection")
       .select("id")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (readError) {
+      console.error("[atm] could not read the connection to record the sync result:", readError.message);
+      return;
+    }
     if (!existing?.id) return;
     await admin
       .from("atm_connection")

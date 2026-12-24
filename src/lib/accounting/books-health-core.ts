@@ -413,14 +413,14 @@ function checkBank(f: BooksHealthFacts): BooksHealthCheck {
 function checkSales(f: BooksHealthFacts): BooksHealthCheck {
   const title = "Every sale is in the books";
   if (isUnread(f.refusedSales)) return unknownCheck("sales", title, f.refusedSales, [LINK.unbooked]);
-  if (f.refusedSales.count === 0) return { key: "sales", title, level: "ok", summary: "No sale was refused by the ledger.", steps: [], links: [LINK.unbooked] };
+  if (f.refusedSales.count === 0) return { key: "sales", title, level: "ok", summary: "Every completed sale has reached the ledger.", steps: [], links: [LINK.unbooked] };
   return {
     key: "sales",
     title,
     level: "critical",
-    summary: `${f.refusedSales.count} sale${f.refusedSales.count === 1 ? " was" : "s were"} refused by the ledger (${money(f.refusedSales.totalCents)}): revenue, tax and cost of goods are all missing for ${f.refusedSales.count === 1 ? "it" : "them"}.`,
+    summary: `${f.refusedSales.count} sale${f.refusedSales.count === 1 ? " is" : "s are"} not in the ledger (${money(f.refusedSales.totalCents)}): revenue, tax and cost of goods are all missing for ${f.refusedSales.count === 1 ? "it" : "them"}.`,
     steps: [
-      "Open Sales not in the books. Each row shows why it was refused.",
+      "Open Sales not in the books. Each row shows why it is not there.",
       "Fix the cause (usually a lot with no cost or an unknown category) on the lot.",
       "Press Re-post (one order, or the oldest batch). Re-posted sales leave the list.",
     ],

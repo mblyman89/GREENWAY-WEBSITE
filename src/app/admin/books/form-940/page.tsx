@@ -56,6 +56,7 @@ import Link from "next/link";
 
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { form940Boxes, FORM_ID_940 } from "@/lib/payroll/form-box-adapters";
 import { teachingBoxes } from "@/lib/payroll/form-box-teaching-core";
@@ -95,7 +96,7 @@ export default async function Form940Page({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   // Grain "year": the 940 is the ANNUAL FUTA return. A `?q=` is refused out loud.
   const scope: FormScope = readScope(sp, now, "year");
   const year = scope.year;

@@ -3,9 +3,8 @@ import "server-only";
 /**
  * src/lib/compliance/ccrs-filing-status.ts  (Slice 106)
  *
- * SERVER reader that turns the raw `ccrs_export_batches` audit log into a
- * monthly reporting-deadline picture, so the back office can flag an UNFILED
- * period BEFORE it goes past the statutory due date.
+ * SERVER reader for the monthly LIQ-1295 deadline picture, so the back office can
+ * flag an UNFILED month before and after its statutory due date.
  *
  * VERIFIED FACT — two distinct WA cannabis-retail obligations (see
  * docs/COMPLIANCE_HARDENING_ROADMAP.md, grounded in LCB guides + WAC/RCW):
@@ -15,38 +14,34 @@ import "server-only";
  *      with no sales; a 2% late penalty accrues after the due date
  *      (RCW 69.50.535, WAC 314-55-089 / 314-55-092).
  *
- * This reader models obligation #2 — the one with a hard statutory date and a
- * money penalty. Whether a sales month has been "handled" is inferred from
- * whether a full-calendar-month export exists on record in `ccrs_export_batches`
- * (range_from / range_to). We label this HONESTLY as "export on record" — it is
- * evidence that the owner generated the month's file, NOT proof that the LCB
- * filing/payment was completed. The owner remains the source of truth.
+ * This reader models obligation #2, the one with a hard statutory date and a
+ * money penalty. A month is "filed" when, and only when, the owner signed it off
+ * on the compliance calendar. It used to be inferred from a full-month CCRS
+ * export, but exporting traceability files neither files the LIQ-1295 nor pays
+ * the excise, so an export could silence the reminder for an unpaid tax.
  *
  * All the date math lives in the PURE, tsx-tested `ccrs-deadline-core`; this file
  * only does I/O (Supabase read) + assembly.
  */
 
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
-  monthsFullyCoveredByRange,
   reportingDeadlineOverview,
   type PeriodDeadline,
 } from "@/lib/compliance/ccrs-deadline-core";
+import { getDoneMap } from "@/lib/compliance/compliance-calendar-store";
 import type { ObligationContext } from "@/lib/compliance/obligation-waiver-core";
 import { getObligationContext } from "@/lib/compliance/obligation-waiver-store";
 
 export type CcrsFilingOverview = {
-  /** True when we could read the export log (service configured + query ok). */
+  /** True when we can judge the months (service configured). */
   available: boolean;
   /** Newest-first monthly deadlines over the lookback window. */
   periods: PeriodDeadline[];
   /** Single most urgent UNFILED period (oldest overdue first), or null. */
   mostUrgent: PeriodDeadline | null;
-  /** Any period past due without an export on record. */
+  /** Any period past due and not signed off. */
   anyOverdue: boolean;
-  /** "YYYY-MM" keys with a full-month export on record (informational). */
-  exportedMonths: string[];
 };
 
 const EMPTY: CcrsFilingOverview = {
@@ -54,12 +49,11 @@ const EMPTY: CcrsFilingOverview = {
   periods: [],
   mostUrgent: null,
   anyOverdue: false,
-  exportedMonths: [],
 };
 
 /**
- * Read `ccrs_export_batches`, derive which sales months have a full-month export
- * on record, and compute the monthly deadline overview relative to `todayIso`.
+ * The monthly deadline overview relative to `todayIso`, from the calendar's
+ * sign-offs. Unreadable sign-offs read as none, so the deadline nags.
  *
  * @param todayIso   ISO YYYY-MM-DD "today" (caller supplies for testability).
  * @param opts.holidays        optional ISO holiday dates that also roll the 20th.
@@ -78,32 +72,11 @@ export async function getCcrsFilingOverview(
 ): Promise<CcrsFilingOverview> {
   if (!isSupabaseServiceConfigured) return EMPTY;
 
-  let rows: { range_from: string; range_to: string }[] = [];
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("ccrs_export_batches")
-      .select("range_from, range_to")
-      .order("range_from", { ascending: false })
-      .limit(500);
-    if (error) return EMPTY;
-    rows = (data as typeof rows | null) ?? [];
-  } catch {
-    return EMPTY;
-  }
-
-  // Union of every full calendar month any export batch fully covers.
-  const exported = new Set<string>();
-  for (const r of rows) {
-    if (!r?.range_from || !r?.range_to) continue;
-    for (const key of monthsFullyCoveredByRange(r.range_from, r.range_to)) {
-      exported.add(key);
-    }
-  }
+  const signedOff = new Set(Object.keys((await getDoneMap()).liq1295 ?? {}));
 
   // S-12d: first day of sales + written dismissals. Fails safe (EMPTY_CONTEXT).
   const ctx = opts?.ctx ?? (await getObligationContext());
-  const overview = reportingDeadlineOverview(todayIso, exported, {
+  const overview = reportingDeadlineOverview(todayIso, signedOff, {
     holidays: opts?.holidays,
     soonDays: opts?.soonDays,
     lookbackMonths: opts?.lookbackMonths,
@@ -115,6 +88,5 @@ export async function getCcrsFilingOverview(
     periods: overview.periods,
     mostUrgent: overview.mostUrgentUnfiled,
     anyOverdue: overview.anyOverdue,
-    exportedMonths: Array.from(exported).sort().reverse(),
   };
 }

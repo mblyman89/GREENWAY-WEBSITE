@@ -268,7 +268,6 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/reports/cultivera-benchmark",
       // D260: the average-day comparison, reached from a button on the Cultivera Benchmark page.
       "/admin/reports/cultivera-benchmark/weekday",
-      "/admin/books/unbooked-sales",
       // books-23: the "new audit" form. Owner-only by design and deliberately
       // NOT a menu item -- it is reached from a button on the audit hub, which
       // IS in the menu. Giving "start a new audit" its own top-level link would
@@ -674,6 +673,8 @@ describe("N4 the Accounting and Lyman tabs", () => {
       .sort();
     expect(hrefs).toEqual(
       [
+        "/admin/books", // CLEAN-POLISH-1: the Accounting home page
+        "/admin/books/unbooked-sales", // CLEAN-POLISH-1: sales the books refused or never received
         "/admin/books/accounts",
         "/admin/books/company",
         "/admin/books/bank",

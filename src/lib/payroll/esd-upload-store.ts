@@ -60,6 +60,7 @@
  * page anything can render.
  */
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
   buildEamsCsv,
@@ -229,20 +230,6 @@ export async function buildEsdUpload(
 
   /* ── the pay lines ────────────────────────────────────────────────────── */
 
-  const { data: lineData, error: lineError } = await admin
-    .from("payroll_run_lines")
-    .select(LINE_COLUMNS)
-    .in("run_id", runIds);
-
-  if (lineError) {
-    return {
-      ok: false,
-      code: "READ_FAILED",
-      message: `Could not read the pay lines for this quarter: ${lineError.message}.`,
-      blockers: [],
-    };
-  }
-
   type LineRow = {
     readonly employee_id: string | null;
     readonly employee_name: string;
@@ -252,7 +239,17 @@ export async function buildEsdUpload(
     readonly lni_hundredth_hours: number | string | null;
   };
 
-  const lines = (lineData ?? []) as unknown as LineRow[];
+  const read = await readRunLines<LineRow>(admin, LINE_COLUMNS, runIds);
+  if (!read.ok) {
+    return {
+      ok: false,
+      code: "READ_FAILED",
+      message: `Could not read the pay lines for this quarter: ${read.error}.`,
+      blockers: [],
+    };
+  }
+
+  const lines = read.lines;
 
   /*
    * Summed per person, and keyed on `employee_id` ONLY.
@@ -268,10 +265,23 @@ export async function buildEsdUpload(
   const buckets = new Map<string, Bucket>();
   const orphanNames = new Set<string>();
 
+  // A blank is not a zero. A line that never recorded its hours or its
+  // Washington wages would otherwise go to the State as "0", which understates
+  // that person's quarter and reads as a filed fact.
+  const blankLines = new Map<string, number>();
+
   for (const l of lines) {
     if (l.employee_id === null) {
       orphanNames.add(l.employee_name);
       continue;
+    }
+    if (
+      l.gross_pay_cents === null ||
+      l.wa_suta_wages_cents === null ||
+      l.wa_pfml_wages_cents === null ||
+      l.lni_hundredth_hours === null
+    ) {
+      blankLines.set(l.employee_name, (blankLines.get(l.employee_name) ?? 0) + 1);
     }
     const b = buckets.get(l.employee_id) ?? {
       grossCents: 0,
@@ -297,6 +307,17 @@ export async function buildEsdUpload(
         "This pay line is not attached to an employee, so there is no legal name, SSN or " +
         "date of birth to file for it. Attach it to the right employee before building " +
         "the upload.",
+    });
+  }
+
+  for (const [name, count] of blankLines) {
+    blockers.push({
+      subject: name,
+      missing: `the hours or Washington wages on ${count} pay line${count === 1 ? "" : "s"}`,
+      whatToDo:
+        "This paycheck was typed in rather than calculated, so it never recorded its hours " +
+        "or its unemployment and Paid Leave wages. Run it again under Accounting, Pay Run " +
+        "so those are saved, then build the upload. It will not be sent as zero.",
     });
   }
 

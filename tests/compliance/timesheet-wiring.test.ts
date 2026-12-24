@@ -423,7 +423,7 @@ describe("a read failure is never rendered as an empty calendar", () => {
 
   it("does not hardcode a tax year", () => {
     // Michael's first payroll is 2027-01-01 and this screen outlives it.
-    expect(pageCode).toContain("new Date().getUTCFullYear()");
+    expect(pageCode).toContain("Number(pacificToday().slice(0, 4))");
     expect(pageCode).not.toMatch(/taxYear\s*=\s*20\d\d\b/);
   });
 });

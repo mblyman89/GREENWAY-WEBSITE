@@ -181,6 +181,20 @@ export const WORKSPACES: Workspace[] = [
     permission: "reports.view",
   },
   {
+    group: "Accounting",
+    title: "Accounting",
+    summary:
+      "The books: what to do next, what is due and by when, approving entries, the bank, payroll, taxes and the statements.",
+    does: [
+      "Follow the next step and see every tax deadline in one list",
+      "Approve drafts, match the bank and close the month",
+      "Run payroll, record tax payments and prepare the returns",
+    ],
+    icon: "📒",
+    href: "/admin/books",
+    permission: "books.view",
+  },
+  {
     group: "Admin",
     title: "Admin & settings",
     summary:

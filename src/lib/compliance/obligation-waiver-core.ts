@@ -34,7 +34,7 @@
  *     kept (migration 0250, revoked_at).
  *
  * PRECEDENCE (one place, used by every screen and the reminder cron):
- *   recorded on the ledger (submitted / nothing to report / export on record)
+ *   recorded on the ledger (submitted / nothing to report / signed off as filed)
  *   > before the start date (rule 1)
  *   > dismissed with a reason (rule 2)
  *   > the normal date-based status.

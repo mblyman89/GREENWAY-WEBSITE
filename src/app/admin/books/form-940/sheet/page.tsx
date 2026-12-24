@@ -55,6 +55,7 @@
 
 import Link from "next/link";
 
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadCompanyProfile } from "@/lib/accounting/company-profile-store";
 import { FormSheet } from "@/components/admin/books/FormSheet";
@@ -94,7 +95,7 @@ export default async function Form940SheetPage({
    * most common misunderstanding about this form, and the reason Part 5 exists
    * to record four quarterly LIABILITIES on an annual RETURN.
    */
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   const scope: FormScope = readScope(sp, now, "year");
   const year = scope.year;
 

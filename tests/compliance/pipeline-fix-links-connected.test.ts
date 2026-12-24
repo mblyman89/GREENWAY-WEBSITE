@@ -710,10 +710,8 @@ function census(files: readonly string[], src: (f: string) => string): string[] 
 }
 
 /**
- * The exact known exceptions. None is a clickable link:
+ * The exact known exception. It is not a clickable link:
  *   - content/actions.ts: the words `/admin/content` inside a JSDoc comment;
- *   - settings/actions.ts: `/admin/books` in the reset action's revalidatePath
- *     list (revalidating a layout segment; there is no books index page);
  *   (R43: the PreviewEditOverlay `/admin/content` hotspot base was removed —
  *   the ✎ Edit pills now go through the real /admin/edit resolver route.)
  * S31 fixed the rest (chart-of-accounts 404, compliance/excise 404, and the
@@ -721,7 +719,6 @@ function census(files: readonly string[], src: (f: string) => string): string[] 
  */
 const CENSUS_ALLOWLIST: readonly string[] = [
   "src/app/admin/content/actions.ts | /admin/content | no_page",
-  "src/app/admin/settings/actions.ts | /admin/books | no_page",
 ];
 
 describe("S31 D — repo-wide census: no dead admin link, no dropped query key", () => {

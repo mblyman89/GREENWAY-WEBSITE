@@ -14,6 +14,7 @@ import "server-only";
 import { analyzeSageSample, isSampleKind } from "@/lib/accounting/sage-sample-core";
 import { analyzeSageList } from "@/lib/accounting/sage-lists-core";
 import { analyzeStatement } from "@/lib/accounting/sage-statements-core";
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { generate, isAiConfigured, aiModelId } from "@/lib/ai/provider";
@@ -171,7 +172,7 @@ async function summarizeUpload(fileName: string, reportKind: string, buffer: Buf
     if (reportKind === "trial_balance" || reportKind === "gl_export") {
       const bal = balancesFromReport(text);
       if (bal.length > 0) {
-        const { data } = await createSupabaseAdminClient().from("sage_accounts").select("account_id, account_type").range(0, 999);
+        const data = mustRead("the Sage chart of accounts", await createSupabaseAdminClient().from("sage_accounts").select("account_id, account_type").range(0, 999));
         const chart = (data ?? []) as { account_id: string; account_type: string | null }[];
         analysis = [`INFO ${bal.length} account balances read.`, ...balanceFindings(bal, chart)];
       }
@@ -187,7 +188,7 @@ async function summarizeUpload(fileName: string, reportKind: string, buffer: Buf
 export async function reanalyzeSageUploads(): Promise<{ updated: number; failed: number }> {
   if (!isSupabaseServiceConfigured) return { updated: 0, failed: 0 };
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("sage_import_uploads").select("id, file_name, storage_path, report_kind").order("created_at", { ascending: false }).range(0, 199);
+  const data = mustRead("the Sage uploads", await admin.from("sage_import_uploads").select("id, file_name, storage_path, report_kind").order("created_at", { ascending: false }).range(0, 199));
   let updated = 0;
   let failed = 0;
   for (const row of (data ?? []) as { id: string; file_name: string; storage_path: string; report_kind: string }[]) {
@@ -204,18 +205,19 @@ export async function reanalyzeSageUploads(): Promise<{ updated: number; failed:
 export async function listSageUploads(limit = 25): Promise<SageUpload[]> {
   if (!isSupabaseServiceConfigured) return [];
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const data = mustRead("the Sage uploads", await admin
     .from("sage_import_uploads")
     .select(UPLOAD_COLS)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(limit));
   return (data as SageUpload[] | null) ?? [];
 }
 
 export async function deleteSageUpload(id: string): Promise<{ ok: boolean; error?: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Supabase is not configured." };
   const admin = createSupabaseAdminClient();
-  const { data: row } = await admin.from("sage_import_uploads").select("storage_path").eq("id", id).maybeSingle();
+  const { data: row, error: readErr } = await admin.from("sage_import_uploads").select("storage_path").eq("id", id).maybeSingle();
+  if (readErr) return { ok: false, error: `The upload could not be read, so nothing was deleted: ${readErr.message}` };
   const path = (row as { storage_path?: string } | null)?.storage_path;
   if (path) await admin.storage.from(SAGE_BUCKET).remove([path]).catch(() => undefined);
   const { error } = await admin.from("sage_import_uploads").delete().eq("id", id);
@@ -248,11 +250,12 @@ export type ChartValidationOutcome =
 export async function validateChartOfAccounts(uploadId: string): Promise<ChartValidationOutcome> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Supabase is not configured." };
   const admin = createSupabaseAdminClient();
-  const { data: row } = await admin
+  const { data: row, error: readErr } = await admin
     .from("sage_import_uploads")
     .select("storage_path, file_name")
     .eq("id", uploadId)
     .maybeSingle();
+  if (readErr) return { ok: false, error: `The upload could not be read: ${readErr.message}` };
   const path = (row as { storage_path?: string; file_name?: string } | null)?.storage_path;
   const fileName = (row as { file_name?: string } | null)?.file_name ?? "";
   if (!path) return { ok: false, error: "Upload not found." };
@@ -278,16 +281,16 @@ export async function validateChartOfAccounts(uploadId: string): Promise<ChartVa
 export async function latestUploadText(kind: string): Promise<{ text: string; fileName: string; at: string } | null> {
   if (!isSupabaseServiceConfigured) return null;
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const data = mustRead(`your newest ${kind.replace(/_/g, " ")} upload`, await admin
     .from("sage_import_uploads")
     .select("storage_path, file_name, created_at")
     .eq("report_kind", kind)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle();
+    .maybeSingle());
   const row = data as { storage_path: string; file_name: string; created_at: string } | null;
   if (!row || ![".csv", ".txt", ".xlsx", ".xls"].includes(fileExtension(row.file_name))) return null;
-  const { data: blob } = await admin.storage.from(SAGE_BUCKET).download(row.storage_path);
+  const blob = mustRead(`the file ${row.file_name}`, await admin.storage.from(SAGE_BUCKET).download(row.storage_path));
   if (!blob) return null;
   const text = uploadText(row.file_name, Buffer.from(await blob.arrayBuffer()));
   return text === null ? null : { text, fileName: row.file_name, at: row.created_at };
@@ -296,18 +299,19 @@ export async function latestUploadText(kind: string): Promise<{ text: string; fi
 export async function getSageChatHistory(limit = 40): Promise<SageChatMessage[]> {
   if (!isSupabaseServiceConfigured) return [];
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const data = mustRead("the Sage chat", await admin
     .from("sage_chat_messages")
     .select("id, role, content, upload_id, created_at")
     .order("created_at", { ascending: true })
-    .limit(limit);
+    .limit(limit));
   return (data as SageChatMessage[] | null) ?? [];
 }
 
 export async function clearSageChatHistory(): Promise<void> {
   if (!isSupabaseServiceConfigured) return;
   const admin = createSupabaseAdminClient();
-  await admin.from("sage_chat_messages").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  const { error } = await admin.from("sage_chat_messages").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  if (error) throw new Error(`The chat was not cleared: ${error.message}`);
 }
 
 /** Build the store/upload context string fed to the assistant (aggregate only). */

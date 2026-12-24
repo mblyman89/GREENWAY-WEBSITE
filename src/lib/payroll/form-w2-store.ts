@@ -111,6 +111,7 @@ import {
 } from "@/lib/payroll/form-w2-core";
 import { emptyAccumulator, type YtdAccumulatorRow } from "@/lib/payroll/ytd-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { requiredBigint as readRequiredBigint } from "@/lib/supabase/pg-bigint";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
@@ -694,20 +695,17 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
     .map((r) => r.id);
 
   if (runIds.length > 0) {
-    const { data: lineData, error: lineError } = await admin
-      .from("payroll_run_lines")
-      .select(RUN_LINE_BOX_14_COLUMNS)
-      .in("run_id", runIds);
+    const read = await readRunLines<BoxFourteenRow>(admin, RUN_LINE_BOX_14_COLUMNS, runIds);
 
-    if (lineError) {
+    if (!read.ok) {
       return {
         ok: false,
         code: "READ_FAILED",
-        message: `Could not read the pay run lines for box 14: ${lineError.message}.`,
+        message: `Could not read the pay run lines for box 14: ${read.error}.`,
       };
     }
 
-    for (const l of (lineData ?? []) as unknown as BoxFourteenRow[]) {
+    for (const l of read.lines) {
       if (l.employee_id === null) continue;
       // Nullable with no default, deliberately (rule 62d): a line written before
       // migration 0199 genuinely does not know its own Washington split.

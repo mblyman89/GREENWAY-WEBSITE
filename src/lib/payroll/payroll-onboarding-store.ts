@@ -1111,12 +1111,20 @@ export async function addPersonToPayroll(input: {
   // A soft duplicate check, because two people CAN share a name and the system
   // must not pretend otherwise. This refuses only an exact match among people
   // currently on payroll, and says how to proceed - it does not silently merge.
-  const { data: existing } = await admin
+  const { data: existing, error: existingError } = await admin
     .from("employees")
     .select("id, full_name")
     .neq("employment_status", "terminated")
     .or(PAYROLL_PEOPLE_OR)
     .ilike("full_name", fullName);
+
+  if (existingError) {
+    return {
+      ok: false,
+      code: "write_failed",
+      message: `The payroll list could not be checked for someone with this name, so nobody was added: ${existingError.message}. Try again.`,
+    };
+  }
 
   if (((existing as { id: string }[]) ?? []).length > 0) {
     return {

@@ -51,6 +51,9 @@ import {
   listAuditSessions,
   proposeScope,
 } from "@/lib/inventory/audit-hub-store";
+import { pendingJournalFor } from "@/lib/inventory/inventory-audit-store";
+import { PendingSubmit } from "@/components/admin/compliance/PendingSubmit";
+import { draftOwedEntryAction } from "./actions";
 import { AuditHubExplainer } from "./AuditHubExplainer";
 import { HubRefusal } from "./HubRefusal";
 import Link from "next/link";
@@ -65,7 +68,11 @@ function statusTone(s: AuditSessionStatus): "neutral" | "green" | "gold" | "oran
   return "neutral";
 }
 
-export default async function AuditHubPage() {
+export default async function AuditHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ refusal?: string; done?: string }>;
+}) {
   // books-23: owner only. This is the audit hub -- scope, variances at cost, and
   // the posting controls. inventory.manage would have shown it to a manager.
   await requirePermission("inventory.audit");
@@ -78,12 +85,15 @@ export default async function AuditHubPage() {
     );
   }
 
-  // Both reads are refusal-returning, never throwing. A failure to read the
+  const sp = await searchParams;
+
+  // Every read here is refusal-returning, never throwing. A failure to read the
   // coverage picture must not take the whole page down -- the lesson and the
   // session list are still worth showing.
-  const [sessionsResult, scopeResult] = await Promise.all([
+  const [sessionsResult, scopeResult, owedResult] = await Promise.all([
     listAuditSessions({ limit: 50 }),
     proposeScope({ maxLots: 40 }),
+    pendingJournalFor(),
   ]);
 
   const sessions = sessionsResult.ok ? sessionsResult.data : [];
@@ -154,6 +164,45 @@ export default async function AuditHubPage() {
           refusal={scopeResult.refusal}
           context="the coverage picture and the proposed scope"
         />
+      ) : null}
+
+      {!owedResult.ok ? (
+        <HubRefusal refusal={owedResult.refusal} context="which audits still owe the books an entry" />
+      ) : null}
+      {sp.refusal ? (
+        <p className="rounded-2xl border border-[var(--admin-danger)]/35 bg-[var(--admin-danger)]/[0.06] p-4 text-sm text-white/80" role="alert">
+          {sp.refusal}
+        </p>
+      ) : null}
+      {sp.done ? (
+        <p className="rounded-2xl border border-[var(--admin-accent)]/30 bg-[var(--admin-accent)]/[0.05] p-4 text-sm text-white/80" data-testid="audit-done">
+          {sp.done}{" "}
+          <Link href="/admin/books/drafts" className="font-semibold text-[var(--admin-accent)] hover:underline">Open Drafts</Link>
+        </p>
+      ) : null}
+
+      {/* The shelf moved and the entry did not get in. Shown only when real. */}
+      {owedResult.ok && owedResult.data.length > 0 ? (
+        <section className="rounded-2xl border border-[var(--admin-orange)]/40 bg-[var(--admin-orange)]/[0.06] p-5" data-testid="audit-owed">
+          <h2 className="text-sm font-semibold text-white/85">Books entry still owed</h2>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-white/55">
+            These audits corrected the shelf, but their entry never reached your drafts, so inventory in the books is off by the
+            amount shown. Press Draft the entry, then read and post it in Drafts. Nothing is counted or moved again.
+          </p>
+          <ul className="mt-3 divide-y divide-white/5">
+            {owedResult.data.map((o) => (
+              <li key={o.sessionId} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+                <Link href={`/admin/inventory/audits/${o.sessionId}`} className="font-semibold text-white hover:underline">{o.label}</Link>
+                <span className="text-white/50">posted {pacificShortDate(o.postedAt)}</span>
+                <span className="tabular-nums text-[var(--admin-gold)]">{formatCents(o.netCents)}</span>
+                <form action={draftOwedEntryAction} className="ml-auto">
+                  <input type="hidden" name="sessionId" value={o.sessionId} />
+                  <PendingSubmit busy="Drafting..." className="rounded-lg border border-white/15 bg-[var(--admin-accent)]/20 px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--admin-accent)]/30">Draft the entry</PendingSubmit>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* ---- THE PROGRAMME AT A GLANCE ---- */}

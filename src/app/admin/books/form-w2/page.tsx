@@ -133,6 +133,7 @@ import {
   holidaySet,
   onOrAfterBusinessDay,
 } from "@/lib/payroll/payroll-deposit-schedule-core";
+import { pacificToday } from "@/lib/reports/timezone";
 import type { ScreenTone } from "@/lib/ui/screen-tone-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import {
@@ -220,12 +221,12 @@ export default async function FormW2Page({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   // Grain "year": the W-2 reports a whole calendar year.
   const scope: FormScope = readScope(sp, now, "year");
   const taxYear = scope.year;
 
-  const today = now.toISOString().slice(0, 10);
+  const today = pacificToday();
   const due = dueDatesFor(taxYear);
   const loaded = await loadW2s(taxYear);
 

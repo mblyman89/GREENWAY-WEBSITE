@@ -5,7 +5,9 @@ import "server-only";
  * current W-4, current pay) and fills ONLY blank profile fields Michael ticks. W-4s and pay rates are
  * legal/pay records: differences are shown for a human to settle, never written from here.
  */
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pacificToday } from "@/lib/reports/timezone";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { latestUploadText } from "@/lib/accounting/sage-helper";
 import { PROFILE_FIELDS, type ProfileField } from "@/lib/staffing/employee-profile-core";
@@ -13,25 +15,25 @@ import { parseEmployeeProfiles, planEmployeeSync, type BoEmployee, type EmpSyncR
 
 export type EmployeeSync = { fileName: string; at: string; rows: EmpSyncRow[]; notInSage: string[] } | null;
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => pacificToday();
 
 async function boEmployees(): Promise<BoEmployee[]> {
   const admin = createSupabaseAdminClient();
   type E = Record<string, string | boolean | null> & { id: string; full_name: string; active: boolean; sage_employee_id: string | null; hire_date: string | null; ssn_last_four: string | null };
   const cols = ["id", "full_name", "active", "sage_employee_id", "hire_date", "ssn_last_four", ...PROFILE_FIELDS].join(", ");
   const emps = await pagedAll<E>(async (f, t) => {
-    const { data } = await admin.from("employees").select(cols).order("full_name").range(f, t);
+    const data = mustRead("the employees", await admin.from("employees").select(cols).order("full_name").range(f, t));
     return (data ?? []) as unknown as E[];
   });
   type W = { employee_id: string; filing_status: string; step2_multiple_jobs: boolean; step3_annual_credit_cents: number; step4a_other_income_cents: number; step4b_deductions_cents: number; step4c_extra_per_period_cents: number; legacy_allowances: number | null };
   type P = { employee_id: string; hourly_rate_milli_cents: number | null };
   const [w4s, pays] = await Promise.all([
     pagedAll<W>(async (f, t) => {
-      const { data } = await admin.from("employee_w4").select("employee_id, filing_status, step2_multiple_jobs, step3_annual_credit_cents, step4a_other_income_cents, step4b_deductions_cents, step4c_extra_per_period_cents, legacy_allowances").eq("is_current", true).order("employee_id").range(f, t);
+      const data = mustRead("the W-4s", await admin.from("employee_w4").select("employee_id, filing_status, step2_multiple_jobs, step3_annual_credit_cents, step4a_other_income_cents, step4b_deductions_cents, step4c_extra_per_period_cents, legacy_allowances").eq("is_current", true).order("employee_id").range(f, t));
       return (data ?? []) as W[];
     }),
     pagedAll<P>(async (f, t) => {
-      const { data } = await admin.from("employee_pay").select("employee_id, hourly_rate_milli_cents").eq("is_current", true).order("employee_id").range(f, t);
+      const data = mustRead("the pay rates", await admin.from("employee_pay").select("employee_id, hourly_rate_milli_cents").eq("is_current", true).order("employee_id").range(f, t));
       return (data ?? []) as P[];
     }),
   ]);

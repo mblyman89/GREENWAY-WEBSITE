@@ -10,7 +10,7 @@
  *      overdue-daily) against the ccrs_week_submissions ledger.
  *   2. Plans today's MONTHLY LIQ-1295 reminders with the pure planner
  *      (planMonthlyReminders: due-soon, due-today, overdue-daily) against the
- *      ccrs_export_batches evidence via getCcrsFilingOverview.
+ *      calendar's sign-offs via getCcrsFilingOverview.
  *   3. For each planned reminder, checks compliance_reminder_log by dedupe_key —
  *      a key can only ever be sent ONCE, so a re-run cron can never double-send.
  *   4. Sends email (Resend REST pattern from orders/notify.ts — env-gated) and
@@ -49,7 +49,7 @@ import { opsPageView } from "@/lib/payments/ach-ops-store";
 import { isLlamaParseConfigured } from "@/lib/inbound-email/llamaparse-provider";
 import { planDeadlineReminders } from "@/lib/payments/timberland-deadline-core";
 import { readOpenFilesForDeadlines } from "@/lib/payments/ach-file-ledger-store";
-import { planDorExciseReminders } from "@/lib/compliance/compliance-calendar-core";
+import { planDorExciseReminders, planReturnReminders } from "@/lib/compliance/compliance-calendar-core";
 import { getDoneMap } from "@/lib/compliance/compliance-calendar-store";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -155,10 +155,11 @@ async function alreadySent(dedupeKeys: string[]): Promise<Set<string>> {
   if (dedupeKeys.length === 0) return sent;
   try {
     const admin = createSupabaseAdminClient();
-    const { data } = await admin
+    const { data, error } = await admin
       .from("compliance_reminder_log")
       .select("dedupe_key")
       .in("dedupe_key", dedupeKeys);
+    if (error) console.error("[compliance-reminders] send log unreadable; a reminder may repeat:", error.message);
     for (const row of (data as { dedupe_key: string }[] | null) ?? []) {
       sent.add(row.dedupe_key);
     }
@@ -232,7 +233,7 @@ export async function runComplianceReminders(): Promise<ReminderRunResult> {
     );
   }
 
-  // 2) Monthly LIQ-1295 reminders from the export evidence.
+  // 2) Monthly LIQ-1295 reminders, quiet only once the month is signed off.
   try {
     const filing = await getCcrsFilingOverview(todayIso, { lookbackMonths: 3, ctx: obligationCtx });
     if (filing.available) {
@@ -244,6 +245,9 @@ export async function runComplianceReminders(): Promise<ReminderRunResult> {
           subject: m.subject,
           body: m.body,
           urgency: m.urgency,
+          linkPath: "/admin/compliance/calendar",
+          linkLabel: "Open the compliance calendar",
+          footnote: "Pay the excise and send the LIQ-1295 to the LCB. Then mark the month done on the compliance calendar; until then this reminder repeats.",
         });
       }
     }
@@ -418,12 +422,16 @@ export async function runComplianceReminders(): Promise<ReminderRunResult> {
   try {
     const doneMap = await getDoneMap();
     const [ty, tm, td] = todayIso.split("-").map(Number);
+    // 9) Form 941, WA quarterly, 940, W-2, 1099 and 1120-S ride the same map.
+    for (const r of planReturnReminders({ y: ty, m: tm, d: td }, doneMap, obligationCtx)) {
+      reminders.push({ ...r, weekKey: null, linkLabel: "Open the compliance calendar", footnote: "The calendar has a button to the screen that prepares this return. Mark it done there once it is filed." });
+    }
     for (const r of planDorExciseReminders({ y: ty, m: tm, d: td }, doneMap)) {
       reminders.push({ ...r, weekKey: null, linkLabel: "Open the compliance calendar", footnote: "File and pay in My DOR (secure.dor.wa.gov). Then mark the month done on the compliance calendar." });
     }
   } catch (e) {
     result.notes.push(
-      `DOR excise planner failed: ${e instanceof Error ? e.message : "unknown error"}`,
+      `DOR and payroll return planner failed: ${e instanceof Error ? e.message : "unknown error"}`,
     );
   }
 

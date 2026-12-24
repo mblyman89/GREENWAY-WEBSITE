@@ -140,15 +140,18 @@ export async function getAtmDropMatchInputs(window: { fromDay: string; toDay: st
     const empIds = [...new Set(rows.flatMap((r) => [r.dropped_by, r.witnessed_by]).filter((x): x is string => !!x))];
     const regBySession = new Map<string, string>();
     if (sessionIds.length) {
-      const { data: ses } = await admin.from("drawer_sessions").select("id, register_id").in("id", sessionIds);
+      const { data: ses, error: sesError } = await admin.from("drawer_sessions").select("id, register_id").in("id", sessionIds);
+      if (sesError) base.errors.push(`Drawer sessions: ${sesError.message}`);
       const regIds = [...new Set(((ses ?? []) as { id: string; register_id: string }[]).map((s) => s.register_id))];
-      const { data: regs } = regIds.length ? await admin.from("registers").select("id, name").in("id", regIds) : { data: [] };
+      const { data: regs, error: regsError } = regIds.length ? await admin.from("registers").select("id, name").in("id", regIds) : { data: [], error: null };
+      if (regsError) base.errors.push(`Register names: ${regsError.message}`);
       const regName = new Map(((regs ?? []) as { id: string; name: string }[]).map((r) => [r.id, r.name]));
       for (const s of (ses ?? []) as { id: string; register_id: string }[]) regBySession.set(s.id, regName.get(s.register_id) ?? "Register");
     }
     const empName = new Map<string, string>();
     if (empIds.length) {
-      const { data: emps } = await admin.from("employees").select("id, full_name").in("id", empIds);
+      const { data: emps, error: empsError } = await admin.from("employees").select("id, full_name").in("id", empIds);
+      if (empsError) base.errors.push(`Employee names: ${empsError.message}`);
       for (const e of (emps ?? []) as { id: string; full_name: string }[]) empName.set(e.id, e.full_name);
     }
     base.drops = rows.map((r) => {
@@ -215,7 +218,8 @@ export async function getAtmDropMatchInputs(window: { fromDay: string; toDay: st
       const ids = [...new Set(pulls.flatMap((r) => [r.atm_pulled_by, r.atm_pull_witnessed_by]).filter((x): x is string => !!x))];
       const names = new Map<string, string>();
       if (ids.length) {
-        const { data: emps } = await admin.from("employees").select("id, full_name").in("id", ids);
+        const { data: emps, error: empsError } = await admin.from("employees").select("id, full_name").in("id", ids);
+        if (empsError) base.errors.push(`Employee names: ${empsError.message}`);
         for (const e of (emps ?? []) as { id: string; full_name: string }[]) names.set(e.id, e.full_name);
       }
       const asDrops = pulls.map(
@@ -286,7 +290,8 @@ export async function getAtmDropMatchInputs(window: { fromDay: string; toDay: st
         base.errors.push(`Cash load ${l.id} has an unreadable amount and was left out.`);
         return false;
       });
-    const { data: latest } = await admin.from("atm_cash_loads").select("load_date").order("load_date", { ascending: false }).limit(1);
+    const { data: latest, error: latestError } = await admin.from("atm_cash_loads").select("load_date").order("load_date", { ascending: false }).limit(1);
+    if (latestError) base.errors.push(`Newest PAI load: ${latestError.message}`);
     base.paiLatestLoadDay = ((latest ?? []) as { load_date: string | null }[])[0]?.load_date ?? null;
   } catch (e) {
     base.errors.push(`Cash loads: ${e instanceof Error ? e.message : "read failed"}`);

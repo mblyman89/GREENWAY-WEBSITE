@@ -68,6 +68,9 @@
 import { Card, CardHeader } from "@/components/admin/ui";
 import { NetPayWorkbench } from "@/components/admin/books/NetPayWorkbench";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
+import { readNextPaydays } from "@/lib/accounting/books-home";
+import { PAYROLL_STARTS } from "@/lib/payroll/payroll-payment-core";
+import { pacificToday } from "@/lib/reports/timezone";
 import Link from "next/link";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import {
@@ -79,12 +82,20 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Michael's first payroll, from his own instruction: biweekly on Fridays,
- * starting 1 January 2027. Written down because the readiness banner is about
- * THIS date specifically, and a date that drifts with the clock would quietly
- * stop asking the question that matters.
+ * The payday the readiness banner is about: the next one on the saved pay
+ * schedule (January 8, 2027 is the first). Friday January 1 was the original
+ * instruction, but it is not a payday on the schedule he saved, and asking
+ * whether a date nobody is paid on can run answers the wrong question. Falls
+ * back to the day this payroll starts when no schedule can be read.
  */
-const FIRST_PAYROLL_DATE = "2027-01-01";
+async function nextPayday(): Promise<string> {
+  try {
+    return (await readNextPaydays(pacificToday(), 1))[0]?.payDate ?? PAYROLL_STARTS;
+  } catch (e) {
+    console.error("[net-pay] pay schedule unreadable:", e instanceof Error ? e.message : e);
+    return PAYROLL_STARTS;
+  }
+}
 
 /**
  * The date the illustration is worked on.
@@ -101,7 +112,8 @@ export default async function NetPayPage() {
   await requireBooksAccess();
 
   const rateLoad = await loadRateRegistry();
-  const readiness = payDateReadiness(FIRST_PAYROLL_DATE, rateLoad.ok ? rateLoad.registry : undefined);
+  const payday = await nextPayday();
+  const readiness = payDateReadiness(payday, rateLoad.ok ? rateLoad.registry : undefined);
   const illustration = buildIllustrationScenario(ILLUSTRATION_DATE, "child_support");
   const worked = buildNetPayWorkedExample(illustration.scenario);
 
@@ -132,7 +144,7 @@ export default async function NetPayPage() {
       {readiness.canRun ? (
         <Card>
           <CardHeader
-            title={`Your first payroll (${FIRST_PAYROLL_DATE}) can be calculated`}
+            title={`Your next payday (${payday}) can be calculated`}
             subtitle="Every rate a paycheque needs has an evidenced row covering that date."
           />
           <p className="text-sm text-[var(--admin-text-muted)]">{readiness.summary}</p>
@@ -140,7 +152,7 @@ export default async function NetPayPage() {
       ) : (
         <Card>
           <CardHeader
-            title={`Your first payroll (${FIRST_PAYROLL_DATE}) cannot be calculated yet`}
+            title={`Your next payday (${payday}) cannot be calculated yet`}
             subtitle="This is the system refusing to guess, not a fault. Each rate below needs the notice it comes from before that date can be run."
           />
           <p className="text-sm leading-relaxed text-[var(--admin-text-muted)]">

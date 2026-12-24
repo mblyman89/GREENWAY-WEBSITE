@@ -169,6 +169,8 @@ describe("the write path re-gates", () => {
       // books-23: the action that closes the gap. Correcting the shelf and
       // drafting the journal entry is the most consequential thing in this file.
       postAuditAction: "inventory.audit",
+      // Drafts the entry a posted audit still owes. Never moves stock.
+      draftOwedEntryAction: "inventory.audit",
       // Fix Phase 4.1 (D55/D56): Start counting and I'm done are floor work;
       // cancel and reassign are owner decisions.
       claimCountAction: "inventory.count",
