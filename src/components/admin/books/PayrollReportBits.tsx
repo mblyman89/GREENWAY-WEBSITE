@@ -46,7 +46,7 @@ export function NoPayRuns() {
 export function ReadFailed({ error }: { error: string }) {
   return (
     <p role="alert" className="rounded-xl border border-orange-400/50 bg-orange-400/[0.08] p-4 text-sm text-orange-100">
-      {error} Nothing is shown, because a partial payroll report would be wrong. Refresh the page to try again.
+      {error} Nothing is shown, because a partial report would be wrong. Refresh the page to try again.
     </p>
   );
 }

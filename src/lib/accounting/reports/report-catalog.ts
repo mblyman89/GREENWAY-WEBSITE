@@ -65,6 +65,7 @@ export const REPORT_CATALOG: readonly CatalogGroup[] = [
       { id: "purchase_journal", title: "Purchase History (Purchase Journal)", question: "Everything we bought, by vendor", href: "/admin/books/reports/purchase-journal", status: "ready", usesPeriod: true },
       { id: "vendor_ledger", title: "Vendor Ledger", question: "Bills, payments and a running balance per vendor", href: "/admin/books/reports/vendor-ledger", status: "ready", usesPeriod: true },
       { id: "payment_history", title: "Payment History (Cash Disbursements)", question: "Every payment we made, and from where", href: "/admin/books/reports/payment-history", status: "ready", usesPeriod: true },
+      { id: "vendor_1099", title: "1099 Vendor Totals", question: "Who needs a 1099, and for how much?", href: "/admin/books/reports/vendor-1099", status: "ready", usesPeriod: true },
     ],
   },
   {
