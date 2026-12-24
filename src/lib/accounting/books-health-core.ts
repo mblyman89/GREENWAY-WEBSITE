@@ -349,11 +349,12 @@ function checkBank(f: BooksHealthFacts): BooksHealthCheck {
     summary: `${total} settled line${total === 1 ? "" : "s"} have no entry yet (${f.unmatchedBank.map((r) => `${r.role} ${r.count}`).join(", ")})${oldest ? `; the oldest is ${oldest}` : ""}.`,
     steps: [
       "Approve the bank drafts first (Waiting to Post → Bank): a line is only matched to a POSTED entry.",
-      "Open Bank & Reconcile → Match lines and press Auto-match. It ties every posted bank entry to its line.",
+      "Open Bank & Reconcile → Match lines and press Auto-match. It ties every posted bank entry to its line, including ATM settled days and posted ATM transfers.",
+      "ATM transfers (6228 → 6048 or → 3557): Intercompany transfers, draft each one, approve both halves, then Auto-match again.",
       "Cash deposits: Bank → Cash deposits, clear each deposit against its sealed bags.",
       "Charges and card purchases: Bank → Bank charges, pick the account and record them (each becomes a draft; approve it, then Auto-match again).",
     ],
-    links: [LINK.draftsBank, LINK.bank, LINK.bankDeposits, LINK.bankCharges],
+    links: [LINK.draftsBank, LINK.bank, LINK.intercompany, LINK.bankDeposits, LINK.bankCharges],
   };
 }
 
