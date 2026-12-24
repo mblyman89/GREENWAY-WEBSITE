@@ -1383,7 +1383,8 @@ describe("D-65 — the connections survive the reset", () => {
     // Register scan fixes A: +1 KEEP pos_scan_events (0387; append-only device scan log, 90-day prune, no FK).
     // D-LIST-2 S5: +3 KEEP shop_duties, shop_duty_completions, shop_supply_requests (0389; FK only within the three).
     // BA-13: +1 KEEP payroll_rate_notices (0390; no FKs).
-    expect(plan.keep.length).toBe(243);
+    // GAPS-1 C: +1 KEEP gl_entry_attachments (0393; receipts, no FK to wiped data).
+    expect(plan.keep.length).toBe(244);
     expect(plan.wipe.length).toBe(139);
   });
 

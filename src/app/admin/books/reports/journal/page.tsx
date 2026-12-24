@@ -14,6 +14,8 @@ import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { pacificToday } from "@/lib/reports/timezone";
 import { entityParams, reportEntity, resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { buildJournalReport, kindLabel, type Journal } from "@/lib/accounting/reports/history-core";
+import { attachmentCountLabel } from "@/lib/accounting/entry-attachments-core";
+import { countAttachments } from "@/lib/accounting/entry-attachments-store";
 import { loadHistoryLines } from "@/lib/accounting/reports/history-store";
 import { formatCents } from "@/lib/accounting/financial-statements-core";
 import { ReportFrame } from "@/components/admin/books/ReportFrame";
@@ -36,6 +38,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
   const entity = reportEntity(sp.entity);
   const source = await loadHistoryLines(entity, period.from, period.to);
   const r = source.ok ? buildJournalReport(source.lines, { from: period.from, to: period.to, kind, q, page: pageNo }) : null;
+  const files = r ? await countAttachments(entity, r.journals.map((j) => j.no)) : null;
 
   const keep = { period: "custom", from: period.from, to: period.to, ...entityParams(entity), ...(kind ? { kind } : {}), ...(q ? { q } : {}) };
   const href = (over: Record<string, string | null>) => {
@@ -146,6 +149,8 @@ export default async function JournalReportPage({ searchParams }: { searchParams
             </p>
           ) : null}
 
+          {files && !files.ok ? <p className="mb-3 text-xs text-white/60 print:hidden">Receipts are not shown: {files.error}</p> : null}
+
           {r.journals.length === 0 ? (
             <p className="rounded-xl border border-white/10 p-6 text-center text-sm text-white/60">
               {q ? `No entries match “${q}” in this period.` : "No entries in this period."}
@@ -156,7 +161,7 @@ export default async function JournalReportPage({ searchParams }: { searchParams
               {r.pages > 1 ? <Pager r={r} first={first} last={last} href={href} /> : null}
               <div className="space-y-3">
                 {r.journals.map((j) => (
-                  <Entry key={j.no} j={j} />
+                  <Entry key={j.no} j={j} files={files?.ok ? files.value.get(j.no) ?? null : null} />
                 ))}
               </div>
               {r.pages > 1 ? <Pager r={r} first={first} last={last} href={href} /> : null}
@@ -210,7 +215,7 @@ function Pager({ r, first, last, href }: { r: { page: number; pages: number; mat
   );
 }
 
-function Entry({ j }: { j: Journal }) {
+function Entry({ j, files }: { j: Journal; files: { journalId: string; count: number } | null }) {
   const balanced = j.debitCents === j.creditCents;
   return (
     <section className="overflow-x-auto rounded-xl border border-white/10 print:break-inside-avoid">
@@ -223,6 +228,11 @@ function Entry({ j }: { j: Journal }) {
           {j.memo || "—"}
         </span>
         {j.ref ? <span className="font-mono text-[11px] text-white/40">{j.ref}</span> : null}
+        {files ? (
+          <Link href={`/admin/books/attachments?entry=${files.journalId}`} className={`text-xs underline underline-offset-2 hover:text-white ${files.count > 0 ? "text-white/85" : "text-white/45 print:hidden"}`}>
+            {attachmentCountLabel(files.count)}
+          </Link>
+        ) : null}
         {balanced ? <span className="text-xs text-emerald-300">Balanced ✓</span> : <Pill tone="orange">Out of balance</Pill>}
       </header>
       <table className="w-full min-w-[700px] text-sm text-white print:text-black">

@@ -143,6 +143,7 @@
     "gl_bank_matches",
     "gl_conversion_config",
     "gl_entities",
+    "gl_entry_attachments",
     "gl_journal_lines",
     "gl_journals",
     "gl_opening_balances",

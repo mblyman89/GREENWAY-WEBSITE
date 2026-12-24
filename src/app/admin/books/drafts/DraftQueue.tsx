@@ -355,6 +355,9 @@ export function DraftQueue({
                             ))}
                           </tbody>
                         </table>
+                        <Link href={`/admin/books/attachments?entry=${d.journalId}`} className="mt-3 inline-block text-xs text-white/70 underline underline-offset-2 hover:text-white">
+                          Receipts and bills
+                        </Link>
                         <DiscardBox item={d} pending={pending} onDiscard={discard} />
                       </td>
                     </tr>

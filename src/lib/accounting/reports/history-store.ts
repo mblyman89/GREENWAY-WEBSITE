@@ -16,6 +16,7 @@ import "server-only";
 import { getGeneralLedger } from "@/lib/accounting/ledger-store";
 import type { GlRefusal } from "@/lib/accounting/gl-refusal-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { mustRead } from "@/lib/supabase/must-read";
 import type { HistLine, PaymentFacts } from "./history-core";
 
 export type HistSource = { ok: true; lines: HistLine[] } | { ok: false; refusal: GlRefusal };
@@ -44,6 +45,18 @@ export async function loadHistoryLines(entityCode: string, from: string | null, 
 
 const CHUNK = 200;
 
+/** Entry id -> entry number, for these numbers in this company. Throws when it cannot read. */
+export async function journalIdsByNo(admin: ReturnType<typeof createSupabaseAdminClient>, entityCode: string, nos: readonly number[]): Promise<Map<string, number>> {
+  const ent = mustRead("the company", await admin.from("gl_entities").select("id").eq("code", entityCode).maybeSingle());
+  if (!ent) throw new Error(`There is no company called ${entityCode}.`);
+  const out = new Map<string, number>();
+  for (let i = 0; i < nos.length; i += CHUNK) {
+    const rows = mustRead("the entry numbers", await admin.from("gl_journals").select("id, journal_no").eq("entity_id", ent.id).in("journal_no", nos.slice(i, i + CHUNK)));
+    for (const j of rows ?? []) out.set(String(j.id), Number(j.journal_no));
+  }
+  return out;
+}
+
 /** Check numbers and cleared dates for the payments in these lines. null = could not be read. */
 export async function loadPaymentFacts(entityCode: string, lines: readonly HistLine[]): Promise<PaymentFacts | null> {
   try {
@@ -60,14 +73,7 @@ export async function loadPaymentFacts(entityCode: string, lines: readonly HistL
     const nos = [...new Set(lines.map((l) => l.journal_no))];
     const cleared: PaymentFacts["cleared"] = {};
     if (nos.length) {
-      const { data: ent, error: entErr } = await admin.from("gl_entities").select("id").eq("code", entityCode).maybeSingle();
-      if (entErr || !ent) return null;
-      const idByNo = new Map<string, number>();
-      for (let i = 0; i < nos.length; i += CHUNK) {
-        const { data, error } = await admin.from("gl_journals").select("id, journal_no").eq("entity_id", ent.id).in("journal_no", nos.slice(i, i + CHUNK));
-        if (error) return null;
-        for (const j of data ?? []) idByNo.set(String(j.id), Number(j.journal_no));
-      }
+      const idByNo = await journalIdsByNo(admin, entityCode, nos);
       const ids = [...idByNo.keys()];
       for (let i = 0; i < ids.length; i += CHUNK) {
         const { data, error } = await admin.from("plaid_transactions").select("gl_journal_id, date").in("gl_journal_id", ids.slice(i, i + CHUNK));
