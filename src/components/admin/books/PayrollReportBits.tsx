@@ -3,21 +3,21 @@ import Link from "next/link";
 
 export type PayrollReportTab = "payroll-summary" | "payroll-liability" | "employer-cost";
 
-const TABS: readonly { id: PayrollReportTab; label: string }[] = [
-  { id: "payroll-summary", label: "Payroll summary" },
-  { id: "payroll-liability", label: "Payroll taxes" },
-  { id: "employer-cost", label: "Employer cost" },
+// Whole addresses, not built ones, so the dead-link census can check each door.
+const TABS: readonly { id: PayrollReportTab; label: string; href: string }[] = [
+  { id: "payroll-summary", label: "Payroll summary", href: "/admin/books/reports/payroll-summary" },
+  { id: "payroll-liability", label: "Payroll taxes", href: "/admin/books/reports/payroll-liability" },
+  { id: "employer-cost", label: "Employer cost", href: "/admin/books/reports/employer-cost" },
 ];
 
 export function PayrollReportTabs({ active, from, to }: { active: PayrollReportTab; from: string; to: string }) {
-  const q = new URLSearchParams({ period: "custom", from, to }).toString();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="mr-1 text-xs font-medium uppercase tracking-wide text-white/45">Payroll reports</span>
       {TABS.map((t) => (
         <Link
           key={t.id}
-          href={`/admin/books/reports/${t.id}?${q}`}
+          href={{ pathname: t.href, query: { period: "custom", from, to } }}
           aria-current={t.id === active ? "page" : undefined}
           className={"rounded-full border px-3 py-1 text-xs " + (t.id === active ? "border-[var(--admin-gold)] bg-[var(--admin-gold)]/15 text-white" : "border-white/15 text-white/60 hover:text-white")}
         >
