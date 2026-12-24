@@ -79,3 +79,14 @@ There is no tender/payment table: sales are cash (card buyers use the ATM). So t
 - Audit strategy written (owner copy). 10 passes, 5,018 checklist items generated from the code. Findings continue at GW-037.
 - New while planning: cogs-position-core (COGS both ways) is reached by no screen; Greenway Merchandising LLC (merch website) has no books here and no returns on the calendar; no accounting chapter in docs/audit/bible.
 - The audit itself has not started.
+
+## 2026-12-24: PR #2041 merged (89e3eb5), all eight gaps built
+
+- Statement drill-down, 1099 vendor totals, payroll reports, repeating entries, budgets, checks and pay statements, Filing Center, COGS both ways. No migrations. CI clean.
+- Fixed GW-063: prior-year profit was never carried to 40300, so the 2027 trial balance would have been out by the 2026 profit.
+- Fixed GW-064: a one-month income statement printed the year-to-date figure.
+- Built GW-065: itemized pay statement (WAC 296-126-040).
+- CI caught two real slips before merge: payroll report links built from pieces, and a capped (1,000 row) direct-deposit read. Both fixed.
+- PR #2042 (receipts, 0393) is a draft on hold until Supabase auto-deploy is confirmed off or the owner has run 0393.
+- Owner facts: LIQ-1295 November mailed certified 12/21; DOR November filed; 280E applies in full; Costco Visa, Synchrony and Capital One are personal.
+- Audit checklist regenerated: 5,056 items. The audit has not started.
