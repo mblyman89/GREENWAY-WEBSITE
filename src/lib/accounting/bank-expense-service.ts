@@ -59,7 +59,8 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
 import { submitTemplated } from "@/lib/accounting/posting-core";
 import { formatCents } from "@/lib/accounting/bank-match-core";
-import { chunkedIn } from "@/lib/supabase/chunked-in";
+import { PAYMENT_REF_PREFIX, parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
+import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import {
   asRuleEntity,
   classificationFromOwner,
@@ -392,10 +393,10 @@ export async function recordBankExpenseLines(
 const CODABLE: ReadonlySet<string> = new Set(["NOT_CLASSIFIED", "ACCOUNT_BOOKS_MISMATCH"]);
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
-type Loaded<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
+export type Loaded<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 
 /** Which of these bank lines already have an entry, or are matched to one. */
-async function alreadyExplained(db: Admin, transactionIds: readonly string[]): Promise<Loaded<Set<string>>> {
+export async function alreadyExplained(db: Admin, transactionIds: readonly string[]): Promise<Loaded<Set<string>>> {
   try {
     const refs = transactionIds.flatMap((id) => [id, `card-payment:${id}`, `cash-withdrawal:${id}`]);
     const filed = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) => {
@@ -420,9 +421,24 @@ async function alreadyExplained(db: Admin, transactionIds: readonly string[]): P
       if (error) throw new Error(`the bank matches: ${error.message}`);
       return (data ?? []) as { transaction_id: string }[];
     });
+    // BA-14: a payroll payment also names what it paid, so it is read by prefix.
+    // A reversed one frees its bank line, so a wrong pick can be put right.
+    const payroll = await pagedAll<{ source_ref: string }>(async (from, to) => {
+      const { data, error } = await db
+        .from("gl_journals")
+        .select("source_ref")
+        .eq("source_kind", BANK_SOURCE_KIND)
+        .like("source_ref", `${PAYMENT_REF_PREFIX}%`)
+        .neq("status", "reversed")
+        .order("id")
+        .range(from, to);
+      if (error) throw new Error(`the payroll payments: ${error.message}`);
+      return (data ?? []) as { source_ref: string }[];
+    });
+    const paid = payroll.flatMap((r) => parsePaymentRef(r.source_ref)?.transactionId ?? []);
     return {
       ok: true,
-      value: new Set([...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal):/, "")), ...matched.map((m) => m.transaction_id)]),
+      value: new Set([...paid, ...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal):/, "")), ...matched.map((m) => m.transaction_id)]),
     };
   } catch (e) {
     return { ok: false, error: `Could not read ${e instanceof Error ? e.message : "what is already filed"}` };
@@ -468,7 +484,7 @@ async function cardMirrors(db: Admin, lines: readonly BankFeedLine[]): Promise<L
 type OpenedAccount = { readonly account: FundingAccount & { readonly accountId: string }; readonly cutover: string };
 
 /** One connected account's role and books, and the first day these books own. */
-async function openAccount(admin: Admin, plaidAccountId: string): Promise<Loaded<OpenedAccount>> {
+export async function openAccount(admin: Admin, plaidAccountId: string): Promise<Loaded<OpenedAccount>> {
   const { data: acct, error: acctError } = await admin
     .from("plaid_accounts")
     // books_entity is what makes the entity come from the ACCOUNT instead of
@@ -500,7 +516,7 @@ async function openAccount(admin: Admin, plaidAccountId: string): Promise<Loaded
   return { ok: true, value: { account: { accountId: plaidAccountId, role, booksEntity }, cutover } };
 }
 
-type FeedRow = {
+export type FeedRow = {
   transaction_id: string;
   amount_cents: number | string;
   date: string;
@@ -510,7 +526,7 @@ type FeedRow = {
   personal_finance_category_detailed: string | null;
 };
 
-function asFeedLine(row: FeedRow): BankFeedLine {
+export function asFeedLine(row: FeedRow): BankFeedLine {
   return {
     transactionId: row.transaction_id,
     amountCents:

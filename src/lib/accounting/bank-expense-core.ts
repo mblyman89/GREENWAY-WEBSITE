@@ -57,6 +57,7 @@ import type {
   ExpenseEntity,
 } from "@/lib/accounting/expense-classification-core";
 import type { EntityCode } from "@/lib/accounting/ledger-core";
+import { paymentKindFromBankText } from "@/lib/payroll/payroll-payee-core";
 import { isCardPaymentCategory } from "@/lib/accounting/card-payment-core";
 import {
   decideEntityForAccount,
@@ -282,7 +283,10 @@ export type BankExpensePlan =
  * MERCHANT_MISSING refusal fires, which is the correct outcome rather than
  * something invented here.
  */
-export function merchantTextFor(line: BankFeedLine): string | null {
+export function merchantTextFor(line: Pick<BankFeedLine, "merchantName" | "name">): string | null {
+  // BA-14: the feed calls L&I "Elfi" and ESD "State Of". For a payroll agency the
+  // bank's own words are kept, so no vendor rule can be made for a wrong name.
+  if (paymentKindFromBankText(line.name) !== null) return line.name;
   const merchant = line.merchantName?.trim();
   if (merchant) return merchant;
   const raw = line.name?.trim();

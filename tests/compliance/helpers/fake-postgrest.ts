@@ -271,6 +271,11 @@ function parseFilters(url: URL): Array<(r: Row) => boolean> {
       // D200: array overlap (text[] && '{a,b}'), as PostgREST.
       const set = new Set(parseList(val.replace(/^\{/, "(").replace(/\}$/, ")")));
       out.push((r) => Array.isArray(r[col]) && (r[col] as unknown[]).some((x) => set.has(String(x))));
+    } else if (op === "like") {
+      // BA-14: only a plain prefix ("abc%" or "abc*"), which is all the code sends.
+      const m = /^([^%*]*)[%*]$/.exec(val);
+      if (!m || m[1].includes("_")) throw new Error(`like ${val} not emulated`);
+      out.push((r) => typeof r[col] === "string" && (r[col] as string).startsWith(m[1]));
     } else if (op === "lt" || op === "lte" || op === "gt" || op === "gte") {
       out.push((r) => {
         const a = r[col];

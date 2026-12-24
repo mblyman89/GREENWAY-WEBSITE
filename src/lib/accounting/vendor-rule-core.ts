@@ -40,6 +40,7 @@ import {
   type ExpenseMatchKind,
   type ExpenseRule,
 } from "@/lib/accounting/expense-classification-core";
+import { paymentKindFromBankText } from "@/lib/payroll/payroll-payee-core";
 import { OWNER_DRAW_ACCOUNT } from "@/lib/accounting/card-payment-core";
 
 /** Below the seeds' 10 (exact) and 50 (contains), so the owner's word wins. */
@@ -109,14 +110,14 @@ const PAYROLL_TAX: NotAnExpense = {
   why:
     "This is payroll tax or money held for someone else, not an expense. The pay run already recorded what is owed; " +
     "paying it brings that balance down.",
-  href: "/admin/books/form-941",
-  linkLabel: "Open the 941 screen",
+  href: "/admin/books/payroll-payments",
+  linkLabel: "Record it in Payroll payments",
   blocksOneOff: true,
 };
 
 const HOLDS: readonly { readonly test: (n: string) => boolean; readonly hold: NotAnExpense }[] = [
   {
-    test: (n) => /\bINTERNAL REVENUE SERVICE\b|^IRS\b|\bUSATAXPYMT\b|\bEFTPS\b/.test(n),
+    test: (n) => { const k = paymentKindFromBankText(n); return k !== null && k !== "child_support"; },
     hold: PAYROLL_TAX,
   },
   {
@@ -131,20 +132,12 @@ const HOLDS: readonly { readonly test: (n: string) => boolean; readonly hold: No
     },
   },
   {
-    test: (n) => /\bDSHS\b|\bCHILD SUPPORT\b/.test(n),
+    test: (n) => paymentKindFromBankText(n) === "child_support",
     hold: {
       why: "This is child support taken out of someone's paycheck and passed on. It was never your money, so it is not an expense.",
-      href: "/admin/books/garnishments",
-      linkLabel: "Open garnishments",
+      href: PAYROLL_TAX.href,
+      linkLabel: PAYROLL_TAX.linkLabel,
       blocksOneOff: true,
-    },
-  },
-  {
-    test: (n) => /\bEMPLOYMENT SECURITY\b|\bESD\b|\bLABOR (AND )?INDUSTRIES\b|\bCARES OF WASHINGTON\b/.test(n),
-    hold: {
-      ...PAYROLL_TAX,
-      href: "/admin/books/wa-quarterly",
-      linkLabel: "Open Washington quarterly returns",
     },
   },
   {
@@ -557,7 +550,7 @@ export function __runVendorRuleCoreTests(): void {
   ok("seeds never report an owner rule", seeded.rule === null && cls("AMAZON", [rule]).rule === null);
 
   // Never an expense.
-  for (const n of ["Internal Revenue Service", "Washington Department of Revenue", "WA53000000 WASHINGTON-DSHS CCD", "TRANSFER FROM X6228 TO X6048", "WITHDRAWAL", "CHECK 7148", "PAYMENT CITI CARD ONLINE WEB", "PAYPAL WEB"]) {
+  for (const n of ["Internal Revenue Service", "Washington Department of Revenue", "WA53000000 WASHINGTON-DSHS CCD", "ESD ACH 6 STATE OF WA-ESD CCD", "L&I ELF LABOR&INDUSTRIES CCD", "PAYMENT PAID FAMILY MED CCD", "TRANSFER FROM X6228 TO X6048", "WITHDRAWAL", "CHECK 7148", "PAYMENT CITI CARD ONLINE WEB", "PAYPAL WEB"]) {
     ok(`${n} is held`, notAnExpense(n) !== null);
     ok(`${n} cannot have a rule`, !checkRule({ matchKind: "merchant_exact", payee: n, account: "76010", entity: "greenway" }, [], []).ok);
   }
