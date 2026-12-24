@@ -122,6 +122,8 @@ export type PreviewRow = {
   readonly sickHundredthHours: number;
   readonly sickPayEstimateCents: number | null;
   readonly tipsCents: number | null;
+  /** The hourly rate the hours were paid at, in thousandths of a cent. Printed on the pay statement. */
+  readonly hourlyRateMilliCents?: number | null;
   /** Rows the engine could not compute: its reasons, verbatim. */
   readonly problems: readonly string[];
   readonly notes: readonly string[];
@@ -234,6 +236,7 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     sickHundredthHours: sickH,
     sickPayEstimateCents: sickEst,
     tipsCents: h?.tipsCents ?? null,
+    hourlyRateMilliCents: h?.hourlyRateMilliCents ?? null,
     problems: [],
     notes,
     reAdds: partsOk && netOk && erOk,

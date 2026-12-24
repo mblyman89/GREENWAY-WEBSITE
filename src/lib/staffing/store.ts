@@ -224,6 +224,18 @@ export async function listEmployeeBanking(): Promise<EmployeeBanking[]> {
   }));
 }
 
+/**
+ * Who has direct deposit saved (GAPS-1). Ids only; no bank detail leaves here.
+ * Throws when it cannot be read: an empty answer would print a paper check for
+ * somebody the bank file is also about to pay.
+ */
+export async function listEmployeeIdsWithDirectDeposit(): Promise<Set<string>> {
+  if (!isSupabaseServiceConfigured) return new Set();
+  const { data, error } = await createSupabaseAdminClient().from("employees").select("id").not("bank_routing", "is", null).not("bank_account_number", "is", null).limit(1000);
+  if (error) throw new Error(`Could not read who has direct deposit: ${error.message}`);
+  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
 // ---------------------------------------------------------------------------
 // Punches
 // ---------------------------------------------------------------------------

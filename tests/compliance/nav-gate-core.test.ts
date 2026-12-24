@@ -357,6 +357,8 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/employer-cost",
       "/admin/books/reports/vendor-1099",
       "/admin/books/reports/budget",
+      // GAPS-1: opened from Accounts Payable, "Print a check".
+      "/admin/vendor-payments/checks",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just

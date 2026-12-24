@@ -224,6 +224,15 @@ export default async function PayrollRunPage({
           </Link>
         ) : null}
 
+        {run.status !== "void" ? (
+          <Link
+            href={`/admin/payroll/${id}/checks`}
+            className="inline-flex items-center gap-2 rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-sm font-medium text-[var(--admin-text)] hover:bg-[var(--admin-surface-2)]"
+          >
+            Print checks and pay statements
+          </Link>
+        ) : null}
+
         <span className="text-xs text-[var(--admin-text-faint)]">
           {run.status === "draft"
             ? "Attach the payroll source document, clear the guardrails, then generate the file. Generating locks the run."
