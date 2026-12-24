@@ -45,7 +45,7 @@ export function BoRatesForm({
           subtitle="Business & Occupation tax is Greenway's own tax on gross receipts (an expense, not collected from customers). Enter each rate exactly as it is printed on your DOR excise tax return."
         />
         <div className="grid gap-4 p-5 pt-0 sm:grid-cols-2">
-          <Field label="Retailing rate" help="Applies to in-store sales (cannabis and non-cannabis). Filed rate: 0.004710.">
+          <Field label="Retailing rate" help="Applies to in-store sales (cannabis and non-cannabis). Filed rate: 0.004710 through 12/31/2026, 0.005000 from 1/1/2027 (ESSB 2081). Change it on 1/1/2027.">
             <Input name="boRetailing" type="number" step="0.000001" min="0" max="0.1" defaultValue={toDecimal(retailing)} />
           </Field>
           <Field

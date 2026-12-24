@@ -18,13 +18,16 @@
  *   - Production + secret unset   → staff session or 503 (never open).
  *   - Development + unset         → warn-and-continue for local testing.
  *
+ * BA-9: also runs checkTaxRateWatch() — WA DOR address-rate lookup + the
+ * verified rate schedule vs Settings → Tax; mismatches become items.
+ *
  * ADVISORY ONLY: ingested items + analyses land on /admin/compliance/regulatory
  * for a human to review. Nothing changes store behavior.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getStaffSession } from "@/lib/auth/session";
-import { pollGovDeliveryFeed } from "@/lib/regulatory/regulatory-ingest";
+import { pollGovDeliveryFeed, checkTaxRateWatch } from "@/lib/regulatory/regulatory-ingest";
 
 export const dynamic = "force-dynamic";
 // Fetches the feed + up to a handful of bulletin pages + AI calls.
@@ -60,7 +63,13 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   const summary = await pollGovDeliveryFeed();
-  return NextResponse.json({ ok: true, ...summary });
+  // BA-9: the same daily run checks sales/B&O rates against WA DOR.
+  const taxRates = await checkTaxRateWatch().catch((e: unknown) => ({
+    checked: false,
+    flagged: 0,
+    errors: [e instanceof Error ? e.message : String(e)],
+  }));
+  return NextResponse.json({ ok: true, ...summary, taxRates });
 }
 
 // Vercel Cron uses GET; POST supported for manual triggers.
