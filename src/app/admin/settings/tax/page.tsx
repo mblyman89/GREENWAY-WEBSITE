@@ -5,15 +5,18 @@ import { TaxSettingsForm } from "@/components/admin/settings/TaxSettingsForm";
 import { getBoRates, getTaxSettings } from "@/lib/reports/tax";
 import { BoRatesForm } from "@/components/admin/settings/BoRatesForm";
 import { getTaxCategoryRules } from "@/lib/admin/settings-store";
+import { loadTaxRateReport } from "@/lib/accounting/tax-rate-verification";
+import { TaxRateCheckPanel } from "@/components/admin/settings/TaxRateCheckPanel";
 
 export const dynamic = "force-dynamic";
 
 export default async function TaxSettingsPage() {
   await requirePermission("settings.manage");
-  const [settings, rules, bo] = await Promise.all([
+  const [settings, rules, bo, rateReport] = await Promise.all([
     getTaxSettings().catch(() => null),
     getTaxCategoryRules(),
     getBoRates(),
+    loadTaxRateReport(),
   ]);
 
   const resolved =
@@ -42,6 +45,7 @@ export default async function TaxSettingsPage() {
               "Sales tax (state + local) applies to everything sold.",
               "Medical endorsement enables the medical exemption path.",
               "These rates drive the POS tax engine and every tax report.",
+              "The rate check compares each rate to the RCW / WA DOR source and warns before a scheduled change. Change a rate on the day it takes effect, not before.",
             ]}
           >
             <p>Enter rates as percentages (e.g. 37 for 37%). Changes are recorded in the activity log.</p>
@@ -50,6 +54,7 @@ export default async function TaxSettingsPage() {
       />
       <div className="px-5 py-6 sm:px-8">
         <div className="space-y-5">
+          <TaxRateCheckPanel report={rateReport} />
           <TaxSettingsForm settings={resolved} rules={rules} />
           <BoRatesForm retailing={bo.rates.retailing} service={bo.rates.service_and_other} fromDefaults={bo.fromDefaults} />
         </div>

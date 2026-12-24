@@ -20,6 +20,7 @@ import "server-only";
 import { boLine, type BoLine } from "@/lib/accounting/bo-tax-core";
 import { getBoRates } from "@/lib/reports/tax";
 import { sumAtmSurchargeForRange } from "@/lib/atm/store";
+import { rateForPeriod } from "@/lib/accounting/tax-rate-verification-core";
 
 export type BoTaxReport = {
   lines: BoLine[];
@@ -47,11 +48,16 @@ export async function getBoTaxReport(args: {
     }),
   ]);
   if (bo.error) problems.push(`B&O rates could not be read (${bo.error}); the filed default rates were used.`);
+  // BA-9: a month accrued after a scheduled rate change uses the rate in law for that month.
+  const retail = rateForPeriod("bo_retailing", bo.rates.retailing, args.toDate);
+  const service = rateForPeriod("bo_service", bo.rates.service_and_other, args.toDate);
+  const rates = { retailing: retail.value, service_and_other: service.value };
+  for (const a of [retail, service]) if (a.note) problems.push(a.note);
   const lines: BoLine[] = [
-    boLine({ classification: "retailing", grossCents: Math.max(0, Math.round(args.retailBaseCents)), rates: bo.rates }),
+    boLine({ classification: "retailing", grossCents: Math.max(0, Math.round(args.retailBaseCents)), rates }),
   ];
   if (atm && atm.surchargeCents > 0) {
-    lines.push(boLine({ classification: "service_and_other", grossCents: atm.surchargeCents, rates: bo.rates }));
+    lines.push(boLine({ classification: "service_and_other", grossCents: atm.surchargeCents, rates }));
   }
   if (atm && atm.missingSurcharge > 0) {
     problems.push(`${atm.missingSurcharge} ATM settlement(s) in this range have no surcharge amount yet; they are not counted. Check Accounting \u2192 ATM before filing.`);

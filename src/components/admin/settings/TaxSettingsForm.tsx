@@ -104,7 +104,7 @@ export function TaxSettingsForm({
                 defaultValue={bpsToPct(settings.stateSalesRateBps)}
               />
             </Field>
-            <Field label="Local sales tax (%)" help="Port Orchard local portion. Currently 2.8%.">
+            <Field label="Local sales tax (%)" help="Port Orchard local portion (DOR loc. code 1802): 2.8% through 12/31/2026, 2.9% from 1/1/2027 (Kitsap law-enforcement +0.1%). Change it on 1/1/2027, not before.">
               <Input
                 name="localSalesPct"
                 type="number"

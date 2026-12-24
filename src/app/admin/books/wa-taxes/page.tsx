@@ -14,6 +14,8 @@ import { previewMonth } from "@/lib/accounting/wa-dor-service";
 import { formatCents } from "@/lib/accounting/cutover-core";
 import { pacificToday } from "@/lib/reports/timezone";
 import { accrueBoAction, fileDorPaymentAction } from "./actions";
+import { loadTaxRateReport } from "@/lib/accounting/tax-rate-verification";
+import { TaxRateCheckPanel } from "@/components/admin/settings/TaxRateCheckPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,10 @@ export default async function WaTaxesPage({
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }
 
-  const preview = await previewMonth(y, m).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+  const [preview, rateReport] = await Promise.all([
+    previewMonth(y, m).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) })),
+    loadTaxRateReport(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -55,6 +60,11 @@ export default async function WaTaxesPage({
       </div>
       {sp.ok ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2 text-xs font-bold text-emerald-200">{sp.ok}</div> : null}
       {sp.error ? <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] px-4 py-2 text-xs font-bold text-white/85">{sp.error}</div> : null}
+
+      <TaxRateCheckPanel report={rateReport} />
+      <p className="-mt-3 text-xs text-white/45">
+        Rates are changed in <a href="/admin/settings/tax" className="underline">Settings → Tax</a>. A month accrued after a scheduled change (e.g. December 2026 accrued in January 2027) still uses the rate in law for that month.
+      </p>
 
       <form className="flex items-end gap-2">
         <label className="text-xs text-white/60">

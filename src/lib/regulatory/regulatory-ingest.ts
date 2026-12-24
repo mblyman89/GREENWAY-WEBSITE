@@ -36,6 +36,14 @@ import {
   type IngestResult,
 } from "./regulatory-store";
 import { analyzeRegulatoryItem, isAiConfigured } from "./regulatory-analyst";
+import {
+  DOR_ADDRESS_RATE_URL,
+  parseDorAddressRates,
+  compareDorLookup,
+  checkTaxRates,
+} from "@/lib/accounting/tax-rate-verification-core";
+import { getBoRates, getTaxSettings } from "@/lib/reports/tax";
+import { pacificToday } from "@/lib/reports/timezone";
 
 const WIDGET_FEED_URL =
   "https://content.govdelivery.com/accounts/WALCB/widgets/WALCB_WIDGET_1/0.json";
@@ -205,6 +213,75 @@ export async function pollGovDeliveryFeed(): Promise<PollSummary> {
   return summary;
 }
 
+// ── 1b. Cron: tax-rate watch (BA-9) ─────────────────────────────────────────
+
+export type TaxRateWatchSummary = { checked: boolean; flagged: number; errors: string[] };
+
+/**
+ * Daily: ask WA DOR what the sales tax is at the store's address and compare
+ * it, plus the verified rate schedule, to what the POS is charging. Any
+ * mismatch becomes a Regulatory Watch item (source "wa-dor-rates") so it is
+ * seen and worked like any other notice. Deduped per distinct finding.
+ */
+export async function checkTaxRateWatch(): Promise<TaxRateWatchSummary> {
+  const out: TaxRateWatchSummary = { checked: false, flagged: 0, errors: [] };
+  const [settings, bo] = await Promise.all([getTaxSettings().catch(() => null), getBoRates()]);
+  if (!settings) {
+    out.errors.push("Tax settings could not be read.");
+    return out;
+  }
+  const stored = {
+    excise: settings.exciseRateBps,
+    state_sales: settings.stateSalesRateBps,
+    local_sales: settings.localSalesRateBps,
+    bo_retailing: bo.rates.retailing,
+    bo_service: bo.rates.service_and_other,
+  };
+  const today = pacificToday();
+  const findings: { id: string; title: string; body: string; url: string }[] = [];
+
+  const xml = await fetchText(DOR_ADDRESS_RATE_URL);
+  const live = xml ? parseDorAddressRates(xml) : null;
+  if (!live) out.errors.push("WA DOR address-rate lookup did not answer; tried again tomorrow.");
+  else {
+    out.checked = true;
+    const diffs = compareDorLookup(live, stored);
+    if (diffs.length) {
+      findings.push({
+        id: `dor-lookup:${live.period}:${live.locCode}:${live.stateBps}:${live.localBps}:${stored.state_sales}:${stored.local_sales}`,
+        title: `Sales tax rate check: DOR and Greenway disagree (${live.period})`,
+        body: `${diffs.join(" ")} Fix it in Settings → Tax (/admin/settings/tax) on the day the new rate takes effect. Source: ${DOR_ADDRESS_RATE_URL}`,
+        url: DOR_ADDRESS_RATE_URL,
+      });
+    }
+  }
+  for (const c of checkTaxRates(stored, today).checks) {
+    if (c.level === "ok") continue;
+    const target = c.level === "critical" ? c.expected : c.next?.value ?? c.expected;
+    findings.push({
+      id: `schedule:${c.key}:${c.level}:${target}:${c.stored}`,
+      title: `Tax rate ${c.level === "critical" ? "out of date" : "change coming"}: ${c.label}`,
+      body: `${c.message} ${c.steps.join(" ")}`,
+      url: (c.level === "critical" ? c.source : c.next?.source ?? c.source).url,
+    });
+  }
+  for (const f of findings) {
+    const res = await ingestRegulatoryItem({
+      sourceKey: "wa-dor-rates",
+      externalId: f.id,
+      title: f.title,
+      url: f.url,
+      ingestedVia: "cron",
+      publishedAt: new Date().toISOString(),
+      bodyText: f.body,
+    });
+    if (!res.ok) out.errors.push(`Tax-rate finding not saved: ${res.error}`);
+    else if (res.created) out.flagged++;
+  }
+  await touchSource("wa-dor-rates");
+  return out;
+}
+
 // ── 2. Manual: ingest from a URL ─────────────────────────────────────────────
 
 export async function ingestFromUrl(url: string): Promise<IngestResult & { analyzed?: boolean }> {
@@ -216,12 +293,12 @@ export async function ingestFromUrl(url: string): Promise<IngestResult & { analy
     return { ok: false, error: "That does not look like a valid URL." };
   }
   // SSRF guard: only fetch from the official sources we watch.
-  const allowed = ["lcb.wa.gov", "content.govdelivery.com", "app.leg.wa.gov", "lawfilesext.leg.wa.gov", "apps.leg.wa.gov"];
+  const allowed = ["lcb.wa.gov", "content.govdelivery.com", "app.leg.wa.gov", "lawfilesext.leg.wa.gov", "apps.leg.wa.gov", "dor.wa.gov"];
   const host = parsed.hostname.toLowerCase();
   if (parsed.protocol !== "https:" || !allowed.some((d) => host === d || host.endsWith(`.${d}`))) {
     return {
       ok: false,
-      error: "Only official sources can be fetched (lcb.wa.gov, content.govdelivery.com, leg.wa.gov).",
+      error: "Only official sources can be fetched (lcb.wa.gov, content.govdelivery.com, leg.wa.gov, dor.wa.gov).",
     };
   }
 
