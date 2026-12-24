@@ -614,9 +614,12 @@ export function classifyIn(
   };
 }
 
-/** The shipped door. Classifies against `SEED_EXPENSE_RULES`. */
-export function classifyExpense(line: ExpenseLine): ExpenseClassification {
-  return classifyIn(SEED_EXPENSE_RULES, line);
+/**
+ * The shipped door. Classifies against `SEED_EXPENSE_RULES`, with the owner's own
+ * rules (BA-12, `vendor-rule-core.ts`) in front of them when the caller has any.
+ */
+export function classifyExpense(line: ExpenseLine, ownerRules: readonly ExpenseRule[] = []): ExpenseClassification {
+  return classifyIn(ownerRules.length === 0 ? SEED_EXPENSE_RULES : [...ownerRules, ...SEED_EXPENSE_RULES], line);
 }
 
 /** Distinct accounts the seeded rule set can produce. */
