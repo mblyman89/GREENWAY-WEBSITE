@@ -170,7 +170,7 @@ export const ROUTINES: readonly Routine[] = [
       { do: "Enter the new payroll rates", why: "ESD and L&I mail new rates each December. Payroll refuses to run without them.", href: "/admin/books/payroll-rates", label: "Payroll Rates" },
       { do: "Give staff their W-2s and send them to Social Security", why: "Due January 31, or the next business day.", href: "/admin/books/form-w2", label: "Form W-2 & W-3 (Annual)" },
       { do: "File Form 940", why: "Due the same day as the W-2s.", href: "/admin/books/form-940", label: "Form 940 (Annual FUTA)" },
-      { do: "Send 1099s to contractors, attorneys and your landlord", why: "Due January 31, or the next business day. For 2026 use Sage's 1099 report. This system does not add up payments per vendor yet.", href: "/admin/books/vendor-payments", label: "Vendor Payments \u2192 Books" },
+      { do: "Send 1099s to contractors, attorneys and your landlord", why: "Due January 31, or the next business day. This report adds up what each one was paid. For 2026 use Sage's 1099 report.", href: "/admin/books/reports/vendor-1099", label: "1099 Vendor Totals" },
       { do: "Send the year's books to your CPA for the 1120-S", why: "Due March 15, or the next business day.", href: "/admin/books/financial-statements", label: "Financial Statements" },
     ],
   },

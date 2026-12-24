@@ -72,7 +72,7 @@ export function groupJournals(lines: readonly HistLine[]): Journal[] {
 
 export const DISCOUNT_ACCOUNT = "60900";
 const CASH_LIKE = (code: string) => code.startsWith("10");
-const CARD_ACCOUNT = "33000";
+export const CARD_ACCOUNT = "33000";
 const OVER_SHORT = "50920";
 
 export type PurchaseKind = "bill" | "freight" | "direct" | "other";
@@ -278,7 +278,7 @@ export function vendorLedgerToCsv(v: VendorLedger, label: string): string {
 
 /** Accounts money is paid FROM. */
 export const PAY_FROM_ACCOUNTS = ["10100", "10110", "10200", "10300", CARD_ACCOUNT] as const;
-const isPayFrom = (c: string) => (PAY_FROM_ACCOUNTS as readonly string[]).includes(c);
+export const isPayFrom = (c: string) => (PAY_FROM_ACCOUNTS as readonly string[]).includes(c);
 
 export type PaymentFacts = {
   /** vendor-pay:<id> → how it was paid and the check / confirmation number. */
@@ -310,7 +310,8 @@ export type PaymentHistory = {
 const PAY_MEMO = /^Vendor payment\s*\(([^)]*)\)\s+—\s+(.+?)\s+manifest\s+(\S+)\s*$/;
 const METHOD_TEXT: Record<string, string> = { ach: "ACH", check: "Check", wire: "Wire", cash: "Cash", other: "Other" };
 
-function payeeFor(j: Journal, debits: HistLine[]): { payee: string; method: string } {
+/** Who a payment went to, read from its memo. Shared with the 1099 report. */
+export function payeeFor(j: Journal, debits: HistLine[]): { payee: string; method: string } {
   const memo = j.memo.trim();
   const m = PAY_MEMO.exec(memo);
   if (m) return { payee: m[2].trim(), method: METHOD_TEXT[m[1].trim().toLowerCase()] ?? m[1].trim() };

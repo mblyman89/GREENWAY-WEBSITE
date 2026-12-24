@@ -212,8 +212,8 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "Send a 1099-NEC to each contractor, accountant or attorney, and a 1099-MISC to a landlord, paid $2,000 or more LAST year by cash, check or bank transfer. Corporations are generally left out, except attorneys. Card payments are left out. The 1099-NEC goes to the IRS by this date as well. For 2026, take the totals from Sage's 1099 report.",
     authority: "IRC 6041 / 6041A / 6071(c); IRS Instructions for Forms 1099-MISC and 1099-NEC",
     cadence: "annual",
-    href: "/admin/books/vendor-payments",
-    hrefLabel: "Open Vendor Payments",
+    href: "/admin/books/reports/vendor-1099",
+    hrefLabel: "Open 1099 Vendor Totals",
   },
   {
     id: "form_1120s",
