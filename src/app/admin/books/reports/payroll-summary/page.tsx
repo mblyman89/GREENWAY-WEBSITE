@@ -84,7 +84,7 @@ export default async function PayrollSummaryPage({ searchParams }: { searchParam
                   <Fragment key={x.run.id}>
                     <tr className="border-t border-white/20">
                       <td colSpan={taxes.length + 5} className="p-2 font-semibold text-white print:text-black">
-                        <Link href={`/admin/books/pay-run?${new URLSearchParams({ payday: x.run.payDate }).toString()}`} className="hover:underline">
+                        <Link href={`/admin/books/pay-run?year=${x.run.payDate.slice(0, 4)}`} className="hover:underline">
                           Paid {x.run.payDate}
                         </Link>
                         {x.run.inBooks ? null : <span className="ml-2 text-xs font-normal text-orange-300">not in the books yet</span>}
