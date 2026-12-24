@@ -312,6 +312,28 @@ export const SSA_2026_WAGE_BASE: GuidanceAuthority = {
   source: "https://www.ssa.gov/oact/cola/cbb.html",
 };
 
+/**
+ * The 2027 SSA base (BA-8). Same page, next year's row. Like the 2026 record it
+ * carries its own test oracle: SSA states the maximum 2027 employee OASDI
+ * contribution outright ($11,922.60), and the suite asserts against it.
+ */
+export const SSA_2027_WAGE_BASE: GuidanceAuthority = {
+  id: "ssa-2027-contribution-benefit-base",
+  kind: "state_manual",
+  cite: "Social Security Administration, Contribution and Benefit Base (2027)",
+  quote:
+    "For earnings in 2027, this base is $192,300. The OASDI tax rate for wages paid in 2027 is set by " +
+    "statute at 6.2 percent for employees and employers, each. Thus, an individual with wages equal to " +
+    "or larger than $192,300 would contribute $11,922.60 to the OASDI program in 2027, and his or her " +
+    "employer would contribute the same amount.",
+  soWhat:
+    "Social Security stops at $192,300 of wages in 2027, up from $184,500. Sage applies the same ceiling " +
+    "once its 2027 tax update is installed, so a parallel run that disagrees on Social Security for a " +
+    "high earner late in the year points at one of the two systems still holding the 2026 figure. The " +
+    "most any one employee can pay in 2027 is $11,922.60, and the tests hold the software to it.",
+  source: "https://www.ssa.gov/oact/cola/cbb.html",
+};
+
 // ---------------------------------------------------------------------------
 // 3) FEDERAL — UNEMPLOYMENT (FUTA)
 // ---------------------------------------------------------------------------
@@ -527,6 +549,28 @@ export const LNI_MINIMUM_WAGE_ANNOUNCEMENT: GuidanceAuthority = {
 };
 
 /**
+ * The 2027 Washington minimum wage (BA-8). Announced by L&I on Sept. 30, 2026,
+ * exactly as the record above says it would be. The same release restates the
+ * federal figure, which is what lets the federal row cover 2027 on evidence
+ * dated for 2027 rather than on a 2024 fact sheet stretched forward.
+ */
+export const LNI_2027_MINIMUM_WAGE: GuidanceAuthority = {
+  id: "lni-2027-minimum-wage-announcement",
+  kind: "state_law",
+  cite: "WA Dept. of Labor & Industries, news release 26-17 (Sept. 30, 2026)",
+  quote:
+    "Washington's minimum wage will rise 3.5 percent next year to $17.73 an hour. ... The Washington " +
+    "State Department of Labor & Industries (L&I) announced the increase today; it takes effect Jan. 1, " +
+    "2027. ... The federal minimum wage remains $7.25 an hour.",
+  soWhat:
+    "The wage floor for Greenway's first payroll on January 1, 2027 is $17.73 an hour. Any hourly rate " +
+    "below that on a 2027 paycheck is an underpayment, and the pay run checks every rate against it. The " +
+    "last sentence matters for garnishments: the federal floor used to cap a creditor order is still " +
+    "$7.25 in 2027, so that row can be carried into 2027 on a 2027 document.",
+  source: "https://www.lni.wa.gov/news-events/article/26-17",
+};
+
+/**
  * THE FEDERAL MINIMUM WAGE — the other floor, and the one that was missing.
  *
  * WHY IT IS HERE AND NOT WITH THE WASHINGTON FIGURE ABOVE. They are different
@@ -632,6 +676,53 @@ export const ESD_PFML_2026_RATE: GuidanceAuthority = {
     "check in 2026 and nothing would have complained.",
   source:
     "https://esd.wa.gov/about-us/news-release/2025/paid-family-medical-leave-premium-rate-increases-113-2026",
+};
+
+/**
+ * The 2027 PFML premium (BA-8). ESD recalculated in October 2026, as the 2026
+ * record says it does every year. 1.2% is the statutory ceiling in RCW
+ * 50A.10.030, so this rate is at the top of what the law allows.
+ */
+export const ESD_PFML_2027_RATE: GuidanceAuthority = {
+  id: "esd-pfml-2027-rate-announcement",
+  kind: "state_manual",
+  cite: "WA Employment Security Department, news release (Oct. 16, 2026) \u2014 Paid Family & Medical Leave premium rate increases to 1.2% in 2027",
+  quote:
+    "Starting Jan. 1, 2027: The premium rate will be 1.2%. The rate for 2026 is 1.13%. Employers will " +
+    "pay 29.3% of the total premium and employees will pay 70.7%. ... By law, the Employment Security " +
+    "Department recalculates the premium rate annually in October based on program usage and premiums " +
+    "collected the previous year. ... Businesses classified by Employment Security as having fewer than " +
+    "50 employees are not required to pay the employer portion of the premium, unless they opt to do " +
+    "so. However, they must still collect the employee premium or pay employees' premiums on their behalf.",
+  soWhat:
+    "For 2027 the Paid Leave premium is 1.2% of wages and the employee share drops from 71.43% to 70.7% " +
+    "of it, so the amount withheld per $1,000 of wages goes from $8.07 to $8.48. Greenway still has fewer " +
+    "than 50 people, so it still owes only the employee share. Sage has to be given the same two numbers " +
+    "before the first 2027 payroll, or the parallel run will disagree on every single check.",
+  source:
+    "https://esd.wa.gov/about-us/news-release/2026/paid-family-medical-leave-premium-rate-increases-12-2027",
+};
+
+/**
+ * The 2027 unemployment taxable wage base (BA-8). The base is set from the
+ * average annual wage, which ESD publishes each June; the employer's RATE comes
+ * separately on the account's own rate notice, which is why this record answers
+ * the base and nothing else.
+ */
+export const ESD_2027_TAXABLE_WAGE_BASE: GuidanceAuthority = {
+  id: "esd-2027-taxable-wage-base",
+  kind: "state_manual",
+  cite: "WA Employment Security Department, news release (June 10, 2026) \u2014 New average annual wage estimates adjust unemployment insurance and paid leave benefits",
+  quote:
+    "Beginning in 2027, employers will pay unemployment payroll taxes on the first $82,000 paid to each " +
+    "employee, up from $78,200 in 2026.",
+  soWhat:
+    "Greenway's Washington unemployment tax stops at $82,000 of each person's 2027 wages instead of " +
+    "$78,200. The quarterly ESD return reports taxable and excess wages separately, so a wrong base " +
+    "shows up as a mismatch on the excess-wage line for anyone who earns more than $78,200. This record " +
+    "does NOT give Greenway's 2027 rate - that arrives on the account's own December rate notice.",
+  source:
+    "https://esd.wa.gov/about-us/news-release/2026/new-average-annual-wage-estimates-adjust-unemployment-insurance-and-paid-leave-benefits",
 };
 
 // ---------------------------------------------------------------------------
@@ -1469,6 +1560,7 @@ export const PAYROLL_TAX_AUTHORITIES: readonly GuidanceAuthority[] = [
   IRC_3101_EMPLOYEE_FICA,
   IRC_3111_EMPLOYER_FICA,
   SSA_2026_WAGE_BASE,
+  SSA_2027_WAGE_BASE,
   // FUTA
   IRC_3301_FUTA_RATE,
   IRC_3306_FUTA_WAGE_BASE,
@@ -1476,9 +1568,12 @@ export const PAYROLL_TAX_AUTHORITIES: readonly GuidanceAuthority[] = [
   // Washington
   RCW_50A_10_030_PFML,
   ESD_PFML_2026_RATE,
+  ESD_PFML_2027_RATE,
+  ESD_2027_TAXABLE_WAGE_BASE,
   RCW_50B_04_080_WA_CARES,
   WA_CARES_UNCAPPED,
   LNI_MINIMUM_WAGE_ANNOUNCEMENT,
+  LNI_2027_MINIMUM_WAGE,
   FEDERAL_MINIMUM_WAGE_FS30,
   // late filing / late payment — penalties and interest
   RCW_50_12_220_ESD_LATE,

@@ -96,6 +96,18 @@ const viewCodeNoStrings = blankStrings(viewCode);
 const ILLUSTRATION_DATE = "2026-12-18";
 /** Michael's first payroll, biweekly Fridays from 1 January 2027. */
 const FIRST_PAYROLL_DATE = "2027-01-01";
+/**
+ * A pay date with NO employee-side rate on file (no PFML, no minimum wage).
+ *
+ * Section 3 and the minimum-wage test in section 7 used FIRST_PAYROLL_DATE
+ * until BA-8 loaded ESD's published 2027 PFML rate and L&I's 2027 minimum wage.
+ * What they guard is the zero-rate path - a missing PFML premium silently
+ * computing $0.00 - not the particular year, so they now use the first date
+ * that genuinely has no PFML row. 2027-01-01 still cannot be RUN (SUTA and
+ * L&I notices are outstanding; see section 4), but the illustration can now
+ * work it, with the L&I gap reported as a note.
+ */
+const NO_EMPLOYEE_RATES_DATE = "2028-01-01";
 
 describe("0 the comment-stripping helper actually strips", () => {
   it("leaves real code behind", () => {
@@ -212,11 +224,11 @@ describe("2 the L&I premium is required by law, not voluntary", () => {
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 describe("3 an unevidenced rate stops the cheque", () => {
-  it("Michael's first payroll date refuses rather than computing", () => {
+  it("a date with no PFML rate on file refuses rather than computing", () => {
     // THE DEFECT THIS GUARDS. With `?? 0`, this date returned ok:true with PFML
     // withheld at $0.00 - a tidy cheque, silently wrong, and with disposable
     // earnings too HIGH so the garnishment took too much.
-    const built = buildIllustrationScenario(FIRST_PAYROLL_DATE, "child_support");
+    const built = buildIllustrationScenario(NO_EMPLOYEE_RATES_DATE, "child_support");
     const worked = buildNetPayWorkedExample(built.scenario);
     expect(worked.ok).toBe(false);
     if (worked.ok) throw new Error("unreachable");
@@ -225,7 +237,7 @@ describe("3 an unevidenced rate stops the cheque", () => {
   });
 
   it("every refusal names a code the mentor layer can explain", () => {
-    const built = buildIllustrationScenario(FIRST_PAYROLL_DATE, "child_support");
+    const built = buildIllustrationScenario(NO_EMPLOYEE_RATES_DATE, "child_support");
     const worked = buildNetPayWorkedExample(built.scenario);
     if (worked.ok) throw new Error("precondition: this date must refuse");
     const taught = new Set(NET_PAY_REFUSAL_LESSONS.map((l) => l.code as string));
@@ -236,7 +248,7 @@ describe("3 an unevidenced rate stops the cheque", () => {
 
   it("every refusal carries a concrete action, not just a diagnosis", () => {
     // Standing rule 64a: detection is not explanation.
-    const built = buildIllustrationScenario(FIRST_PAYROLL_DATE, "child_support");
+    const built = buildIllustrationScenario(NO_EMPLOYEE_RATES_DATE, "child_support");
     const worked = buildNetPayWorkedExample(built.scenario);
     if (worked.ok) throw new Error("precondition: this date must refuse");
     for (const r of worked.refusals) {
@@ -390,7 +402,7 @@ describe("7 the illustration derives its inputs from evidence", () => {
 
   it("with no minimum wage on file it derives nothing and refuses", () => {
     // The honest failure: no rate means no gross, not a plausible-looking one.
-    const built = buildIllustrationScenario(FIRST_PAYROLL_DATE, "child_support");
+    const built = buildIllustrationScenario(NO_EMPLOYEE_RATES_DATE, "child_support");
     expect(built.hourlyRateMilliCents).toBeNull();
     expect(built.scenario.grossWagesCents).toBe(0);
   });

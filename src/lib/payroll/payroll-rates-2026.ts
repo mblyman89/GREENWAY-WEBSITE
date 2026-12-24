@@ -101,6 +101,38 @@ const PFML_ROWS: PayrollRateRow[] = [
     documentId: "esd-news-release-2025-10-29",
     note: "Employers pay 28.57% of the PFML premium - but Greenway has under 50 employees and is relieved of this portion by RCW 50A.10.030(5)(a). Recorded because the waiver depends on headcount, which can change.",
   },
+  // BA-8: 2027. ESD news release Oct. 16, 2026. 1.2% is the RCW 50A.10.030
+  // statutory ceiling, which the registry permits (the check is "greater than").
+  {
+    key: "pfml_total",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 1_200, // 1.2%
+    unit: "milli_percent",
+    authorityId: "esd-pfml-2027-rate-announcement",
+    documentId: "esd-news-release-2026-10-16",
+    note: "2027 PFML total premium 1.2% of wages, up from 1.13%. ESD announced 2026-10-16. Closes 2027-12-31 because RCW 50A.10.030 resets the rate every year.",
+  },
+  {
+    key: "pfml_employee_share_of_total",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 70_700, // 70.7% OF THE PREMIUM, not of wages
+    unit: "milli_percent",
+    authorityId: "esd-pfml-2027-rate-announcement",
+    documentId: "esd-news-release-2026-10-16",
+    note: "Employees pay 70.7% of the 2027 PFML premium (down from 71.43%). A share of the premium, not a rate on wages: 1.2% x 70.7% = 0.8484% of wages withheld.",
+  },
+  {
+    key: "pfml_employer_share_of_total",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 29_300, // 29.3% OF THE PREMIUM
+    unit: "milli_percent",
+    authorityId: "esd-pfml-2027-rate-announcement",
+    documentId: "esd-news-release-2026-10-16",
+    note: "Employers pay 29.3% of the 2027 PFML premium - waived for Greenway while it has fewer than 50 employees (RCW 50A.10.030(5)(a)). Recorded because the waiver depends on headcount.",
+  },
 ];
 
 /**
@@ -219,6 +251,19 @@ const WA_SUTA_ROWS: PayrollRateRow[] = [
     documentId: "esd-2026-tax-rate-notice-000-073905-00-0",
     note: "2026 WA unemployment taxable wage base $78,200.00 per employee per year.",
   },
+  // BA-8: the 2027 BASE only. The 2027 UI and EAF RATES arrive on Greenway's
+  // own ESD rate notice and are deliberately NOT here until that notice is in
+  // hand - so a 2027 pay run still refuses on SUTA and names the notice.
+  {
+    key: "wa_suta_wage_base",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 8_200_000, // $82,000.00
+    unit: "cents",
+    authorityId: "esd-2027-taxable-wage-base",
+    documentId: "esd-news-release-2026-06-10",
+    note: "2027 WA unemployment taxable wage base $82,000.00 per employee per year, up from $78,200. ESD news release 2026-06-10. The 2027 UI/EAF rates are NOT implied by this row.",
+  },
 ];
 
 /**
@@ -277,6 +322,16 @@ const FICA_ROWS: PayrollRateRow[] = [
     documentId: "ssa-contribution-and-benefit-base-2026",
     note: "2026 Social Security (OASDI) taxable wage base $184,500.00, verified against SSA's published table. Medicare has no wage base. PFML uses this same ceiling by law (RCW 50A.10.030(4)); WA Cares deliberately does not.",
   },
+  {
+    key: "fica_oasdi_wage_base",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 19_230_000, // $192,300.00
+    unit: "cents",
+    authorityId: "ssa-2027-contribution-benefit-base",
+    documentId: "ssa-contribution-and-benefit-base-2027",
+    note: "2027 Social Security (OASDI) taxable wage base $192,300.00 per SSA, which also states the 2027 employee maximum of $11,922.60. PFML shares this ceiling (RCW 50A.10.030(4)); WA Cares and Medicare have none.",
+  },
 ];
 
 /**
@@ -323,6 +378,16 @@ const MINIMUM_WAGE_ROWS: PayrollRateRow[] = [
     authorityId: "lni-minimum-wage-announcement",
     documentId: "lni-2026-minimum-wage-announcement",
     note: "2026 Washington minimum wage $17.13/hour, up from $16.66. Closes 2026-12-31: RCW 49.46.020(2)(b) has L&I announce the next figure on September 30 2026, effective 2027-01-01. Until that notice exists this system refuses rather than reusing $17.13.",
+  },
+  {
+    key: "wa_minimum_wage",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 1_773_000, // $17.73/hr
+    unit: "milli_cents_per_hour",
+    authorityId: "lni-2027-minimum-wage-announcement",
+    documentId: "lni-news-release-26-17",
+    note: "2027 Washington minimum wage $17.73/hour, up 3.5% from $17.13. L&I news release 26-17, 2026-09-30, effective 2027-01-01.",
   },
 ];
 
@@ -404,6 +469,16 @@ const FEDERAL_MINIMUM_WAGE_ROWS: PayrollRateRow[] = [
     authorityId: "federal-minimum-wage-fs30",
     documentId: "dol-whd-fact-sheet-30",
     note: "Federal minimum wage $7.25/hour, in force since 2009-07-24 and quoted verbatim from DOL Fact Sheet #30 (December 2024), mirrored at docs/authorities/federal/dol-whd-fact-sheet-30.txt and re-verified character-for-character on every commit. Used ONLY for the 15 U.S.C. 1673(a)(2) garnishment floor - thirty times this figure per workweek. Washington's own floor under RCW 6.27.150 is thirty-five times the state minimum wage and is far higher, so it normally governs; both are computed and the engine reports which one bound. Closed 2026-12-31 like every other row here: the wage moves only by act of Congress and none is pending, but a rate left open-ended is how a stale figure reaches a real paycheck, and a stale federal floor lets a creditor take more than the law allows.",
+  },
+  {
+    key: "federal_minimum_wage",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    value: 725_000, // $7.25/hr
+    unit: "milli_cents_per_hour",
+    authorityId: "lni-2027-minimum-wage-announcement",
+    documentId: "lni-news-release-26-17",
+    note: "Federal minimum wage still $7.25/hour for 2027: L&I release 26-17 (2026-09-30) states \"The federal minimum wage remains $7.25 an hour.\" A separate 2027 row on 2027-dated evidence, rather than stretching the 2026 row past what Fact Sheet #30 was checked for. Used only for the 15 U.S.C. 1673(a)(2) garnishment floor.",
   },
 ];
 

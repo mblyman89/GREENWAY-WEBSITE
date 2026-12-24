@@ -504,8 +504,10 @@ export function computePayRunLine(args: {
         `No evidenced rate covers ${context.payDateIso} for: ${missingRates.join(", ")}. ` +
         `Every cheque needs these, so nothing can be computed for this pay date.`,
       whatToDo:
-        "Open Books → Payroll rates and enter the rate from the agency notice, attaching the " +
-        "notice itself. The system will not carry last year's figure forward — a rate that is " +
+        "Books → Net pay lists exactly which rates are missing for this pay date. Send the agency " +
+        "notice for each one to your developer: rates are evidenced rows in the rate table, entered " +
+        "as a reviewed change with the notice cited (there is no rate-entry screen). The system " +
+        "will not carry last year's figure forward — a rate that is " +
         "quietly one year stale produces a small, plausible error on every cheque for a year.",
     });
   }
