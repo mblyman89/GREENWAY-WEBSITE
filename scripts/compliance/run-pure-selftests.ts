@@ -145,6 +145,7 @@ import { __runEsdEamsCsvTests } from "../../src/lib/payroll/esd-eams-csv-core";
 import { __runExpenseClassificationCoreTests } from "../../src/lib/accounting/expense-classification-core";
 // books-84: the bank-feed expense wire (D-56 / D-37).
 import { __runBankExpenseCoreTests } from "../../src/lib/accounting/bank-expense-core";
+import { __runVendorRuleCoreTests } from "../../src/lib/accounting/vendor-rule-core";
 // books-85: the approval path (D-67) — decides approve-then-post vs post-only.
 import { __runApprovalCoreTests } from "../../src/lib/accounting/approval-core";
 import { __runLargeDraftNoticeCoreTests } from "../../src/lib/accounting/large-draft-notice-core";
@@ -2503,6 +2504,9 @@ __runLiquidVolumeTests();
 
   __runBankExpenseCoreTests();
   console.log("bank-expense-core self-tests: all passed");
+
+  __runVendorRuleCoreTests();
+  console.log("vendor-rule-core self-tests: all passed");
 
   __runApprovalCoreTests();
   // approval-core prints its own line; this is the registry's confirmation.
