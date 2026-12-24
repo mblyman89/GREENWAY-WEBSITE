@@ -147,6 +147,22 @@ export type InvoiceReconciliation = {
 
 const usd = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 
+/** The label every INFERRED credit carries (rule 3); stored on the manifest. */
+export const INFERRED_CREDIT_LABEL = "Printed invoice total is lower than its lines (credit inferred)";
+
+/**
+ * BA-4c: the part of a manifest's stored adjustments that was only INFERRED
+ * from a lower printed total (never printed in words). <= 0. PURE.
+ */
+export function inferredCreditOf(stored: unknown): number {
+  if (!Array.isArray(stored)) return 0;
+  let sum = 0;
+  for (const a of stored as { label?: unknown; amountMinor?: unknown }[]) {
+    if (a && a.label === INFERRED_CREDIT_LABEL && Number.isFinite(Number(a.amountMinor))) sum += Math.min(0, Number(a.amountMinor));
+  }
+  return sum;
+}
+
 /** Lines + adjustments vs the printed total. PURE. */
 export function reconcileInvoice(input: {
   linesMinor: number;
@@ -163,7 +179,7 @@ export function reconcileInvoice(input: {
   let gap = printed === null ? null : printed - computed;
   if (printed !== null && gap !== null && gap !== 0 && input.linesComplete) {
     if (gap < 0 && input.adjustments.length === 0 && -gap <= Math.round(input.linesMinor / 2)) {
-      inferred = { kind: "credit", amountMinor: gap, label: "Printed invoice total is lower than its lines (credit inferred)" };
+      inferred = { kind: "credit", amountMinor: gap, label: INFERRED_CREDIT_LABEL };
       note = `The invoice total (${usd(printed)}) is ${usd(-gap)} less than its lines (${usd(input.linesMinor)}); no credit was printed in words, so the difference is recorded as a credit. Check it against the invoice.`;
       gap = 0;
     } else if (gap > 0) {

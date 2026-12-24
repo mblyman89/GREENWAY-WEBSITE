@@ -51,7 +51,7 @@ import { submitAutoOrDraft } from "@/lib/accounting/posting-service";
 import { findReceiptJournal } from "@/lib/accounting/receipt-evidence";
 import { mapLotCategory } from "@/lib/accounting/receipt-category-core";
 import { classifyLotCost } from "@/lib/accounting/lot-cost-classification-core";
-import { liveManualMinor, parseManualAdjustments } from "@/lib/inventory/invoice-adjustments-core";
+import { inferredCreditOf, liveManualMinor, parseManualAdjustments } from "@/lib/inventory/invoice-adjustments-core";
 import { PAYLOAD_KIND_SELECT, isMigrationKind, migrationStockRefusal } from "@/lib/accounting/migration-stock-core";
 import {
   evaluateVendorBill,
@@ -59,6 +59,7 @@ import {
   type VendorBillInput,
   type VendorBillLineInput,
   threeWayMatch,
+  creditAwareMatchInput,
 } from "@/lib/accounting/vendor-bill-core";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -409,18 +410,29 @@ export async function postManifestVendorBill(
   // columns -> no credit line, exactly as before.
   const billLines = [...translated.lines];
   let billTotal = translated.totalCents;
+  let billCreditCents = 0;
+  let inferredCreditCents = 0;
+  let printedTotalCents: number | null = null;
   {
     const { data: adj, error: aErr } = await admin
       .from("inbound_manifests")
-      .select("invoice_adjustments_minor, invoice_manual_adjustments")
+      .select("invoice_adjustments_minor, invoice_manual_adjustments, invoice_adjustments, invoice_total_minor")
       .eq("id", manifestId)
       .maybeSingle();
     if (!aErr && adj) {
-      const a = adj as { invoice_adjustments_minor: number | null; invoice_manual_adjustments: unknown };
+      const a = adj as {
+        invoice_adjustments_minor: number | null;
+        invoice_manual_adjustments: unknown;
+        invoice_adjustments: unknown;
+        invoice_total_minor: number | null;
+      };
       const credit =
         Math.min(0, Number(a.invoice_adjustments_minor) || 0) +
         Math.min(0, liveManualMinor(parseManualAdjustments(a.invoice_manual_adjustments)));
+      printedTotalCents = a.invoice_total_minor === null ? null : Number(a.invoice_total_minor);
+      inferredCreditCents = inferredCreditOf(a.invoice_adjustments);
       if (credit < 0 && billTotal + credit > 0) {
+        billCreditCents = credit;
         billLines.push({
           lineNo: billLines.length + 1,
           purchaseKindCode: "purchase_discount",
@@ -462,15 +474,27 @@ export async function postManifestVendorBill(
     );
   }
 
-  // BK2: three-way match on evidence already in hand. ordered = the manifest lots' cost,
-  // received = the same total only when the ledger holds this delivery's goods receipt,
-  // invoiced = the bill after vendor credits. Zero tolerance; any gap leaves a draft.
-  const match = threeWayMatch({
-    orderedCents: translated.totalCents,
-    receivedCents: evidence.kind === "raised" ? translated.totalCents : null,
-    invoicedCents: billTotal,
-    toleranceCents: 0,
+  // BK2 + BA-4c: three-way match on evidence already in hand, on ONE basis.
+  // ordered/received = the manifest lots' cost after the documented credit
+  // (received only when the ledger holds this delivery's goods receipt);
+  // invoiced = the total the vendor printed (else the bill). Zero tolerance;
+  // an undocumented gap, a large inferred credit or a printed total that
+  // differs from the bill leaves a draft for a human.
+  const { note: matchNote, ...matchInput } = creditAwareMatchInput({
+    linesCents: translated.totalCents,
+    billCreditCents,
+    inferredCreditCents: billCreditCents < 0 ? inferredCreditCents : 0,
+    printedTotalCents,
+    goodsReceived: evidence.kind === "raised",
   });
+  const match = threeWayMatch(matchInput);
+  if (!match.matched && matchNote) {
+    try {
+      await admin.from("manifest_events").insert({ manifest_id: manifestId, event_type: "vendor_bill_draft", note: matchNote, actor_id: null });
+    } catch {
+      /* the timeline is best-effort */
+    }
+  }
   const posted = await submitAutoOrDraft({
     entityCode: journal.entityCode,
     journalDate: journal.journalDate,

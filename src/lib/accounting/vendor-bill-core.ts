@@ -1840,6 +1840,75 @@ export function threeWayMatch(input: ThreeWayMatchInput): ThreeWayMatchResult {
   };
 }
 
+/**
+ * BA-4c (owner, Bellevue: "the total invoice is 2974.70, however, there is one
+ * line item that is a credit, for 299.70, reducing the invoice total to 2675.
+ * we paid 2675 ... make sure line item credits and such get special treatment
+ * or are included and not missed").
+ *
+ * The three documents must be compared on the SAME basis. The manifest lots are
+ * GROSS (before the vendor's credit); the bill is NET (after it). Comparing
+ * gross to net turned every documented credit into a false "mismatch" and left
+ * the bill as a draft. Here the order/receipt side is the lines PLUS the
+ * documented credit, and the invoice side is the total the vendor PRINTED when
+ * one was read (else the bill). So:
+ *   - a credit printed in words, or one a manager added by hand, matches;
+ *   - a credit only INFERRED from a lower printed total matches only when it
+ *     is rounding (<= $1.00); anything larger is a human's call (draft);
+ *   - a printed total that differs from the bill (tax, freight, a fee the
+ *     lines do not carry) never auto-posts.
+ * PURE.
+ */
+export const INFERRED_CREDIT_AUTO_LIMIT_CENTS = 100;
+
+/**
+ * BA-4c: the bill date for a delivery = its accept day in Pacific time (the
+ * day the payable arose). Falls back to `fallback` when unknown. PURE.
+ */
+export function billDateForAccepted(acceptedAtIso: string | null, fallback: string): string {
+  if (!acceptedAtIso) return fallback;
+  const d = new Date(acceptedAtIso);
+  if (Number.isNaN(d.getTime())) return fallback;
+  const day = d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : fallback;
+}
+
+export function creditAwareMatchInput(input: {
+  /** Gross lines (the manifest lots' cost). */
+  linesCents: number;
+  /** Credit actually put on the bill (<= 0): printed + inferred + manual. */
+  billCreditCents: number;
+  /** Part of billCreditCents that was only inferred (<= 0). */
+  inferredCreditCents: number;
+  /** The vendor's printed invoice total, when one was read. */
+  printedTotalCents: number | null;
+  /** True when the ledger already holds this delivery's goods receipt. */
+  goodsReceived: boolean;
+}): ThreeWayMatchInput & { note: string | null } {
+  const credit = Math.min(0, Math.round(input.billCreditCents));
+  const inferred = Math.max(credit, Math.min(0, Math.round(input.inferredCreditCents)));
+  const billCents = input.linesCents + credit;
+  // An inferred credit above the rounding limit is not evidence: compare the
+  // gross lines, so the gap shows and a human decides.
+  const trustedCredit = -inferred > INFERRED_CREDIT_AUTO_LIMIT_CENTS ? credit - inferred : credit;
+  const expected = input.linesCents + trustedCredit;
+  const printed = input.printedTotalCents !== null && input.printedTotalCents > 0 ? input.printedTotalCents : null;
+  const invoiced = printed ?? billCents;
+  let note: string | null = null;
+  if (printed !== null && printed !== billCents) {
+    note = `The invoice prints ${formatCents(printed)} but the bill comes to ${formatCents(billCents)} (lines ${formatCents(input.linesCents)}${credit ? `, credits ${formatCents(credit)}` : ""}). Check the invoice before approving.`;
+  } else if (trustedCredit !== credit) {
+    note = `A ${formatCents(-inferred)} credit was inferred from the printed total (no credit was printed in words). Confirm it on the invoice before approving.`;
+  }
+  return {
+    orderedCents: expected,
+    receivedCents: input.goodsReceived ? expected : null,
+    invoicedCents: invoiced,
+    toleranceCents: 0,
+    note,
+  };
+}
+
 // ===========================================================================
 // 11) THE VISUAL MODEL — because Michael learns visually.
 // ===========================================================================
