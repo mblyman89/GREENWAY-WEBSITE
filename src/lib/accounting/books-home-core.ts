@@ -148,6 +148,7 @@ export const ROUTINES: readonly Routine[] = [
       { do: "Pay the LCB excise and send the LIQ-1295", why: "Due the 20th. Late costs 2% a month.", href: "/admin/compliance/taxes-owed", label: "Taxes Owed" },
       { do: "Work out B&O tax, then file and pay the state return", why: "Due the 25th. Late costs at least 9%.", href: "/admin/books/wa-taxes", label: "WA Taxes (DOR)" },
       { do: "Mark both returns done", why: "The reminders repeat every day until you do.", href: "/admin/compliance/calendar", label: "Compliance Calendar" },
+      { do: "Make this month's repeating entries", why: "Rent, insurance and anything else you set to repeat waits here for one press.", href: "/admin/books/journal?tab=repeat", label: "General Journal, Repeating" },
       { do: "Record loan payments", why: "Only the interest is a cost. The rest pays down the loan.", href: "/admin/books/loans", label: "Loans \u2192 Books" },
       { do: "Record depreciation", why: "It spreads the cost of equipment over its life.", href: "/admin/books/fixed-assets", label: "Fixed Assets" },
       { do: "Reconcile the bank to the statement", why: "It proves the books and the bank agree.", href: "/admin/books/bank", label: "Bank & Reconcile" },

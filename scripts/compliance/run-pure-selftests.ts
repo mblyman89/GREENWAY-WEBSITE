@@ -640,6 +640,8 @@ import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-co
 import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
 import { __runDraftDiscardCoreTests } from "../../src/lib/accounting/draft-discard-core"; // BA-15
 import { __runFilingCenterTests } from "../../src/lib/accounting/filing-center-core";
+import { __runRepeatingEntriesTests } from "../../src/lib/accounting/repeating-entries-core";
+import { __runBudgetTests } from "../../src/lib/accounting/reports/budget-core";
 import { __runVendor1099Tests } from "../../src/lib/accounting/reports/vendor-1099-core";
 import { __runCogsBothWaysTests } from "../../src/lib/accounting/reports/cogs-both-ways-core";
 import { __runPayrollReportsTests } from "../../src/lib/payroll/payroll-reports-core";
@@ -3204,6 +3206,8 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
   assertRan("draft-discard-core", __runDraftDiscardCoreTests(), 20); // BA-15: which drafts may be discarded and where each is made again
   assertRan("filing-center-core", __runFilingCenterTests(), 12); // GAPS-1: every return has steps, a door and proof to keep
+  assertRan("repeating-entries-core", __runRepeatingEntriesTests(), 20); // GAPS-1: due dates, short months, one draft per month
+  assertRan("budget-core", __runBudgetTests(), 17); // GAPS-1: the actual side is the P&L's own
   assertRan("vendor-1099-core", __runVendor1099Tests(), 17); // GAPS-1: who needs a 1099, and every paid dollar accounted for
   assertRan("cogs-both-ways-core", __runCogsBothWaysTests(), 12); // GAPS-1: cost of goods sold, our way and the conservative way
   assertRan("payroll-reports-core", __runPayrollReportsTests(), 17); // GAPS-1: gross to net, tax liability, employer cost

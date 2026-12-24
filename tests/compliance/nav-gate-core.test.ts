@@ -356,6 +356,7 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/payroll-liability",
       "/admin/books/reports/employer-cost",
       "/admin/books/reports/vendor-1099",
+      "/admin/books/reports/budget",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just

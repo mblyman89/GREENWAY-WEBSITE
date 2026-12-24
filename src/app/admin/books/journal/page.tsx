@@ -21,6 +21,11 @@ import type { AdvisorEntityCode } from "@/lib/accounting/journal-advisor-core";
 import { listAccounts, isEntityCode, getManualAccountUsage } from "@/lib/accounting/ledger-store";
 import { JournalEntryForm, type AccountOption } from "./JournalEntryForm";
 import { JournalExplainer } from "./JournalExplainer";
+import { RepeatPanel, type RepeatCheck } from "./RepeatPanel";
+import { ENTITY_CODES, ENTITY_LABELS } from "@/lib/accounting/ledger-store";
+import { readBooksSetting } from "@/lib/accounting/books-settings-store";
+import { previewManualJournal } from "@/lib/accounting/journal-entry-service";
+import { dateIn, dueRepeats, parseRepeatingEntries } from "@/lib/accounting/repeating-entries-core";
 import { PageTabs } from "@/components/admin/ui/PageTabs";
 import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
@@ -39,14 +44,17 @@ function pacificToday(): string {
 export default async function JournalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity?: string; tab?: string }>;
+  searchParams: Promise<{ entity?: string; tab?: string; ok?: string; err?: string; check?: string; month?: string }>;
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
   const entity: AdvisorEntityCode =
     sp.entity && isEntityCode(sp.entity) ? (sp.entity as AdvisorEntityCode) : "greenway";
+  const repeats = isSupabaseServiceConfigured ? await readBooksSetting("books_repeating_entries", "your repeating entries", parseRepeatingEntries) : null;
+  const waiting = repeats?.ok ? dueRepeats(repeats.value, pacificToday()).length : 0;
   const tabs: TabSpec[] = [
     { key: "write", label: "Write entry" },
+    { key: "repeat", label: waiting > 0 ? `Repeating (${waiting})` : "Repeating" },
     { key: "help", label: "Help" },
   ];
   const tab = resolveTab(tabs, { tab: sp.tab }, "write");
@@ -77,6 +85,14 @@ export default async function JournalPage({
         allowedEntities: a.allowed_entity_codes,
       }))
     : [];
+
+  // The entry the advisor asked about, checked again so its exact words show here.
+  let check: RepeatCheck | null = null;
+  const asked = tab === "repeat" && repeats?.ok && sp.check && /^\d{4}-\d{2}$/.test(sp.month ?? "") ? repeats.value.find((x) => x.id === sp.check) : undefined;
+  if (asked && sp.month) {
+    const p = await previewManualJournal({ entityCode: asked.entityCode, journalDate: dateIn(sp.month, asked.day), memo: asked.memo, lines: asked.lines });
+    check = { id: asked.id, month: sp.month, codes: p.unacknowledged, findings: (p.verdict?.findings ?? []).filter((f) => p.unacknowledged.includes(f.code)) };
+  }
 
   return (
     <div className="space-y-6">
@@ -114,7 +130,12 @@ export default async function JournalPage({
 
       {tab === "help" ? <JournalExplainer /> : null}
 
-      {tab === "write" && !accountsResult.ok && (
+      {tab === "repeat" && repeats && !repeats.ok ? <p role="alert" className="rounded-xl border border-orange-400/50 bg-orange-400/10 p-4 text-sm text-orange-100">{repeats.error}</p> : null}
+      {tab === "repeat" && repeats?.ok ? (
+        <RepeatPanel entries={repeats.value} accounts={accounts} entities={ENTITY_CODES.map((c) => ({ code: c, label: ENTITY_LABELS[c] }))} today={pacificToday()} check={check} ok={sp.ok} err={sp.err} />
+      ) : null}
+
+      {tab !== "help" && !accountsResult.ok && (
         <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-4 text-sm text-white/80">
           The chart of accounts didn&apos;t load, so there&apos;s nothing safe to post
           against yet. No entry can be written until it does.
