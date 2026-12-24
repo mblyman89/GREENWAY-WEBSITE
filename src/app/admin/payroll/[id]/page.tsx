@@ -128,7 +128,7 @@ export default async function PayrollRunPage({
 
       <AdminPageHeader
         title={runTitle}
-        subtitle={`Pay date ${run.pay_date} · manually enter the amounts from your Sage paystubs, then generate the bank ACH file.`}
+        subtitle={`Pay date ${run.pay_date} · check the net pay, then generate the bank ACH file.`}
       />
 
       {msg ? (
@@ -235,16 +235,16 @@ export default async function PayrollRunPage({
         id="payroll-run-help"
         title="How this works"
         steps={[
-          "Run payroll in Sage as you normally do and print/open each employee's paystub.",
-          "Type each employee's net pay (required) here. Gross, taxes and deductions are optional but let the row self-check against net pay.",
-          "Bank details come from Admin → Banking (the vault, owner/admin only) — they show read-only here and can't be changed at pay time.",
+          "Post the pay run first (Accounting → Pay run). That fills in every amount here for you.",
+          "No pay run posted for this date? Type each employee's net pay from the Sage paystub instead. Gross, taxes and deductions are optional but let the row self-check.",
+          "Bank details come from Admin → Banking (the vault, owner/admin only) — they show read-only here and can't be changed at pay time. Anyone with no bank details is left out of the file and named, so you know who gets a check.",
           "Click Save entries, confirm the totals match Sage, then Generate ACH file.",
           "Download the .ach file and upload it to Timberland Bank's Jack Henry portal for direct deposit.",
         ]}
       >
         <p className="text-sm text-[var(--admin-text-muted)]">
-          This does not connect to Sage automatically — you enter the final
-          amounts yourself so nothing is guessed. The generated file is a standard
+          Amounts filled in from a posted pay run cannot be changed here, except
+          net pay, because the 941 and W-2 are built from them. The generated file is a standard
           NACHA PPD credit file (routing check digits and totals are validated
           before it is written).
         </p>

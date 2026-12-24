@@ -375,7 +375,7 @@ The shop credit card's statement is paid from the operating account. The purchas
 
 | event | exists | reachable | correct | accepted | idempotent | married | defect |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `payroll_run_accrued` | yes | yes | yes | yes | part | NO | D-68 |
+| `payroll_run_accrued` | yes | yes | yes | yes | yes | NO | D-68 |
 | `net_pay_disbursed` | NO | NO | NO | NO | NO | part | D-38 |
 | `payroll_tax_remitted` | NO | NO | NO | NO | NO | NO | D-38 |
 | `garnishment_remitted` | NO | NO | NO | NO | NO | NO | D-38 |
@@ -392,10 +392,10 @@ A payroll run is calculated: gross wages, employee withholding, employer taxes, 
 - **reachable: PRESENT** -- books-86 wired it. The chain is payroll-posting-core.ts#planPayrollPosting -> payroll-posting-service.ts#postPayrollRun -> app/admin/books/pay-run/actions.ts#postPayrollAction, rendered by PostPayrollButton.tsx on /admin/books/pay-run. A test in ledger-census.test.ts re-derives this chain from disk and asserts the builder has exactly ONE caller, so a cut wire fails a gate.
 - **correct: PRESENT** -- Balanced and 280E-classed in its own self-tests, which are registered in run-pure-selftests.ts. payroll-posting-core.ts adds 51 tests and a 16-mutation probe (mutate-slice-books-86.py, 16/16 caught).
 - **accepted: PRESENT** -- postPayrollRun calls supabase.rpc('gl_post_payroll_run') on a createBooksClient() session, so auth.uid() is the signed-in human and is_owner() can pass. Refusals are translated by gl-refusal-core.ts#explainGlRefusal, which already carries plain-English text for GL_NOT_OWNER and every GL_PAYROLL_* code.
-- **idempotent: PARTIAL** -- payrollSourceRef gives a stable key (payroll:entity:start:end:paydate), so a second click is refused as a duplicate. But p_run_id is sent as null, because nothing links a pay PERIOD to a payroll_runs row, so the database cannot raise GL_PAYROLL_RUN_CHANGED when the money behind an already-posted run changes. The fingerprint travels in the assumption note so the change is at least visible on the entry. Double-posting is prevented; a CHANGED run is not yet detected by the database, and that missing link is recorded as D-68 rather than guessed at.
+- **idempotent: PRESENT** -- payrollSourceRef gives a stable key (payroll:entity:start:end:paydate), so a second click is refused as a duplicate. BA-11 saves the run first (pay-run-persist-store.ts#saveComputedPayRun) and sends its id, so gl_post_payroll_run raises GL_PAYROLL_RUN_CHANGED when the money behind an already-posted run changes.
 - **married: MISSING** -- src/lib/payroll/payroll-reconcile-core.ts#reconcilePayroll matches runs to bank withdrawals and posts nothing. Accruing payroll and clearing it against the ACH debit are two different slices; this row is the accrual.
 
-**If this stays broken:** Wages are the largest expense after product. The 61000 split is also a 280E matter: labour that handles inventory is deductible through COGS, and labour that sells is not. That logic is now reachable from the screen. What remains is the run link (D-68) and clearing the accrual against the bank.
+**If this stays broken:** Wages are the largest expense after product. The 61000 split is also a 280E matter: labour that handles inventory is deductible through COGS, and labour that sells is not. That logic is now reachable from the screen. What remains is clearing the accrual against the bank.
 
 ### `payroll_cycle.net_pay_disbursed`
 

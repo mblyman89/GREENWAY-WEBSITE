@@ -57,6 +57,8 @@ import "server-only";
 import { createBooksClient } from "@/lib/supabase/books-client";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireStaff } from "@/lib/auth/session";
+import { saveComputedPayRun } from "@/lib/payroll/pay-run-persist-store";
+import { rebuildYtdFromLines } from "@/lib/payroll/ytd-store";
 import { canReadBooks } from "./books-view-core";
 import { explainGlRefusal } from "./gl-refusal-core";
 import { findLaborRole, LABOR_ROLES } from "./payroll-cogs-core";
@@ -387,6 +389,21 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
     };
   }
 
+  // SAVE THE RUN FIRST (BA-11, D-68). These rows are what the 941, the W-2 and
+  // next payday's Social Security limit read. Saved before the entry, so the
+  // books can never hold a payroll the tax forms do not know about.
+  const saved = await saveComputedPayRun({
+    periodId,
+    periodLabel: run.periodLabel,
+    payDateIso: run.payDateIso,
+    fingerprint: plan.contentFingerprint,
+    lines: run.result.lines,
+    actorId: session.profile.id,
+  });
+  if (!saved.ok) {
+    return { ok: false, code: "PAYROLL_NOT_SAVED", message: saved.message, whatToDo: saved.whatToDo, refusals: [] };
+  }
+
   // THE SESSION CLIENT. See the header — the admin client would make
   // auth.uid() null and is_owner() false, and the RPC would refuse.
   const supabase = await createBooksClient();
@@ -399,13 +416,9 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
     p_lines: plan.lines,
     p_expected_cents: plan.expectedCents,
     p_assumption_note: assumptionNote(plan.contentFingerprint),
-    // No run id: nothing links a pay PERIOD to a payroll_runs row today, so
-    // there is no id to send. Written as an explicit null rather than omitted,
-    // because the consequence is real and is recorded as a defect: without it
-    // the database cannot detect that an already-posted run has CHANGED. The
-    // fingerprint travels in the assumption note so the change is at least
-    // visible on the entry itself.
-    p_run_id: null,
+    // The saved run. With it the database can tell that a posted run has since
+    // CHANGED, and refuse instead of booking it twice (GL_PAYROLL_RUN_CHANGED).
+    p_run_id: saved.runId,
     p_content_fingerprint: plan.contentFingerprint,
   });
 
@@ -423,6 +436,15 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
   const row = (data ?? {}) as Record<string, unknown>;
   const duplicate = row.outcome === "duplicate";
 
+  // The entry is in the books by now, so a failure here is reported, not thrown.
+  const extra: string[] = [...saved.warnings];
+  if (!saved.changedSincePosted) {
+    const rebuilt = await rebuildYtdFromLines(saved.employeeIds, Number(run.payDateIso.slice(0, 4)));
+    if (!rebuilt.ok) {
+      extra.push(`The entry IS in the books, but the year-to-date totals were not updated: ${rebuilt.message} Press Post again: it will not post twice.`);
+    }
+  }
+
   return {
     ok: true,
     journalId: (row.journal_id as string) ?? null,
@@ -432,21 +454,19 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
         : Number(row.journal_no),
     status: (row.status as string) ?? null,
     duplicate,
-    message: duplicate
+    message: [duplicate
       ? "This payroll was already in the books. Nothing was posted twice — the original entry " +
         "is unchanged."
       : "Payroll is recorded as a draft entry, with every line carrying its §280E label. It " +
-        "will appear under Waiting to Post for you to approve.",
+        "will appear under Waiting to Post for you to approve.", ...extra].join(" "),
   };
 }
 
 /**
  * The sentence stored on the entry saying what it rests on.
  *
- * The fingerprint is included because there is no run id to stamp: it is the
- * only durable record on the journal itself of WHICH version of the payroll
- * figures produced it. Without it, a corrected payroll re-posted under the same
- * source reference would be silently treated as a duplicate.
+ * The fingerprint is on the saved run as well (gl_content_fingerprint). It is
+ * repeated here so the entry itself shows which version of the figures made it.
  */
 function assumptionNote(fingerprint: string): string {
   return (

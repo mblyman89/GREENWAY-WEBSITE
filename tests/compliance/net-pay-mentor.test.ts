@@ -124,8 +124,10 @@ describe("the exported-function scrape can see async engines", () => {
     expect([...found].sort()).toEqual(
       [
         "applyRunToYtd",
+        "loadYtdBeforePayDate",
         "loadYtdBoard",
         "loadYtdForEmployee",
+        "rebuildYtdFromLines",
         "reconcileEmployeeYtd",
         "unapplyRunFromYtd",
       ].sort(),

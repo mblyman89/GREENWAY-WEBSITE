@@ -121,6 +121,7 @@ const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cent
 type RunRow = {
   readonly id: string;
   readonly pay_date: string;
+  readonly status: string;
 };
 
 type LineRow = {
@@ -177,7 +178,7 @@ export async function loadForm940(
 
   const { data: runData, error: runError } = await admin
     .from("payroll_runs")
-    .select("id, pay_date")
+    .select("id, pay_date, status")
     .gte("pay_date", start)
     .lte("pay_date", end)
     .order("pay_date", { ascending: true });
@@ -190,7 +191,8 @@ export async function loadForm940(
     };
   }
 
-  const runs = (runData ?? []) as readonly RunRow[];
+  // A void run never happened. Same rule as the 941.
+  const runs = ((runData ?? []) as readonly RunRow[]).filter((r) => r.status !== "void");
   const runIds = runs.map((r) => r.id);
   const payDateOf = new Map(runs.map((r) => [r.id, r.pay_date] as const));
 

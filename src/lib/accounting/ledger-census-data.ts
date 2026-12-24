@@ -1355,16 +1355,13 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "text for GL_NOT_OWNER and every GL_PAYROLL_* code.",
       },
       idempotent: {
-        status: "PARTIAL",
+        status: "PRESENT",
         evidence:
-          "payrollSourceRef gives a stable key (payroll:entity:start:end:paydate), " +
-          "so a second click is refused as a duplicate. But p_run_id is sent as " +
-          "null, because nothing links a pay PERIOD to a payroll_runs row, so the " +
-          "database cannot raise GL_PAYROLL_RUN_CHANGED when the money behind an " +
-          "already-posted run changes. The fingerprint travels in the assumption " +
-          "note so the change is at least visible on the entry. Double-posting is " +
-          "prevented; a CHANGED run is not yet detected by the database, and that " +
-          "missing link is recorded as D-68 rather than guessed at.",
+          "payrollSourceRef gives a stable key (payroll:entity:start:end:paydate), so a " +
+          "second click is refused as a duplicate. BA-11 saves the run first " +
+          "(pay-run-persist-store.ts#saveComputedPayRun) and sends its id, so " +
+          "gl_post_payroll_run raises GL_PAYROLL_RUN_CHANGED when the money behind an " +
+          "already-posted run changes.",
       },
       married: {
         status: "MISSING",
@@ -1379,7 +1376,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
       "Wages are the largest expense after product. The 61000 split is also a 280E " +
       "matter: labour that handles inventory is deductible through COGS, and labour " +
       "that sells is not. That logic is now reachable from the screen. What remains " +
-      "is the run link (D-68) and clearing the accrual against the bank.",
+      "is clearing the accrual against the bank.",
   },
 
   {
