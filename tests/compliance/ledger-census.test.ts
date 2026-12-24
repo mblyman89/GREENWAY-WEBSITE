@@ -433,7 +433,9 @@ describe("the unreachable subsystems really are unreachable (negative control)",
 
   const subtrees: Array<[string, string]> = [
     ["src/lib/pos", "point of sale"],
-    ["src/lib/payroll", "payroll"],
+    // src/lib/payroll moved OUT in BA-14, when recording a payroll payment was
+    // wired. As with registers, it becomes a positive control below, pinned to
+    // the one file allowed to post.
     ["src/lib/purchasing", "purchasing"],
     ["src/lib/plaid", "the bank feed"],
     ["src/lib/crypto", "crypto"],
@@ -463,6 +465,18 @@ describe("the unreachable subsystems really are unreachable (negative control)",
       ).toEqual([]);
     });
   }
+
+  // BA-14 (rule 89, STATED): inverted from "nothing under src/lib/payroll posts".
+  it("exactly one file under src/lib/payroll writes to the ledger: payroll payments", () => {
+    const posters = walk("src/lib/payroll").filter((f) =>
+      LEDGER_CALL.test(
+        read(f)
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .replace(/^\s*\/\/.*$/gm, ""),
+      ),
+    );
+    expect(posters).toEqual(["src/lib/payroll/payroll-payment-store.ts"]);
+  });
 
   // INVERTED in books-86, not deleted.
   //
@@ -1116,7 +1130,10 @@ describe("the summary tells Michael the truth and leads with the bad news", () =
     // BA-2 lowers it again, 0.14 -> 0.12: /admin/books/conversion reaches
     // cutover_inventory_load (approveOpeningInventory).
     // STATED per rule 89: MEASURED 5/40 = 0.125.
-    expect(s.unreachable / s.total).toBeGreaterThan(0.12);
+    // BA-14 lowers it again, 0.12 -> 0.04: /admin/books/payroll-payments reaches
+    // net_pay_disbursed, payroll_tax_remitted and garnishment_remitted.
+    // STATED per rule 89: MEASURED 2/40 = 0.05.
+    expect(s.unreachable / s.total).toBeGreaterThan(0.04);
   });
 
   it("leads with what cannot post rather than with how much was catalogued", () => {

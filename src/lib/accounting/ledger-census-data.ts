@@ -1386,26 +1386,31 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     event:
       "Net pay leaves the operating account by ACH, then the debit appears in the " +
       "Plaid feed.",
-    sourceKind: "payroll",
+    sourceKind: "bank",
     entityCode: "greenway",
     accountCodes: ["31000", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/payroll/payroll-payment-core.ts#planPayment",
+    poster: "src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment",
     layers: {
-      exists: {
-        status: "MISSING",
-        evidence: "No builder clears 31000 Accrued Payroll against cash.",
-      },
-      reachable: { status: "MISSING", evidence: "No payroll path reaches the ledger." },
-      correct: { status: "MISSING", evidence: "Nothing to evaluate." },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No ref convention for an ACH batch." },
-      married: {
-        status: "PARTIAL",
+      exists: { status: "PRESENT", evidence: "payroll-payment-core.ts#planPayment debits 31000 and credits the bank." },
+      reachable: {
+        status: "PRESENT",
         evidence:
-          "payroll-reconcile-core.ts (P6b) matches the run to the withdrawal with a " +
-          "tolerance. Match logic present, posting absent.",
+          "BA-14: /admin/books/payroll-payments lists the bank line and " +
+          "recordPayrollPaymentAction submits the draft. The whole ACH file or one person's check can be recorded.",
       },
+      correct: { status: "PRESENT", evidence: "A payment larger than what is still owed for that payday is refused." },
+      accepted: {
+        status: "PARTIAL",
+        evidence: "Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.",
+      },
+      idempotent: {
+        status: "PRESENT",
+        evidence:
+          "sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that " +
+          "already has an entry is refused by alreadyExplained.",
+      },
+      married: { status: "PARTIAL", evidence: "The entry is made from the bank line itself. payroll-reconcile-core.ts still compares the ACH file with the bank separately, and the two are not joined." },
     },
     defectId: "D-38",
     consequence:
@@ -1419,29 +1424,31 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     family: "payroll_cycle",
     event:
       "Withheld and employer payroll taxes are paid to the IRS, ESD and L&I.",
-    sourceKind: "payroll",
+    sourceKind: "bank",
     entityCode: "greenway",
     accountCodes: ["31100", "31200", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/payroll/payroll-payment-core.ts#planPayment",
+    poster: "src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment",
     layers: {
-      exists: {
-        status: "MISSING",
-        evidence: "No builder clears 31100 or 31200 against cash.",
-      },
-      reachable: { status: "MISSING", evidence: "No remittance path posts." },
-      correct: {
-        status: "MISSING",
+      exists: { status: "PRESENT", evidence: "payroll-payment-core.ts#planPayment debits 31100 before 31200." },
+      reachable: {
+        status: "PRESENT",
         evidence:
-          "The 941/940/5208A calculators exist and are proven, but they compute " +
-          "form figures rather than journal entries.",
+          "BA-14: /admin/books/payroll-payments lists the bank line and " +
+          "recordPayrollPaymentAction submits the draft. The choices are limited to what that agency could have been paid for.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No ref convention." },
-      married: {
-        status: "MISSING",
-        evidence: "The remittance also arrives as a Plaid debit; nothing links them.",
+      correct: { status: "PRESENT", evidence: "Anything over what is owed asks first, and a penalty goes to 75050 rather than into the tax." },
+      accepted: {
+        status: "PARTIAL",
+        evidence: "Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.",
       },
+      idempotent: {
+        status: "PRESENT",
+        evidence:
+          "sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that " +
+          "already has an entry is refused by alreadyExplained.",
+      },
+      married: { status: "PRESENT", evidence: "The entry is made from the bank line itself, and the same record fills in 941 line 13 and 940 line 13." },
     },
     defectId: "D-38",
     consequence:
@@ -1453,26 +1460,31 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
     key: "payroll_cycle.garnishment_remitted",
     family: "payroll_cycle",
     event: "A child-support or garnishment withholding is forwarded to the agency.",
-    sourceKind: "payroll",
+    sourceKind: "bank",
     entityCode: "greenway",
     accountCodes: ["31300", "10200"],
-    builder: null,
-    poster: null,
+    builder: "src/lib/payroll/payroll-payment-core.ts#planPayment",
+    poster: "src/lib/payroll/payroll-payment-store.ts#recordPayrollPayment",
     layers: {
-      exists: { status: "MISSING", evidence: "No builder targets 31300." },
+      exists: { status: "PRESENT", evidence: "payroll-payment-core.ts#planPayment debits 31300." },
       reachable: {
-        status: "MISSING",
+        status: "PRESENT",
         evidence:
-          "src/app/admin/books/garnishments/actions.ts exists but contains no " +
-          "ledger call.",
+          "BA-14: /admin/books/payroll-payments lists the bank line and " +
+          "recordPayrollPaymentAction submits the draft. DSHS bank lines are recognised by paymentKindFromBankText.",
       },
-      correct: {
-        status: "MISSING",
-        evidence: "31300 is seeded (0173) and never referenced in src/.",
+      correct: { status: "PRESENT", evidence: "The amount owed is read from the 31300 lines of the pay run's own entry." },
+      accepted: {
+        status: "PARTIAL",
+        evidence: "Entries are drafts. No 2027 payroll has run yet, so none has made the round trip.",
       },
-      accepted: { status: "MISSING", evidence: "Never presented." },
-      idempotent: { status: "MISSING", evidence: "No ref convention." },
-      married: { status: "MISSING", evidence: "Arrives again as a bank debit." },
+      idempotent: {
+        status: "PRESENT",
+        evidence:
+          "sourceRef is payroll-payment:<kind>:<payday or quarter>:<bank line id>, and a line that " +
+          "already has an entry is refused by alreadyExplained.",
+      },
+      married: { status: "PRESENT", evidence: "The entry is made from the bank line itself." },
     },
     defectId: "D-38",
     consequence:

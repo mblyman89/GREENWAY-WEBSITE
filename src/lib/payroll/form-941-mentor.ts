@@ -294,8 +294,8 @@ export const FORM_941_REFUSAL_LESSONS: readonly Form941RefusalLesson[] = [
       "Lines 13, 14 and 15 need the total actually deposited for the quarter, and it is not on " +
       "file.",
     howToFix:
-      "Total the federal deposits for pay dates inside this quarter and supply that figure. " +
-      "Match deposits to the quarter of the PAY DATE, not the date the money left the bank.",
+      "Open Payroll Payments, find each payment to the IRS and say which payday it was for. This " +
+      "line adds them up by the quarter of the PAY DATE, not the date the money left the bank.",
     whyWeRefuse:
       "The tempting default is zero, and zero is catastrophic: it turns a fully paid quarter " +
       "into a balance due for the entire quarter's tax. The most likely response to that screen " +

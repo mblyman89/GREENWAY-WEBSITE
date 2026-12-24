@@ -821,7 +821,9 @@ describe("architecture", () => {
 
   it("the store never invents deposits", () => {
     const store = readFileSync(join(REPO, "src/lib/payroll/form-941-store.ts"), "utf8");
-    expect(store).toContain("totalDepositsCents: null");
+    // BA-14: only what was recorded in Payroll Payments; null when nothing was.
+    expect(store).toContain("totalDepositsCents: deposits.cents");
+    expect(store).not.toContain("deposits.cents ?? 0");
   });
 
   it("the store excludes voided runs", () => {

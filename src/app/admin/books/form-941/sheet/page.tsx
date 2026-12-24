@@ -104,6 +104,7 @@ import {
 } from "@/lib/payroll/form-941-schedule-b-boxes";
 import { form941Boxes, FORM_ID_941 } from "@/lib/payroll/form-box-adapters";
 import { teachingBoxes } from "@/lib/payroll/form-box-teaching-core";
+import { MissingDepositsNote } from "@/components/admin/payroll/MissingDepositsNote";
 import { loadForm941 } from "@/lib/payroll/form-941-store";
 import { formatQuarter, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
@@ -306,6 +307,8 @@ export default async function FormNine41SheetPage({
             yet&rdquo;.
           </p>
         ) : null}
+
+        {live && loaded.ok ? <MissingDepositsNote deposits={loaded.deposits} /> : null}
 
         {/*
           ═══ THE FORM CANNOT BE FILED WITHOUT THESE ═══

@@ -26,7 +26,7 @@ import {
   buildObligations,
   choicesFor,
   depositsFor,
-  futaByQuarter,
+  form940Quarters,
   isPaperCheck,
   planPayment,
   resolveChoice,
@@ -101,7 +101,7 @@ async function loadPayments(db: Admin): Promise<Read<RecordedPayment[]>> {
 }
 
 const LINE_COLUMNS =
-  "id,run_id,net_pay_cents,bank_routing,bank_account_number,federal_income_tax_cents,oasdi_employee_cents,medicare_employee_cents,addl_medicare_employee_cents,wa_pfml_employee_cents,wa_cares_employee_cents,wa_lni_employee_cents,oasdi_employer_cents,medicare_employer_cents,futa_employer_cents,wa_suta_employer_cents,wa_pfml_employer_cents,wa_lni_employer_cents" as const;
+  "id,run_id,net_pay_cents,bank_routing,bank_account_number,federal_income_tax_cents,oasdi_employee_cents,medicare_employee_cents,addl_medicare_employee_cents,wa_pfml_employee_cents,wa_cares_employee_cents,wa_lni_employee_cents,oasdi_employer_cents,medicare_employer_cents,futa_employer_cents,futa_wages_cents,wa_suta_employer_cents,wa_pfml_employer_cents,wa_lni_employer_cents" as const;
 type RunLine = { id: string; run_id: string; bank_routing: string | null; bank_account_number: string | null } & Record<string, number | string | null>;
 
 /** The pay runs in the books, in the shape the core adds up. */
@@ -137,6 +137,7 @@ async function loadPostedRuns(db: Admin): Promise<Read<PostedRun[]>> {
           federalWithheldCents: add("federal_income_tax_cents", "oasdi_employee_cents", "medicare_employee_cents", "addl_medicare_employee_cents"),
           federalEmployerCents: add("oasdi_employer_cents", "medicare_employer_cents"),
           futaCents: add("futa_employer_cents"),
+          futaWagesCents: add("futa_wages_cents"),
           esdCents: add("wa_suta_employer_cents"),
           pfmlCaresWithheldCents: add("wa_pfml_employee_cents", "wa_cares_employee_cents"),
           pfmlEmployerCents: add("wa_pfml_employer_cents"),
@@ -258,19 +259,32 @@ export async function recordPayrollPayment(input: {
   return { ok: true, message: `Saved as a draft. ${plan.says} Next: approve it in Drafts.`, sourceRef: plan.sourceRef };
 }
 
-/** 941 line 13. Null when nothing is recorded or it cannot be read: never a made-up zero. */
-export async function federalDepositsForQuarter(q: QuarterRef, db?: Admin): Promise<number | null> {
+export type FederalDeposits = {
+  /** 941 line 13. Null when nothing is recorded or it cannot be read: never a made-up zero. */
+  readonly cents: number | null;
+  /** Paydays of the quarter whose deposit is not recorded in full. */
+  readonly unpaid: readonly Obligation[];
+  readonly error: string | null;
+};
+
+/** The deposits recorded for a quarter's paydays, and the paydays still without one. */
+export async function federalDepositsForQuarter(q: QuarterRef, db?: Admin): Promise<FederalDeposits> {
   const owing = await loadPayrollOwing(pacificToday(), db);
-  if (!owing.ok) return null;
-  return depositsFor(owing.value.payments, "federal_941", (t) => /^\d{4}-/.test(t) && Number(t.slice(0, 4)) === q.year && quarterOf(t) === q.quarter);
+  if (!owing.ok) return { cents: null, unpaid: [], error: owing.error };
+  const inQuarter = (t: string) => /^\d{4}-/.test(t) && Number(t.slice(0, 4)) === q.year && quarterOf(t) === q.quarter;
+  return {
+    cents: depositsFor(owing.value.payments, "federal_941", inQuarter),
+    unpaid: owing.value.obligations.filter((o) => o.kind === "federal_941" && o.remainingCents > 0 && inQuarter(o.target)),
+    error: null,
+  };
 }
 
 /** 940 line 13 and Part 5, from the same pay runs. Null where not known. */
-export async function futaForYear(year: number): Promise<{ readonly depositedCents: number | null; readonly quarterly: ReturnType<typeof futaByQuarter> | null }> {
+export async function futaForYear(year: number): Promise<{ readonly depositedCents: number | null; readonly quarterly: ReturnType<typeof form940Quarters> | null }> {
   const owing = await loadPayrollOwing();
   if (!owing.ok) return { depositedCents: null, quarterly: null };
   return {
     depositedCents: depositsFor(owing.value.payments, "futa", (t) => t.startsWith(`${year}Q`)),
-    quarterly: owing.value.runs.some((r) => r.payDate.startsWith(`${year}-`)) ? futaByQuarter(owing.value.runs, year) : null,
+    quarterly: owing.value.runs.some((r) => r.payDate.startsWith(`${year}-`)) ? form940Quarters(owing.value.runs, year) : null,
   };
 }

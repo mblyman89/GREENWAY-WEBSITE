@@ -62,6 +62,7 @@ import { teachingBoxes } from "@/lib/payroll/form-box-teaching-core";
 import { FORM_940_LESSONS } from "@/lib/payroll/form-box-lessons-940";
 import { form940Checks } from "@/lib/payroll/form-940-checks";
 import { loadForm940 } from "@/lib/payroll/form-940-store";
+import { futaForYear } from "@/lib/payroll/payroll-payment-store";
 import { formatCents } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import { readScope, scopeHref, scopeYears, type FormScope } from "@/lib/payroll/form-scope-core";
@@ -99,7 +100,7 @@ export default async function Form940Page({
   const scope: FormScope = readScope(sp, now, "year");
   const year = scope.year;
 
-  const loaded = await loadForm940(year);
+  const loaded = await loadForm940(year, await futaForYear(year));
 
   if (!loaded.ok) {
     return (

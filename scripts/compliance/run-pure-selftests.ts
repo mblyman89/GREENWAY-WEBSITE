@@ -145,6 +145,7 @@ import { __runEsdEamsCsvTests } from "../../src/lib/payroll/esd-eams-csv-core";
 import { __runExpenseClassificationCoreTests } from "../../src/lib/accounting/expense-classification-core";
 // books-84: the bank-feed expense wire (D-56 / D-37).
 import { __runBankExpenseCoreTests } from "../../src/lib/accounting/bank-expense-core";
+import { __runPayrollPaymentCoreTests } from "../../src/lib/payroll/payroll-payment-core";
 import { __runRateNoticeCoreTests } from "../../src/lib/payroll/rate-notice-core";
 import { __runVendorRuleCoreTests } from "../../src/lib/accounting/vendor-rule-core";
 // books-85: the approval path (D-67) — decides approve-then-post vs post-only.
@@ -2506,6 +2507,7 @@ __runLiquidVolumeTests();
   __runBankExpenseCoreTests();
   console.log("bank-expense-core self-tests: all passed");
 
+  assertRan("payroll-payment-core", __runPayrollPaymentCoreTests(), 39);
   assertRan("rate-notice-core", __runRateNoticeCoreTests(), 19);
   __runVendorRuleCoreTests();
   console.log("vendor-rule-core self-tests: all passed");

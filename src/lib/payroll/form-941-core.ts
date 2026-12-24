@@ -590,7 +590,7 @@ export function buildForm941(req: Form941Request): Form941Result {
         `The total deposited for ${formatQuarter(req.quarter)} has not been supplied, so lines 13, ` +
         `14 and 15 cannot be stated.`,
       fix:
-        `Supply the quarter's deposit total from the deposit record. It is deliberately not ` +
+        `Record each payment to the IRS in Payroll Payments and this fills itself in. It is deliberately not ` +
         `assumed to be zero: assuming zero would turn a fully paid quarter into a balance due for ` +
         `the entire quarter's tax, which is the most alarming possible wrong answer.`,
       subjectId: null,

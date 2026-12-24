@@ -40,12 +40,13 @@
  * THE THREE THINGS THIS FILE REFUSES TO INVENT
  * ─────────────────────────────────────────────────────────────────────────────
  *
- *   1. DEPOSITS.  There is no federal tax deposit table in this database. Not
- *      one migration creates it. So `totalDepositsCents` is passed as `null`
- *      and the engine raises DEPOSITS_UNKNOWN rather than assuming zero -
+ *   1. DEPOSITS.  They come from the bank lines recorded in Payroll Payments
+ *      (BA-14), never from what ought to have been paid. When none is recorded
+ *      `totalDepositsCents` is `null` and the engine raises DEPOSITS_UNKNOWN,
  *      because assuming zero turns a fully paid quarter into a balance due
- *      equal to the entire quarter's tax, which is a number that would make
- *      Michael reach for a chequebook he does not need.
+ *      equal to the entire quarter's tax. When only some paydays are recorded,
+ *      `deposits.unpaid` names the missing ones so the screen can say why the
+ *      balance due may be false.
  *
  *   2. THE 12TH-OF-THE-MONTH HEADCOUNT.  Line 1 is not "how many people work
  *      here". It is how many were on the payroll for the ONE pay period that
@@ -76,6 +77,7 @@ import {
   type Form941Subject,
 } from "@/lib/payroll/form-941-core";
 import { quarterDateRange, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
+import { federalDepositsForQuarter, type FederalDeposits } from "@/lib/payroll/payroll-payment-store";
 import type { ScheduleBPayday } from "@/lib/payroll/form-941-schedule-b-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -157,6 +159,8 @@ export type Form941Loaded = {
    * `null` and the engine refuses - that is the intended behaviour, not a bug.
    */
   readonly twelfthDay: { readonly date: string; readonly periodFound: boolean };
+  /** What was recorded in Payroll Payments for this quarter, and which paydays are missing. */
+  readonly deposits: FederalDeposits;
   /** Runs excluded because they were voided. Shown so the count reconciles. */
   readonly voidedRunsExcluded: number;
 };
@@ -392,12 +396,13 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
 
   /* ── 5. the engine decides ────────────────────────────────────────────── */
 
+  const deposits = await federalDepositsForQuarter(quarter, admin);
+
   const request: Form941Request = {
     quarter,
     subjects,
-    // There is no federal tax deposit table in this database. Passing `null` is
-    // the honest answer and it makes the engine say so on the screen.
-    totalDepositsCents: null,
+    // Null when none is recorded, which makes the engine say so on the screen.
+    totalDepositsCents: deposits.cents,
     sourceLabel: `${runs.length} pay run${runs.length === 1 ? "" : "s"} with a pay date between ${range.start} and ${range.end}`,
   };
 
@@ -408,6 +413,7 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
     runCount: runs.length,
     payDates: runs.map((r) => r.pay_date),
     paydays,
+    deposits,
     linesMissingTaxDetail,
     twelfthDay: { date: twelfth, periodFound },
     voidedRunsExcluded,
