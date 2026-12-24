@@ -109,7 +109,7 @@ describe("Accounting home", () => {
   it("every routine step opens a page that exists, named as the menu names it", () => {
     const names = new Map(adminNav.map((i) => [i.href, i.label]));
     for (const r of ROUTINES) for (const s of r.steps) {
-      expect(existsSync(join(ROOT, "src/app", s.href, "page.tsx")), s.href).toBe(true);
+      expect(existsSync(join(ROOT, "src/app", s.href.split("?")[0], "page.tsx")), s.href).toBe(true);
       if (names.has(s.href)) expect(s.label, s.href).toBe(names.get(s.href));
     }
   });

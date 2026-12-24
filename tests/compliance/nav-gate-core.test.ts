@@ -779,6 +779,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/payroll-setup",
         "/admin/books/periods", // BK7 period close/reopen + journal reversal
         "/admin/books/wa-taxes", // BK10 B&O accrual + DOR payment
+        "/admin/books/filing", // GAPS-1: the Filing Center, every return with where to file it
         "/admin/books/intercompany", // BK11 intercompany transfers
         "/admin/books/cash-moves", // BK12 vault/till/ATM cash moves
         "/admin/books/fixed-assets", // BK13 fixed assets + depreciation
