@@ -48,20 +48,8 @@ function refused<T>(err: unknown): LedgerResult<T> {
   return { ok: false, refusal: explainGlRefusal(err as never) };
 }
 
-/** The four sets of books. Matches `gl_entities.code` in 0172. */
-export const ENTITY_CODES = ["greenway", "atm", "landholding", "personal"] as const;
-export type EntityCode = (typeof ENTITY_CODES)[number];
-
-export const ENTITY_LABELS: Record<EntityCode, string> = {
-  greenway: "Greenway (retail store)",
-  atm: "ATM business",
-  landholding: "Landholding company",
-  personal: "Personal",
-};
-
-export function isEntityCode(v: string): v is EntityCode {
-  return (ENTITY_CODES as readonly string[]).includes(v);
-}
+// The four sets of books are defined once, in the pure core, and passed on here.
+export { ENTITY_CODES, ENTITY_LABELS, isEntityCode, type EntityCode } from "./ledger-core";
 
 // ---------------------------------------------------------------------------
 // TRIAL BALANCE

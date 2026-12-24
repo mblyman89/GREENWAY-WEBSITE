@@ -34,7 +34,19 @@ import { GREENWAY_SHAREHOLDERS } from "./shareholder-roster-core";
 // ---------------------------------------------------------------------------
 
 /** The four sets of books. Sage used account-code suffixes; we use a dimension. */
-export type EntityCode = "greenway" | "atm" | "landholding" | "personal";
+export const ENTITY_CODES = ["greenway", "atm", "landholding", "personal"] as const; // gl_entities.code in 0172
+export type EntityCode = (typeof ENTITY_CODES)[number];
+
+export const ENTITY_LABELS: Record<EntityCode, string> = {
+  greenway: "Greenway (retail store)",
+  atm: "ATM business",
+  landholding: "Landholding company",
+  personal: "Personal",
+};
+
+export function isEntityCode(v: string): v is EntityCode {
+  return (ENTITY_CODES as readonly string[]).includes(v);
+}
 
 /**
  * Account types. COGS is deliberately its OWN type rather than a flavour of

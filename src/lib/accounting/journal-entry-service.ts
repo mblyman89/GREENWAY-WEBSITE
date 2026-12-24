@@ -60,6 +60,11 @@ export type ManualJournalInput = {
   }>;
   /** Advisor codes the owner has read and confirmed. */
   acknowledgedCodes?: readonly string[];
+  /**
+   * Set only for a repeating entry (repeat:<id>:<month>). The ledger then
+   * refuses a second entry for the same month instead of making it twice.
+   */
+  sourceRef?: string | null;
 };
 
 export type ManualJournalResult = {
@@ -346,8 +351,9 @@ export async function submitManualJournal(
     journalDate: draft.journalDate,
     sourceKind: "manual",
     // A hand-keyed entry has no external event to key on, so no idempotency
-    // key — 0174 §1 explicitly allows this for `manual`.
-    sourceRef: null,
+    // key — 0174 §1 explicitly allows this for `manual`. A repeating entry
+    // does have one: its own id and month.
+    sourceRef: input.sourceRef ?? null,
     memo: draft.memo.trim(),
     lines: draft.lines.map((l) => ({
       accountCode: l.accountCode,

@@ -1,5 +1,5 @@
 /**
- * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance|sales_summary|discounts|sales_by_category|tax_liability|receivables|purchase_journal|vendor_ledger|payment_history|journal|vendor_1099|cogs_both_ways|income_statement|balance_sheet&from&to[&kind&q][&compare=prior_year]
+ * /admin/books/reports/csv?report=pl_by_month|pl_compare|s280e|cash_flow|ap_aging|unpaid_bills|vendor_balance|sales_summary|discounts|sales_by_category|tax_liability|receivables|purchase_journal|vendor_ledger|payment_history|journal|vendor_1099|budget|cogs_both_ways|income_statement|balance_sheet&from&to[&kind&q][&compare=prior_year]
  *
  * Read-only CSV downloads for the P5 reports (bible 16 §16.9: same toolbar,
  * CSV + print). Builds exactly the same figures as the screens. No writes.
@@ -49,6 +49,7 @@ import {
 } from "@/lib/accounting/reports/history-core";
 import { loadHistoryLines, loadPaymentFacts } from "@/lib/accounting/reports/history-store";
 import { buildVendor1099, parsePayeeSettings, vendor1099ToCsv } from "@/lib/accounting/reports/vendor-1099-core";
+import { budgetToCsv, buildBudgetReport, parseBudgetYear } from "@/lib/accounting/reports/budget-core";
 import { readBooksSetting } from "@/lib/accounting/books-settings-store";
 
 import { buildCogsBothWays, cogsBothWaysToCsv } from "@/lib/accounting/reports/cogs-both-ways-core";
@@ -204,6 +205,13 @@ export async function GET(request: Request) {
     const kind = (sp.kind ?? "").trim() || null;
     const q = (sp.q ?? "").trim().slice(0, 80) || null;
     return csvResponse(journalReportToCsv(src.lines, { from: period.from, to: period.to, kind, q }, label), `${stampEntity}journal_${stamp}.csv`);
+  }
+
+  if (report === "budget") {
+    const year = Number(period.from.slice(0, 4));
+    const [src, set] = await Promise.all([loadPlSource("greenway", period.from, period.to), readBooksSetting(`books_budget_${year}`, `the ${year} budget`, parseBudgetYear)]);
+    if (!src.ok || !set.ok) return new Response("The books could not be read. Try again.", { status: 503 });
+    return csvResponse(budgetToCsv(buildBudgetReport({ lines: src.lines, accounts: src.accounts, budget: set.value, from: period.from, to: period.to }), label), `budget-vs-actual_${stamp}.csv`);
   }
 
   if (report === "vendor_1099") {

@@ -2148,8 +2148,9 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
       idempotent: {
         status: "NOT_APPLICABLE",
         evidence:
-          "sourceRef is null; migration 0174 section 1 explicitly allows this for " +
-          "'manual'.",
+          "sourceRef is null for a hand-typed entry; migration 0174 section 1 explicitly " +
+          "allows this for 'manual'. A repeating entry passes repeat:<id>:<month>, so " +
+          "one month cannot be made twice.",
         reason:
           "A hand-keyed entry has no external event to key on. Two identical entries " +
           "may be two genuine entries, so the ledger must not silently merge them.",
