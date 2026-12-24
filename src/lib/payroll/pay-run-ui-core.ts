@@ -393,7 +393,7 @@ export function storeFailureHref(code: PayRunStoreFailureCode): string | null {
     case "NO_SUCH_PERIOD":
       return "/admin/books/timesheets";
     case "RATES_NOT_ON_FILE":
-      return "/admin/books/payroll-setup";
+      return "/admin/books/payroll-rates";
   }
 }
 
@@ -406,7 +406,7 @@ export function storeFailureCta(code: PayRunStoreFailureCode): string {
     case "NO_SUCH_PERIOD":
       return "Pick a pay period";
     case "RATES_NOT_ON_FILE":
-      return "Open Payroll setup";
+      return "Open Payroll Rates";
   }
 }
 

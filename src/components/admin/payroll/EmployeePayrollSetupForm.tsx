@@ -79,6 +79,7 @@ import {
 import {
   buildChecklistView,
   buildWorkedPaycheck,
+  dollarsToMilliCents,
   formatHours,
   formatMilliCentsAsRate,
   type ChecklistRowState,
@@ -94,6 +95,7 @@ import {
 } from "@/lib/payroll/payroll-w4-core";
 import { formatCentsPlain } from "@/lib/payroll/payroll-withholding-core";
 import { findGuidanceAuthority } from "@/lib/accounting/books-guidance-core";
+import { PayrollRateRegistry, type PayrollRateRow } from "@/lib/payroll/payroll-rate-registry-core";
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
 import { revealSsnAction, saveSetupAction } from "@/app/admin/books/payroll-setup/actions";
 // books-65. Both spellings of the work code, so the screen can show exactly
@@ -169,22 +171,6 @@ function dollarsToCents(text: string): number | null {
   return negative ? -cents : cents;
 }
 
-/**
- * Dollars-and-cents text to integer MILLI-CENTS (1000 x a cent).
- *
- * Five decimal places are accepted because real rates need them: L&I charges
- * $0.16445 per hour worked. Rounding the RATE before multiplying is the classic
- * silent shortfall, so the rate is kept exact and the PRODUCT is rounded once.
- */
-function dollarsToMilliCents(text: string): number | null {
-  const t = text.trim();
-  if (t === "") return null;
-  if (!/^\d*(\.\d{0,5})?$/.test(t)) return null;
-  const [whole, frac = ""] = t.split(".");
-  const value = Number(whole || "0") * 100_000 + Number(frac.padEnd(5, "0"));
-  return Number.isFinite(value) ? value : null;
-}
-
 /** Percent text to integer BASIS POINTS. 33.33% -> 3333. */
 function percentToBasisPoints(text: string): number | null {
   const t = text.trim();
@@ -223,6 +209,7 @@ export function EmployeePayrollSetupForm({
   socCodeOnFile,
   defaultFormYear,
   todayYmd,
+  rateRows,
 }: {
   employeeId: string;
   employeeName: string;
@@ -239,7 +226,10 @@ export function EmployeePayrollSetupForm({
   socCodeOnFile: string;
   defaultFormYear: number;
   todayYmd: string;
+  /** Built-in rates plus the ESD and L&I notices on file (BA-13), as plain rows. */
+  rateRows: readonly PayrollRateRow[];
 }) {
+  const rates = useMemo(() => PayrollRateRegistry.create(rateRows), [rateRows]);
   const [form, setForm] = useState<FormState>(() => {
     const [first = "", ...rest] = employeeName.split(" ");
     return {
@@ -418,11 +408,12 @@ export function EmployeePayrollSetupForm({
         pay: candidate.pay,
         hundredthHours: Math.round(Number(form.illustrationHours || "0") * 100),
         onIsoDate: todayYmd,
+        rates,
       });
     } catch {
       return null;
     }
-  }, [candidate, form.illustrationHours, todayYmd]);
+  }, [candidate, form.illustrationHours, todayYmd, rates]);
 
   function onSave() {
     startTransition(async () => {

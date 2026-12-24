@@ -54,8 +54,9 @@
  * EXTEND, do not duplicate). This module WIRES them together and formats what
  * comes back.
  *
- * It does not invent a rate. Every rate is read from `GREENWAY_RATES`, the
- * dated evidenced registry. Where a rate has no row covering the date — which
+ * It does not invent a rate. Every rate is read from the dated evidenced
+ * registry: `GREENWAY_RATES`, or that plus the notices Michael typed in, which
+ * a page or store passes as `rates` (BA-13). Where a rate has no row covering the date — which
  * is the live situation for every 2027 date until L&I publishes the minimum
  * wage on 2026-09-30 — the lookup REFUSES and the refusal is carried to the
  * screen. It is never replaced with last year's figure and never with a zero,
@@ -87,6 +88,7 @@ import {
   ALL_PAYROLL_RATE_KEYS,
   describeKey,
   type PayrollRateKey,
+  type PayrollRateRegistry,
   type RateLookup,
 } from "@/lib/payroll/payroll-rate-registry-core";
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
@@ -176,15 +178,6 @@ export function readRate(
   return null;
 }
 
-/** The evidence document behind a rate on a date, so a figure is auditable. */
-export function documentIdFor(
-  key: Parameters<typeof GREENWAY_RATES.lookup>[0],
-  onIsoDate: string,
-): string | null {
-  const row = GREENWAY_RATES.lookup(key, onIsoDate);
-  return row.ok ? row.value.documentId : null;
-}
-
 /**
  * The minimum wage facts the CCPA floor is measured against.
  *
@@ -230,58 +223,61 @@ export function documentIdFor(
  * `missingRates` comes back alongside, already in Michael's language, so the
  * caller can TELL HIM WHICH AGENCY TO CHASE rather than showing a blank.
  */
-export function payRunRatesOn(payDateIso: string): {
+export function payRunRatesOn(
+  payDateIso: string,
+  rates: PayrollRateRegistry = GREENWAY_RATES,
+): {
   readonly context: PayRunContext;
   readonly missingRates: readonly MissingRate[];
 } {
   const on = payDateIso;
   const missingRates: MissingRate[] = [];
-  const wages = minimumWageFactsOn(on, missingRates);
+  const wages = minimumWageFactsOn(on, missingRates, rates);
 
   const context: PayRunContext = {
     payDateIso: on,
     wages,
     stateUnemploymentRateMilliPct: readRate(
       "Unemployment (SUTA) rate",
-      GREENWAY_RATES.lookupValue("wa_suta_total", on, "milli_percent"),
+      rates.lookupValue("wa_suta_total", on, "milli_percent"),
       missingRates,
     ),
-    sutaRateNoticeDocumentId: documentIdFor("wa_suta_total", on),
+    sutaRateNoticeDocumentId: rates.documentIdOn("wa_suta_total", on),
     pfmlTotalRateMilliPct: readRate(
       "Paid Family & Medical Leave total rate",
-      GREENWAY_RATES.lookupValue("pfml_total", on, "milli_percent"),
+      rates.lookupValue("pfml_total", on, "milli_percent"),
       missingRates,
     ),
     pfmlEmployerSharePctMilliPct: readRate(
       "PFML employer share of the total",
-      GREENWAY_RATES.lookupValue("pfml_employer_share_of_total", on, "milli_percent"),
+      rates.lookupValue("pfml_employer_share_of_total", on, "milli_percent"),
       missingRates,
     ),
     waCaresRateMilliPct: readRate(
       "WA Cares rate",
-      GREENWAY_RATES.lookupValue("wa_cares_total", on, "milli_percent"),
+      rates.lookupValue("wa_cares_total", on, "milli_percent"),
       missingRates,
     ),
     lniEmployeeRateMilliCentsPerHour: readRate(
       "L&I employee rate",
-      GREENWAY_RATES.lookupValue("lni_employee_rate", on, "milli_cents_per_hour"),
+      rates.lookupValue("lni_employee_rate", on, "milli_cents_per_hour"),
       missingRates,
     ),
     lniEmployerRateMilliCentsPerHour: readRate(
       "L&I employer rate",
-      GREENWAY_RATES.lookupValue("lni_employer_rate", on, "milli_cents_per_hour"),
+      rates.lookupValue("lni_employer_rate", on, "milli_cents_per_hour"),
       missingRates,
     ),
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
-    lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", on),
+    lniRateNoticeDocumentId: rates.documentIdOn("lni_employee_rate", on),
     oasdiWageBaseCents: readRate(
       "Social Security wage base",
-      GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", on, "cents"),
+      rates.lookupValue("fica_oasdi_wage_base", on, "cents"),
       missingRates,
     ),
     sutaWageBaseCents: readRate(
       "WA unemployment wage base",
-      GREENWAY_RATES.lookupValue("wa_suta_wage_base", on, "cents"),
+      rates.lookupValue("wa_suta_wage_base", on, "cents"),
       missingRates,
     ),
 
@@ -322,15 +318,16 @@ export function payRunRatesOn(payDateIso: string): {
 export function minimumWageFactsOn(
   payDateIso: string,
   into: MissingRate[],
+  rates: PayrollRateRegistry = GREENWAY_RATES,
 ): MinimumWageFacts {
   const state = readRate(
     "Washington minimum wage",
-    GREENWAY_RATES.lookupValue("wa_minimum_wage", payDateIso, "milli_cents_per_hour"),
+    rates.lookupValue("wa_minimum_wage", payDateIso, "milli_cents_per_hour"),
     into,
   );
   const federal = readRate(
     "Federal minimum wage",
-    GREENWAY_RATES.lookupValue("federal_minimum_wage", payDateIso, "milli_cents_per_hour"),
+    rates.lookupValue("federal_minimum_wage", payDateIso, "milli_cents_per_hour"),
     into,
   );
   return {
@@ -455,7 +452,10 @@ export function requiredLinesFor(r: RequiredByLawBreakdown): readonly RequiredLi
  * This function does not implement any of that. `computeNetPay` does. What
  * happens here is assembly, and the assembly is the part that was missing.
  */
-export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorkedExample {
+export function buildNetPayWorkedExample(
+  scenario: NetPayScenario,
+  rates: PayrollRateRegistry = GREENWAY_RATES,
+): NetPayWorkedExample {
   const on = scenario.payDateIso;
   const missingRates: MissingRate[] = [];
 
@@ -510,44 +510,44 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
 
   const pfmlTotal = readRate(
     "Paid Family & Medical Leave total rate",
-    GREENWAY_RATES.lookupValue("pfml_total", on, "milli_percent"),
+    rates.lookupValue("pfml_total", on, "milli_percent"),
     missingRates,
   );
   const pfmlEmployerShare = readRate(
     "PFML employer share of the total",
-    GREENWAY_RATES.lookupValue("pfml_employer_share_of_total", on, "milli_percent"),
+    rates.lookupValue("pfml_employer_share_of_total", on, "milli_percent"),
     missingRates,
   );
   const waCares = readRate(
     "WA Cares rate",
-    GREENWAY_RATES.lookupValue("wa_cares_total", on, "milli_percent"),
+    rates.lookupValue("wa_cares_total", on, "milli_percent"),
     missingRates,
   );
   const suta = readRate(
     "Unemployment (SUTA) rate",
-    GREENWAY_RATES.lookupValue("wa_suta_total", on, "milli_percent"),
+    rates.lookupValue("wa_suta_total", on, "milli_percent"),
     missingRates,
   );
   const lniEmployee = readRate(
     "L&I employee rate",
-    GREENWAY_RATES.lookupValue("lni_employee_rate", on, "milli_cents_per_hour"),
+    rates.lookupValue("lni_employee_rate", on, "milli_cents_per_hour"),
     missingRates,
   );
   const lniEmployer = readRate(
     "L&I employer rate",
-    GREENWAY_RATES.lookupValue("lni_employer_rate", on, "milli_cents_per_hour"),
+    rates.lookupValue("lni_employer_rate", on, "milli_cents_per_hour"),
     missingRates,
   );
-  const wages = minimumWageFactsOn(on, missingRates);
+  const wages = minimumWageFactsOn(on, missingRates, rates);
   // BA-8b: the year's wage bases, read like every other rate (null = missing).
   const oasdiBase = readRate(
     "Social Security wage base",
-    GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", on, "cents"),
+    rates.lookupValue("fica_oasdi_wage_base", on, "cents"),
     missingRates,
   );
   const sutaBase = readRate(
     "WA unemployment wage base",
-    GREENWAY_RATES.lookupValue("wa_suta_wage_base", on, "cents"),
+    rates.lookupValue("wa_suta_wage_base", on, "cents"),
     missingRates,
   );
   const payYear = taxYearOfPayDate(on);
@@ -646,7 +646,7 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
     // itself in Michael's language. A zero here would buy a wrong number in
     // exchange for a tidy-looking screen.
     stateUnemploymentRateMilliPct: suta,
-    sutaRateNoticeDocumentId: documentIdFor("wa_suta_total", on),
+    sutaRateNoticeDocumentId: rates.documentIdOn("wa_suta_total", on),
     stateContributionsPaidTimely: true,
     creditReductionMilliPct: 0,
     // NOT `?? 0`. The guard above has already returned a refusal if any of
@@ -663,7 +663,7 @@ export function buildNetPayWorkedExample(scenario: NetPayScenario): NetPayWorked
     lniEmployeeRateMilliCentsPerHour: lniEmployee,
     lniEmployerRateMilliCentsPerHour: lniEmployer,
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
-    lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", on),
+    lniRateNoticeDocumentId: rates.documentIdOn("lni_employee_rate", on),
     // BA-8b: the pay-date year's tables and wage bases (guarded above).
     taxYear: payYear,
     oasdiWageBaseCents: oasdiBase!,
@@ -859,9 +859,12 @@ export type PayDateReadiness = {
  * function that read `new Date()` would answer a different question every day
  * and could not be tested (standing rule 15).
  */
-export function payDateReadiness(payDateIso: string): PayDateReadiness {
+export function payDateReadiness(
+  payDateIso: string,
+  registry: PayrollRateRegistry = GREENWAY_RATES,
+): PayDateReadiness {
   const rates: RateReadiness[] = ALL_PAYROLL_RATE_KEYS.map((key) => {
-    const hit = GREENWAY_RATES.lookup(key, payDateIso);
+    const hit = registry.lookup(key, payDateIso);
     return {
       key,
       label: describeKey(key),
@@ -948,8 +951,9 @@ const ILLUSTRATION_WORKWEEKS = 2;
 export function buildIllustrationScenario(
   payDateIso: string,
   shape: IllustrationShape,
+  rates: PayrollRateRegistry = GREENWAY_RATES,
 ): IllustrationScenario {
-  const wageLookup = GREENWAY_RATES.lookupValue(
+  const wageLookup = rates.lookupValue(
     "wa_minimum_wage",
     payDateIso,
     "milli_cents_per_hour",

@@ -270,10 +270,10 @@ export const PAY_RUN_REFUSAL_LESSONS: readonly PayRunRefusalLesson[] = [
       "nothing for it, which overstates take-home pay AND overstates the disposable earnings " +
       "that any garnishment is measured against.",
     whatToDo:
-      "Books → Net pay shows which rates are missing for the pay date. Send the agency notice " +
-      "for each to your developer; it goes into the rate table as a reviewed change citing the " +
-      "notice itself, so the figure can be traced back to its source years later. There is no " +
-      "rate-entry screen, so do not go looking for one.",
+      "Open Payroll Rates. It lists what is missing for the pay date. Your own ESD and L&I rates " +
+      "are typed in there from the notice each agency mails in December. The other rates are " +
+      "published for everybody and arrive as a reviewed change from your developer, citing the " +
+      "source, so any figure can be traced back years later.",
     costOfGuessing:
       "This one is not hypothetical. Carrying a missing PFML rate through as zero made a test " +
       "cheque $19.37 too high, and because a creditor garnishment takes 25% of disposable " +
@@ -288,8 +288,8 @@ export const PAY_RUN_REFUSAL_LESSONS: readonly PayRunRefusalLesson[] = [
       "multiple of the minimum wage. No minimum wage means no floor, and no floor means every " +
       "garnishment computed would take too much from the lowest-paid people on the payroll.",
     whatToDo:
-      "Open Payroll → Rates and enter both the Washington and the federal minimum wage " +
-      "effective for this pay date, each with the notice it came from. Washington's changes " +
+      "Payroll Rates shows which minimum wage is missing. Send the L&I or DOL announcement to " +
+      "your developer, who adds it as a reviewed change citing the notice. Washington's changes " +
       "EVERY January and L&I announces the new figure around 30 September, so the number for " +
       "a January payroll is published the previous autumn - it is not something to wait for.",
     costOfGuessing:

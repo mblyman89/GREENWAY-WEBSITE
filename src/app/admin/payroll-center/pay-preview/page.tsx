@@ -219,13 +219,17 @@ export default async function PayPreviewPage({
               ) : null}
               {refused.code === "RATES_NOT_ON_FILE" ? (
                 <p className="mt-3 text-sm text-[var(--admin-text-muted)]">
-                  Rates are kept in the payroll rate registry with the notice
-                  each came from. The next year&apos;s rates are added there
-                  once the agencies publish them (ESD for SUTA, PFML and WA
-                  Cares, L&I for the hourly premium, L&I for the minimum wage).
+                  Your ESD and L&I rates come from the notices mailed to you each
+                  December. The owner types them in once on Payroll Rates; the rest
+                  are published rates and are built in.
                 </p>
               ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
+                {refused.code === "RATES_NOT_ON_FILE" ? (
+                  <Button href="/admin/books/payroll-rates" variant="save" size="sm">
+                    Open Payroll Rates
+                  </Button>
+                ) : null}
                 <Button
                   href="/admin/payroll-center/time-cards"
                   variant="neutral"

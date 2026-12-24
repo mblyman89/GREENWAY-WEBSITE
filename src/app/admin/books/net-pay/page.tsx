@@ -58,8 +58,8 @@
  * THE GATE
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * `requireBooksAccess()` runs before anything else. Nothing here reads the
- * database — the illustration is computed from the rate registry — but the gate
+ * `requireBooksAccess()` runs before anything else. The only read is the rate
+ * notices (BA-13) — the illustration is computed from the rate registry — but the gate
  * is called anyway and in the same position as every sibling page. A page whose
  * access check depends on what it happens to read today is a page that becomes
  * unprotected the day somebody adds a read.
@@ -68,6 +68,8 @@
 import { Card, CardHeader } from "@/components/admin/ui";
 import { NetPayWorkbench } from "@/components/admin/books/NetPayWorkbench";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
+import Link from "next/link";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import {
   buildIllustrationScenario,
   buildNetPayWorkedExample,
@@ -98,7 +100,8 @@ const ILLUSTRATION_DATE = "2026-12-18";
 export default async function NetPayPage() {
   await requireBooksAccess();
 
-  const readiness = payDateReadiness(FIRST_PAYROLL_DATE);
+  const rateLoad = await loadRateRegistry();
+  const readiness = payDateReadiness(FIRST_PAYROLL_DATE, rateLoad.ok ? rateLoad.registry : undefined);
   const illustration = buildIllustrationScenario(ILLUSTRATION_DATE, "child_support");
   const worked = buildNetPayWorkedExample(illustration.scenario);
 
@@ -121,6 +124,11 @@ export default async function NetPayPage() {
           arithmetic works; this card answers the question Michael actually
           needs answered before January, which is whether his first payroll can
           run at all. Reported as a refusal to compute, never as a zero. */}
+      {rateLoad.ok ? null : (
+        <p className="text-sm text-[var(--admin-danger)]">
+          {rateLoad.message} The list below is the built-in rates only.
+        </p>
+      )}
       {readiness.canRun ? (
         <Card>
           <CardHeader
@@ -144,6 +152,11 @@ export default async function NetPayPage() {
             L&amp;I rate notices arrive in December. What matters is that the notices are
             entered here as they arrive, rather than being discovered missing on the
             morning of the first pay run.
+          </p>
+          <p className="mt-3">
+            <Link href="/admin/books/payroll-rates" className="text-sm font-semibold text-emerald-300 underline">
+              Open Payroll Rates and type in the notices &rarr;
+            </Link>
           </p>
           <ul className="mt-4 space-y-3 text-sm">
             {readiness.rates

@@ -91,7 +91,7 @@ import {
   waResolveRates,
 } from "@/lib/payroll/wa-quarterly-ui-core";
 import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
-import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import {
   mostRecentlyClosedQuarter,
@@ -152,9 +152,10 @@ export default async function WaQuarterlySheetPage({
   };
 
   const asOf = waRateAsOfDate(quarter);
-  const resolved = waResolveRates(GREENWAY_RATES, asOf);
+  const rateLoad = await loadRateRegistry();
+  const resolved = rateLoad.ok ? waResolveRates(rateLoad.registry, asOf) : null;
 
-  const loaded = resolved.ok
+  const loaded = resolved?.ok
     ? await loadWaQuarter(quarter, resolved.rates, {
         employerOwesEmployerShare: false,
         determinedAverageHeadcount: null,
@@ -185,8 +186,8 @@ export default async function WaQuarterlySheetPage({
    *   readFailed    - the database could not be read. Fault.
    *   (neither)     - read fine, no pay run has produced a figure yet. Honest.
    */
-  const ratesMissing = !resolved.ok;
-  const readFailed = loaded !== null && !loaded.ok;
+  const ratesMissing = resolved !== null && !resolved.ok;
+  const readFailed = resolved === null || (loaded !== null && !loaded.ok);
 
   return (
     <main className="min-h-screen bg-[var(--admin-bg)] text-white/85">
@@ -206,7 +207,7 @@ export default async function WaQuarterlySheetPage({
           esdAccount={str("esd_account_number")}
           ubi={str("wa_ubi")}
           ratesResolved={!ratesMissing}
-          missingRates={resolved.ok ? [] : resolved.missing.map((m: { label: string }) => m.label)}
+          missingRates={resolved === null || resolved.ok ? [] : resolved.missing.map((m: { label: string }) => m.label)}
           readFailed={readFailed}
         />
 

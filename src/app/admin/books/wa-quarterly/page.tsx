@@ -117,7 +117,7 @@ import { build5208aWorksheet } from "@/lib/payroll/esd-5208-worksheet-core";
 import { EsdWorksheetTable } from "@/components/admin/books/EsdWorksheetTable";
 import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
 import { WaComparePanel } from "./WaComparePanel";
-import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import {
@@ -206,7 +206,21 @@ export default async function WaQuarterlyPage({
   // that refusal is shown to Michael as a first-class answer with the whole
   // list of what is missing - not one rate at a time.
   const asOf = waRateAsOfDate(quarter);
-  const resolved = waResolveRates(GREENWAY_RATES, asOf);
+  const rateLoad = await loadRateRegistry();
+  if (!rateLoad.ok) {
+    return (
+      <Shell quarter={quarter} scope={scope} now={now}>
+        <Card>
+          <CardHeader title="The payroll rates could not be read" />
+          <p className="text-sm text-[var(--admin-danger)]">{rateLoad.message}</p>
+          <p className="mt-2 text-sm text-[var(--admin-text-muted)]">
+            Nothing was computed and nothing was changed. Try again in a minute.
+          </p>
+        </Card>
+      </Shell>
+    );
+  }
+  const resolved = waResolveRates(rateLoad.registry, asOf);
 
   if (!resolved.ok) {
     return (
@@ -221,6 +235,11 @@ export default async function WaQuarterlyPage({
             payroll, so without the rate that was in force there is no honest figure to show. The
             system refuses rather than carrying last year&rsquo;s rate forward, because a stale rate
             produces a confident wrong number instead of an obvious missing one.
+          </p>
+          <p className="mb-4">
+            <Link href="/admin/books/payroll-rates" className="text-sm font-semibold text-emerald-300 underline">
+              Open Payroll Rates and type in the ESD and L&I notices &rarr;
+            </Link>
           </p>
           <div className="space-y-3">
             {resolved.missing.map((m) => (

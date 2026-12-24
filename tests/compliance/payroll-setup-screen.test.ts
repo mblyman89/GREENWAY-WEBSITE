@@ -621,7 +621,9 @@ describe("the form does not re-implement the engine", () => {
 // ===========================================================================
 describe("money never becomes a float on the way in", () => {
   it("converts typed text to integer cents, milli-cents and basis points", () => {
-    for (const fn of ["dollarsToCents", "dollarsToMilliCents", "percentToBasisPoints"]) {
+    // BA-13: dollarsToMilliCents is shared with the rate notices, so it is imported.
+    expect(FORM_CODE).toContain("dollarsToMilliCents(");
+    for (const fn of ["dollarsToCents", "percentToBasisPoints"]) {
       expect(FORM_CODE, `${fn} is missing`).toContain(`function ${fn}`);
     }
   });

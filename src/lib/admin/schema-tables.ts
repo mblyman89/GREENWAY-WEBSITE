@@ -293,6 +293,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "patient_authorizations",
   "pay_periods",
   "payee_contacts",
+  "payroll_rate_notices",
   "payroll_run_lines",
   "payroll_runs",
   "payroll_sage_comparisons",

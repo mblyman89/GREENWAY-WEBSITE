@@ -764,6 +764,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/net-pay",
         "/admin/books/pay-run",
         "/admin/books/payroll",
+        "/admin/books/payroll-rates",
         "/admin/books/payroll-setup",
         "/admin/books/periods", // BK7 period close/reopen + journal reversal
         "/admin/books/wa-taxes", // BK10 B&O accrual + DOR payment

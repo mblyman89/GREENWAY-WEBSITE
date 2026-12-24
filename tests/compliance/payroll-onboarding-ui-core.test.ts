@@ -688,7 +688,9 @@ describe("the screen core stays a screen core", () => {
     expect(CODE_ONLY).not.toContain("0.2857");
     expect(CODE_ONLY).not.toContain(".2857");
     // The registry is where rates come from.
-    expect(CODE_ONLY).toContain("GREENWAY_RATES.lookupValue");
+    // BA-13: through whichever registry the screen hands in, built-in by default.
+    expect(CODE_ONLY).toContain("rates.lookupValue");
+    expect(CODE_ONLY).toContain("rates = GREENWAY_RATES");
   });
 
   it("always passes an explicit unit when reading a rate", () => {

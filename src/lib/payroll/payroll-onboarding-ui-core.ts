@@ -45,7 +45,7 @@
  * WIRES the stored setup into that engine and then EXPLAINS what came back.
  */
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
-import type { RateLookup } from "@/lib/payroll/payroll-rate-registry-core";
+import type { PayrollRateRegistry, RateLookup } from "@/lib/payroll/payroll-rate-registry-core";
 import {
   ONBOARDING_STEPS,
   evaluateOnboarding,
@@ -113,25 +113,6 @@ const DEADLINE_KEY_FOR_STEP: Readonly<Record<string, string>> = {
  * L&I ever reclassifies the store.
  */
 export const GREENWAY_LNI_RISK_CLASS_CODE = "6403";
-
-/**
- * The evidence document behind a rate, on a given date.
- *
- * The engine wants a document id alongside several rates, and refuses to compute
- * without one - correctly, because "which piece of paper did this number come
- * from?" is the only question that makes a rate auditable. Reading it off the
- * same registry row that supplied the rate keeps the number and its provenance
- * from ever drifting apart, which typing the id in by hand would eventually
- * guarantee. Returns null when there is no row, so the engine can issue its own
- * refusal instead of receiving a fabricated citation.
- */
-function documentIdFor(
-  key: Parameters<typeof GREENWAY_RATES.lookup>[0],
-  onIsoDate: string,
-): string | null {
-  const row = GREENWAY_RATES.lookup(key, onIsoDate);
-  return row.ok ? row.value.documentId : null;
-}
 
 export type ChecklistRow = {
   key: string;
@@ -331,8 +312,10 @@ export function buildWorkedPaycheck(args: {
   hundredthHours: number;
   /** The date whose rates apply. */
   onIsoDate: string;
+  /** The registry in force, notices included. Built-in rates when left out. */
+  rates?: PayrollRateRegistry;
 }): WorkedPaycheck {
-  const { w4, pay, hundredthHours, onIsoDate } = args;
+  const { w4, pay, hundredthHours, onIsoDate, rates = GREENWAY_RATES } = args;
 
   // --- gross -------------------------------------------------------------
   let grossCents: number;
@@ -401,37 +384,37 @@ export function buildWorkedPaycheck(args: {
 
   const pfmlTotal = rate(
     "Paid Family & Medical Leave rate",
-    GREENWAY_RATES.lookupValue("pfml_total", onIsoDate, "milli_percent"),
+    rates.lookupValue("pfml_total", onIsoDate, "milli_percent"),
   );
   const pfmlEmployerShare = rate(
     "PFML employer share",
-    GREENWAY_RATES.lookupValue("pfml_employer_share_of_total", onIsoDate, "milli_percent"),
+    rates.lookupValue("pfml_employer_share_of_total", onIsoDate, "milli_percent"),
   );
   const waCares = rate(
     "WA Cares rate",
-    GREENWAY_RATES.lookupValue("wa_cares_total", onIsoDate, "milli_percent"),
+    rates.lookupValue("wa_cares_total", onIsoDate, "milli_percent"),
   );
   const suta = rate(
     "Unemployment (SUTA) rate",
-    GREENWAY_RATES.lookupValue("wa_suta_total", onIsoDate, "milli_percent"),
+    rates.lookupValue("wa_suta_total", onIsoDate, "milli_percent"),
   );
   const lniEmployee = rate(
     "L&I employee rate",
-    GREENWAY_RATES.lookupValue("lni_employee_rate", onIsoDate, "milli_cents_per_hour"),
+    rates.lookupValue("lni_employee_rate", onIsoDate, "milli_cents_per_hour"),
   );
   const lniEmployer = rate(
     "L&I employer rate",
-    GREENWAY_RATES.lookupValue("lni_employer_rate", onIsoDate, "milli_cents_per_hour"),
+    rates.lookupValue("lni_employer_rate", onIsoDate, "milli_cents_per_hour"),
   );
 
   // BA-8b: the year's wage bases and federal tables, by the same rule as rates.
   const oasdiBase = rate(
     "Social Security wage base",
-    GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", onIsoDate, "cents"),
+    rates.lookupValue("fica_oasdi_wage_base", onIsoDate, "cents"),
   );
   const sutaBase = rate(
     "WA unemployment wage base",
-    GREENWAY_RATES.lookupValue("wa_suta_wage_base", onIsoDate, "cents"),
+    rates.lookupValue("wa_suta_wage_base", onIsoDate, "cents"),
   );
   const illustratedYear = taxYearOfPayDate(onIsoDate);
   const tablesOnFile = hasWithholdingTablesFor(illustratedYear);
@@ -461,7 +444,7 @@ export function buildWorkedPaycheck(args: {
     // Michael's language. Substituting a zero here would silently buy a wrong
     // number rather than an honest gap.
     stateUnemploymentRateMilliPct: suta.value,
-    sutaRateNoticeDocumentId: documentIdFor("wa_suta_total", onIsoDate),
+    sutaRateNoticeDocumentId: rates.documentIdOn("wa_suta_total", onIsoDate),
     stateContributionsPaidTimely: true,
     creditReductionMilliPct: 0,
     pfmlTotalRateMilliPct: pfmlTotal.value ?? 0,
@@ -473,7 +456,7 @@ export function buildWorkedPaycheck(args: {
     lniEmployeeRateMilliCentsPerHour: lniEmployee.value,
     lniEmployerRateMilliCentsPerHour: lniEmployer.value,
     lniRiskClassCode: GREENWAY_LNI_RISK_CLASS_CODE,
-    lniRateNoticeDocumentId: documentIdFor("lni_employee_rate", onIsoDate),
+    lniRateNoticeDocumentId: rates.documentIdOn("lni_employee_rate", onIsoDate),
     taxYear: tablesOnFile ? illustratedYear : DEFAULT_WITHHOLDING_TABLE_YEAR,
     // Undefined (2026 default) only where the refusal above already names it.
     oasdiWageBaseCents: oasdiBase.value ?? undefined,
@@ -719,6 +702,22 @@ export function formatMilliCentsAsRate(milliCents: number): string {
   const parts = trimmed.split(".");
   const decimals = parts[1] ?? "";
   return `$${parts[0]}.${decimals.padEnd(2, "0")}`;
+}
+
+/**
+ * Dollars text to integer MILLI-CENTS (1000 x a cent). The inverse of the above.
+ *
+ * Five decimal places are accepted because real rates need them: L&I charges
+ * $0.16445 per hour worked. Rounding the RATE before multiplying is the classic
+ * silent shortfall, so the rate is kept exact and the PRODUCT is rounded once.
+ */
+export function dollarsToMilliCents(text: string): number | null {
+  const t = text.trim();
+  if (t === "") return null;
+  if (!/^\d*(\.\d{0,5})?$/.test(t)) return null;
+  const [whole, frac = ""] = t.split(".");
+  const value = Number(whole || "0") * 100_000 + Number(frac.padEnd(5, "0"));
+  return Number.isFinite(value) ? value : null;
 }
 
 /** 920 milli-percent -> "0.92%". */
