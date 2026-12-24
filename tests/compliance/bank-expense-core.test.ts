@@ -275,7 +275,10 @@ describe("bank expense: the service actually calls the ledger", () => {
   });
 
   it("invokes classifyExpense on the merchant text", () => {
-    expect(service).toContain("classifyExpense({ merchant })");
+    // BA-12: through classifyWithVendorRules, which puts the owner's rules in
+    // front of the built-in ones and calls the same classifyExpense.
+    expect(service).toContain("classifyWithVendorRules(merchant, rules, account.booksEntity)");
+    expect(readFileSync("src/lib/accounting/vendor-rule-core.ts", "utf8")).toContain("classifyExpense({ merchant }");
   });
 
   it("posts as sourceKind 'bank' so control-account discipline permits 10200", () => {
@@ -284,7 +287,8 @@ describe("bank expense: the service actually calls the ledger", () => {
     expect(service).toContain("sourceKind: BANK_SOURCE_KIND");
   });
 
-  it("never requests autoPost, so every entry lands as a draft (see D-67)", () => {
+  it("never posts by itself unless the owner approved that vendor (D-67, BA-12)", () => {
+    expect(service).toContain("autoPost: decision.auto");
     expect(service).not.toContain("autoPost: true");
   });
 

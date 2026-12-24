@@ -997,10 +997,11 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
           "recordBankExpenseLines -> classifyExpense -> submitJournal. Asserted " +
           "by a reachability trap that walks src/ for a caller of the SERVICE and " +
           "excludes this census file, because citing yourself is how a poster " +
-          "counts as reached while being dead. Note the seeded gl_account_rules " +
-          "table still has no TypeScript reader: the live rules are " +
-          "SEED_EXPENSE_RULES in the module, which is what the classifier's own " +
-          "tests measure (D-30 is unchanged).",
+          "counts as reached while being dead. BA-12: gl_account_rules now has a " +
+          "reader and a screen (vendor-rule-store.ts, Bank > Vendor rules). The " +
+          "owner's rules are placed in front of SEED_EXPENSE_RULES by " +
+          "classifyWithVendorRules, and one he approved can post by itself through " +
+          "its own gl_posting_templates row.",
       },
       correct: {
         status: "PARTIAL",

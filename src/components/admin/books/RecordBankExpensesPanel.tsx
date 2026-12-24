@@ -16,15 +16,19 @@
  * is the exact failure the bank page's own warning text is about: a
  * reconciliation that ties while an expense is missing.
  *
- * It also states, on the face of it, that nothing has been posted. Everything
- * this creates is a draft awaiting approval. A screen that says "recorded" and
+ * It also states, on the face of it, what has and has not been posted. A charge
+ * is a draft awaiting approval unless its vendor rule was approved for automatic
+ * posting (BA-12), and those are badged AUTO. A screen that says "recorded" and
  * lets the owner believe the books are updated would be lying by omission.
+ *
+ * EVERY REFUSAL HAS A WAY FORWARD (BA-12): the screen that handles it, a vendor
+ * rule for next time, or an account for this one line.
  */
 
 import { useState, useTransition } from "react";
 
-import { recordBankExpensesAction } from "@/app/admin/books/bank/actions";
-import type { BankExpenseRunResult } from "@/lib/accounting/bank-expense-service";
+import { codeBankLineAction, recordBankExpensesAction } from "@/app/admin/books/bank/actions";
+import type { BankExpenseOutcome, BankExpenseRunResult } from "@/lib/accounting/bank-expense-service";
 
 export type BankAccountChoice = {
   readonly accountId: string;
@@ -33,7 +37,72 @@ export type BankAccountChoice = {
   readonly role: string | null;
   /** True when `role` maps to a chart account (main / atm / credit). */
   readonly postable: boolean;
+  /** Whose books the account belongs to, carried into a new vendor rule. */
+  readonly booksEntity: string | null;
 };
+
+export type LedgerAccountChoice = { readonly code: string; readonly name: string };
+
+type Refused = Extract<BankExpenseOutcome, { kind: "refused" }>;
+type Recorded = Extract<BankExpenseOutcome, { kind: "recorded" }>;
+
+const smallButton = "rounded-lg border border-white/15 px-2.5 py-1 text-xs text-white/80 transition hover:bg-white/5 disabled:opacity-40";
+
+/** The ways forward for one line that was not filed. */
+function LineFix({ line, booksEntity, ledger }: { line: Refused; booksEntity: string | null; ledger: readonly LedgerAccountChoice[] }) {
+  const [account, setAccount] = useState("");
+  const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
+  const [busy, start] = useTransition();
+  const send = (code: string) =>
+    start(async () => {
+      setDone(await codeBankLineAction({ transactionId: line.transactionId, account: code }));
+    });
+
+  if (done?.ok) return <p className="mt-2 text-xs text-emerald-300">{done.message}</p>;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      {line.fix && (
+        <a href={line.fix.href} className={smallButton}>
+          {line.fix.linkLabel}
+        </a>
+      )}
+      {line.canRemember && (
+        <a
+          href={`/admin/books/bank?tab=rules&payee=${encodeURIComponent(line.merchant)}&entity=${encodeURIComponent(booksEntity ?? "")}#new-rule`}
+          className={smallButton}
+        >
+          Remember this vendor
+        </a>
+      )}
+      {line.byHand === "any" && (
+        <>
+          <select
+            aria-label={`Account for ${line.merchant}`}
+            value={account}
+            onChange={(e) => setAccount(e.target.value)}
+            className="rounded-lg border border-white/15 bg-[#11161d] px-2 py-1 text-xs text-white"
+          >
+            <option value="">Just this once, file it to</option>
+            {ledger.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.code} {a.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" disabled={busy || account === ""} onClick={() => send(account)} className={smallButton}>
+            {busy ? "Filing" : "File this line"}
+          </button>
+        </>
+      )}
+      {line.byHand === "personal" && (
+        <button type="button" disabled={busy} onClick={() => send("41000")} className={smallButton}>
+          {busy ? "Filing" : "This was personal"}
+        </button>
+      )}
+      {done && !done.ok && <p className="w-full text-xs text-rose-300">{done.message}</p>}
+    </div>
+  );
+}
 
 function money(cents: number): string {
   const sign = cents < 0 ? "-" : "";
@@ -46,8 +115,10 @@ function money(cents: number): string {
 
 export default function RecordBankExpensesPanel({
   accounts,
+  ledger,
 }: {
   accounts: readonly BankAccountChoice[];
+  ledger: readonly LedgerAccountChoice[];
 }) {
   const [selected, setSelected] = useState<string>(
     accounts.find((a) => a.postable)?.accountId ?? "",
@@ -74,8 +145,9 @@ export default function RecordBankExpensesPanel({
     );
   }
 
-  const refusals = (result?.outcomes ?? []).filter((o) => o.kind === "refused");
-  const recorded = (result?.outcomes ?? []).filter((o) => o.kind === "recorded");
+  const refusals = (result?.outcomes ?? []).filter((o): o is Refused => o.kind === "refused");
+  const recorded = (result?.outcomes ?? []).filter((o): o is Recorded => o.kind === "recorded");
+  const posted = recorded.filter((o) => o.outcome === "created" && o.status === "posted").length;
 
   return (
     <div className="space-y-4">
@@ -120,8 +192,9 @@ export default function RecordBankExpensesPanel({
 
       <p className="text-xs text-white/45">
         This reads charges that have already settled and files each one as a{" "}
-        <strong className="text-white/70">draft</strong>. Nothing is posted to the
-        ledger here. Drafts wait for you on the approvals screen.
+        <strong className="text-white/70">draft</strong> for you to approve. The only ones that
+        post by themselves are vendors you approved for that on the Vendor rules tab, and they
+        are marked AUTO.
       </p>
 
       {result && (
@@ -132,7 +205,8 @@ export default function RecordBankExpensesPanel({
 
           <p className="text-sm text-white/75">
             Read {result.scanned} charge{result.scanned === 1 ? "" : "s"}:{" "}
-            <strong className="text-emerald-300">{result.recorded} filed as drafts</strong>,{" "}
+            <strong className="text-emerald-300">{result.recorded - posted} filed as drafts</strong>,{" "}
+            {posted > 0 ? `${posted} posted automatically, ` : ""}
             {result.duplicates} already recorded,{" "}
             <strong className={result.refused > 0 ? "text-amber-300" : "text-white/60"}>
               {result.refused} refused
@@ -157,8 +231,9 @@ export default function RecordBankExpensesPanel({
                       <span className="text-white/60">{money(o.amountCents)}</span>
                     </div>
                     <p className="mt-1 text-xs text-amber-200/80">
-                      {"message" in o ? o.message : ""}
+                      {o.message}
                     </p>
+                    <LineFix line={o} booksEntity={chosen?.booksEntity ?? null} ledger={ledger} />
                   </li>
                 ))}
               </ul>
@@ -176,20 +251,26 @@ export default function RecordBankExpensesPanel({
                     key={o.transactionId}
                     className="flex flex-wrap justify-between gap-2 text-sm text-white/70"
                   >
-                    <span>{o.merchant}</span>
-                    <span className="text-white/50">
-                      {money(o.amountCents)}
-                      {"outcome" in o && o.outcome === "duplicate"
-                        ? " — already recorded"
-                        : ""}
+                    <span>
+                      {o.merchant}
+                      {o.rulePayee && <span className="ml-2 rounded bg-white/10 px-1.5 text-[10px] text-white/60">YOUR RULE</span>}
+                      {o.status === "posted" && o.outcome === "created" && (
+                        <span className="ml-2 rounded bg-emerald-400/20 px-1.5 text-[10px] text-emerald-200">AUTO</span>
+                      )}
                     </span>
+                    <span className="text-white/50">
+                      {o.account ? `${o.account}  ` : ""}
+                      {money(o.amountCents)}
+                      {o.outcome === "duplicate" ? " · already recorded" : ""}
+                    </span>
+                    {o.note && <span className="w-full text-xs text-white/45">{o.note}</span>}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {result.recorded > 0 && (
+          {result.recorded - posted > 0 && (
             <a
               href="/admin/books/drafts"
               className="inline-block text-sm font-semibold text-emerald-300 hover:underline"

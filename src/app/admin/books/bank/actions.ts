@@ -28,28 +28,21 @@
  * missed, and it is why this file is a deliberate, owner-pressed button rather
  * than something automatic.
  *
- * WHY IT IS NOT AUTOMATIC, ON PURPOSE
+ * WHAT IS AUTOMATIC AND WHAT IS NOT (BA-12)
  *
- * It would be easy to run this on every Plaid sync. That would be wrong here.
- * The classifier is measured at 54 of 60 vendors on Michael's real Sage history
- * (see the census row for `expense_classified`); the remaining six refuse
- * rather than guess. Running silently in the background would mean refusals
- * nobody reads and drafts nobody expected. Pressing a button and being shown
- * the outcome of every single row - recorded, duplicate, or refused with the
- * reason - keeps the owner in the loop for the one decision the machine is not
- * allowed to make on its own.
- *
- * NOTHING POSTS HERE. Every entry this creates is a DRAFT. It appears on
- * /admin/books/drafts and waits for Michael to approve it. That is the
- * three-step model the whole ledger uses - submit, approve, post - and this
- * action only performs the first step.
+ * Pressing the button files every charge it can and shows the outcome of every
+ * single row - recorded, duplicate, or refused with the reason. What it files is
+ * a DRAFT on /admin/books/drafts, with one exception: a vendor rule the owner has
+ * approved for automatic posting posts by itself, inside the limits he set. The
+ * database checks that approval, not this file. The daily bank watch files those
+ * approved payees and nothing else, so it never leaves refusals nobody reads.
  */
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { autoMatchPosted, matchBankLine, unmatchBankLine } from "@/lib/accounting/bank-match-service";
 
-import { recordBankExpenses } from "@/lib/accounting/bank-expense-service";
+import { codeOneBankLine, recordBankExpenses } from "@/lib/accounting/bank-expense-service";
 import type { BankExpenseRunResult } from "@/lib/accounting/bank-expense-service";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { clearBankDepositLine } from "@/lib/accounting/bank-deposit-door-service";
@@ -58,6 +51,9 @@ import {
   type DepositClearOutcome,
 } from "@/lib/accounting/deposit-clearing-service";
 import { recordAudit } from "@/lib/auth/audit";
+import { dollarsToCents } from "@/lib/accounting/ledger-core";
+import { asRuleEntity } from "@/lib/accounting/vendor-rule-core";
+import { approveAutoPost, saveVendorRule, setVendorRuleActive, stopAutoPost, type Wrote } from "@/lib/accounting/vendor-rule-store";
 
 /**
  * Read one connected account's settled charges and file each as a draft.
@@ -199,4 +195,67 @@ export async function unmatchBankLineAction(fd: FormData) {
   await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_match.undo", entityType: "plaid_transaction", entityId: txn || null, after: { ok: r.ok, reason } });
   revalidatePath("/admin/books/bank");
   backToBank(r.ok, r.message);
+}
+
+// ---------------------------------------------------------------------------
+// BA-12: vendor rules, and coding one line by hand. Owner-only and audited;
+// vendor-rule-store and bank-expense-service do every check again on the server.
+// ---------------------------------------------------------------------------
+
+/** One line the system could not place. The owner picked the account. */
+export async function codeBankLineAction(input: { transactionId: string; account: string }): Promise<Wrote> {
+  const session = await requireBooksAccess();
+  const txn = input.transactionId?.trim() ?? "";
+  const account = input.account?.trim() ?? "";
+  if (txn === "" || account === "") return { ok: false, message: "Choose an account first. Nothing was filed." };
+  const r = await codeOneBankLine(txn, account);
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_line.coded", entityType: "plaid_transaction", entityId: txn, after: { account, ok: r.ok, message: r.message } });
+  if (r.ok) {
+    revalidatePath("/admin/books/drafts");
+    revalidatePath("/admin/books/bank");
+  }
+  return r;
+}
+
+async function finishRule(session: { userId: string | null }, action: string, entityId: string | null, after: Record<string, unknown>, r: Wrote): Promise<never> {
+  await recordAudit({ actorId: session.userId, actorEmail: null, action, entityType: "gl_account_rules", entityId, after: { ...after, ok: r.ok, message: r.message } });
+  revalidatePath("/admin/books/bank");
+  redirect(`/admin/books/bank?tab=rules&${r.ok ? "ok" : "error"}=${encodeURIComponent(r.message)}`);
+}
+
+export async function saveVendorRuleAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const payee = String(fd.get("payee") ?? "");
+  const account = String(fd.get("account") ?? "");
+  const entity = asRuleEntity(String(fd.get("entity") ?? ""));
+  const matchKind = fd.get("kind") === "contains" ? ("merchant_contains" as const) : ("merchant_exact" as const);
+  const r = entity
+    ? await saveVendorRule({ payee, account, entity, matchKind }, session.userId)
+    : { ok: false, message: "Choose which business pays this vendor." };
+  await finishRule(session, "books.vendor_rule.saved", null, { payee, account, entity, matchKind }, r);
+}
+
+export async function setVendorRuleActiveAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const id = String(fd.get("rule_id") ?? "");
+  const active = fd.get("active") === "yes";
+  await finishRule(session, active ? "books.vendor_rule.on" : "books.vendor_rule.off", id, { active }, await setVendorRuleActive(id, active));
+}
+
+export async function approveAutoPostAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const id = String(fd.get("rule_id") ?? "");
+  const percentText = String(fd.get("percent") ?? "").trim();
+  const percent = percentText === "" ? NaN : Number(percentText);
+  const maxCents = dollarsToCents(String(fd.get("max") ?? ""));
+  const r = session.userId
+    ? await approveAutoPost(id, percent, maxCents, session.userId)
+    : { ok: false, message: "Sign in again, so the approval can carry your name." };
+  await finishRule(session, "books.vendor_rule.autopost_approved", id, { percent, maxCents }, r);
+}
+
+export async function stopAutoPostAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const id = String(fd.get("rule_id") ?? "");
+  await finishRule(session, "books.vendor_rule.autopost_stopped", id, {}, await stopAutoPost(id));
 }
