@@ -29,7 +29,8 @@ describe("P3 — Accounting modules", () => {
     expect(hrefs).toContain("/admin/books/drafts");
     expect(hrefs).toContain("/admin/books/learn");
   });
-  it("the queue (Waiting to Post) is the very first item", () => {
-    expect(acc[0].href).toBe("/admin/books/drafts");
+  it("the home page is first, then the queue (Waiting to Post)", () => {
+    expect(acc[0].href).toBe("/admin/books");
+    expect(acc[1].href).toBe("/admin/books/drafts");
   });
 });

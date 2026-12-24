@@ -1,8 +1,8 @@
 /**
  * /admin/books/unbooked-sales  (D261, owner only)
  *
- * Sales the books refused, with a button to re-post them (40 per click), a
- * box to post one order by number (e.g. a sale never attempted), and the list
+ * Sales the books refused or never received, with a button to re-post them (40 per click), a
+ * box to post one order by number, and the list
  * of sales that booked with a FLAG to fix: a lot topped up because the count
  * said zero, a duplicate card costed by barcode, or a line with no lot or cost
  * anywhere that was left out.
@@ -55,7 +55,7 @@ export default async function UnbookedSalesPage({ searchParams }: { searchParams
   const { refused, flagged } = await readUnbooked();
   const refusedTotal = refused.reduce((a, r) => a + r.totalCents, 0);
   const tabs: TabSpec[] = [
-    { key: "refused", label: "Refused", count: refused.length, attention: refused.length > 0 },
+    { key: "refused", label: "Not in the books", count: refused.length, attention: refused.length > 0 },
     { key: "flagged", label: "Booked with a flag", count: flagged.length },
     { key: "help", label: "Help" },
   ];
@@ -65,7 +65,7 @@ export default async function UnbookedSalesPage({ searchParams }: { searchParams
       <div>
         <h1 className="text-xl font-black text-white">Sales not in the books</h1>
         <p className="mt-1 text-sm text-white/50">
-          {refused.length} refused ({usd(refusedTotal)}) · {flagged.length} booked with a flag to fix
+          {refused.length} not in the books ({usd(refusedTotal)}) · {flagged.length} booked with a flag to fix
         </p>
       </div>
       {msg ? (
@@ -95,9 +95,10 @@ export default async function UnbookedSalesPage({ searchParams }: { searchParams
         <section className="max-w-3xl space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-white/65">
           <h2 className="text-sm font-black text-white">What this page is</h2>
           <p>
-            <strong className="text-white/85">Refused</strong> sales are ones the books would not take. Re-post books the good lines,
+            <strong className="text-white/85">Refused</strong> sales are ones the books would not take, or that were never sent to the
+            books at all (the Why column says which). Re-post books the good lines,
             costs short products from their own lot (those then show under &quot;Booked with a flag&quot;), and leaves out only lines with
-            no lot or cost anywhere. Type one order number to post just that order, for example a sale that was never attempted.
+            no lot or cost anywhere. Type one order number to post just that order.
           </p>
           <p>
             <strong className="text-white/85">Booked with a flag</strong> sales are already in the books, but something was patched to get

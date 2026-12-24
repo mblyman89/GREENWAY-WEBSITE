@@ -53,7 +53,7 @@ describe("D183 S6: CCRS completeness and taxes owed", () => {
   });
 
   it("due dates: LIQ-1295 the 20th, DOR the 25th rolled", () => {
-    expect(liqDueDate("2026-11")).toBe("2026-12-20");
+    expect(liqDueDate("2026-11")).toBe("2026-12-21"); // the 20th is a Sunday (WAC 314-55-089(1)(c))
     expect(dorDueDate("2026-10")).toBe("2026-11-25");
     expect(dorDueDate("2026-09")).toBe("2026-10-26"); // Oct 25 2026 is a Sunday
     expect(dorDueDate("2026-11")).toBe("2026-12-28"); // Christmas Friday, then the weekend

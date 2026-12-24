@@ -8,6 +8,8 @@ import "server-only";
  * posted, so AP is never paid down for a payable the books never raised.
  */
 
+import { chunkedIn } from "@/lib/supabase/chunked-in";
+import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
@@ -31,20 +33,21 @@ function dayOf(iso: string): string {
 }
 
 async function refsInBooks(refs: string[]): Promise<Set<string>> {
-  if (refs.length === 0) return new Set();
-  const { data } = await createSupabaseAdminClient().from("gl_journals").select("source_ref").in("source_ref", refs).in("status", ["draft", "posted"]);
-  return new Set(((data as { source_ref: string }[] | null) ?? []).map((r) => r.source_ref));
+  const admin = createSupabaseAdminClient();
+  const rows = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) =>
+    mustRead("which bills and payments are in the books", await admin.from("gl_journals").select("id, source_ref").in("source_ref", chunk).in("status", ["draft", "posted"]).order("id").range(from, to)) ?? []);
+  return new Set(rows.map((r) => r.source_ref));
 }
 
 export async function listVendorPaymentsForBooks(limit = 60): Promise<VendorPaymentRow[]> {
   if (!isSupabaseServiceConfigured) return [];
-  const { data } = await createSupabaseAdminClient()
+  const data = mustRead("the vendor payments", await createSupabaseAdminClient()
     .from("vendor_manifest_payments")
     .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id")
     .not("manifest_id", "is", null)
     .gte("created_at", `${BOOKS_CUTOVER}T08:00:00Z`)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .limit(limit));
   const raw = (data as Raw[] | null) ?? [];
   const billRefs = raw.map((r) => `manifest:${(r.manifest_number ?? "").trim()}`);
   const payRefs = raw.map((r) => vendorPaymentSourceRef(r.id));
@@ -62,12 +65,16 @@ export async function listVendorPaymentsForBooks(limit = 60): Promise<VendorPaym
 }
 
 export async function draftVendorPayment(paymentId: string): Promise<{ ok: boolean; message: string }> {
+  return orRefuse(() => draftPayment(paymentId));
+}
+
+async function draftPayment(paymentId: string): Promise<{ ok: boolean; message: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, message: "Supabase isn't configured." };
-  const { data } = await createSupabaseAdminClient()
+  const data = mustRead("the vendor payments", await createSupabaseAdminClient()
     .from("vendor_manifest_payments")
     .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id")
     .eq("id", paymentId)
-    .maybeSingle();
+    .maybeSingle());
   const r = data as Raw | null;
   if (!r || !r.manifest_id) return { ok: false, message: "That manifest payment could not be read." };
   const manifestNumber = (r.manifest_number ?? "").trim();

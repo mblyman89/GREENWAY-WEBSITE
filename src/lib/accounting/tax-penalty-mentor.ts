@@ -325,7 +325,7 @@ export const TAX_PENALTY_LESSONS: readonly MentorLesson[] = [
     fn: "lcbDueDateForSalesMonth",
     plainEnglish:
       "Works out the LCB deadline for a month of sales: the 20th of the following month, moved " +
-      "forward if that lands on a weekend.",
+      "forward if that lands on a weekend or a legal holiday.",
     whyItExists:
       "So no screen and no import can ever hand the engine a made-up excise due date. The " +
       "deadline is a rule in WAC 314-55-089(1)(c), not a fact somebody types in.",

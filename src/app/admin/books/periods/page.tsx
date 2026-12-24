@@ -4,6 +4,7 @@
  * Month close and reopen per set of books, and the reversal door. Owner-only.
  */
 
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { listPeriods } from "@/lib/accounting/period-service";
@@ -24,7 +25,7 @@ export default async function PeriodsPage({
 }) {
   await requireBooksAccess();
   const sp = await searchParams;
-  const year = Number(sp.year) >= 2026 ? Number(sp.year) : new Date().getFullYear();
+  const year = Number(sp.year) >= 2026 ? Number(sp.year) : Number(pacificToday().slice(0, 4));
   if (!isSupabaseServiceConfigured) {
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }

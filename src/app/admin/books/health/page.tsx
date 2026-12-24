@@ -82,6 +82,7 @@ export default async function BooksHealthPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
+        <Link href="/admin/books" className="text-xs text-white/50 hover:text-white">← Accounting home</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold text-white">Books health</h1>
           <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide ${PILL[report.overall]}`}>{LABEL[report.overall]}</span>

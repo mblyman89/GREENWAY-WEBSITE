@@ -20,12 +20,12 @@
  *   Box 10 (S30): Amount to pay = Box7 + Box8 + Box9  (formula)
  *
  * Due date: the 20th of the month following the reporting month (next business
- * day if the 20th is a weekend/holiday — we compute the plain 20th and note the
- * weekend roll forward without a holiday calendar).
+ * day if the 20th is a weekend or legal holiday; see dueDateForPeriod).
  *
  * All monetary INPUTS to this module are in MINOR UNITS (cents); the LIQ-1295
  * expects DOLLARS, so the box values are returned in dollars (number, 2dp).
  */
+import { dueDateForPeriod } from "./ccrs-deadline-core";
 import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { backOutInclusiveMinor, preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
 
@@ -263,23 +263,11 @@ export function computeExciseReturn(input: ExciseReturnInput): ExciseReturnBoxes
 }
 
 /**
- * The plain tax due date: the 20th of the month AFTER the reporting month. If
- * that lands on a Sat/Sun, roll forward to Monday (holiday calendar not modeled).
- * Returns an ISO date (YYYY-MM-DD).
+ * The tax due date: the 20th of the month AFTER the reporting month, rolled past
+ * weekends and legal holidays. One rule for the whole site: dueDateForPeriod.
  */
 export function exciseDueDate(month: number, year: number): string {
-  // Month after the reporting month (handle December → January rollover).
-  let dueMonth = month + 1;
-  let dueYear = year;
-  if (dueMonth > 12) {
-    dueMonth = 1;
-    dueYear += 1;
-  }
-  const d = new Date(Date.UTC(dueYear, dueMonth - 1, 20));
-  const dow = d.getUTCDay(); // 0 Sun .. 6 Sat
-  if (dow === 6) d.setUTCDate(22); // Sat → Mon
-  else if (dow === 0) d.setUTCDate(21); // Sun → Mon
-  return d.toISOString().slice(0, 10);
+  return dueDateForPeriod({ year, month });
 }
 
 /**

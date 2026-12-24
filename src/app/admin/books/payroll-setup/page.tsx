@@ -52,6 +52,7 @@ import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePay
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
 import { rateRowsWithNotices } from "@/lib/payroll/rate-notice-core";
+import { pacificToday } from "@/lib/reports/timezone";
 import { loadRateNotices } from "@/lib/payroll/rate-notice-store";
 import {
   ALL_W4_FILING_STATUSES,
@@ -135,7 +136,7 @@ export default async function PayrollSetupPage({
   const selected = params.employee
     ? roster.find((r) => r.employeeId === params.employee)
     : undefined;
-  const todayYmd = new Date().toISOString().slice(0, 10);
+  const todayYmd = pacificToday();
   // The worked paycheck uses the ESD and L&I notices on file (BA-13).
   const rateNotices = await loadRateNotices();
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs, HelpPanel } from "@/components/admin/ux";
@@ -30,7 +31,7 @@ function statusBadge(entry: CalendarEntry) {
   if (entry.status === "done") return <Badge tone="green">Done</Badge>;
   if (entry.status === "overdue") return <Badge tone="danger">Overdue</Badge>;
   // S-12d: set on the CCRS page (first day of sales / dismiss with a reason)
-  if (entry.status === "before_start") return <Badge tone="neutral">Before sales start</Badge>;
+  if (entry.status === "before_start") return <Badge tone="neutral">Before go-live</Badge>;
   if (entry.status === "dismissed") return <Badge tone="neutral">Dismissed</Badge>;
   if (entry.daysUntilDue <= 3) return <Badge tone="orange">Due in {entry.daysUntilDue}d</Badge>;
   return <Badge tone="neutral">Due in {entry.daysUntilDue}d</Badge>;
@@ -69,6 +70,7 @@ export default async function ComplianceCalendarPage({
             title="How the calendar works"
             steps={[
               "Each obligation shows its CURRENT pending period and due date (store Pacific time).",
+              "The link on each card opens the screen where that work is done or its figures are prepared.",
               "When you finish the real-world task, tick it done — who and when is logged for audit.",
               "Anything past due turns red here AND on the admin dashboard until it's ticked.",
               "Periods roll automatically: a new month/week/year re-opens the task by itself.",
@@ -131,9 +133,15 @@ export default async function ComplianceCalendarPage({
                     {entry.status === "dismissed" && entry.waiver
                       ? ` · Dismissed on the CCRS page${entry.waiver.waivedByEmail ? ` by ${entry.waiver.waivedByEmail}` : ""}: "${entry.waiver.reason}"`
                       : ""}
-                    {entry.status === "before_start" ? " · Before your first day of sales (set on the CCRS page)" : ""}
+                    {entry.status === "before_start" ? " · This period ended before the system went live (first day of sales, set on the CCRS page)" : ""}
                   </p>
                 </div>
+                <Link
+                  href={entry.task.href}
+                  className="self-center text-sm font-semibold text-[var(--admin-accent)] underline underline-offset-2"
+                >
+                  {entry.task.hrefLabel}
+                </Link>
                 <form action={setPeriodDoneAction}>
                   <input type="hidden" name="task_id" value={entry.task.id} />
                   <input type="hidden" name="period_key" value={entry.period.periodKey} />

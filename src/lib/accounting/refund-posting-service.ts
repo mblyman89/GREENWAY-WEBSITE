@@ -119,12 +119,13 @@ async function ncReturnCostLines(admin: Admin, ret: ReturnRow, categorySlug: str
   const qty = Number(ret.quantity);
   let unit: number | null = null;
   if (ret.order_line_id) {
-    const { data: snap } = await admin
+    const { data: snap, error: snapErr } = await admin
       .from("noncannabis_adjustments")
       .select("unit_cost_minor_units")
       .eq("order_line_id", ret.order_line_id)
       .eq("reason", "sale")
       .maybeSingle();
+    if (snapErr) return { costLines: null, note: `the cost recorded at the sale could not be read (${snapErr.message})` };
     const v = (snap as { unit_cost_minor_units: number | null } | null)?.unit_cost_minor_units;
     if (v !== null && v !== undefined && Number(v) > 0) unit = Number(v);
   }

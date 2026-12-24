@@ -22,6 +22,7 @@ import "server-only";
  *   unmatchBankLine  -> gl_unmatch_bank_row with a reason.
  */
 
+import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createBooksClient } from "@/lib/supabase/books-client";
 import { parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
 import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type ExplainedLine, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
@@ -67,19 +68,23 @@ export async function matchBankLine(
   journalNo: number,
   eventKind: string,
 ): Promise<MatchResult> {
+  return orRefuse(() => matchOneLine(transactionId, entityCode, journalNo, eventKind));
+}
+
+async function matchOneLine(transactionId: string, entityCode: string, journalNo: number, eventKind: string): Promise<MatchResult> {
   if (!(BANK_EVENT_KINDS as readonly string[]).includes(eventKind)) {
     return { ok: false, message: "Pick what kind of bank event this is." };
   }
   const db = await createBooksClient();
-  const { data: ent } = await db.from("gl_entities").select("id").eq("code", entityCode).maybeSingle();
+  const ent = mustRead("the set of books", await db.from("gl_entities").select("id").eq("code", entityCode).maybeSingle());
   const entityId = (ent as { id: string } | null)?.id;
   if (!entityId) return { ok: false, message: `There is no set of books called ${entityCode}.` };
-  const { data: j } = await db
+  const j = mustRead("the journals", await db
     .from("gl_journals")
     .select("id")
     .eq("entity_id", entityId)
     .eq("journal_no", journalNo)
-    .maybeSingle();
+    .maybeSingle());
   const journalId = (j as { id: string } | null)?.id;
   if (!journalId) return { ok: false, message: `No journal #${journalNo} in ${entityCode}.` };
   const { error } = await db.rpc("gl_post_bank_match", {

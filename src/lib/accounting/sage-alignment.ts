@@ -3,6 +3,7 @@ import "server-only";
  * AL1 — server side of the Sage alignment plan. Reads the newest uploads (tab 2) and the back
  * office setup, then hands both to the pure planner (sage-alignment-core). Read-only.
  */
+import { mustRead, ReadFailed } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { latestUploadText } from "@/lib/accounting/sage-helper";
@@ -25,44 +26,39 @@ type PlaidAcct = { account_id: string; name: string | null; custom_name: string 
 /** SP1: connected accounts with their type (cards are liabilities, investments are not Greenway cash). */
 async function plaidAccounts(): Promise<(PlaidAcct & { lines: number })[]> {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, type, sage_cash_account, current_balance_cents, active").order("name");
+  const data = mustRead("the bank accounts", await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, type, sage_cash_account, current_balance_cents, active").order("name"));
   const rows = ((data ?? []) as PlaidAcct[]).filter((a) => a.active && (a.type === "credit" || a.type === "depository"));
   return Promise.all(rows.map(async (a) => {
-    const { count } = await admin.from("plaid_transactions").select("id", { count: "exact", head: true }).eq("account_id", a.account_id).eq("removed", false);
+    const { count, error } = await admin.from("plaid_transactions").select("id", { count: "exact", head: true }).eq("account_id", a.account_id).eq("removed", false);
+    if (error) throw new ReadFailed("the bank lines", error.message);
     return { ...a, lines: count ?? 0 };
   }));
 }
 
 /** SP1: the cross-form checks on every uploaded payroll form summary. */
 async function formSummaries(): Promise<{ kind: string; file: string; analysis: string[] }[]> {
-  const { data } = await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind, file_name, summary").like("report_kind", "form_%").order("created_at", { ascending: false }).range(0, 49);
+  const data = mustRead("the Sage uploads", await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind, file_name, summary").like("report_kind", "form_%").order("created_at", { ascending: false }).range(0, 49));
   return ((data ?? []) as { report_kind: string; file_name: string; summary: { analysis?: string[] } | null }[]).map((r) => ({ kind: r.report_kind, file: r.file_name, analysis: r.summary?.analysis ?? [] }));
 }
 
 /** SP1: vendors that receive product (deliveries this year) but cannot be sent to Sage. */
 async function cannabisVendorsWithoutId(): Promise<number> {
-  const { count } = await createSupabaseAdminClient().from("vendors").select("id", { count: "exact", head: true }).eq("vendor_kind", "cannabis").is("merged_into_id", null).is("sage_vendor_id", null).gt("total_accepted_ytd_cents", 0);
+  const { count, error } = await createSupabaseAdminClient().from("vendors").select("id", { count: "exact", head: true }).eq("vendor_kind", "cannabis").is("merged_into_id", null).is("sage_vendor_id", null).gt("total_accepted_ytd_cents", 0);
+  if (error) throw new ReadFailed("the vendors", error.message);
   return count ?? 0;
 }
 
 async function payrollAccountIds(): Promise<string[]> {
   type R = { liability_account: string | null; expense_account: string | null; employee_id: string; side: string; field_key: string };
-  try {
-    const admin = createSupabaseAdminClient();
-    const rows = await pagedAll<R>(async (from, to) => {
-      const { data, error } = await admin.from("employee_sage_accounts").select("employee_id, side, field_key, liability_account, expense_account").order("employee_id").range(from, to);
-      if (error) throw new Error(error.message);
-      return (data ?? []) as R[];
-    });
-    return [...new Set(rows.flatMap((r) => [r.liability_account, r.expense_account]).filter((x): x is string => !!x))];
-  } catch {
-    return []; // before 0380
-  }
+  const admin = createSupabaseAdminClient();
+  const rows = await pagedAll<R>(async (from, to) =>
+    (mustRead("the employees' Sage accounts", await admin.from("employee_sage_accounts").select("employee_id, side, field_key, liability_account, expense_account").order("employee_id").order("side").order("field_key").range(from, to)) ?? []) as R[]);
+  return [...new Set(rows.flatMap((r) => [r.liability_account, r.expense_account]).filter((x): x is string => !!x))];
 }
 
 /** SH1: CHECK lines already computed for the newest trial balance / GL summary / balance sheet uploads. */
 async function balanceCheckLines(): Promise<string[]> {
-  const { data } = await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind, summary, created_at").in("report_kind", ["trial_balance", "gl_export", "fs_balance_sheet"]).order("created_at", { ascending: false }).range(0, 19);
+  const data = mustRead("the Sage uploads", await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind, summary, created_at").in("report_kind", ["trial_balance", "gl_export", "fs_balance_sheet"]).order("created_at", { ascending: false }).range(0, 19));
   const seen = new Set<string>();
   const out: string[] = [];
   for (const r of (data ?? []) as { report_kind: string; summary: { analysis?: string[] } | null }[]) {
@@ -85,7 +81,7 @@ function columnValues(text: string, header: string): string[] {
 }
 
 async function uploadedKinds(): Promise<Set<string>> {
-  const { data } = await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind").order("created_at", { ascending: false }).range(0, 499);
+  const data = mustRead("the Sage uploads", await createSupabaseAdminClient().from("sage_import_uploads").select("report_kind").order("created_at", { ascending: false }).range(0, 499));
   return new Set(((data ?? []) as { report_kind: string }[]).map((r) => r.report_kind));
 }
 

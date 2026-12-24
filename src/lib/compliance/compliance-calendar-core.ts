@@ -18,6 +18,11 @@
  *  - R-3: DOR Combined Excise Tax Return — monthly, due the 25th of the
  *    following month, rolled to the next business day over a weekend or WA
  *    legal holiday (RCW 82.32.045(1); DOR 2026 due-date table).
+ *  - The payroll and year-end returns: Form 941 and Washington's quarterly
+ *    payroll reports, then Form 940, W-2 / W-3, 1099s and Form 1120-S once a
+ *    year. Every due date comes from the engine that prepares the form; none is
+ *    typed here. Owner (2026-12-24): "it is what will protect me from the
+ *    government. It's beyond imperative that we get this right."
  *
  * All date math is plain calendar arithmetic (no timezone parsing); callers
  * feed the STORE's Pacific wall-clock date via lib/reports/timezone.
@@ -32,7 +37,10 @@ import {
   type Waiver,
 } from "./obligation-waiver-core";
 // R-3: ONE WA legal-holiday table for the whole system (pure; imports a type only).
-import { isWaLegalHoliday } from "@/lib/payroll/wa-quarterly-core";
+import { dueDateForPeriod } from "./ccrs-deadline-core";
+import { isWaLegalHoliday, waQuarterDueDate } from "@/lib/payroll/wa-quarterly-core";
+import { form941DueDates } from "@/lib/payroll/form-941-core";
+import { formatQuarter, holidaySet, onOrAfterBusinessDay, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 
 // ---------------------------------------------------------------------------
 // Plain calendar dates
@@ -72,14 +80,24 @@ export type CalendarTaskId =
   | "cctv_retention"
   | "scale_calibration"
   | "badge_visitor_log"
-  | "dor_excise";
+  | "dor_excise"
+  | PayrollReturnTaskId;
+
+/** Returns filed once a quarter. */
+export type QuarterlyReturnId = "form_941" | "wa_quarterly";
+/** Returns filed once a year, for the calendar year that ended. */
+export type YearlyReturnId = "form_940" | "form_w2" | "form_1099" | "form_1120s";
+export type PayrollReturnTaskId = QuarterlyReturnId | YearlyReturnId;
 
 export type CalendarTaskDef = {
   id: CalendarTaskId;
   label: string;
   description: string;
   authority: string;
-  cadence: "monthly" | "weekly" | "annual";
+  cadence: "monthly" | "weekly" | "quarterly" | "annual";
+  /** The screen where the work is done. */
+  href: string;
+  hrefLabel: string;
 };
 
 export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
@@ -87,9 +105,11 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
     id: "liq1295",
     label: "LIQ-1295 monthly tax report",
     description:
-      "File the LCB monthly tax report and remit the 37% excise for LAST month. Due by the 20th.",
+      "File the LCB monthly tax report and remit the 37% excise for LAST month. Due the 20th; when the 20th is a weekend or legal holiday, the next business day.",
     authority: "RCW 69.50.535 / LCB reporting",
     cadence: "monthly",
+    href: "/admin/compliance/taxes-owed",
+    hrefLabel: "See the amount on Taxes Owed",
   },
   {
     id: "ccrs_weekly",
@@ -98,6 +118,8 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "Upload the CCRS CSVs covering the most recent Sunday–Saturday reporting week.",
     authority: "WAC 314-55-083(4) traceability reporting",
     cadence: "weekly",
+    href: "/admin/compliance/ccrs",
+    hrefLabel: "Open the CCRS Command Center",
   },
   {
     id: "cctv_retention",
@@ -106,6 +128,8 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "Pull up footage from 45 days ago on a few cameras to prove the recorder is keeping the full statutory window.",
     authority: "WAC 314-55-105 (surveillance retention)",
     cadence: "monthly",
+    href: "/admin/registers/my-day",
+    hrefLabel: "Open My Day",
   },
   {
     id: "scale_calibration",
@@ -114,6 +138,8 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "Have deli/inventory scales serviced-calibrated and the WSDA weighing-device registration renewed for the year.",
     authority: "RCW 19.94 (weights & measures)",
     cadence: "annual",
+    href: "/admin/equipment",
+    hrefLabel: "Open Equipment",
   },
   {
     id: "badge_visitor_log",
@@ -122,6 +148,8 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "Verify every worker's LCB-compliant badge is current and the visitor log is complete for the month.",
     authority: "WAC 314-55-083(1)-(2)",
     cadence: "monthly",
+    href: "/admin/staffing/employees",
+    hrefLabel: "Open Employees",
   },
   {
     // R-3. Greenway files MONTHLY ("Filing Frequency: Monthly", DOR return
@@ -134,6 +162,68 @@ export const CALENDAR_TASKS: readonly CalendarTaskDef[] = [
       "File the Department of Revenue excise return (sales tax, B&O) for LAST month and pay it. Due the 25th; when the 25th is a weekend or legal holiday, the next business day.",
     authority: "RCW 82.32.045(1) / RCW 82.32.090(1) (9% late penalty)",
     cadence: "monthly",
+    href: "/admin/books/wa-taxes",
+    hrefLabel: "Open WA Taxes (DOR)",
+  },
+  {
+    id: "form_941",
+    label: "IRS Form 941 (quarterly payroll return)",
+    description:
+      "File the federal payroll return for LAST quarter and confirm every deposit for it was made. Due the last day of the month after the quarter; a weekend or holiday moves it to the next business day. If Sage or your accountant filed it, check the figures and mark it done.",
+    authority: "26 CFR 31.6071(a)-1(a)(1) / IRC 6651 (late filing)",
+    cadence: "quarterly",
+    href: "/admin/books/form-941",
+    hrefLabel: "Open Form 941",
+  },
+  {
+    id: "wa_quarterly",
+    label: "Washington quarterly payroll reports (3 filings)",
+    description:
+      "Three separate filings for LAST quarter: unemployment to ESD, Paid Leave and WA Cares to ESD, and workers' compensation to L&I. File and pay all three, then mark this done. If Sage filed them, check the figures and mark it done.",
+    authority: "WAC 192-310-010 (ESD) / RCW 51.16.060 (L&I)",
+    cadence: "quarterly",
+    href: "/admin/books/wa-quarterly",
+    hrefLabel: "Open WA Quarterly Returns",
+  },
+  {
+    id: "form_940",
+    label: "IRS Form 940 (yearly federal unemployment)",
+    description:
+      "File the federal unemployment return for LAST year. Pay Washington's fourth-quarter unemployment tax by this date too: paying it late costs part of the credit that cuts the federal rate from 6.0% to 0.6%.",
+    authority: "26 CFR 31.6071(a)-1(c) / IRC 3302",
+    cadence: "annual",
+    href: "/admin/books/form-940",
+    hrefLabel: "Open Form 940",
+  },
+  {
+    id: "form_w2",
+    label: "W-2s to staff, and W-2 / W-3 to Social Security",
+    description:
+      "Give every person paid LAST year their W-2, and file the W-2s with the W-3. Both are due the same day. An extension to file does not extend the date staff must have their copies.",
+    authority: "IRC 6051(a) / IRC 6071(c)",
+    cadence: "annual",
+    href: "/admin/books/form-w2",
+    hrefLabel: "Open Form W-2 & W-3",
+  },
+  {
+    id: "form_1099",
+    label: "1099s to contractors, attorneys and landlords",
+    description:
+      "Send a 1099-NEC to each contractor, accountant or attorney, and a 1099-MISC to a landlord, paid $2,000 or more LAST year by cash, check or bank transfer. Corporations are generally left out, except attorneys. Card payments are left out. The 1099-NEC goes to the IRS by this date as well. For 2026, take the totals from Sage's 1099 report.",
+    authority: "IRC 6041 / 6041A / 6071(c); IRS Instructions for Forms 1099-MISC and 1099-NEC",
+    cadence: "annual",
+    href: "/admin/books/vendor-payments",
+    hrefLabel: "Open Vendor Payments",
+  },
+  {
+    id: "form_1120s",
+    label: "IRS Form 1120-S (S corporation return)",
+    description:
+      "Your accountant files the company's income tax return for LAST year and gives each owner a Schedule K-1. If it will not be ready, Form 7004 must be filed by this same date for a six-month extension.",
+    authority: "IRC 6072(b) / IRC 6699 (late filing, per owner per month)",
+    cadence: "annual",
+    href: "/admin/books/financial-statements",
+    hrefLabel: "Open Financial Statements",
   },
 ] as const;
 
@@ -165,13 +255,13 @@ function monthKey(y: number, m: number): string {
 export function pendingPeriodFor(id: CalendarTaskId, today: PlainDate): PendingPeriod {
   switch (id) {
     case "liq1295": {
-      // Report for the PRIOR month, due the 20th of the current month.
+      // Report for the PRIOR month, due the 20th of the current month (rolled).
       const py = today.m === 1 ? today.y - 1 : today.y;
       const pm = today.m === 1 ? 12 : today.m - 1;
       return {
         periodKey: monthKey(py, pm),
         periodLabel: `${MONTH_NAMES[pm - 1]} ${py}`,
-        dueDate: { y: today.y, m: today.m, d: 20 },
+        dueDate: parseIso(dueDateForPeriod({ year: py, month: pm })),
       };
     }
     case "ccrs_weekly": {
@@ -210,7 +300,71 @@ export function pendingPeriodFor(id: CalendarTaskId, today: PlainDate): PendingP
         dueDate: { y: today.y, m: 12, d: 31 },
       };
     }
+    case "form_941":
+    case "wa_quarterly":
+      return quarterlyReturnPeriod(id, lastEndedQuarter(today));
+    case "form_940":
+    case "form_w2":
+    case "form_1099":
+    case "form_1120s":
+      return yearlyReturnPeriod(id, today.y - 1);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Payroll and year-end returns
+// ---------------------------------------------------------------------------
+const QUARTERLY_RETURNS: readonly CalendarTaskId[] = ["form_941", "wa_quarterly"];
+const YEARLY_RETURNS: readonly CalendarTaskId[] = ["form_940", "form_w2", "form_1099", "form_1120s"];
+
+export function isQuarterlyReturn(id: CalendarTaskId): id is QuarterlyReturnId {
+  return QUARTERLY_RETURNS.includes(id);
+}
+export function isYearlyReturn(id: CalendarTaskId): id is YearlyReturnId {
+  return YEARLY_RETURNS.includes(id);
+}
+
+function lastEndedQuarter(today: PlainDate): QuarterRef {
+  const q = Math.ceil(today.m / 3);
+  return q === 1 ? { year: today.y - 1, quarter: 4 } : { year: today.y, quarter: (q - 1) as QuarterRef["quarter"] };
+}
+
+/** One quarter of a quarterly return. The due date is the form engine's own. */
+export function quarterlyReturnPeriod(id: QuarterlyReturnId, q: QuarterRef): PendingPeriod {
+  return {
+    periodKey: `${q.year}-Q${q.quarter}`,
+    periodLabel: formatQuarter(q),
+    dueDate: parseIso(id === "form_941" ? form941DueDates(q).ordinary : waQuarterDueDate(q).dueDate),
+  };
+}
+
+/**
+ * One year of a yearly return. January 31 for the 940, W-2 and 1099-NEC, and
+ * March 15 for the 1120-S; IRC 7503 moves either off a weekend or holiday.
+ */
+export function yearlyReturnPeriod(id: YearlyReturnId, year: number): PendingPeriod {
+  const named = id === "form_1120s" ? `${year + 1}-03-15` : `${year + 1}-01-31`;
+  return {
+    periodKey: String(year),
+    periodLabel: `Tax year ${year}`,
+    dueDate: parseIso(onOrAfterBusinessDay(named, holidaySet(year + 1))),
+  };
+}
+
+/** The last calendar day a quarterly or yearly return covers. */
+function returnPeriodEnd(id: PayrollReturnTaskId, period: PendingPeriod): string {
+  const y = period.periodKey.slice(0, 4);
+  if (isYearlyReturn(id)) return `${y}-12-31`;
+  const m = Number(period.periodKey.slice(6)) * 3;
+  return formatPlainDate({ y: Number(y), m, d: daysInMonth(Number(y), m) });
+}
+
+/** The first day the task's NEXT period can be worked on (when pendingPeriodFor rolls over). */
+export function nextRollover(id: CalendarTaskId, today: PlainDate): PlainDate {
+  if (id === "ccrs_weekly") return addDays(today, 7 - weekdayOf(today));
+  if (id === "scale_calibration" || isYearlyReturn(id)) return { y: today.y + 1, m: 1, d: 1 };
+  const step = isQuarterlyReturn(id) ? Math.ceil(today.m / 3) * 3 + 1 : today.m + 1;
+  return step > 12 ? { y: today.y + 1, m: 1, d: 1 } : { y: today.y, m: step, d: 1 };
 }
 
 // ---------------------------------------------------------------------------
@@ -274,8 +428,9 @@ export type DoneRecord = { doneAt: string; byEmail: string | null };
 export type DoneMap = Partial<Record<CalendarTaskId, Record<string, DoneRecord>>>;
 
 /**
- * S-12d adds two quiet statuses for the two State-reporting tasks only
- * (liq1295, ccrs_weekly), from the shared ObligationContext:
+ * S-12d adds two quiet statuses for the two State-reporting tasks
+ * (liq1295, ccrs_weekly), from the shared ObligationContext. The payroll and
+ * year-end returns use before_start only; they can never be dismissed:
  *  - before_start: the period is before the first day of sales (weekly: the
  *    week ended before it; monthly: the month ended before it AND its due
  *    date has passed, so a real upcoming deadline is still shown as due);
@@ -331,6 +486,10 @@ export function evaluateCalendar(
         status = "dismissed";
         waiver = w;
       }
+    } else if (status === "overdue" && (isQuarterlyReturn(task.id) || isYearlyReturn(task.id))) {
+      // A return for a quarter or year that ended before this system went live
+      // was filed from the old books; it is not work waiting here.
+      if (ctx.startDate !== null && returnPeriodEnd(task.id, period) < ctx.startDate) status = "before_start";
     }
     return { task, period, status, daysUntilDue, done, waiver };
   });
@@ -429,4 +588,73 @@ export function planDorExciseReminders(today: PlainDate, done: DoneMap): DorExci
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Payroll and year-end return reminders (pure; the reminder engine sends them)
+// ---------------------------------------------------------------------------
+export type ReturnReminder = Omit<DorExciseReminder, "stage"> & {
+  stage: "return_due_soon" | "return_last_days" | "return_due_today" | "return_overdue_daily";
+};
+
+/** First note this many days ahead; a return takes longer to prepare than a payment. */
+export const RETURN_DUE_SOON_DAYS = 14;
+/** Second note, close enough that it has to be done now. */
+export const RETURN_LAST_DAYS = 3;
+
+/**
+ * Reminders for Form 941, the Washington quarterly reports, 940, W-2, 1099 and
+ * 1120-S. Looks at the pending period only: the period before it is a quarter or
+ * a year old and stays on the calendar's missed list. Nothing for a period that
+ * is marked done or that ended before the system went live.
+ */
+export function planReturnReminders(today: PlainDate, done: DoneMap, ctx: ObligationContext = EMPTY_CONTEXT): ReturnReminder[] {
+  const out: ReturnReminder[] = [];
+  for (const e of evaluateCalendar(today, done, ctx)) {
+    if (!isQuarterlyReturn(e.task.id) && !isYearlyReturn(e.task.id)) continue;
+    if (e.status !== "due" && e.status !== "overdue") continue;
+    const days = e.daysUntilDue;
+    if (days > RETURN_DUE_SOON_DAYS) continue;
+    const due = formatPlainDate(e.period.dueDate);
+    const key = `${e.task.id}:${e.period.periodKey}`;
+    const name = `${e.task.label}, ${e.period.periodLabel}`;
+    const tail = `${e.task.description} Then mark it done on the compliance calendar.`;
+    const base = { linkPath: "/admin/compliance/calendar" };
+    if (days < 0) {
+      out.push({ ...base, stage: "return_overdue_daily", dedupeKey: `return_overdue_daily:${key}:${formatPlainDate(today)}`, urgency: "critical",
+        subject: `OVERDUE: ${name} (was due ${due})`,
+        body: `This was due ${due} and is not marked done. If it was already filed, just mark it done. Otherwise file it now: penalties grow with time. ${tail}` });
+    } else if (days === 0) {
+      out.push({ ...base, stage: "return_due_today", dedupeKey: `return_due_today:${key}`, urgency: "critical",
+        subject: `DUE TODAY: ${name}`, body: `Today (${due}) is the last day to file this on time. ${tail}` });
+    } else {
+      const last = days <= RETURN_LAST_DAYS;
+      out.push({ ...base, stage: last ? "return_last_days" : "return_due_soon", dedupeKey: `${last ? "return_last_days" : "return_due_soon"}:${key}`, urgency: "warning",
+        subject: `${name} is due ${due}`, body: `Due ${due}, ${days} day${days === 1 ? "" : "s"} from today. ${tail}` });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// What is coming up (the Accounting home page)
+// ---------------------------------------------------------------------------
+export type UpcomingDeadline = { task: CalendarTaskDef; period: PendingPeriod; daysUntilDue: number; overdue: boolean };
+
+/**
+ * Every unfinished deadline due within `horizonDays`, soonest first, including
+ * the next period of each task before its work can start, so a January return
+ * is visible in December.
+ */
+export function upcomingDeadlines(today: PlainDate, done: DoneMap, horizonDays: number, ctx: ObligationContext = EMPTY_CONTEXT): UpcomingDeadline[] {
+  const out: UpcomingDeadline[] = [];
+  for (const e of evaluateCalendar(today, done, ctx)) {
+    if (e.status === "due" || e.status === "overdue") {
+      if (e.daysUntilDue <= horizonDays) out.push({ task: e.task, period: e.period, daysUntilDue: e.daysUntilDue, overdue: e.status === "overdue" });
+    }
+    const next = pendingPeriodFor(e.task.id, nextRollover(e.task.id, today));
+    const days = daysBetween(today, next.dueDate);
+    if (days <= horizonDays && !done[e.task.id]?.[next.periodKey]) out.push({ task: e.task, period: next, daysUntilDue: days, overdue: false });
+  }
+  return out.sort((a, b) => a.daysUntilDue - b.daysUntilDue || (a.task.id < b.task.id ? -1 : 1));
 }

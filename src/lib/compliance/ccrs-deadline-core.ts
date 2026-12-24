@@ -13,8 +13,8 @@
  *     tax due date."
  *   • A 2% late-payment penalty accrues on the balance after the due date.
  *
- * Holidays vary by year, so we do NOT hardcode a guessed list: the due-date
- * calculator rolls a weekend 20th to the next business day by default, and
+ * Weekends and Washington legal holidays (RCW 1.16.050, the one holiday table
+ * in wa-quarterly-core) both roll to the next business day by default, and it
  * accepts an OPTIONAL set of holiday ISO dates (owner/config supplied) that also
  * roll forward. This keeps the math honest — we never assert a holiday we can't
  * verify, and the owner can add the LCB's published holidays if desired.
@@ -23,11 +23,12 @@
  *   • the statutory due date,
  *   • how many days until/after it,
  *   • a status: upcoming | due_soon | due_today | overdue | filed,
- * and given the set of already-exported periods, flags any UNFILED period whose
+ * and given the set of periods signed off as filed, flags any UNFILED period whose
  * window has closed. Whether a period was "filed" is decided by the caller
- * (e.g. presence of a ccrs_export_batches row / a recorded LIQ-1295 filing).
+ * (the owner's sign-off on the compliance calendar).
  */
 
+import { isWaLegalHoliday } from "@/lib/payroll/wa-quarterly-core";
 import {
   EMPTY_CONTEXT,
   monthBeforeStartAndPastDue,
@@ -90,8 +91,19 @@ function addDay(isoDate: string): string {
 
 /**
  * The statutory due date for a sales month: the 20th of the FOLLOWING month,
- * rolled forward to the next business day if it lands on a weekend or a supplied
+ * rolled forward to the next business day if it lands on a weekend or a legal
  * holiday. PURE.
+ *
+ * WAC 314-55-089(1)(c): "When the 20th day of the month falls on a Saturday,
+ * Sunday, or a legal holiday, the filing must be postmarked by the U.S. Postal
+ * Service no later than the next postal business day."
+ *
+ * THE ONE LIQ-1295 DUE DATE. The compliance calendar, the missed-period list,
+ * Taxes owed, the LIQ-1295 worksheet, the penalty engine and the reminder emails
+ * all call this. Four copies used to disagree: the calendar called a return
+ * overdue on a Sunday while the email said it was due Monday. When the 20th is a
+ * holiday it is always a federal one too (MLK, Presidents' Day, Juneteenth), so
+ * the state table and the postal calendar agree on it.
  */
 export function dueDateForPeriod(period: ReportingPeriod, holidays: ReadonlySet<string> = new Set()): string {
   // Following month.
@@ -105,7 +117,7 @@ export function dueDateForPeriod(period: ReportingPeriod, holidays: ReadonlySet<
   // Roll forward off weekends / holidays.
   // Bounded loop (max ~5 iterations for a long weekend + holiday run).
   for (let i = 0; i < 10; i += 1) {
-    if (WEEKEND.has(dowUtc(due)) || holidays.has(due)) {
+    if (WEEKEND.has(dowUtc(due)) || isWaLegalHoliday(due) || holidays.has(due)) {
       due = addDay(due);
     } else {
       break;
@@ -163,46 +175,6 @@ export function periodKey(p: ReportingPeriod): string {
 /** "YYYY-MM" key → period. PURE. */
 export function keyToPeriod(key: string): ReportingPeriod {
   return { year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) };
-}
-
-/** Last day of a calendar month (handles leap Feb). PURE. */
-function lastDayOfMonth(year: number, month: number): number {
-  // Day 0 of the *next* month is the last day of this month (UTC).
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
-/**
- * Return the set of "YYYY-MM" calendar months that are FULLY covered by the
- * inclusive date range [fromIso, toIso]. A month counts as covered only when the
- * range spans from at-or-before its first day to at-or-after its last day, so a
- * partial-month export never falsely marks a sales month as "on record". PURE.
- *
- * `fromIso`/`toIso` may be full ISO timestamps; only the date part is used.
- */
-export function monthsFullyCoveredByRange(fromIso: string, toIso: string): Set<string> {
-  const out = new Set<string>();
-  const from = String(fromIso).slice(0, 10);
-  const to = String(toIso).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
-    return out;
-  }
-  let y = Number(from.slice(0, 4));
-  let m = Number(from.slice(5, 7));
-  const endY = Number(to.slice(0, 4));
-  const endM = Number(to.slice(5, 7));
-  // Walk month-by-month from the from-month through the to-month (bounded).
-  for (let guard = 0; guard < 600; guard += 1) {
-    const first = iso(y, m, 1);
-    const last = iso(y, m, lastDayOfMonth(y, m));
-    if (from <= first && to >= last) out.add(periodKey({ year: y, month: m }));
-    if (y === endY && m === endM) break;
-    m += 1;
-    if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-  }
-  return out;
 }
 
 /** The calendar month N months before the month containing `todayIso`. PURE. */
@@ -270,7 +242,7 @@ export type PlannedMonthlyReminder = {
  *
  *   • liq_due_soon      — once per period, when it enters the "due soon" window.
  *   • liq_due_today     — once, on the statutory due date.
- *   • liq_overdue_daily — EVERY day past due while no filing/export is on record.
+ *   • liq_overdue_daily — EVERY day past due until the month is signed off.
  */
 export function planMonthlyReminders(
   todayIso: string,
@@ -290,7 +262,7 @@ export function planMonthlyReminders(
         body:
           `The monthly Retailer Sales and Tax report (LIQ-1295) for ${label} sales is due ${p.dueDate} ` +
           `(${p.daysUntilDue} day(s) away). It is required EVEN WITH NO SALES, and a 2% late penalty ` +
-          `accrues after the due date. File it and keep the export on record in the Command Center.`,
+          `accrues after the due date. File it, pay the excise, then mark the month done on the compliance calendar.`,
         urgency: "warning",
       });
     } else if (p.status === "due_today") {
@@ -311,8 +283,8 @@ export function planMonthlyReminders(
         dedupeKey: `liq_overdue_daily:${key}:${todayIso}`,
         subject: `⚠ LIQ-1295 monthly report OVERDUE by ${Math.abs(p.daysUntilDue)} day(s) (${label} sales)`,
         body:
-          `The LIQ-1295 monthly report for ${label} sales was due ${p.dueDate} and no filing/export is on record. ` +
-          `A 2% late-payment penalty accrues on the balance. File it immediately and record it in the Command Center.`,
+          `The LIQ-1295 monthly report for ${label} sales was due ${p.dueDate} and is not marked filed. ` +
+          `A 2% late-payment penalty accrues on the balance. File and pay it now, then mark it done on the compliance calendar. If it was already filed, just mark it done.`,
         urgency: "critical",
       });
     }
@@ -341,6 +313,9 @@ export function __runCcrsDeadlineTests(): { passed: number; failed: number } {
   // December rolls the year: Dec 2025 sales → Jan 20, 2026 (Tuesday).
   ok(dueDateForPeriod({ year: 2025, month: 12 }) === "2026-01-20", `Dec 2025 due 2026-01-20 (got ${dueDateForPeriod({ year: 2025, month: 12 })})`);
 
+  // Legal holidays roll on their own: Jan 20 2025 was MLK Day, Dec 2026 is a Sunday.
+  ok(dueDateForPeriod({ year: 2024, month: 12 }) === "2025-01-21", "Dec 2024 due Jan 21 2025 (MLK Day)");
+  ok(dueDateForPeriod({ year: 2026, month: 11 }) === "2026-12-21", "Nov 2026 due Mon Dec 21 (the 20th is a Sunday)");
   // Holiday roll: if Feb 20 2025 were a supplied holiday, roll to Feb 21.
   ok(
     dueDateForPeriod({ year: 2025, month: 1 }, new Set(["2025-02-20"])) === "2025-02-21",
@@ -365,42 +340,6 @@ export function __runCcrsDeadlineTests(): { passed: number; failed: number } {
     periodKey(keyToPeriod("2024-07")) === "2024-07" && keyToPeriod("2024-07").month === 7,
     "keyToPeriod round-trips",
   );
-
-  // monthsFullyCoveredByRange: a full calendar month is covered.
-  {
-    const cov = monthsFullyCoveredByRange("2024-06-01", "2024-06-30");
-    ok(cov.has("2024-06") && cov.size === 1, "full June 2024 covered");
-  }
-  // Partial month is NOT covered (range starts mid-month).
-  {
-    const cov = monthsFullyCoveredByRange("2024-06-05", "2024-06-30");
-    ok(!cov.has("2024-06") && cov.size === 0, "partial June (late start) NOT covered");
-  }
-  // Partial month is NOT covered (range ends before month end).
-  {
-    const cov = monthsFullyCoveredByRange("2024-06-01", "2024-06-29");
-    ok(!cov.has("2024-06"), "partial June (early end) NOT covered");
-  }
-  // Multi-month range covers every whole month it spans, drops the partial ends.
-  {
-    const cov = monthsFullyCoveredByRange("2024-05-15", "2024-08-10");
-    ok(
-      cov.has("2024-06") && cov.has("2024-07") && !cov.has("2024-05") && !cov.has("2024-08"),
-      "multi-month range covers only whole interior months",
-    );
-  }
-  // Feb leap-year full month.
-  {
-    const cov = monthsFullyCoveredByRange("2024-02-01", "2024-02-29");
-    ok(cov.has("2024-02"), "leap Feb 2024 (29 days) fully covered");
-  }
-  // Timestamp inputs (only date part used) and year-spanning range.
-  {
-    const cov = monthsFullyCoveredByRange("2023-12-01T00:00:00Z", "2024-01-31T23:59:59Z");
-    ok(cov.has("2023-12") && cov.has("2024-01"), "timestamp range spans Dec 2023 + Jan 2024");
-  }
-  // Inverted / malformed range → empty.
-  ok(monthsFullyCoveredByRange("2024-06-30", "2024-06-01").size === 0, "inverted range → empty");
 
   // Overview scenario A: only last month (Jan 2025) is unfiled; older months filed.
   // Today 2025-02-21 → Jan 2025 report was due 2025-02-20 (Thu, weekday) → overdue by 1 day.

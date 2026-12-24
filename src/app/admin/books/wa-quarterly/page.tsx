@@ -71,6 +71,7 @@
  */
 
 import Link from "next/link";
+import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
 
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
@@ -119,6 +120,7 @@ import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
 import { WaComparePanel } from "./WaComparePanel";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
+import { pacificToday } from "@/lib/reports/timezone";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import {
   mostRecentlyClosedQuarter,
@@ -184,7 +186,7 @@ export default async function WaQuarterlyPage({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
 
   /*
    * The quarter comes from the URL when present and otherwise defaults to the
@@ -197,7 +199,7 @@ export default async function WaQuarterlyPage({
     quarter: scope.quarter ?? mostRecentlyClosedQuarter(now).quarter,
   };
 
-  const today = now.toISOString().slice(0, 10);
+  const today = pacificToday();
   const due = waQuarterDueDate(quarter);
 
   // THE RATES COME FROM THE REGISTRY, WHICH REFUSES WHEN IT DOES NOT KNOW.
@@ -305,6 +307,7 @@ export default async function WaQuarterlyPage({
         <p className="mt-3 max-w-3xl text-sm text-[var(--admin-text-muted)]">
           {waStatusMeaning(status)}
         </p>
+        <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" />
       </section>
 
       {/* ── 2. THE DEADLINE, AND THE WASHINGTON TRAP ───────────────────── */}

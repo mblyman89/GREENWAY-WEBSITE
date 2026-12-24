@@ -213,8 +213,8 @@ describe("BA-10 Books Health is reachable and owner-gated", () => {
   it("is in the Accounting menu under Daily work, after Waiting to Post", () => {
     const acc = adminNav.filter((i) => i.group === "Accounting");
     const i = acc.findIndex((x) => x.href === "/admin/books/health");
-    expect(i).toBe(1);
-    expect(acc[0].href).toBe("/admin/books/drafts");
+    expect(i).toBe(2);
+    expect(acc[1].href).toBe("/admin/books/drafts");
     expect(acc[i].subgroup).toBe("Daily work");
   });
   it("the page calls requireBooksAccess and only reads", () => {

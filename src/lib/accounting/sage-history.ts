@@ -4,6 +4,7 @@ import "server-only";
  * Receipts, Employee List) and the bank lines we hold, then asks the pure core
  * (sage-history-core) for suggestions. Read-only; the hub's approve buttons do the writing.
  */
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { latestUploadText } from "@/lib/accounting/sage-helper";
@@ -28,7 +29,7 @@ async function bankLinesSince(from: string): Promise<BankLine[]> {
   const admin = createSupabaseAdminClient();
   type R = { account_id: string; date: string; amount_cents: number; merchant_name: string | null; name: string | null };
   const rows = await pagedAll<R>(async (f, t) => {
-    const { data } = await admin.from("plaid_transactions").select("account_id, date, amount_cents, merchant_name, name").eq("removed", false).gte("date", from).order("date").order("id").range(f, t);
+    const data = mustRead("the bank lines", await admin.from("plaid_transactions").select("account_id, date, amount_cents, merchant_name, name").eq("removed", false).gte("date", from).order("date").order("id").range(f, t));
     return (data ?? []) as R[];
   });
   return rows.map((r) => ({ accountId: r.account_id, date: r.date, amountCents: Number(r.amount_cents), merchant: r.merchant_name, name: r.name }));

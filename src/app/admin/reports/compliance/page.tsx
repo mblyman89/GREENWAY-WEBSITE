@@ -81,7 +81,7 @@ export default async function CompliancePage({
       return rows;
     })(),
     // Slice 106: monthly LIQ-1295 reporting-deadline overview (due the 20th of the
-    // following month). "Filed" is inferred from a full-month export on record.
+    // following month). "Filed" is the sign-off on the compliance calendar.
     getCcrsFilingOverview(todayIso, { lookbackMonths: 3 }),
   ]);
   // Slice 95: fold the structural dry-run (verifyCcrsBatch) into the on-screen
@@ -190,13 +190,13 @@ export default async function CompliancePage({
                       : "text-white/60";
               const note =
                 p.status === "filed"
-                  ? "export on record"
+                  ? "marked filed"
                   : p.status === "overdue"
-                    ? `OVERDUE by ${Math.abs(p.daysUntilDue)} day(s) — no export on record`
+                    ? `OVERDUE by ${Math.abs(p.daysUntilDue)} day(s) — not marked filed`
                     : p.status === "due_today"
-                      ? "DUE TODAY — no export on record"
+                      ? "DUE TODAY — not marked filed"
                       : p.status === "due_soon"
-                        ? `due in ${p.daysUntilDue} day(s) — no export on record`
+                        ? `due in ${p.daysUntilDue} day(s) — not marked filed`
                         : p.status === "dismissed"
                           ? `dismissed with a reason${p.waiver ? `: "${p.waiver.reason}"` : ""} (CCRS page)`
                           : p.status === "before_start"
@@ -211,8 +211,9 @@ export default async function CompliancePage({
             })}
           </ul>
           <p className="mt-2 text-[10px] leading-relaxed text-white/40">
-            &ldquo;Export on record&rdquo; means a full-month CCRS batch was generated here — it is a reminder, not proof
-            the LCB filing/payment was completed. File the LIQ-1295 and pay the excise in the LCB portal on or before the
+            A month is marked filed on the{" "}
+            <Link href="/admin/compliance/calendar" className="font-bold text-[var(--admin-accent)] underline">compliance calendar</Link>.
+            Exporting CCRS files does not file this report or pay the tax. File the LIQ-1295 and pay the excise in the LCB portal on or before the
             due date (rolled to the next business day if it lands on a weekend/holiday).
           </p>
         </div>

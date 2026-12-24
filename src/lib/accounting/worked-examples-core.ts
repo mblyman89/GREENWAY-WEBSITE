@@ -416,12 +416,12 @@ function lcbWeekendRoll(): WorkedExample {
     title: "When is the cannabis excise return actually due?",
     setup:
       "The rule is 'the 20th of the month following the month of sale'. That is not the same " +
-      "as a fixed date, because some 20ths land on a weekend.",
+      "as a fixed date, because some 20ths land on a weekend or a holiday.",
     rows,
     takeaway:
       "Never diary 'the 20th'. Diary the computed date. A deadline that moves is exactly the " +
-      "deadline that gets missed by someone working from memory — and note the engine still " +
-      "has not checked HOLIDAYS, which it says out loud rather than pretending.",
+      "deadline that gets missed by someone working from memory. Weekends and legal holidays " +
+      "(MLK Day, Presidents' Day, Juneteenth) are both checked.",
   };
 }
 

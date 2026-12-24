@@ -20,6 +20,7 @@
  * excise, to within rounding (each line's taxes are rounded on their own).
  * A gap bigger than that is shown, never hidden.
  */
+import { dueDateForPeriod } from "./ccrs-deadline-core";
 import { dorExciseDueDate, type DoneMap } from "./compliance-calendar-core";
 
 export type TaxMonthInput = {
@@ -67,18 +68,9 @@ export type TaxMonthCard = {
 
 export const DUE_SOON_DAYS = 7;
 
-function nextMonth(month: string): { y: number; m: number } {
-  const y = Number(month.slice(0, 4));
-  const m = Number(month.slice(5, 7));
-  return m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 };
-}
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** LIQ-1295 due date: the 20th of the next month (the calendar's rule). */
+/** LIQ-1295 due date: the 20th of the next month, rolled (WAC 314-55-089(1)(c)). */
 export function liqDueDate(month: string): string {
-  const n = nextMonth(month);
-  return `${n.y}-${pad(n.m)}-20`;
+  return dueDateForPeriod({ year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) });
 }
 
 /** DOR return due date: the 25th of the next month, rolled (RCW 82.32.045(1)). */
@@ -186,7 +178,7 @@ export function __runTaxesOwedTests(): { passed: number; failed: number } {
       console.error("taxes-owed-core FAIL:", m);
     }
   };
-  ok(liqDueDate("2026-11") === "2026-12-20", "LIQ-1295 for Nov is due Dec 20");
+  ok(liqDueDate("2026-11") === "2026-12-21", "LIQ-1295 for Nov is due Mon Dec 21 (the 20th is a Sunday)");
   ok(liqDueDate("2026-12") === "2027-01-20", "LIQ-1295 for Dec is due Jan 20 next year");
   ok(dorDueDate("2026-10") === "2026-11-25", "DOR for Oct 2026 due Nov 25 (Wednesday)");
   ok(dorDueDate("2026-09") === "2026-10-26", "DOR for Sep 2026 rolls past Sunday Oct 25 to Oct 26");

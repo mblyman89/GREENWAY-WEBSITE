@@ -84,6 +84,12 @@ export type WageOrderWatchSnapshot = {
 
 const EMPTY: WageOrderWatchSnapshot = { orders: [], unreadable: [] };
 
+/** A watchman who could not look must say so, never report "nothing to see". */
+const couldNotRead = (why: string): WageOrderWatchSnapshot => ({
+  orders: [],
+  unreadable: [`the wage orders could not be read tonight (${why}), so no deadline was checked. Open Accounting, Garnishments & Support and look yourself`],
+});
+
 /**
  * Read every live wage order in the shape the watchman consumes.
  *
@@ -105,7 +111,7 @@ export async function loadWageOrderWatchSnapshot(): Promise<WageOrderWatchSnapsh
       .in("status", ["active", "suspended"])
       .order("served_date", { ascending: true, nullsFirst: true });
 
-    if (error) return EMPTY;
+    if (error) return couldNotRead(error.message);
 
     const rows = (data ?? []) as unknown as Row[];
     if (rows.length === 0) return EMPTY;
@@ -116,10 +122,11 @@ export async function loadWageOrderWatchSnapshot(): Promise<WageOrderWatchSnapsh
     const employeeIds = Array.from(new Set(rows.map((r) => r.employee_id)));
     const names = new Map<string, string>();
     if (employeeIds.length > 0) {
-      const { data: emp } = await admin
+      const { data: emp, error: empError } = await admin
         .from("employees")
         .select("id, full_name")
         .in("id", employeeIds);
+      if (empError) return couldNotRead(empError.message);
       for (const e of (emp ?? []) as unknown as {
         id: string;
         full_name: string | null;
@@ -162,7 +169,7 @@ export async function loadWageOrderWatchSnapshot(): Promise<WageOrderWatchSnapsh
     }
 
     return { orders, unreadable };
-  } catch {
-    return EMPTY;
+  } catch (e) {
+    return couldNotRead(e instanceof Error ? e.message : String(e));
   }
 }

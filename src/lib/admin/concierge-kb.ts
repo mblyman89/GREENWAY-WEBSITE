@@ -70,7 +70,7 @@ export const CONCIERGE_KB: ConciergeTopic[] = [
       "Medical: Patient Records, Authorization Intake.",
       "CCRS: opens Compliance Health.",
       "Admin: Users, Integrations, Equipment, Sales Limits, AI Usage, Settings, Help & FAQ, Menu Imports.",
-      "Accounting (owner only): the general ledger, journal, trial balance, chart of accounts, bills & 280E, payroll & COGS, bank reconciliation, conversion, and Inventory Auditing.",
+      "Accounting (owner only): start at Accounting Home (/admin/books). It shows the one step to do next, every tax return and payroll deposit due in the next 45 days with the amount when it is known, the next paydays, and the routine for each day, payday, month, quarter and year. Sales Not in the Books lists sales the books refused. Also: the general ledger, journal, trial balance, chart of accounts, bills & 280E, payroll & COGS, bank reconciliation, conversion, and Inventory Auditing.",
       "Lyman (owner only): Bank Feeds, Loans, Crypto Portfolio, ATM, ATM Drops (till ATM drops matched to the ATM cash loads), Compliance Calendar, Cultivera Archive (the checked copy of Cultivera's back office), and the Security Log.",
     ],
   },

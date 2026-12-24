@@ -12,6 +12,8 @@ import "server-only";
  *    Cultivera migration stock is excluded (paid before the switch).
  */
 
+import { chunkedIn } from "@/lib/supabase/chunked-in";
+import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
@@ -37,41 +39,46 @@ type ManifestRow = { id: string; manifest_number: string | null; vendor_label: s
 export async function listUnbilledManifests(limit = 200): Promise<UnbilledManifest[]> {
   if (!isSupabaseServiceConfigured) return [];
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const data = mustRead("the deliveries", await admin
     .from("inbound_manifests")
     .select(`id, manifest_number, vendor_label, accepted_at, ${PAYLOAD_KIND_SELECT}`)
     .in("status", ["accepted", "partially_accepted"])
     .or(NOT_MIGRATION_OR)
     .gte("accepted_at", "2026-11-01T07:00:00Z")
     .order("accepted_at", { ascending: false })
-    .limit(limit);
+    .limit(limit));
   const rows = withoutMigrationManifests((data as ManifestRow[] | null) ?? []);
   const numbered = rows.filter((r) => (r.manifest_number ?? "").trim() !== "");
   if (numbered.length === 0) return [];
   const refs = numbered.map((r) => `manifest:${(r.manifest_number ?? "").trim()}`);
-  const { data: js } = await admin.from("gl_journals").select("source_ref").in("source_ref", refs).in("status", ["draft", "posted"]);
-  const billed = new Set(((js as { source_ref: string }[] | null) ?? []).map((j) => j.source_ref));
+  const js = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) =>
+    mustRead("which bills are in the books", await admin.from("gl_journals").select("id, source_ref").in("source_ref", chunk).in("status", ["draft", "posted"]).order("id").range(from, to)) ?? []);
+  const billed = new Set(js.map((j) => j.source_ref));
   const open = numbered.filter((_, i) => !billed.has(refs[i]));
   if (open.length === 0) return [];
-  const { data: ev } = await admin
+  const ev = mustRead("the delivery notes", await admin
     .from("manifest_events")
     .select("manifest_id, note, created_at")
     .in("manifest_id", open.map((r) => r.id))
     .eq("event_type", "vendor_bill_refused")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }));
   const last = new Map<string, string>();
   for (const e of (ev as { manifest_id: string; note: string | null }[] | null) ?? []) if (!last.has(e.manifest_id)) last.set(e.manifest_id, e.note ?? "");
   return open.map((r) => ({ id: r.id, manifestNumber: (r.manifest_number ?? "").trim(), vendor: r.vendor_label ?? "", acceptedAt: r.accepted_at, lastRefusal: last.get(r.id) ?? null }));
 }
 
 export async function retryManifestBill(manifestId: string): Promise<{ ok: boolean; message: string }> {
+  return orRefuse(() => retryBill(manifestId));
+}
+
+async function retryBill(manifestId: string): Promise<{ ok: boolean; message: string }> {
   if (!manifestId) return { ok: false, message: "That manifest could not be read." };
   // BA-4c: the bill belongs on the day the delivery was accepted (the day the
   // payable arose), not the day someone pressed Retry. A retry on 12/14 for a
   // delivery accepted 11/03 used to land the payable a month late.
   let billDate = pacificToday();
   if (isSupabaseServiceConfigured) {
-    const { data } = await createSupabaseAdminClient().from("inbound_manifests").select("accepted_at").eq("id", manifestId).maybeSingle();
+    const data = mustRead("the deliveries", await createSupabaseAdminClient().from("inbound_manifests").select("accepted_at").eq("id", manifestId).maybeSingle());
     const acc = (data as { accepted_at: string | null } | null)?.accepted_at ?? null;
     billDate = billDateForAccepted(acc, billDate);
   }

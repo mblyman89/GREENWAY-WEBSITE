@@ -45,13 +45,16 @@ export async function saveSetupAction(fd: FormData) {
     })
     .eq("id", true);
   if (error) back("setup", error.message, true);
+  const failed: string[] = [];
   for (const [k, v] of fd.entries()) {
     const val = String(v).trim() || null;
-    if (k.startsWith("bank_")) await admin.from("plaid_accounts").update({ sage_cash_account: val }).eq("account_id", k.slice(5));
-    if (k.startsWith("emp_")) await admin.from("employees").update({ sage_employee_id: val }).eq("id", k.slice(4));
+    const note = (r: { error: { message: string } | null }, what: string) => { if (r.error) failed.push(`${what} ${val ?? "(blank)"}: ${r.error.message}`); };
+    if (k.startsWith("bank_")) note(await admin.from("plaid_accounts").update({ sage_cash_account: val }).eq("account_id", k.slice(5)), "bank cash account");
+    if (k.startsWith("emp_")) note(await admin.from("employees").update({ sage_employee_id: val }).eq("id", k.slice(4)), "employee ID");
   }
   await recordAudit({ actorId: session.profile.id, action: "sage.bridge_setup_saved", entityType: "accounting_settings", entityId: "sage_bridge" });
   revalidatePath(BASE);
+  if (failed.length) back("setup", `Not everything saved. ${failed.length} did not: ${failed.slice(0, 3).join("; ")}. Press Save again.`, true);
   back("setup", "Saved.");
 }
 
@@ -226,10 +229,12 @@ export async function applyHistoryAction(fd: FormData) {
   const picked = (k: string) => new Set(fd.getAll(k).map((v) => String(v)));
   const cashPick = picked("cash"), rulePick = picked("rule"), empPick = picked("emp");
   let cash = 0, rules = 0, emps = 0;
+  const missed: string[] = [];
   for (const c of rep.cash) {
     if (!cashPick.has(c.accountId)) continue;
     const { error } = await admin.from("plaid_accounts").update({ sage_cash_account: c.sageCash }).eq("account_id", c.accountId);
-    if (!error) cash += 1;
+    if (error) missed.push(`bank cash account ${c.sageCash}: ${error.message}`);
+    else cash += 1;
   }
   const ruleRows = rep.rules
     .filter((r) => !r.existing && rulePick.has(`${r.merchantKey}|${r.direction}`))
@@ -243,12 +248,15 @@ export async function applyHistoryAction(fd: FormData) {
   for (const p of rep.payroll) {
     if (!empPick.has(p.employeeId)) continue;
     await saveEmployeeSageAccounts(p.employeeId, p.sage.accounts, session.profile.id);
-    if (!emps0.get(p.employeeId)) await admin.from("employees").update({ sage_employee_id: p.sage.id }).eq("id", p.employeeId).is("sage_employee_id", null);
+    if (!emps0.get(p.employeeId)) {
+      const { error } = await admin.from("employees").update({ sage_employee_id: p.sage.id }).eq("id", p.employeeId).is("sage_employee_id", null);
+      if (error) missed.push(`employee ID ${p.sage.id}: ${error.message}`);
+    }
     emps += 1;
   }
   await recordAudit({ actorId: session.profile.id, action: "sage.history_applied", entityType: "sage_bank_rules", entityId: "history", after: { cash, rules, emps } });
   revalidatePath(BASE);
-  back("mappings", `Saved from your Sage history: ${cash} bank cash account(s), ${rules} bank rule(s), ${emps} employee payroll setup(s).`);
+  back("mappings", `Saved from your Sage history: ${cash} bank cash account(s), ${rules} bank rule(s), ${emps} employee payroll setup(s).${missed.length ? ` ${missed.length} did not save: ${missed.slice(0, 3).join("; ")}. Press it again.` : ""}`, missed.length > 0);
 }
 
 async function listActiveEmployeesSafe(): Promise<Map<string, string | null>> {

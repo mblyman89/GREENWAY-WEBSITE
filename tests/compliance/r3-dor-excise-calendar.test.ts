@@ -163,11 +163,11 @@ describe("R-3 wiring", () => {
   it("the reminder engine runs the DOR planner in its own try/catch", () => {
     const src = read("src/lib/notifications/compliance-reminders.ts");
     expect(src).toContain("planDorExciseReminders(");
-    expect(src).toMatch(/DOR excise planner failed/);
+    expect(src).toMatch(/DOR and payroll return planner failed/);
   });
   it("the calendar core stays pure and takes the WA holiday table from one place", () => {
     const src = read("src/lib/compliance/compliance-calendar-core.ts");
     expect(src).not.toMatch(/^import\s+["']server-only["']|from\s+["'][^"']*supabase|Date\.now\(|new Date\(\)/m);
-    expect(src).toContain('import { isWaLegalHoliday } from "@/lib/payroll/wa-quarterly-core"');
+    expect(src).toContain('import { isWaLegalHoliday, waQuarterDueDate } from "@/lib/payroll/wa-quarterly-core"');
   });
 });

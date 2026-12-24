@@ -3,6 +3,8 @@
  * Pure logic lives in sage-bridge-core.ts. docs/sage-bridge/SAGE-BRIDGE-PLAN.md
  */
 import "server-only";
+import { mustRead } from "@/lib/supabase/must-read";
+import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAll, chunkedIn } from "@/lib/supabase/chunked-in";
 import { parseChartOfAccounts } from "@/lib/accounting/sage-helper-core";
@@ -51,25 +53,28 @@ export async function loadChartCsv(text: string): Promise<{ ok: true; count: num
   const keep = new Set(rows.map((r) => r.account_id));
   const existing = await listSageAccounts();
   const gone = existing.filter((a) => !keep.has(a.account_id) && !a.inactive).map((a) => a.account_id);
-  if (gone.length) await admin.from("sage_accounts").update({ inactive: true }).in("account_id", gone);
+  if (gone.length) {
+    const { error } = await admin.from("sage_accounts").update({ inactive: true }).in("account_id", gone);
+    if (error) return { ok: false, error: `The new accounts were loaded, but the ones you removed in Sage could not be marked inactive: ${error.message}` };
+  }
   return { ok: true, count: rows.length, warnings: [...coa.warnings, ...(gone.length ? [`${gone.length} account(s) not in this file were marked inactive.`] : [])] };
 }
 
 export async function listSageAccounts(): Promise<SageAccount[]> {
   const admin = createSupabaseAdminClient();
   return pagedAll<SageAccount>(async (from, to) => {
-    const { data } = await admin.from("sage_accounts").select("account_id, description, account_type, inactive").order("account_id").range(from, to);
+    const data = mustRead("the Sage chart of accounts", await admin.from("sage_accounts").select("account_id, description, account_type, inactive").order("account_id").range(from, to));
     return (data ?? []) as SageAccount[];
   });
 }
 
 export async function getSageBridgeSettings(): Promise<SageBridgeSettings> {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const data = mustRead("the accounting settings", await admin
     .from("accounting_settings")
     .select("sage_excise_agency_id, sage_state_tax_agency_id, sage_local_tax_agency_id, sage_time_activity_item_id, sage_time_pay_level")
     .eq("id", true)
-    .maybeSingle();
+    .maybeSingle());
   const d = (data ?? {}) as Record<string, unknown>;
   return {
     excise: String(d.sage_excise_agency_id ?? "WA_LCB01"),
@@ -83,7 +88,7 @@ export async function getSageBridgeSettings(): Promise<SageBridgeSettings> {
 export type BankAccountRow = { account_id: string; label: string; sage_cash_account: string | null; type?: string | null };
 export async function listBankAccounts(): Promise<BankAccountRow[]> {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, sage_cash_account, type").order("name");
+  const data = mustRead("the bank accounts", await admin.from("plaid_accounts").select("account_id, name, custom_name, mask, sage_cash_account, type").order("name"));
   return ((data ?? []) as { account_id: string; name: string | null; custom_name: string | null; mask: string | null; sage_cash_account: string | null; type: string | null }[]).map((a) => ({
     account_id: a.account_id,
     label: `${a.custom_name || a.name || "Account"}${a.mask ? ` ••${a.mask}` : ""}`,
@@ -99,10 +104,12 @@ export type BankStatusRow = {
 };
 export async function listBankStatus(): Promise<BankStatusRow[]> {
   const admin = createSupabaseAdminClient();
-  const [{ data: accts }, { data: items }] = await Promise.all([
+  const [acctsRead, itemsRead] = await Promise.all([
     admin.from("plaid_accounts").select("account_id, item_id, name, custom_name, mask, role, active, current_balance_cents, balances_updated_at, sage_cash_account").order("name"),
     admin.from("plaid_items").select("item_id, institution_name, status, last_successful_sync"),
   ]);
+  const accts = mustRead("the bank accounts", acctsRead);
+  const items = mustRead("the bank connections", itemsRead);
   type A = { account_id: string; item_id: string; name: string | null; custom_name: string | null; mask: string | null; role: string | null; active: boolean; current_balance_cents: number | null; balances_updated_at: string | null; sage_cash_account: string | null };
   type I = { item_id: string; institution_name: string | null; status: string; last_successful_sync: string | null };
   const byItem = new Map(((items ?? []) as I[]).map((i) => [i.item_id, i]));
@@ -126,7 +133,7 @@ export async function listBankStatus(): Promise<BankStatusRow[]> {
 export type EmployeeRow = { id: string; full_name: string; sage_employee_id: string | null };
 export async function listActiveEmployees(): Promise<EmployeeRow[]> {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("employees").select("id, full_name, sage_employee_id").eq("active", true).order("full_name");
+  const data = mustRead("the employees", await admin.from("employees").select("id, full_name, sage_employee_id").eq("active", true).order("full_name"));
   return (data ?? []) as EmployeeRow[];
 }
 
@@ -134,13 +141,14 @@ export type VendorPick = { id: string; display_name: string; sage_vendor_id: str
 export async function listVendorPicks(): Promise<VendorPick[]> {
   const admin = createSupabaseAdminClient();
   return pagedAll<VendorPick>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the vendors", await admin
       .from("vendors")
       .select("id, display_name, sage_vendor_id, vendor_kind")
       .is("merged_into_id", null)
       .neq("status", "archived")
       .order("display_name")
-      .range(from, to);
+      .order("id")
+      .range(from, to));
     return (data ?? []) as VendorPick[];
   });
 }
@@ -148,7 +156,7 @@ export async function listVendorPicks(): Promise<VendorPick[]> {
 export async function listRules(): Promise<(BankRule & { id: string })[]> {
   const admin = createSupabaseAdminClient();
   const rows = await pagedAll<{ id: string; merchant_key: string; direction: "in" | "out"; vendor_id: string | null; gl_account: string; memo: string | null }>(async (from, to) => {
-    const { data } = await admin.from("sage_bank_rules").select("id, merchant_key, direction, vendor_id, gl_account, memo").eq("active", true).range(from, to);
+    const data = mustRead("the bank rules", await admin.from("sage_bank_rules").select("id, merchant_key, direction, vendor_id, gl_account, memo").eq("active", true).order("id").range(from, to));
     return (data ?? []) as never[];
   });
   return rows.map((r) => ({ id: r.id, merchantKey: r.merchant_key, direction: r.direction, vendorId: r.vendor_id, glAccount: r.gl_account, memo: r.memo }));
@@ -184,16 +192,17 @@ export async function loadBankTable(from: string, to: string, filter: string, ac
       .order("id")
       .range(f, t);
     if (accountId) q = q.eq("account_id", accountId);
-    const { data } = await q;
+    const data = mustRead("the bank lines", await q);
     return (data ?? []) as Tx[];
   });
   type As = { plaid_transaction_id: string; vendor_id: string | null; debit_account: string | null; credit_account: string | null; memo: string | null; status: string; exported_batch: string | null };
   const assigned = await chunkedIn<string, As>(txs.map((t) => t.id), async (chunk, f, t) => {
-    const { data } = await admin
+    const data = mustRead("the coded bank lines", await admin
       .from("sage_bank_assignments")
       .select("plaid_transaction_id, vendor_id, debit_account, credit_account, memo, status, exported_batch")
       .in("plaid_transaction_id", chunk)
-      .range(f, t);
+      .order("plaid_transaction_id")
+      .range(f, t));
     return (data ?? []) as As[];
   });
   const byTx = new Map(assigned.map((a) => [a.plaid_transaction_id, a]));
@@ -229,11 +238,11 @@ export async function confirmBankLines(
   const admin = createSupabaseAdminClient();
   type Tx = { id: string; name: string | null; merchant_name: string | null; amount_cents: number; account_id: string };
   const txs = await chunkedIn<string, Tx>(items.map((i) => i.id), async (chunk, f, t) => {
-    const { data } = await admin.from("plaid_transactions").select("id, name, merchant_name, amount_cents, account_id").in("id", chunk).range(f, t);
+    const data = mustRead("the bank lines", await admin.from("plaid_transactions").select("id, name, merchant_name, amount_cents, account_id").in("id", chunk).order("id").range(f, t));
     return (data ?? []) as Tx[];
   });
   const exported = await chunkedIn<string, { plaid_transaction_id: string }>(items.map((i) => i.id), async (chunk, f, t) => {
-    const { data } = await admin.from("sage_bank_assignments").select("plaid_transaction_id").eq("status", "exported").in("plaid_transaction_id", chunk).range(f, t);
+    const data = mustRead("the coded bank lines", await admin.from("sage_bank_assignments").select("plaid_transaction_id").eq("status", "exported").in("plaid_transaction_id", chunk).order("plaid_transaction_id").range(f, t));
     return (data ?? []) as { plaid_transaction_id: string }[];
   });
   const locked = new Set(exported.map((e) => e.plaid_transaction_id));
@@ -277,24 +286,24 @@ export async function loadConfirmedSplit() {
   const admin = createSupabaseAdminClient();
   type As = { id: string; plaid_transaction_id: string; vendor_id: string | null; debit_account: string; credit_account: string; memo: string | null };
   const as = await pagedAll<As>(async (f, t) => {
-    const { data } = await admin
+    const data = mustRead("the coded bank lines", await admin
       .from("sage_bank_assignments")
       .select("id, plaid_transaction_id, vendor_id, debit_account, credit_account, memo")
       .eq("status", "confirmed")
       .order("id")
-      .range(f, t);
+      .range(f, t));
     return (data ?? []) as As[];
   });
   const txs = await chunkedIn<string, { id: string; date: string; name: string | null; merchant_name: string | null; amount_cents: number }>(
     as.map((a) => a.plaid_transaction_id),
     async (chunk, f, t) => {
-      const { data } = await admin.from("plaid_transactions").select("id, date, name, merchant_name, amount_cents").in("id", chunk).range(f, t);
+      const data = mustRead("the bank lines", await admin.from("plaid_transactions").select("id, date, name, merchant_name, amount_cents").in("id", chunk).order("id").range(f, t));
       return (data ?? []) as never[];
     },
   );
   const vIds = [...new Set(as.map((a) => a.vendor_id).filter((v): v is string => !!v))];
   const vendors = await chunkedIn<string, { id: string; sage_vendor_id: string | null }>(vIds, async (chunk, f, t) => {
-    const { data } = await admin.from("vendors").select("id, sage_vendor_id").in("id", chunk).range(f, t);
+    const data = mustRead("the vendors", await admin.from("vendors").select("id, sage_vendor_id").in("id", chunk).order("id").range(f, t));
     return (data ?? []) as never[];
   });
   const sageId = new Map(vendors.map((v) => [v.id, v.sage_vendor_id]));
@@ -311,13 +320,13 @@ export async function loadConfirmedSplit() {
   // U2: cash moves (deposits, transfers between the checking accounts, change-fund withdrawals)
   // go out as Cash Receipts, the way the owner books them in Sage. Paired transfer "out" halves are
   // stamped together with the receipts so a transfer is never counted twice.
-  const [{ data: banksRaw }, cashSettings] = await Promise.all([
+  const [banksRead, cashSettings] = await Promise.all([
     admin.from("plaid_accounts").select("sage_cash_account, type"),
     getSageExportSettings(),
   ]);
   // SP1: a credit card's "cash account" is its Sage liability account. It is not cash: it never makes a
   // cash move, and paying the card from checking is paired once and journaled.
-  const rawBanks = (banksRaw ?? []) as { sage_cash_account: string | null; type: string | null }[];
+  const rawBanks = (mustRead("the bank accounts", banksRead) ?? []) as { sage_cash_account: string | null; type: string | null }[];
   const cardAccts = new Set(rawBanks.filter((b) => b.type === "credit").map((b) => b.sage_cash_account ?? "").filter(Boolean));
   const bankCash = new Set(rawBanks.filter((b) => b.type !== "credit").map((b) => b.sage_cash_account ?? "").filter(Boolean));
   const split = splitBankLines(lines, cashSettings.glCashOnHand, bankCash, true, cardAccts);
@@ -325,7 +334,6 @@ export async function loadConfirmedSplit() {
 }
 
 export async function buildBankExport(kind: "payments" | "journal" | "receipts", stamp: boolean, customerId = "TRANSFER") {
-  const admin = createSupabaseAdminClient();
   const { split, bankCash, cashOnHand, noSageId } = await loadConfirmedSplit();
   const pick = (kind === "payments" ? split.payments : kind === "receipts" ? split.receipts : split.journal) as (CodedBankLine & { assignmentId: string })[];
   const batch = batchId(new Date());
@@ -337,16 +345,37 @@ export async function buildBankExport(kind: "payments" | "journal" | "receipts",
         : buildBankJournalCsv(pick, batch);
   if (kind === "receipts" && split.paired.length) built.warnings.push(`${split.paired.length} transfer line(s) were the other half of a transfer already in this file, so they are not repeated.`);
   if (noSageId && kind === "journal") built.warnings.push(`${noSageId} line(s) have a vendor without a Sage Vendor ID, so they went to the General Journal.`);
-  if (stamp && pick.length) {
-    const ids = [...pick, ...(kind === "receipts" ? (split.paired as (CodedBankLine & { assignmentId: string })[]) : [])].map((p) => p.assignmentId);
-    for (let i = 0; i < ids.length; i += 500) {
-      await admin
+  const assignmentIds = pick.length === 0 ? [] : [...pick, ...(kind === "receipts" ? (split.paired as (CodedBankLine & { assignmentId: string })[]) : [])].map((p) => p.assignmentId);
+  if (stamp) await stampBankLinesExported(assignmentIds, batch);
+  return { ...built, assignmentIds };
+}
+
+/**
+ * Mark bank lines as sent to Sage so they can never go out twice. All or
+ * nothing: if a later chunk fails, the earlier ones are put back and it throws,
+ * so nobody gets a file whose lines still look unsent.
+ */
+export async function stampBankLinesExported(ids: readonly string[], batch: string = batchId(new Date())): Promise<void> {
+  const admin = createSupabaseAdminClient();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await admin
+      .from("sage_bank_assignments")
+      .update({ status: "exported", exported_batch: batch, exported_at: new Date().toISOString() })
+      .in("id", ids.slice(i, i + 200));
+    if (!error) continue;
+    let undone = true;
+    for (let j = 0; j < i; j += 200) {
+      const { error: undo } = await admin
         .from("sage_bank_assignments")
-        .update({ status: "exported", exported_batch: batch, exported_at: new Date().toISOString() })
-        .in("id", ids.slice(i, i + 500));
+        .update({ status: "confirmed", exported_batch: null, exported_at: null })
+        .in("id", ids.slice(j, j + 200))
+        .eq("exported_batch", batch);
+      if (undo) undone = false;
     }
+    throw new Error(
+      `The bank lines could not be marked as sent (${error.message}). ${undone ? "Nothing was marked, so it is safe to try again." : `Some lines are marked as batch ${batch} but no file was made: look for that batch on the bank list first.`}`,
+    );
   }
-  return built;
 }
 
 /** TIME.CSV for a date range: closed work punches grouped per employee per Pacific day. */
@@ -355,15 +384,16 @@ export async function loadHoursSummary(from: string, to: string) {
   const admin = createSupabaseAdminClient();
   type P = { employee_id: string; clock_in_at: string; minutes: number | null };
   const rows = await pagedAll<P>(async (f, t) => {
-    const { data } = await admin
+    const data = mustRead("the time punches", await admin
       .from("time_punches")
       .select("employee_id, clock_in_at, minutes")
       .eq("punch_kind", "work")
       .not("clock_out_at", "is", null)
-      .gte("clock_in_at", `${from}T00:00:00-08:00`)
-      .lte("clock_in_at", `${to}T23:59:59-08:00`)
+      .gte("clock_in_at", pacificWallTimeToUtcISO(from, "start"))
+      .lte("clock_in_at", pacificWallTimeToUtcISO(to, "end"))
       .order("clock_in_at")
-      .range(f, t);
+      .order("id")
+      .range(f, t));
     return (data ?? []) as P[];
   });
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -379,15 +409,16 @@ export async function buildTimeExport(from: string, to: string) {
   const s = await getSageBridgeSettings();
   type P = { employee_id: string; clock_in_at: string; minutes: number | null };
   const rows = await pagedAll<P>(async (f, t) => {
-    const { data } = await admin
+    const data = mustRead("the time punches", await admin
       .from("time_punches")
       .select("employee_id, clock_in_at, minutes")
       .eq("punch_kind", "work")
       .not("clock_out_at", "is", null)
-      .gte("clock_in_at", `${from}T00:00:00-08:00`)
-      .lte("clock_in_at", `${to}T23:59:59-08:00`)
+      .gte("clock_in_at", pacificWallTimeToUtcISO(from, "start"))
+      .lte("clock_in_at", pacificWallTimeToUtcISO(to, "end"))
       .order("clock_in_at")
-      .range(f, t);
+      .order("id")
+      .range(f, t));
     return (data ?? []) as P[];
   });
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -406,10 +437,10 @@ export type EmployeeRoleFact = { laborRoleCode: string; label: string; costClass
 /** The person's current labor role (employee_pay) joined to gl_payroll_labor_roles (0188). Null when unknown. */
 export async function loadEmployeeRoleFact(employeeId: string): Promise<EmployeeRoleFact | null> {
   const admin = createSupabaseAdminClient();
-  const { data: pay } = await admin.from("employee_pay").select("labor_role_code").eq("employee_id", employeeId).eq("is_current", true).maybeSingle();
+  const pay = mustRead("the pay rates", await admin.from("employee_pay").select("labor_role_code").eq("employee_id", employeeId).eq("is_current", true).maybeSingle());
   const code = (pay as { labor_role_code?: string } | null)?.labor_role_code;
   if (!code) return null;
-  const { data: role } = await admin.from("gl_payroll_labor_roles").select("code, label, cost_class, never_inventoriable").eq("code", code).maybeSingle();
+  const role = mustRead("the labor roles", await admin.from("gl_payroll_labor_roles").select("code, label, cost_class, never_inventoriable").eq("code", code).maybeSingle());
   const r = role as { code: string; label: string; cost_class: string; never_inventoriable: boolean } | null;
   return r ? { laborRoleCode: r.code, label: r.label, costClass: r.cost_class, neverInventoriable: r.never_inventoriable } : null;
 }
@@ -430,16 +461,9 @@ export async function loadEmployeeSageAccounts(employeeId: string): Promise<{ ok
 export async function countEmployeesWithPayrollAccounts(): Promise<number> {
   type R = { employee_id: string; liability_account: string | null; expense_account: string | null };
   const admin = createSupabaseAdminClient();
-  try {
-    const rows = await pagedAll<R>(async (from, to) => {
-      const { data, error } = await admin.from("employee_sage_accounts").select("employee_id, liability_account, expense_account").order("employee_id").range(from, to);
-      if (error) throw new Error(error.message);
-      return (data ?? []) as R[];
-    });
-    return new Set(rows.filter((r) => r.liability_account || r.expense_account).map((r) => r.employee_id)).size;
-  } catch {
-    return 0; // table missing before 0380
-  }
+  const rows = await pagedAll<R>(async (from, to) =>
+    (mustRead("the employees' Sage accounts", await admin.from("employee_sage_accounts").select("employee_id, liability_account, expense_account").order("employee_id").order("side").order("field_key").range(from, to)) ?? []) as R[]);
+  return new Set(rows.filter((r) => r.liability_account || r.expense_account).map((r) => r.employee_id)).size;
 }
 
 export async function saveEmployeeSageAccounts(employeeId: string, rows: AccountsForm, actorId: string): Promise<void> {

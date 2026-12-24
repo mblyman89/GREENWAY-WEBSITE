@@ -54,6 +54,7 @@
 
 import { Card, CardHeader } from "@/components/admin/ui";
 import { TimesheetWorkbench } from "@/components/admin/books/TimesheetWorkbench";
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import {
   loadPayPeriods,
@@ -80,7 +81,7 @@ export default async function TimesheetsPage({
   const parsedYear = Number.parseInt(sp.year ?? "", 10);
   const taxYear = Number.isFinite(parsedYear)
     ? parsedYear
-    : new Date().getUTCFullYear();
+    : Number(pacificToday().slice(0, 4));
 
   const selectedPeriodId = sp.period ?? null;
 

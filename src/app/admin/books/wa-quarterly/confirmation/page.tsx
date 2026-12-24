@@ -36,7 +36,9 @@
  */
 
 import Link from "next/link";
+import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
 
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadCompanyProfile } from "@/lib/accounting/company-profile-store";
 import { EamsConfirmationSheet } from "@/components/admin/books/EamsConfirmationSheet";
@@ -87,7 +89,7 @@ export default async function EamsConfirmationPage({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   const scope: FormScope = readScope(sp, now, "quarter");
   const quarter: QuarterRef = {
     year: scope.year,
@@ -319,6 +321,9 @@ export default async function EamsConfirmationPage({
           </div>
         </div>
       )}
+      <div className="mx-auto w-full max-w-[1000px] px-4">
+        <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" />
+      </div>
       <EamsConfirmationSheet view={view} lessons={WA_QUARTERLY_LESSONS} />
     </main>
   );

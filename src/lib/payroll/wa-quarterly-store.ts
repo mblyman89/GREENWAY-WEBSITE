@@ -97,6 +97,7 @@ import {
 } from "@/lib/payroll/wa-quarterly-core";
 import { quarterDateRange, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -263,19 +264,16 @@ export async function loadWaQuarter(
   let lines: LineRow[] = [];
 
   if (runIds.length > 0) {
-    const { data: lineData, error: lineError } = await admin
-      .from("payroll_run_lines")
-      .select(RUN_LINE_WA_COLUMNS)
-      .in("run_id", runIds);
+    const read = await readRunLines<LineRow>(admin, RUN_LINE_WA_COLUMNS, runIds);
 
-    if (lineError) {
+    if (!read.ok) {
       return {
         ok: false,
         code: "READ_FAILED",
-        message: `Could not read the pay run lines for this quarter: ${lineError.message}. The returns cannot be assembled without them.`,
+        message: `Could not read the pay run lines for this quarter: ${read.error}. The returns cannot be assembled without them.`,
       };
     }
-    lines = (lineData ?? []) as unknown as LineRow[];
+    lines = read.lines;
   }
 
   const usableLines = lines.filter(usable);

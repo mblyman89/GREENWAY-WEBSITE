@@ -87,7 +87,9 @@
  */
 
 import Link from "next/link";
+import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
 
+import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadCompanyProfile } from "@/lib/accounting/company-profile-store";
 import { FormSheet } from "@/components/admin/books/FormSheet";
@@ -168,7 +170,7 @@ export default async function FormNine41SheetPage({
   await requireBooksAccess();
 
   const sp = (await searchParams) ?? {};
-  const now = new Date();
+  const now = new Date(`${pacificToday()}T12:00:00Z`); // the store's day, not UTC's
   /*
    * Grain "quarter", stated and not defaulted. `readScope` keeps this page's own
    * both-halves-or-neither rule - see its docblock, which quotes the reasoning
@@ -308,6 +310,7 @@ export default async function FormNine41SheetPage({
           </p>
         ) : null}
 
+        {live && loaded.ok ? <LinesLeftOutNote count={loaded.linesMissingTaxDetail} form="941" /> : null}
         {live && loaded.ok ? <MissingDepositsNote deposits={loaded.deposits} /> : null}
 
         {/*

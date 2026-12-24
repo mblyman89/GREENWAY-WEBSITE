@@ -65,6 +65,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
 import {
@@ -78,7 +79,7 @@ import {
  * WHAT THE SCREEN GETS BACK
  * ═══════════════════════════════════════════════════════════════════════ */
 
-export type Form940StoreFailureCode = "NOT_CONFIGURED" | "READ_FAILED";
+export type Form940StoreFailureCode = "NOT_CONFIGURED" | "READ_FAILED" | "DATA_UNUSABLE";
 
 export type Form940StoreFailure = {
   readonly ok: false;
@@ -200,29 +201,38 @@ export async function loadForm940(
 
   let lines: readonly LineRow[] = [];
   if (runIds.length > 0) {
-    const { data: lineData, error: lineError } = await admin
-      .from("payroll_run_lines")
-      .select(RUN_LINE_940_COLUMNS)
-      .in("run_id", runIds);
+    const read = await readRunLines<LineRow>(admin, RUN_LINE_940_COLUMNS, runIds);
 
-    if (lineError) {
+    if (!read.ok) {
       return {
         ok: false,
         code: "READ_FAILED",
-        message: `Could not read the pay run lines for ${year}: ${lineError.message}.`,
+        message: `Could not read the pay run lines for ${year}: ${read.error}.`,
       };
     }
-    lines = (lineData ?? []) as readonly LineRow[];
+    lines = read.lines;
   }
 
   /* ── 3. wages per person, and the largest quarter ─────────────────────
      Both are summations over rows that exist. Neither is a tax figure. */
 
+  // A line with no gross pay is a question, not a zero. Counting it as nothing
+  // would leave wages off a federal return without a word.
+  const noGross = lines.filter((l) => l.gross_pay_cents === null);
+  if (noGross.length > 0) {
+    const who = noGross.slice(0, 5).map((l) => `${l.employee_name} (paid ${payDateOf.get(l.run_id) ?? "date unknown"})`).join(", ");
+    return {
+      ok: false,
+      code: "DATA_UNUSABLE",
+      message: `${noGross.length} pay line${noGross.length === 1 ? " has" : "s have"} no gross pay recorded: ${who}${noGross.length > 5 ? ", and more" : ""}. Open that pay run under Payroll and enter the gross pay, then come back. The 940 will not be added up with wages missing.`,
+    };
+  }
+
   const byPerson = new Map<string, { name: string; cents: number }>();
   const byQuarter = [0, 0, 0, 0];
 
   for (const l of lines) {
-    const gross = l.gross_pay_cents ?? 0;
+    const gross = l.gross_pay_cents as number;
     const key = l.employee_id ?? `name:${l.employee_name}`;
     const prior = byPerson.get(key);
     byPerson.set(key, {

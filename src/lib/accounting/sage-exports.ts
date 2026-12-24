@@ -6,9 +6,8 @@ import "server-only";
  * Server-side Sage 50 export pipeline. Loads back-office data (orders, lots,
  * manifests, vendor payments, adjustments, vendors) plus the owner-editable
  * Sage mapping (migration 0091) and feeds the PURE builders in
- * sage-exports-core.ts. Everything is degrade-safe: before migration 0091 is
- * applied the loaders return seeded defaults/empty sets and the UI shows
- * warnings instead of crashing.
+ * sage-exports-core.ts. A failed read STOPS the export: a file built from blank
+ * settings looks finished and imports into the wrong accounts.
  *
  * Scope rule (owner's directive): only data the back office actually holds
  * becomes a Sage upload. Payroll is intentionally NOT exported as PAYROLL.CSV —
@@ -16,6 +15,7 @@ import "server-only";
  * that the back office does not capture. See docs/sage50-knowledge.md.
  */
 
+import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
@@ -76,95 +76,81 @@ export function isSageExportKind(v: string): v is SageExportKind {
 }
 
 // ---------------------------------------------------------------------------
-// Loaders (degrade-safe pre-0091)
+// Loaders (a failed read stops the export)
 // ---------------------------------------------------------------------------
 
 /** Load the per-bucket Sage mapping. Empty map when 0091 isn't applied yet. */
 export async function getSageCategoryAccounts(): Promise<Partial<Record<SageBucket, SageCategoryAccount>>> {
   if (!isSupabaseServiceConfigured) return {};
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("sage_category_accounts")
-      .select("bucket, label, sales_customer_id, cogs_customer_id, gl_sales, gl_cogs, gl_inventory, is_cannabis, active");
-    if (error || !data) return {};
-    const out: Partial<Record<SageBucket, SageCategoryAccount>> = {};
-    for (const r of data as {
-      bucket: string;
-      label: string;
-      sales_customer_id: string;
-      cogs_customer_id: string;
-      gl_sales: string;
-      gl_cogs: string;
-      gl_inventory: string;
-      is_cannabis: boolean;
-      active: boolean;
-    }[]) {
-      // MP1: owner-added detailed buckets (0092) are valid too; isSageBucket
-      // only knows the seven standard keys and silently dropped them.
-      if (!r.active || !isValidBucketKey(r.bucket)) continue;
-      out[r.bucket] = {
-        bucket: r.bucket,
-        label: r.label ?? "",
-        salesCustomerId: r.sales_customer_id ?? "",
-        cogsCustomerId: r.cogs_customer_id ?? "",
-        glSales: r.gl_sales ?? "",
-        glCogs: r.gl_cogs ?? "",
-        glInventory: r.gl_inventory ?? "",
-        isCannabis: Boolean(r.is_cannabis),
-      };
-    }
-    return out;
-  } catch {
-    return {};
+  const data = mustRead("the Sage category accounts", await createSupabaseAdminClient()
+    .from("sage_category_accounts")
+    .select("bucket, label, sales_customer_id, cogs_customer_id, gl_sales, gl_cogs, gl_inventory, is_cannabis, active"));
+  const out: Partial<Record<SageBucket, SageCategoryAccount>> = {};
+  for (const r of (data ?? []) as {
+    bucket: string;
+    label: string;
+    sales_customer_id: string;
+    cogs_customer_id: string;
+    gl_sales: string;
+    gl_cogs: string;
+    gl_inventory: string;
+    is_cannabis: boolean;
+    active: boolean;
+  }[]) {
+    // MP1: owner-added detailed buckets (0092) are valid too; isSageBucket
+    // only knows the seven standard keys and silently dropped them.
+    if (!r.active || !isValidBucketKey(r.bucket)) continue;
+    out[r.bucket] = {
+      bucket: r.bucket,
+      label: r.label ?? "",
+      salesCustomerId: r.sales_customer_id ?? "",
+      cogsCustomerId: r.cogs_customer_id ?? "",
+      glSales: r.gl_sales ?? "",
+      glCogs: r.gl_cogs ?? "",
+      glInventory: r.gl_inventory ?? "",
+      isCannabis: Boolean(r.is_cannabis),
+    };
   }
+  return out;
 }
 
 /** Load normalized menu category → bucket map. Empty pre-0091. */
 export async function getSageCategoryMap(): Promise<Map<string, SageBucket>> {
   const map = new Map<string, SageBucket>();
   if (!isSupabaseServiceConfigured) return map;
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin.from("sage_category_map").select("source_category, bucket, active");
-    if (error || !data) return map;
-    for (const r of data as { source_category: string; bucket: string; active: boolean }[]) {
-      if (!r.active || !isValidBucketKey(r.bucket)) continue;
-      map.set(normalizeCategory(r.source_category), r.bucket);
-    }
-    return map;
-  } catch {
-    return map;
+  type R = { source_category: string; bucket: string; active: boolean };
+  const admin = createSupabaseAdminClient();
+  const rows = await pagedAll<R>(async (from, to) =>
+    (mustRead("the Sage category map", await admin.from("sage_category_map").select("source_category, bucket, active").order("source_category").range(from, to)) ?? []) as R[]);
+  for (const r of rows) {
+    if (!r.active || !isValidBucketKey(r.bucket)) continue;
+    map.set(normalizeCategory(r.source_category), r.bucket);
   }
+  return map;
 }
 
 /** Load the store-wide Sage export settings (accounting_settings, 0091 columns). */
 export async function getSageExportSettings(): Promise<SageExportSettings> {
   if (!isSupabaseServiceConfigured) return { ...DEFAULT_SAGE_EXPORT_SETTINGS };
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("accounting_settings")
-      .select(
-        "gl_ap_account, gl_bank_account, gl_purchases_default, gl_cash_on_hand, gl_excise_tax_payable, gl_sales_tax_payable, sales_tax_id_cannabis, sales_tax_id_other, gl_discounts",
-      )
-      .eq("id", true)
-      .maybeSingle();
-    if (error || !data) return { ...DEFAULT_SAGE_EXPORT_SETTINGS };
-    return {
-      glApAccount: data.gl_ap_account ?? "",
-      glBankAccount: data.gl_bank_account ?? "",
-      glPurchasesDefault: data.gl_purchases_default ?? "",
-      glCashOnHand: data.gl_cash_on_hand ?? "",
-      glExciseTaxPayable: data.gl_excise_tax_payable ?? "",
-      glSalesTaxPayable: data.gl_sales_tax_payable ?? "",
-      salesTaxIdCannabis: data.sales_tax_id_cannabis ?? "",
-      salesTaxIdOther: data.sales_tax_id_other ?? "",
-      glSalesDiscounts: (data as { gl_discounts?: string | null }).gl_discounts ?? "",
-    };
-  } catch {
-    return { ...DEFAULT_SAGE_EXPORT_SETTINGS };
-  }
+  const data = mustRead("the Sage export settings", await createSupabaseAdminClient()
+    .from("accounting_settings")
+    .select(
+      "gl_ap_account, gl_bank_account, gl_purchases_default, gl_cash_on_hand, gl_excise_tax_payable, gl_sales_tax_payable, sales_tax_id_cannabis, sales_tax_id_other, gl_discounts",
+    )
+    .eq("id", true)
+    .maybeSingle());
+  if (!data) return { ...DEFAULT_SAGE_EXPORT_SETTINGS };
+  return {
+    glApAccount: data.gl_ap_account ?? "",
+    glBankAccount: data.gl_bank_account ?? "",
+    glPurchasesDefault: data.gl_purchases_default ?? "",
+    glCashOnHand: data.gl_cash_on_hand ?? "",
+    glExciseTaxPayable: data.gl_excise_tax_payable ?? "",
+    glSalesTaxPayable: data.gl_sales_tax_payable ?? "",
+    salesTaxIdCannabis: data.sales_tax_id_cannabis ?? "",
+    salesTaxIdOther: data.sales_tax_id_other ?? "",
+    glSalesDiscounts: (data as { gl_discounts?: string | null }).gl_discounts ?? "",
+  };
 }
 
 /** True once migration 0091's tables/columns are reachable. */
@@ -208,11 +194,11 @@ async function buildCostLookup(admin: Admin): Promise<Map<string, number>> {
   // S-7: page past the PostgREST per-response row cap.
   type LotCostRow = { pos_product_key: string | null; received_qty: number | null; unit_cost_minor_units: number | null };
   const lotRows = await pagedAll<LotCostRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the inventory lots", await admin
       .from("inventory_lots")
       .select("pos_product_key, received_qty, unit_cost_minor_units, id")
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as LotCostRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   const num = new Map<string, number>();
@@ -239,19 +225,14 @@ async function buildCostLookup(admin: Admin): Promise<Map<string, number>> {
   return out;
 }
 
-/** vendor uuid → sage_vendor_id (degrade-safe pre-0091). */
+/** vendor uuid → sage_vendor_id (a failed read stops the export). */
 async function buildVendorSageIdLookup(admin: Admin): Promise<Map<string, string>> {
   const map = new Map<string, string>();
-  try {
-    const { data, error } = await admin.from("vendors").select("id, sage_vendor_id").not("sage_vendor_id", "is", null);
-    if (error || !data) return map;
-    for (const v of data as { id: string; sage_vendor_id: string | null }[]) {
-      if (v.sage_vendor_id?.trim()) map.set(v.id, v.sage_vendor_id.trim());
-    }
-    return map;
-  } catch {
-    return map;
-  }
+  type R = { id: string; sage_vendor_id: string | null };
+  const rows = await pagedAll<R>(async (from, to) =>
+    (mustRead("the vendors' Sage IDs", await admin.from("vendors").select("id, sage_vendor_id").not("sage_vendor_id", "is", null).order("id").range(from, to)) ?? []) as R[]);
+  for (const v of rows) if (v.sage_vendor_id?.trim()) map.set(v.id, v.sage_vendor_id.trim());
+  return map;
 }
 
 /** Resolve a menu category to a Sage bucket; collects unmapped categories. */
@@ -313,13 +294,13 @@ export async function buildSageReceiptsExport(fromISO: string, toISO: string): P
   // S-7: paged so busy ranges post completely.
   type SageOrderRow = { id: string; status: string; placed_at: string; completed_at: string | null };
   const ordersAll = await pagedAll<SageOrderRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the sales", await admin
       .from("orders")
       .select("id, status, placed_at, completed_at")
       .gte("placed_at", fromISO)
       .lte("placed_at", toISO)
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as SageOrderRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   const completed = ordersAll.filter((o) => o.status === "completed");
@@ -455,7 +436,7 @@ export async function buildSagePurchasesExport(fromISO: string, toISO: string): 
     payload_kind?: string | null;
   };
   const manifestsAll = await pagedAll<ManifestRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the deliveries", await admin
       .from("inbound_manifests")
       .select(`id, manifest_number, vendor_id, vendor_label, transfer_date, status, created_at, ${PAYLOAD_KIND_SELECT}`)
       .in("status", ["accepted", "partially_accepted"])
@@ -463,7 +444,7 @@ export async function buildSagePurchasesExport(fromISO: string, toISO: string): 
       .lte("created_at", toISO)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as ManifestRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   // R50 S2a (§1.4): Cultivera migration stock is opening inventory, never a
@@ -483,12 +464,12 @@ export async function buildSagePurchasesExport(fromISO: string, toISO: string): 
   const lotsData = await chunkedIn<string, ManifestLotRow>(
     manifests.map((m) => m.id),
     async (chunk, from, to) => {
-      const { data } = await admin
+      const data = mustRead("the inventory lots", await admin
         .from("inventory_lots")
         .select("manifest_id, product_name, received_qty, unit_cost_minor_units, disposition, status, id")
         .in("manifest_id", chunk)
         .order("id", { ascending: true })
-        .range(from, to);
+        .range(from, to));
       return (data as ManifestLotRow[] | null) ?? [];
     }, { concurrency: ADMIN_PAGED_CONCURRENCY },
   );
@@ -578,14 +559,14 @@ export async function buildSagePaymentsExport(fromISO: string, toISO: string): P
     created_at: string;
   };
   const rows = await pagedAll<PaymentRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the vendor payments", await admin
       .from("vendor_manifest_payments")
       .select("vendor_id, vendor_name, manifest_number, amount_minor_units, ach_batch_ref, note, created_at, id")
       .gte("created_at", fromISO)
       .lte("created_at", toISO)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as PaymentRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   if (rows.length === 0) {
@@ -649,7 +630,7 @@ export async function buildSageAdjustmentsExport(fromISO: string, toISO: string)
   // S-7: paged past the PostgREST per-response row cap.
   type AdjRow = { lot_id: string; qty_delta: number; reason: string; note: string | null; created_at: string };
   const adjustmentsAll = await pagedAll<AdjRow>(async (from, to) => {
-    const { data } = await admin
+    const data = mustRead("the inventory adjustments", await admin
       .from("inventory_adjustments")
       .select("lot_id, qty_delta, reason, note, created_at, id")
       .gte("created_at", fromISO)
@@ -657,7 +638,7 @@ export async function buildSageAdjustmentsExport(fromISO: string, toISO: string)
       .neq("reason", "receive")
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(from, to);
+      .range(from, to));
     return (data as AdjRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   // R50 S11: the Oct 30 count's adjustments on migration stock are opening inventory (§1.4), left out
@@ -816,60 +797,52 @@ export async function buildSageVendorListExport(): Promise<SageCsvResult> {
 /** Distinct menu categories that don't resolve to a Sage bucket yet. */
 export async function listUnmappedCategories(): Promise<string[]> {
   if (!isSupabaseServiceConfigured) return [];
-  try {
-    const admin = createSupabaseAdminClient();
-    // SLICE 5C — `.limit(20000)` on `menu_items` cannot exceed PostgREST's
-    // 1,000-row cap (chunked-in.ts:13-14). The owner's own POS import stages
-    // 3,333 menu items (measured, SLICE6B_DIAGNOSIS.md), so this read was
-    // ALREADY truncated in production: any category that happened to appear
-    // only past row 1,000 was invisible here, and an unmapped category that
-    // never surfaces is revenue landing in the wrong Sage account with nothing
-    // on screen to reveal it. Paged completely.
-    // PERF P4: the Sage exports bucket every line by the NEWEST facts row
-    // per product (loadLatestMenuFacts), so those are exactly the categories
-    // that can land in the wrong account. One row per product from
-    // latest_menu_facts (0344 product_latest_facts) instead of a paged scan of
-    // every menu copy ever written (hundreds of thousands of rows).
-    const [categoryMap, accounts, facts] = await Promise.all([
-      getSageCategoryMap(),
-      getSageCategoryAccounts(),
-      loadLatestMenuFacts(admin),
-    ]);
-    const categoryRows = [...facts.values()].map((f) => ({ category: f.category }));
-    const data = categoryRows;
-    const knownBuckets = new Set(Object.keys(accounts));
-    const seen = new Map<string, string>(); // normalized → original casing
-    for (const r of (data as { category: string | null }[] | null) ?? []) {
-      const cat = r.category?.trim();
-      if (!cat) continue;
-      const norm = normalizeCategory(cat);
-      if (categoryMap.has(norm) || knownBuckets.has(normalizeBucketKey(norm)) || isSageBucket(norm)) continue;
-      if (!seen.has(norm)) seen.set(norm, cat);
-    }
-    return [...seen.values()].sort((a, b) => a.localeCompare(b));
-  } catch {
-    return [];
+  const admin = createSupabaseAdminClient();
+  // SLICE 5C — `.limit(20000)` on `menu_items` cannot exceed PostgREST's
+  // 1,000-row cap (chunked-in.ts:13-14). The owner's own POS import stages
+  // 3,333 menu items (measured, SLICE6B_DIAGNOSIS.md), so this read was
+  // ALREADY truncated in production: any category that happened to appear
+  // only past row 1,000 was invisible here, and an unmapped category that
+  // never surfaces is revenue landing in the wrong Sage account with nothing
+  // on screen to reveal it. Paged completely.
+  // PERF P4: the Sage exports bucket every line by the NEWEST facts row
+  // per product (loadLatestMenuFacts), so those are exactly the categories
+  // that can land in the wrong account. One row per product from
+  // latest_menu_facts (0344 product_latest_facts) instead of a paged scan of
+  // every menu copy ever written (hundreds of thousands of rows).
+  const [categoryMap, accounts, facts] = await Promise.all([
+    getSageCategoryMap(),
+    getSageCategoryAccounts(),
+    loadLatestMenuFacts(admin),
+  ]);
+  const categoryRows = [...facts.values()].map((f) => ({ category: f.category }));
+  const data = categoryRows;
+  const knownBuckets = new Set(Object.keys(accounts));
+  const seen = new Map<string, string>(); // normalized → original casing
+  for (const r of (data as { category: string | null }[] | null) ?? []) {
+    const cat = r.category?.trim();
+    if (!cat) continue;
+    const norm = normalizeCategory(cat);
+    if (categoryMap.has(norm) || knownBuckets.has(normalizeBucketKey(norm)) || isSageBucket(norm)) continue;
+    if (!seen.has(norm)) seen.set(norm, cat);
   }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /** MP1: live menu categories (newest facts row per product) with product counts. */
 export async function listLiveCategoryCounts(): Promise<{ category: string; products: number }[]> {
   if (!isSupabaseServiceConfigured) return [];
-  try {
-    const facts = await loadLatestMenuFacts(createSupabaseAdminClient());
-    const counts = new Map<string, { category: string; products: number }>();
-    for (const f of facts.values()) {
-      const cat = f.category?.trim();
-      if (!cat) continue;
-      const k = normalizeCategory(cat);
-      const c = counts.get(k);
-      if (c) c.products += 1;
-      else counts.set(k, { category: cat, products: 1 });
-    }
-    return [...counts.values()];
-  } catch {
-    return [];
+  const facts = await loadLatestMenuFacts(createSupabaseAdminClient());
+  const counts = new Map<string, { category: string; products: number }>();
+  for (const f of facts.values()) {
+    const cat = f.category?.trim();
+    if (!cat) continue;
+    const k = normalizeCategory(cat);
+    const c = counts.get(k);
+    if (c) c.products += 1;
+    else counts.set(k, { category: cat, products: 1 });
   }
+  return [...counts.values()];
 }
 
 /** Category map entries for the admin page. */
