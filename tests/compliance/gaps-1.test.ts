@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTrialBalance, foldBalanceForward, natureMapFrom, periodActivityOnly, rollPriorYearProfit, type LedgerLineLike,
 } from "@/lib/accounting/books-ledger-guidance-core";
+import { ATTACHMENT_BUCKET, __runEntryAttachmentsTests } from "@/lib/accounting/entry-attachments-core";
 import { __runFilingCenterTests } from "@/lib/accounting/filing-center-core";
 import { buildFsScreen, fsLedgerHref } from "@/lib/accounting/financial-statements-ui-core";
 import { __runRepeatingEntriesTests } from "@/lib/accounting/repeating-entries-core";
@@ -21,6 +22,7 @@ import { __runBudgetTests } from "@/lib/accounting/reports/budget-core";
 import { __runCogsBothWaysTests } from "@/lib/accounting/reports/cogs-both-ways-core";
 import { REPORT_CATALOG } from "@/lib/accounting/reports/report-catalog";
 import { __runVendor1099Tests } from "@/lib/accounting/reports/vendor-1099-core";
+import { DOC_MIME_TYPES, MAX_DOC_BYTES } from "@/lib/payments/ach-document-intake-core";
 import { __runCheckPrintTests } from "@/lib/payments/check-print-core";
 import { __runPayrollReportsTests } from "@/lib/payroll/payroll-reports-core";
 
@@ -153,5 +155,30 @@ describe("printing a check gives nothing away", () => {
     const a = src("src/app/admin/books/reports/vendor-1099/actions.ts");
     expect(a.indexOf("if (looksLikeTaxId(")).toBeGreaterThan(0);
     expect(a.indexOf("if (looksLikeTaxId(")).toBeLessThan(a.indexOf("await changeBooksSetting"));
+  });
+});
+
+describe("receipts kept with the entry", () => {
+  it("the file rules check themselves", () => {
+    const r = __runEntryAttachmentsTests();
+    expect(r.failures).toEqual([]);
+    expect(r.passed).toBeGreaterThanOrEqual(16);
+  });
+  it("the database and the screen allow the same files", () => {
+    const sql = src("supabase/migrations/0393_entry_attachments.sql");
+    for (const m of DOC_MIME_TYPES) expect(sql).toContain(`'${m}'`);
+    expect(sql).toContain(`size_bytes <= ${MAX_DOC_BYTES}`);
+    expect(sql).toContain(`'${ATTACHMENT_BUCKET}', '${ATTACHMENT_BUCKET}', false`);
+  });
+  it("a file is recorded only after what arrived was checked", () => {
+    const a = src("src/app/admin/books/attachments/actions.ts");
+    const finish = a.slice(a.indexOf("export async function finishAttachmentAction"));
+    expect(finish.indexOf("checkStored(")).toBeGreaterThan(0);
+    expect(finish.indexOf("checkStored(")).toBeLessThan(finish.indexOf("insertAttachment("));
+    for (const fn of a.split("export async function ").slice(1)) expect(fn).toContain("await requireBooksAccess()");
+  });
+  it("it opens from a draft and from the Journal", () => {
+    expect(src("src/app/admin/books/drafts/DraftQueue.tsx")).toContain("/admin/books/attachments?entry=");
+    expect(src("src/app/admin/books/reports/journal/page.tsx")).toContain("/admin/books/attachments?entry=");
   });
 });

@@ -175,6 +175,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "gl_classification_suggestions",
   "gl_conversion_config",
   "gl_entities",
+  "gl_entry_attachments",
   "gl_journal_lines",
   "gl_journal_sequences",
   "gl_journals",

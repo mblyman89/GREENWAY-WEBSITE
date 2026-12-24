@@ -439,6 +439,7 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "recall_events", disposition: "KEEP", because: "The recall and market-withdrawal log (notice, LCB notification, close-out) \u2014 a compliance record kept like the audit log." },
   { table: "recall_event_lots", disposition: "KEEP", because: "Which lots each recall event covered. Kept with the recall log; the lot id is a plain id (no link), so after a wipe it simply shows as an id." },
   { table: "recall_event_weekly", disposition: "KEEP", because: "The weekly recall tracking rows reported to the LCB \u2014 kept with the recall log." },
+  { table: "gl_entry_attachments", disposition: "KEEP", because: "Receipts and bills attached to ledger entries (GAPS-1 C) \u2014 tax records, kept with the files in the private bucket. The entry id is a plain id (no link), so after a wipe it simply shows as an id." },
   { table: "destruction_evidence", disposition: "KEEP", because: "Photos and videos of destructions (Fix Phase 1.7a, G-43) \u2014 part of the five-year destruction record (WAC 314-55-097); append-only, and the files stay in the private bucket." },
   // Fix Phase 2.7b (G-02, owner D3): the little safe exchange log (0317).
   // KEEP like pos_cart_adjustments: an append-only cash-custody record

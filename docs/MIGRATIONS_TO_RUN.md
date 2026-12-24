@@ -4472,3 +4472,24 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** `select to_regprocedure('public.gl_discard_draft(uuid,text)') is not null as ready;` answers true.
 
 **Rollback:** `supabase/rollbacks/0391_discard_draft.rollback.sql`
+
+## BA15 — 0392 — Security lockdown
+
+**Why:** old staff-wide permissions had come back on the live database, so a signed-in staff login could read employee bank, SSN and birth date columns directly. This closes them. It changes who may read and call things, not any business data.
+
+1. Run `supabase/migrations/0392_security_lockdown.sql` (already run by the owner on 2026-12-24; running it again changes nothing).
+
+**Verify:** the last thing it prints is a list of 14 rows; every one says `ok = true`.
+
+**Rollback:** none. Undoing it would open employee data again.
+
+## GAPS1 — 0393 — Receipts attached to entries
+
+**Why:** keeps the receipt or bill with the entry it proves, in a private store only the server can open.
+
+1. Run `supabase/migrations/0393_entry_attachments.sql`.
+2. Open Accounting → Journal, press **Attach a receipt** on any entry, and add a photo.
+
+**Verify:** `select to_regclass('public.gl_entry_attachments') is not null as table_ready, (select not public from storage.buckets where id = 'books-attachments') as private;` answers true, true.
+
+**Rollback:** `supabase/rollbacks/0393_entry_attachments.rollback.sql` (turns it off; keeps every file).
