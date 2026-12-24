@@ -64,3 +64,11 @@ There is no tender/payment table: sales are cash (card buyers use the ATM). So t
 - F1 (TOP): pay-run tax detail and YTD are never persisted. savePayrollLines writes only net/gross/taxes/deductions/bank; applyRunToYtd has no caller; postPayrollRun sends p_run_id null (D-68). Effects: FUTA keeps charging past $7,000 from about 2/5; the 941, WA quarterly, ESD upload, 940 and W-2 screens stay empty. Fix plan in the report §6 (one additive migration: payroll_runs.pay_period_id, needs owner OK).
 - F2: 2027 ESD UI/EAF and L&I 6403 rates not on file (owner notices). F4: no EFTPS deposit record (941 line 13 unknown). Semiweekly depositor: every Friday payday is due the following Wednesday.
 - Report: docs/books-accuracy/BA-8-PAYROLL-PARALLEL-RUN-REPORT.md (+PDF), PR #2034.
+
+## 2026-12-24: BA-15 merged (PR #2039)
+
+- Discard a wrong draft: owner only, reason required, full copy kept in the audit trail (migration 0391, owner-applied). Posted entries are untouched.
+- Send a reconciled drawer to the books again from its history page.
+- Books Health: 20 checks and a guided walk-through on top.
+- Found by the refusal-catalogue test before push: the three new database refusals had no plain-English text. Added to gl-refusal-core and reused by the Discard screen.
+- For the audit: accounting stores that ignore read errors; form stores that do not page line reads; duplicate date, money and percent helpers; the unused payroll payment journal builder; no landing page at /admin/books; inventory audit `pendingJournalFor()` has no screen.
