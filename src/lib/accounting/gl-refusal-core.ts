@@ -194,6 +194,20 @@ const REFUSALS: Record<
     whatToDo:
       "Posted entries are permanent by design. To change it, reverse it — the reversal and the original both stay on the record.",
   },
+  GL_DISCARD_PAIR_POSTED: {
+    title: "The other half of this transfer is already posted.",
+    whatToDo:
+      "Nothing was discarded. Approve this half too, then reverse both if the transfer is wrong.",
+  },
+  GL_DISCARD_NOT_REMAKEABLE: {
+    title: "This entry is written once and no screen can make it again, so it can't be discarded.",
+    whatToDo: "Approve it, then reverse it if it is wrong.",
+  },
+  GL_DISCARD_IN_USE: {
+    title: "Another record already points at this draft, so it can't be discarded.",
+    whatToDo:
+      "That record is a sealed bag, a supply run, a matched bank line or an audit. Approve the draft, then reverse it if it is wrong.",
+  },
   GL_POST_CONFLICT: {
     title: "Something changed while this was being posted.",
     whatToDo:

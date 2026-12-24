@@ -20,7 +20,9 @@ import { revalidatePath } from "next/cache";
 
 import {
   approveAndPostJournal,
+  discardDraft,
   type ApprovalResult,
+  type DiscardResult,
 } from "@/lib/accounting/approval-service";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { draftRefundsForDay, type RefundDraftOutcome } from "@/lib/accounting/refund-posting-service";
@@ -97,6 +99,40 @@ export async function postDraftAction(
       journalNo: null,
     };
   }
+}
+
+/**
+ * BA-15: throw a wrong draft away, with a reason. The database refuses anything
+ * posted and keeps a full copy in its own append-only audit trail; the row
+ * below is the back-office activity log's line about it.
+ */
+export async function discardDraftAction(journalId: string, reason: string): Promise<DiscardResult> {
+  const session = await requireBooksAccess();
+  let result: DiscardResult;
+  try {
+    result = await discardDraft(String(journalId ?? ""), reason);
+  } catch (err) {
+    result = {
+      ok: false,
+      code: "DISCARD_FAILED",
+      message: `The draft could not be discarded: ${err instanceof Error ? err.message : String(err)} Reload the list to see whether it is still there.`,
+      journalIds: [],
+      remake: null,
+    };
+  }
+  await recordAudit({
+    actorId: session.userId,
+    actorEmail: null,
+    action: result.ok ? "books.drafts.discarded" : "books.drafts.discard_refused",
+    entityType: "gl_journal",
+    entityId: journalId || null,
+    after: { reason: String(reason ?? "").slice(0, 500), code: result.code, journalIds: [...result.journalIds] },
+  });
+  if (result.ok) {
+    revalidatePath("/admin/books/drafts");
+    revalidatePath("/admin/books/health");
+  }
+  return result;
 }
 
 /**

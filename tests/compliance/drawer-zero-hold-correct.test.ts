@@ -106,7 +106,9 @@ describe("D127: correct a reconciled drawer", () => {
     const actions = read("src/app/admin/registers/actions.ts");
     const i = actions.indexOf("export async function correctReconciledDrawerAction");
     expect(i).toBeGreaterThan(0);
-    const body = actions.slice(i);
+    // This action only: the one after it (BA-15 Send to the books) does post, owner only.
+    const next = actions.indexOf("export async function", i + 10);
+    const body = actions.slice(i, next === -1 ? undefined : next);
     expect(body).toContain('requirePermission("registers.warnings")');
     expect(body).toContain('action: "drawer.reconcile_corrected"');
     expect(body).not.toContain("postDrawerCloseForSession");

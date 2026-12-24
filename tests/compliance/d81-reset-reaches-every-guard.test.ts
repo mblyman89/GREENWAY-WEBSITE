@@ -213,7 +213,9 @@ describe("D-81 every guard on a wiped table lets the factory reset through", () 
   });
 
   it("names exactly the four D-81 blockers when 0238 is left out (the bug, reproduced)", () => {
-    const without = readSchema(migrationFiles().filter((f) => !f.startsWith("0238_")));
+    // BA-15: 0391 re-creates two of these guards with 0238's hatch still first,
+    // so the pre-0238 world has to leave 0391 out too.
+    const without = readSchema(migrationFiles().filter((f) => !f.startsWith("0238_") && !f.startsWith("0391_")));
     expect(resetBlockers(without, order)).toEqual([
       "DELETE gl_opening_balances via gl_ob_frozen -> gl_ob_guard_frozen",
       "DELETE gl_override_log via trg_gl_override_log_no_update -> gl_override_log_is_append_only",

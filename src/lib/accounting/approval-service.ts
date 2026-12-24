@@ -55,7 +55,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // It does not create journals — that is submitJournal(), the one door.
 // It does not edit them — posted history is immutable by trigger.
-// It does not delete or "un-post" anything — the only undo is gl_reverse_journal
+// It does not delete or "un-post" anything POSTED (BA-15: discardDraft() throws
+// away a DRAFT only, through gl_discard_draft, which keeps a full copy) — the only undo is gl_reverse_journal
 // (ASC 250), which creates a mirror-image DRAFT that comes back through here.
 // It does not swallow a refusal. Every refusal is returned in plain English and
 // shown on the screen. A control the owner cannot see refuse is not a control.
@@ -75,6 +76,7 @@ import {
   type ApprovalPolicyFacts,
   type DraftFacts,
 } from "./approval-core";
+import { checkDiscardReason, discardedMessage, explainDiscardRefusal, planDiscard, type RemakePlace } from "./draft-discard-core";
 
 /**
  * One draft, as the review screen needs to see it. Everything here is read from
@@ -240,28 +242,39 @@ export async function listDraftJournals(
   // The lines, in one round trip rather than one per draft. A review screen
   // that fires 200 queries is a review screen nobody waits for.
   const ids = rows.map((r) => r.id);
-  const { data: lineRows, error: lineError } = await supabase
-    .from("gl_journal_lines")
-    // gl_journal_lines carries account_id, not a code — the code and name come
-    // from the account itself. (Selecting a non-existent account_code column
-    // blanked this whole screen in prod: "column gl_journal_lines.account_code
-    // does not exist".)
-    .select("journal_id, amount_cents, cost_class, description, gl_accounts!inner(code, name)")
-    .in("journal_id", ids);
-
-  if (lineError) {
-    const r = refusalFrom(lineError);
-    return { ok: false, code: r.code, message: r.message, drafts: [] };
-  }
-
-  type AcctJoin = { code: string; name: string };
-  const rawLines = (lineRows ?? []) as unknown as Array<{
+  type LineRow = {
     journal_id: string;
     amount_cents: number;
     cost_class: string | null;
     description: string | null;
     gl_accounts: AcctJoin | AcctJoin[] | null;
-  }>;
+  };
+  type AcctJoin = { code: string; name: string };
+  const rawLines: LineRow[] = [];
+  // BA-15: in batches and pages. The Data API stops at 1,000 rows without
+  // saying so, and a draft missing half its lines reads as "out of balance".
+  for (let i = 0; i < ids.length; i += 100) {
+    for (let from = 0; ; from += 1000) {
+      const { data: lineRows, error: lineError } = await supabase
+        .from("gl_journal_lines")
+        // gl_journal_lines carries account_id, not a code: the code and name come
+        // from the account itself. (Selecting a non-existent account_code column
+        // blanked this whole screen in prod: "column gl_journal_lines.account_code
+        // does not exist".)
+        .select("journal_id, amount_cents, cost_class, description, gl_accounts!inner(code, name)")
+        .in("journal_id", ids.slice(i, i + 100))
+        .order("journal_id")
+        .order("line_no")
+        .range(from, from + 999);
+      if (lineError) {
+        const r = refusalFrom(lineError);
+        return { ok: false, code: r.code, message: r.message, drafts: [] };
+      }
+      const page = (lineRows ?? []) as unknown as LineRow[];
+      rawLines.push(...page);
+      if (page.length < 1000) break;
+    }
+  }
 
   // Account names, so the screen reads "10200 Operating cash" rather than a
   // bare number the owner has to look up — carried on the same join.
@@ -284,10 +297,16 @@ export async function listDraftJournals(
   // rather than blanking the whole screen.
   const entityIds = Array.from(new Set(rows.map((r) => r.entity_id)));
   const policies = new Map<string, ApprovalPolicyFacts>();
-  const { data: polRows } = await supabase
+  const { data: polRows, error: polError } = await supabase
     .from("gl_approval_policy")
     .select("entity_id, threshold_cents, allow_self_approval")
     .in("entity_id", entityIds);
+  // BA-15: a read that FAILED is not a missing policy; say so instead of
+  // telling the owner every entity has no approval rule.
+  if (polError) {
+    const r = refusalFrom(polError);
+    return { ok: false, code: r.code, message: r.message, drafts: [] };
+  }
   for (const p of (polRows ?? []) as Array<{
     entity_id: string;
     threshold_cents: number;
@@ -447,11 +466,15 @@ export async function approveAndPostJournal(
     Number(l.amount_cents),
   );
 
-  const { data: polRow } = await supabase
+  const { data: polRow, error: polErr } = await supabase
     .from("gl_approval_policy")
     .select("threshold_cents, allow_self_approval")
     .eq("entity_id", j.entity_id)
     .maybeSingle();
+  if (polErr) {
+    const r = refusalFrom(polErr);
+    return { ok: false, code: r.code, message: r.message, journalNo: null };
+  }
 
   const policy: ApprovalPolicyFacts | null = polRow
     ? {
@@ -525,5 +548,64 @@ export async function approveAndPostJournal(
         ? "Posted to the ledger."
         : `Posted to the ledger as entry #${journalNo}. It is history now — if it turns out to be wrong, reverse it rather than editing it.`,
     journalNo,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// THROWING A WRONG DRAFT AWAY  (BA-15, migration 0391)
+// ---------------------------------------------------------------------------
+
+export type DiscardResult = {
+  readonly ok: boolean;
+  readonly code: string;
+  readonly message: string;
+  /** Every draft that went: two for an intercompany transfer. */
+  readonly journalIds: readonly string[];
+  /** Where to make it again. Null on a refusal. */
+  readonly remake: RemakePlace | null;
+};
+
+/**
+ * Discard one draft. Session client, like everything here: the database asks
+ * is_owner() and records auth.uid() as the person who did it.
+ */
+export async function discardDraft(journalId: string, rawReason: unknown): Promise<DiscardResult> {
+  const no = (code: string, message: string): DiscardResult => ({ ok: false, code, message, journalIds: [], remake: null });
+
+  const session = await ownerSession();
+  if (!session) return no("GL_FORBIDDEN", "Only the owner can discard a draft.");
+  const reason = checkDiscardReason(rawReason);
+  if (!reason.ok) return no("GL_REASON_REQUIRED", reason.message);
+
+  const supabase = await createBooksClient();
+  // Read the reference NOW, for the "where to make it again" line; the row is
+  // gone afterwards.
+  const { data: row, error: readError } = await supabase
+    .from("gl_journals")
+    .select("id, source_kind, source_ref")
+    .eq("id", journalId)
+    .maybeSingle();
+  if (readError) {
+    const r = refusalFrom(readError);
+    return no(r.code, r.message);
+  }
+  if (!row) return no("GL_NOT_FOUND", "That draft is gone. It may have been discarded in another tab. Reload the list.");
+  const j = row as { source_kind: string; source_ref: string | null };
+  const plan = planDiscard({ sourceKind: j.source_kind, sourceRef: j.source_ref });
+  if (!plan.ok) return no("GL_DISCARD_NOT_REMAKEABLE", plan.why);
+
+  const { data, error } = await supabase.rpc("gl_discard_draft", { p_journal_id: journalId, p_reason: reason.reason });
+  if (error) {
+    const raw = `${(error as { code?: string }).code ?? ""} ${error.message}`;
+    const r = explainDiscardRefusal(raw) ?? refusalFrom(error);
+    return no(r.code, r.message);
+  }
+  const gone = ((data as { drafts?: { journal_id: string }[] } | null)?.drafts ?? []).map((d) => d.journal_id);
+  return {
+    ok: true,
+    code: "GL_DISCARDED",
+    message: discardedMessage(gone.length, plan.remake),
+    journalIds: gone.length > 0 ? gone : [journalId],
+    remake: plan.remake,
   };
 }

@@ -135,7 +135,8 @@ export default async function PayrollPaymentsPage() {
         )}
         {recorded.length > 0 ? (
           <p className={`mt-3 ${MUTED}`}>
-            Recorded one wrong? Approve it in Drafts, then reverse it on <Link href="/admin/books/periods?tab=reverse" className={LINK}>Periods</Link> and
+            Recorded one wrong? If it is still waiting, open it in <Link href="/admin/books/drafts" className={LINK}>Waiting to Post</Link> and
+            discard it. If it is already posted, reverse it on <Link href="/admin/books/periods?tab=reverse" className={LINK}>Periods</Link> and
             approve the reversal. The bank line comes back to this page.
           </p>
         ) : null}
