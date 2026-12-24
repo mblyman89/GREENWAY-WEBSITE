@@ -57,3 +57,10 @@ gl_conversion_config: cutover 2026-11-01 / OB date 2026-10-31 (rehearsal). Perio
 
 ### Q14 correction (20:55)
 There is no tender/payment table: sales are cash (card buyers use the ATM). So the $169,934 in 10110 is NOT card money. It is the 73 unposted till-close drafts ($155,413) plus about $14.5k from 2 open and 2 closed-not-reconciled drawers, and from sales of days whose close has not posted.
+
+## 2026-12-24 04:30–05:05 UTC — Slice BA-8: payroll parallel run (Sage + Greenway, Q1 2027)
+- BA-8a (#2032) and BA-8b (#2033) merged: 2027 statewide rates plus year-aware engine (Pub. 15-T 2027 tables; SS $192,300, SUTA $82,000 and PFML bases by pay date; refuses a year with no tables).
+- DB measured: payroll_runs 0, payroll_run_lines 0, payroll_ytd_accumulators 0, payroll_sage_comparisons 0, filed_form_941_totals 0; employees active 9, employee_w4 10; 26 pay periods in 2027 (Q1: 1/8, 1/22, 2/5, 2/19, 3/5, 3/19).
+- F1 (TOP): pay-run tax detail and YTD are never persisted. savePayrollLines writes only net/gross/taxes/deductions/bank; applyRunToYtd has no caller; postPayrollRun sends p_run_id null (D-68). Effects: FUTA keeps charging past $7,000 from about 2/5; the 941, WA quarterly, ESD upload, 940 and W-2 screens stay empty. Fix plan in the report §6 (one additive migration: payroll_runs.pay_period_id, needs owner OK).
+- F2: 2027 ESD UI/EAF and L&I 6403 rates not on file (owner notices). F4: no EFTPS deposit record (941 line 13 unknown). Semiweekly depositor: every Friday payday is due the following Wednesday.
+- Report: docs/books-accuracy/BA-8-PAYROLL-PARALLEL-RUN-REPORT.md (+PDF), PR #2034.
