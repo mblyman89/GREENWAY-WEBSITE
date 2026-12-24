@@ -7,6 +7,7 @@
  */
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { punchMinutes, businessDayFor } from "@/lib/staffing/time";
 import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
@@ -231,9 +232,21 @@ export async function listEmployeeBanking(): Promise<EmployeeBanking[]> {
  */
 export async function listEmployeeIdsWithDirectDeposit(): Promise<Set<string>> {
   if (!isSupabaseServiceConfigured) return new Set();
-  const { data, error } = await createSupabaseAdminClient().from("employees").select("id").not("bank_routing", "is", null).not("bank_account_number", "is", null).limit(1000);
-  if (error) throw new Error(`Could not read who has direct deposit: ${error.message}`);
-  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
+  const admin = createSupabaseAdminClient();
+  let why = "the list came back incomplete";
+  const res = await pagedAllChecked<{ id: string }>(async (from, to) => {
+    const { data, error } = await admin
+      .from("employees")
+      .select("id")
+      .not("bank_routing", "is", null)
+      .not("bank_account_number", "is", null)
+      .order("id")
+      .range(from, to);
+    if (error) why = error.message;
+    return { ok: !error, rows: (data ?? []) as { id: string }[] };
+  });
+  if (!res.verdict.complete) throw new Error(`Could not read who has direct deposit: ${why}`);
+  return new Set(res.rows.map((r) => r.id));
 }
 
 // ---------------------------------------------------------------------------
