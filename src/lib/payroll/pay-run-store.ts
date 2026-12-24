@@ -74,6 +74,7 @@ import {
 } from "@/lib/payroll/payroll-onboarding-store";
 import { toWageOrder, type WageOrderRow } from "@/lib/payroll/garnishment-store";
 import { payRunRatesOn, type MissingRate } from "@/lib/payroll/net-pay-ui-core";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { computeTimesheetForPeriod, loadPayPeriod } from "@/lib/payroll/timesheet-store";
 import { loadYtdBeforePayDate } from "@/lib/payroll/ytd-store";
 import { emptyAccumulator } from "@/lib/payroll/ytd-core";
@@ -206,7 +207,16 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
    * tempt a future maintainer to show the roster with the rate gap as a footnote
    * underneath it. A firm-wide gap is a stop, not a footnote.
    */
-  const { context, missingRates } = payRunRatesOn(payDateIso);
+  const rateLoad = await loadRateRegistry();
+  if (!rateLoad.ok) {
+    return fail(
+      "READ_FAILED",
+      `The payroll rates could not be read, so no pay can be calculated: ${rateLoad.message}`,
+      "This is a database problem rather than a payroll one. Nothing has been " +
+        "calculated and nothing has been saved.",
+    );
+  }
+  const { context, missingRates } = payRunRatesOn(payDateIso, rateLoad.registry);
   if (missingRates.length > 0) {
     return fail(
       "RATES_NOT_ON_FILE",
@@ -216,8 +226,8 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
         `date until each one is entered with the notice it came from. The system refuses ` +
         `rather than reusing last year's figure, because a stale rate produces a paycheque ` +
         `that looks perfectly normal and is wrong.`,
-      "Open Payroll → Rates and add each rate above, attaching the agency notice it came " +
-        "from. Then come back to this pay period. Nothing has been calculated or saved.",
+      "Open Payroll Rates and type in the ESD and L&I notices for that year. Anything else on " +
+        "the list is a published rate your developer adds. Then come back to this pay period. Nothing has been calculated or saved.",
       missingRates,
     );
   }

@@ -523,9 +523,9 @@ export function computePayRunLine(args: {
         `No evidenced rate covers ${context.payDateIso} for: ${missingRates.join(", ")}. ` +
         `Every cheque needs these, so nothing can be computed for this pay date.`,
       whatToDo:
-        "Books → Net pay lists exactly which rates are missing for this pay date. Send the agency " +
-        "notice for each one to your developer: rates are evidenced rows in the rate table, entered " +
-        "as a reviewed change with the notice cited (there is no rate-entry screen). The system " +
+        "Open Payroll Rates: it lists what is missing for this pay date. Type in your own ESD and " +
+        "L&I rates there from the notices they mailed; the published rates come from your " +
+        "developer as a reviewed change with the notice cited. The system " +
         "will not carry last year's figure forward — a rate that is " +
         "quietly one year stale produces a small, plausible error on every cheque for a year.",
     });
@@ -547,10 +547,9 @@ export function computePayRunLine(args: {
           `exemption is measured in multiples of the minimum hourly wage, so the amount that ` +
           `may lawfully be taken cannot be determined.`,
         whatToDo:
-          "Books → Net pay lists which minimum wage is missing for this pay date. Send the " +
-          "L&I (Washington) or DOL (federal) announcement to your developer: rates are evidenced " +
-          "rows in the rate table, entered as a reviewed change with the notice cited (there is " +
-          "no rate-entry screen). Washington's is recalculated every September 30th and takes " +
+          "Payroll Rates lists which minimum wage is missing for this pay date. Send the L&I " +
+          "(Washington) or DOL (federal) announcement to your developer, who adds it as a " +
+          "reviewed change with the notice cited. Washington's is recalculated every September 30th and takes " +
           "effect the following January 1st, so a new figure is needed every year.",
       });
     } else {

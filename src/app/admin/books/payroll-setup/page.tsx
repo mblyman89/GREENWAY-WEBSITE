@@ -51,6 +51,8 @@ import { AddPersonToPayrollForm } from "@/components/admin/payroll/AddPersonToPa
 import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePayrollSetupForm";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
+import { rateRowsWithNotices } from "@/lib/payroll/rate-notice-core";
+import { loadRateNotices } from "@/lib/payroll/rate-notice-store";
 import {
   ALL_W4_FILING_STATUSES,
   PAY_FREQUENCY_LABELS,
@@ -134,6 +136,8 @@ export default async function PayrollSetupPage({
     ? roster.find((r) => r.employeeId === params.employee)
     : undefined;
   const todayYmd = new Date().toISOString().slice(0, 10);
+  // The worked paycheck uses the ESD and L&I notices on file (BA-13).
+  const rateNotices = await loadRateNotices();
 
   // The no-W-4 default, computed rather than described, so the page cannot
   // drift from the engine. Pub. 15-T: an employee who furnishes no W-4 is
@@ -239,6 +243,11 @@ export default async function PayrollSetupPage({
               &larr; Back to the employee list
             </Link>
           </div>
+          {rateNotices.ok ? null : (
+            <p className="mb-3 text-sm text-[var(--admin-danger)]">
+              {rateNotices.message} The example paycheck below uses the built-in rates only.
+            </p>
+          )}
           <EmployeePayrollSetupForm
             employeeId={selected.employeeId}
             employeeName={selected.fullName}
@@ -252,6 +261,7 @@ export default async function PayrollSetupPage({
                code that was already on file. */
             socCodeOnFile={selected.socCode}
             defaultFormYear={W4_REDESIGN_YEAR + 6}
+            rateRows={rateRowsWithNotices(rateNotices.ok ? rateNotices.notices : [])}
             todayYmd={todayYmd}
           />
         </Section>

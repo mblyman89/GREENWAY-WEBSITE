@@ -375,8 +375,8 @@ describe("3 store failures are translated, not generalised", () => {
 
   it("the two codes with a real destination point at pages that exist", () => {
     expect(storeFailureHref("NO_SUCH_PERIOD")).toBe("/admin/books/timesheets");
-    expect(storeFailureHref("RATES_NOT_ON_FILE")).toBe("/admin/books/payroll-setup");
-    for (const href of ["/admin/books/timesheets", "/admin/books/payroll-setup"]) {
+    expect(storeFailureHref("RATES_NOT_ON_FILE")).toBe("/admin/books/payroll-rates");
+    for (const href of ["/admin/books/timesheets", "/admin/books/payroll-rates"]) {
       expect(existsSync(join(ROOT, "src/app", href, "page.tsx")), `${href} must exist`).toBe(
         true,
       );

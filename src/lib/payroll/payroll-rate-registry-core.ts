@@ -646,6 +646,15 @@ export class PayrollRateRegistry {
   }
 
   /**
+   * The evidence document behind a rate on a date, or null when there is no row.
+   * Read off the same row that supplied the number, so the two cannot drift.
+   */
+  documentIdOn(key: PayrollRateKey, onIsoDate: string): string | null {
+    const row = this.lookup(key, onIsoDate);
+    return row.ok ? row.value.documentId : null;
+  }
+
+  /**
    * Convenience wrapper that also proves the unit is what the caller expects.
    *
    * This exists because the most dangerous bug in this whole file is a unit

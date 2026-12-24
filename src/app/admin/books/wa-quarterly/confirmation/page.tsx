@@ -44,7 +44,7 @@ import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import { buildEamsConfirmation } from "@/lib/payroll/eams-confirmation-core";
 import { loadConfirmationEmployeeFacts } from "@/lib/payroll/esd-upload-store";
 import { WA_QUARTERLY_LESSONS } from "@/lib/payroll/form-box-lessons-wa";
-import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
+import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { wageBaseSpec } from "@/lib/payroll/payroll-withholding-core";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
@@ -95,7 +95,8 @@ export default async function EamsConfirmationPage({
   };
 
   const asOf = waRateAsOfDate(quarter);
-  const resolved = waResolveRates(GREENWAY_RATES, asOf);
+  const rateLoad = await loadRateRegistry();
+  const resolved = rateLoad.ok ? waResolveRates(rateLoad.registry, asOf) : null;
 
   const header = (
     <div className="admin-chrome mx-auto w-full max-w-[1000px] px-4 pt-6 print:hidden">
@@ -116,6 +117,18 @@ export default async function EamsConfirmationPage({
       </div>
     </div>
   );
+
+  if (resolved === null) {
+    return (
+      <main className="min-h-screen bg-[var(--admin-bg)] text-white/85">
+        {header}
+        <CannotDraw
+          heading="The payroll rates could not be read"
+          body={`${rateLoad.ok ? "" : rateLoad.message} Nothing was drawn. This is a fault reading the records, not a missing rate.`}
+        />
+      </main>
+    );
+  }
 
   if (!resolved.ok) {
     return (

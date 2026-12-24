@@ -47,6 +47,7 @@ const TOOLS: Tool[] = [
   { label: "Timesheets & overtime", href: "/admin/books/timesheets", what: "Punches into payable hours, overtime per workweek, approve a period.", ownerOnly: true },
   { label: "Pay run (calculated)", href: "/admin/books/pay-run", what: "Gross, every tax and net for each employee, from the hours and the W-4.", ownerOnly: true },
   { label: "Payroll setup (W-4)", href: "/admin/books/payroll-setup", what: "Pay rates, W-4 elections and withholding inputs.", ownerOnly: true },
+  { label: "Payroll rates", href: "/admin/books/payroll-rates", what: "Type in the ESD and L&I rate notices each December, and see which rates a year still needs.", ownerOnly: true },
   { label: "Sick leave balances", href: "/admin/books/sick-leave-balances", what: "Accrued, used and available paid sick leave.", ownerOnly: true },
   { label: "Year to date", href: "/admin/books/ytd", what: "Wage bases (Social Security cap, FUTA, SUTA) so the ceilings are right.", ownerOnly: true },
   { label: "Garnishments", href: "/admin/books/garnishments", what: "Court and agency wage orders.", ownerOnly: true },

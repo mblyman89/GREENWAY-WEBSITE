@@ -960,6 +960,7 @@ export const TABLE_RULES: readonly TableRule[] = [
   // within the three (completions -> duties). Never deleted (guard triggers).
   { table: "shop_duties", disposition: "KEEP", because: "Your My day shop duty list (cleaning, merchandising, marketing, safety, supplies). Standing rule 19: every new table is KEEP." },
   { table: "shop_duty_completions", disposition: "KEEP", because: "Who checked off each shop duty and when (the duty sign-off record)." },
+  { table: "payroll_rate_notices", disposition: "KEEP", because: "The ESD unemployment and L&I rates typed in from the agencies' own notices. They are legal settings, not test activity, and payroll stops without them." },
   { table: "shop_supply_requests", disposition: "KEEP", because: "The supplies staff reported the shop needs and whether they were ordered or received." },
   // Payroll/Sage parity (0380, PS1-PS3): typed 940/W-3 totals (no FK) and per-employee Sage
   // payroll account IDs (FK to employees, which is KEEP).
