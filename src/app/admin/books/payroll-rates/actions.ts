@@ -41,6 +41,14 @@ export async function saveRateNoticeAction(raw: NoticeEntry): Promise<SaveNotice
     before: previous,
     after: check.notice,
   }).catch(() => {});
-  for (const p of ["payroll-rates", "net-pay", "pay-run", "wa-quarterly", "payroll-setup"]) revalidatePath(`/admin/books/${p}`);
+  for (const p of [
+    "/admin/books/payroll-rates",
+    "/admin/books/net-pay",
+    "/admin/books/pay-run",
+    "/admin/books/wa-quarterly",
+    "/admin/books/payroll-setup",
+  ]) {
+    revalidatePath(p);
+  }
   return { ok: true, message: `${NOTICE_SPEC[entry.agency].title} for ${entry.rateYear} is on file. Pay runs and Washington returns use it from now on.` };
 }
