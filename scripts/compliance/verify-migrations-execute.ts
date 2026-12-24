@@ -122,6 +122,8 @@ export function explainRelationError(message: string): string | null {
  * allowed to edit .github/workflows.
  */
 export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] = [
+  { file: "scripts/recon/entry-attachments-0393-pg-check.sql", mustPrint: "ENTRY ATTACHMENTS 0393 CHECK PASSED" }, // GAPS-1 C receipts on entries (service role only, never deleted, private bucket)
+  { file: "scripts/recon/security-lockdown-0392-pg-check.sql", mustPrint: "SECURITY LOCKDOWN 0392 CHECK PASSED" }, // staff-readable employee data closed
   { file: "scripts/recon/discard-draft-0391-pg-check.sql", mustPrint: "DISCARD DRAFT 0391 CHECK PASSED" }, // BA-15 owner discards a draft (reason, full copy in the audit trail, posted refused)
   { file: "scripts/recon/payroll-rate-notices-0390-pg-check.sql", mustPrint: "RATE NOTICES 0390 CHECK PASSED" }, // BA-13 ESD and L&I rate notices (service role only, never edited)
   { file: "scripts/recon/pos-scan-events-0387-pg-check.sql", mustPrint: "POS SCAN EVENTS 0387 CHECK PASSED" }, // register-scan-fixes A register scan log (append-only, service role, 180-day prune)
