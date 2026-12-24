@@ -197,6 +197,10 @@ export default async function VendorPaymentsPage({
             <div className="mt-4">
               <ManualPaymentForm />
             </div>
+            <p className="mt-4 text-sm text-[var(--admin-text-muted)]">
+              Paying by check? Record it above with the check number, then{" "}
+              <Link href="/admin/vendor-payments/checks" className="text-[var(--admin-accent)] underline">print the check</Link>.
+            </p>
           </Card>
         </Section>
 
