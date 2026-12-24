@@ -64,9 +64,12 @@ import {
 import type { GlRefusal } from "./gl-refusal-core";
 import type { AccountType, NormalBalance } from "./ledger-core";
 import {
+  fiscalYearStartOf,
   foldBalanceForward,
   natureMapFrom,
   buildTrialBalance,
+  periodActivityOnly,
+  rollPriorYearProfit,
   type AccountFacts,
   type TrialBalanceView,
 } from "./books-ledger-guidance-core";
@@ -82,7 +85,10 @@ import type { FsAccountFact, FsFactsOnFile } from "./financial-statements-ui-cor
  * telling you something".
  */
 export type FsSourceData = {
+  /** Only what happened inside the dates: the income statement. */
   view: TrialBalanceView;
+  /** Everything up to the last day, earlier years' profit carried in: the balance sheet. */
+  balanceView: TrialBalanceView;
   facts: readonly FsAccountFact[];
   refusal: GlRefusal | null;
 };
@@ -135,10 +141,18 @@ export async function loadFinancialStatementSource(
     normalBalance: f.normalBalance,
   }));
 
-  const sections = ledger.ok ? foldBalanceForward(ledger.data, fromDate, natureMapFrom(nature)) : [];
-  const view = buildTrialBalance(sections, nature);
+  // TWO VIEWS OF ONE READ. An income statement for December is December only; a
+  // balance sheet at 31 December is everything ever posted. Using one folded
+  // trial balance for both printed the year to date under a one-month heading.
+  const natures = natureMapFrom(nature);
+  const rows = ledger.ok ? ledger.data : [];
+  const view = buildTrialBalance(periodActivityOnly(foldBalanceForward(rows, fromDate, natures)), nature);
+  const balanceView = buildTrialBalance(
+    rollPriorYearProfit(foldBalanceForward(rows, fiscalYearStartOf(toDate), natures)),
+    nature,
+  );
 
-  return { view, facts, refusal };
+  return { view, balanceView, facts, refusal };
 }
 
 /**

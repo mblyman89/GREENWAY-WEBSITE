@@ -100,6 +100,7 @@ import type {
 } from "./trial-balance-core";
 import { isWrongSide, type TrialBalanceView } from "./books-ledger-guidance-core";
 import type { ScreenTone } from "@/lib/ui/screen-tone-core";
+import { centsToCsv, csvLines } from "./reports/pl-columns-core";
 
 // ---------------------------------------------------------------------------
 // 1) THE HOUSE TONES.
@@ -587,13 +588,29 @@ export type FsRow = {
   isWall: boolean;
   indent: number;
   authorityIds: readonly string[];
+  /** The accounts this line adds up, each opening its own entries. Empty on subtotals. */
+  accounts: readonly FsRowAccount[];
 };
+
+export type FsRowAccount = { code: string; name: string; amount: string; amountCents: number };
+
+/** Lines whose accounts normally sit on the credit side. */
+const CREDIT_LINE_KEYS: readonly string[] = ["gross_sales", "other_income"];
 
 /** The engine's own key for the §280E wall line. Matched, never re-invented. */
 export const WALL_LINE_KEY = "the_280e_wall";
 
-export function incomeRows(statement: IncomeStatement): readonly FsRow[] {
+export function incomeRows(statement: IncomeStatement, trialBalance?: TrialBalance | null): readonly FsRow[] {
+  const byCode = new Map((trialBalance?.rows ?? []).map((r) => [r.accountCode, r]));
+  const accountsOf = (l: StatementLine): FsRowAccount[] =>
+    l.accountCodes.flatMap((code) => {
+      const r = byCode.get(code);
+      if (!r) return [];
+      const amountCents = CREDIT_LINE_KEYS.includes(l.key) ? -r.balanceCents : r.balanceCents;
+      return [{ code, name: r.accountName, amount: formatCents(amountCents), amountCents }];
+    });
   return statement.lines.map((l: StatementLine) => ({
+    accounts: accountsOf(l),
     key: l.key,
     label: l.label,
     amount: l.key === WALL_LINE_KEY ? "" : formatCents(l.amountCents),
@@ -604,6 +621,38 @@ export function incomeRows(statement: IncomeStatement): readonly FsRow[] {
     indent: l.indent,
     authorityIds: l.authorityIds,
   }));
+}
+
+/** Open the entries behind one account, over the same dates as the figure. */
+export function fsLedgerHref(entity: string, accountCode: string, from: string, to: string): string {
+  return `/admin/books/ledger?${new URLSearchParams({ entity, account: accountCode, from, to }).toString()}`;
+}
+
+/** Both statements as a spreadsheet: the same figures as the screen. */
+export function statementsToCsv(screen: FsScreen, statement: "income" | "balance", company: string): string | null {
+  if (!screen.adapted.ok) return null;
+  if (statement === "income") {
+    if (!screen.income?.ok) return null;
+    const s = screen.income.statement;
+    const out: (string | number)[][] = [[company], ["Income Statement"], [`${s.fromDate} to ${s.toDate}`], [], ["Line", "Account", "Amount"]];
+    for (const r of incomeRows(s, screen.adapted.trialBalance)) {
+      if (r.isWall) continue;
+      for (const a of r.accounts) out.push([r.label, `${a.code} ${a.name}`, centsToCsv(a.amountCents)]);
+      out.push([r.label, "Total", centsToCsv(r.amountCents)]);
+    }
+    return csvLines(out);
+  }
+  if (!screen.balance?.ok) return null;
+  const b = screen.balance.statement;
+  const out: (string | number)[][] = [[company], ["Balance Sheet"], [`As of ${b.asOfDate}`], [], ["Section", "Account", "Amount"]];
+  for (const sec of [b.currentAssets, b.nonCurrentAssets, b.currentLiabilities, b.nonCurrentLiabilities, b.equity]) {
+    for (const l of sec.lines) out.push([sec.label, `${l.key} ${l.label}`, centsToCsv(l.amountCents)]);
+    if (sec.key === "equity") out.push([sec.label, "Profit so far this year", centsToCsv(screen.yearToDateProfitCents ?? 0)]);
+    out.push([sec.label, "Total", centsToCsv(sec.key === "equity" ? b.totalEquityCents : sec.totalCents)]);
+  }
+  out.push(["Total assets", "", centsToCsv(b.totalAssetsCents)]);
+  out.push(["Total liabilities and equity", "", centsToCsv(b.totalLiabilitiesAndEquityCents)]);
+  return csvLines(out);
 }
 
 /**
@@ -1125,7 +1174,10 @@ export function scopeNoteMentionsNoAssurance(): boolean {
 // ---------------------------------------------------------------------------
 
 export type FsScreenInput = {
+  /** What happened inside the dates: the income statement is built on this. */
   view: TrialBalanceView;
+  /** Everything up to the last day: the balance sheet is built on this. Defaults to `view`. */
+  balanceView?: TrialBalanceView;
   facts: readonly FsAccountFact[];
   entityCode: string;
   fromDate: string;
@@ -1136,6 +1188,8 @@ export type FsScreenInput = {
 
 export type FsScreen = {
   adapted: FsAdaptResult;
+  /** Profit so far in the year the balance sheet is dated in. Null when it could not be built. */
+  yearToDateProfitCents: number | null;
   income: StatementResult<IncomeStatement> | null;
   balance: StatementResult<BalanceSheet> | null;
   blockers: readonly StatementBlocker[];
@@ -1164,11 +1218,16 @@ export function buildFsScreen(input: FsScreenInput): FsScreen {
     input.toDate,
   );
 
+  const balanceTb = input.balanceView
+    ? adaptTrialBalance(input.balanceView, input.facts, input.entityCode, input.fromDate, input.toDate)
+    : adapted;
+
   const blockers = blockersFor(input.factsOnFile);
 
-  if (!adapted.ok) {
+  if (!adapted.ok || !balanceTb.ok) {
     return {
-      adapted,
+      adapted: adapted.ok ? balanceTb : adapted,
+      yearToDateProfitCents: null,
       income: null,
       balance: null,
       blockers,
@@ -1185,14 +1244,23 @@ export function buildFsScreen(input: FsScreenInput): FsScreen {
     contraRevenueAccountCodes: contra,
   });
 
+  // The balance sheet's own profit figure, from the balance sheet's own trial
+  // balance: the year so far, whatever dates the income statement was asked for.
+  const yearSoFar = buildIncomeStatement({
+    trialBalance: balanceTb.trialBalance,
+    exciseAccountCodes: excise,
+    contraRevenueAccountCodes: contra,
+  });
+
   const balance = buildBalanceSheet({
-    trialBalance: adapted.trialBalance,
+    trialBalance: balanceTb.trialBalance,
     nonCurrentAccountCodes: input.nonCurrentAccountCodes,
-    periodNetIncomeCents: income.ok ? income.statement.netIncomeCents : 0,
+    periodNetIncomeCents: yearSoFar.ok ? yearSoFar.statement.netIncomeCents : 0,
   });
 
   return {
     adapted,
+    yearToDateProfitCents: yearSoFar.ok ? yearSoFar.statement.netIncomeCents : null,
     income,
     balance,
     blockers,

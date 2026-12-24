@@ -350,6 +350,11 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/books/reports/journal",
       // ATM-R1: ATM Activity, same reason (Reports Center "ATM business" group + /admin/atm link).
       "/admin/books/reports/atm-activity",
+      // GAPS-1: opened from the Reports Center (and the payroll ones link to each other).
+      "/admin/books/reports/cogs-both-ways",
+      "/admin/books/reports/payroll-summary",
+      "/admin/books/reports/payroll-liability",
+      "/admin/books/reports/employer-cost",
       /*
        * books-65: the four Washington returns, box by box. Exempt from the MENU
        * for the same reason as the three above -- reached from the "View just

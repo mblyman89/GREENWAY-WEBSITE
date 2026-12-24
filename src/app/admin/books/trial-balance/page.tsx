@@ -54,6 +54,7 @@ import {
 import type { AccountType, NormalBalance } from "@/lib/accounting/ledger-core";
 import {
   foldBalanceForward,
+  rollPriorYearProfit,
   natureMapFrom,
   buildTrialBalance,
   type AccountFacts,
@@ -62,9 +63,10 @@ import {
   describeBooks,
   formatCents,
   validateRange,
-  LINE_IN_THE_SAND,
 } from "@/lib/accounting/books-view-core";
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
+import { pacificToday } from "@/lib/reports/timezone";
+import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { BooksToolbar } from "@/components/admin/books/BooksToolbar";
 import { TrialBalanceExplainer } from "./TrialBalanceExplainer";
 // books-overhaul: the explainer (7 essays, ~4,000 words) moves to a Help tab so
@@ -89,8 +91,11 @@ export default async function TrialBalancePage({
   const sp = await searchParams;
 
   const entity = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
-  const from = sp.from || LINE_IN_THE_SAND;
-  const to = sp.to || "2026-12-31";
+  // This year so far, by Pacific date. It was fixed at 2026, which would have
+  // hidden every 2027 entry from anyone who did not change the dates.
+  const thisYear = resolvePeriod(pacificToday(), { period: "ytd" });
+  const from = sp.from || thisYear.from;
+  const to = sp.to || thisYear.to;
   const tabs: TabSpec[] = [
     { key: "tb", label: "Trial balance" },
     { key: "help", label: "Help" },
@@ -140,7 +145,7 @@ export default async function TrialBalancePage({
   }));
 
   const sections = ledger?.ok
-    ? foldBalanceForward(ledger.data, from, natureMapFrom(facts))
+    ? rollPriorYearProfit(foldBalanceForward(ledger.data, from, natureMapFrom(facts)))
     : [];
   const tb = buildTrialBalance(sections, facts);
 

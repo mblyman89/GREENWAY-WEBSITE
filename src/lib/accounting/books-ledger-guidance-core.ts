@@ -235,6 +235,8 @@ export type AccountSection = {
    * and `detectUnclosedPriorYear()` is what asks the question.
    */
   droppedPriorYearLineCount: number;
+  /** What those prior-year lines add up to (positive = net debit). `rollPriorYearProfit` carries it. */
+  droppedPriorYearCents: number;
 };
 
 /**
@@ -293,6 +295,7 @@ export function foldBalanceForward(
     let forward = 0;
     let folded = 0;
     let dropped = 0;
+    let droppedCents = 0;
     const windowRows: (LedgerLineLike & { runningBalanceCents: number })[] = [];
 
     for (const r of rows) {
@@ -310,6 +313,7 @@ export function foldBalanceForward(
         // A temporary account's prior-year line: correctly excluded from this
         // year's figure, but counted so the exclusion is visible and testable.
         dropped += 1;
+        droppedCents += delta;
       }
     }
 
@@ -331,10 +335,65 @@ export function foldBalanceForward(
       nature,
       foldStartDate: foldStart,
       droppedPriorYearLineCount: dropped,
+      droppedPriorYearCents: droppedCents,
     });
   }
 
   return sections.sort((a, b) => a.accountCode.localeCompare(b.accountCode));
+}
+
+/** Where last year's profit goes when a new year starts (migration 0173). */
+export const RETAINED_EARNINGS_ACCOUNT = "40300";
+
+/**
+ * CARRY EARLIER YEARS' PROFIT INTO RETAINED EARNINGS, the way QuickBooks and
+ * Sage do on the first day of a new year.
+ *
+ * `foldBalanceForward` leaves a prior year's income and expense lines out of
+ * this year's figures, which is right. But nothing put their total into
+ * Retained Earnings, so from 1 January 2027 the trial balance would have been
+ * out by exactly the 2026 profit and both statements would have refused.
+ *
+ * If a closing entry WAS posted, the prior-year lines already net to zero and
+ * this adds nothing, so the profit can never be carried twice.
+ */
+export function rollPriorYearProfit(sections: readonly AccountSection[]): readonly AccountSection[] {
+  const carried = sections.reduce((t, s) => t + s.droppedPriorYearCents, 0);
+  if (carried === 0) return sections;
+  const existing = sections.find((s) => s.accountCode === RETAINED_EARNINGS_ACCOUNT);
+  const base: AccountSection = existing ?? {
+    accountCode: RETAINED_EARNINGS_ACCOUNT,
+    accountName: "Retained Earnings",
+    balanceForwardCents: 0,
+    hasBalanceForward: false,
+    foldedLineCount: 0,
+    rows: [],
+    closingBalanceCents: 0,
+    nature: "permanent",
+    foldStartDate: null,
+    droppedPriorYearLineCount: 0,
+    droppedPriorYearCents: 0,
+  };
+  const rolled: AccountSection = {
+    ...base,
+    accountName: `${base.accountName} (with earlier years' profit carried in)`,
+    balanceForwardCents: base.balanceForwardCents + carried,
+    hasBalanceForward: true,
+    closingBalanceCents: base.closingBalanceCents + carried,
+    rows: base.rows.map((r) => ({ ...r, runningBalanceCents: r.runningBalanceCents + carried })),
+  };
+  return [...sections.filter((s) => s.accountCode !== RETAINED_EARNINGS_ACCOUNT), rolled].sort((a, b) =>
+    a.accountCode.localeCompare(b.accountCode),
+  );
+}
+
+/**
+ * ONLY WHAT HAPPENED INSIDE THE WINDOW: each account's change, with no balance
+ * carried in. This is what an income statement for "December" must be built on;
+ * a balance sheet must never use it.
+ */
+export function periodActivityOnly(sections: readonly AccountSection[]): readonly AccountSection[] {
+  return sections.map((s) => ({ ...s, closingBalanceCents: s.closingBalanceCents - s.balanceForwardCents, balanceForwardCents: 0 }));
 }
 
 /**

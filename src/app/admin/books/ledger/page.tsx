@@ -52,7 +52,6 @@ import {
 import {
   formatCents,
   validateRange,
-  LINE_IN_THE_SAND,
 } from "@/lib/accounting/books-view-core";
 import {
   foldBalanceForward,
@@ -64,6 +63,8 @@ import {
 } from "@/lib/accounting/books-ledger-guidance-core";
 import type { AccountType, NormalBalance } from "@/lib/accounting/ledger-core";
 import { RefusalNotice } from "@/components/admin/books/RefusalNotice";
+import { pacificToday } from "@/lib/reports/timezone";
+import { resolvePeriod } from "@/lib/accounting/reports/report-period-core";
 import { BooksToolbar } from "@/components/admin/books/BooksToolbar";
 import { LedgerExplainer, LedgerFindings } from "./LedgerExplainer";
 import { PageTabs } from "@/components/admin/ui/PageTabs";
@@ -92,8 +93,11 @@ export default async function LedgerPage({
 
   const entity = sp.entity && isEntityCode(sp.entity) ? sp.entity : "greenway";
   const account = (sp.account || "").trim();
-  const from = sp.from || LINE_IN_THE_SAND;
-  const to = sp.to || "2026-12-31";
+  // This year so far, by Pacific date. It was fixed at 2026, which would have
+  // hidden every 2027 entry from anyone who did not change the dates.
+  const thisYear = resolvePeriod(pacificToday(), { period: "ytd" });
+  const from = sp.from || thisYear.from;
+  const to = sp.to || thisYear.to;
   // books-overhaul: no account chosen = show the picker, do NOT load every line
   // (the all-accounts view crashed Chrome at 3.3GB). "all" is still allowed, paged.
   const showAll = account === "all";
