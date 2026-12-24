@@ -33,6 +33,7 @@ import {
   saveAnalysis,
   proposeRoadmapItems,
   touchSource,
+  ensureSource,
   type IngestResult,
 } from "./regulatory-store";
 import { analyzeRegulatoryItem, isAiConfigured } from "./regulatory-analyst";
@@ -238,6 +239,13 @@ export async function checkTaxRateWatch(): Promise<TaxRateWatchSummary> {
     bo_service: bo.rates.service_and_other,
   };
   const today = pacificToday();
+  await ensureSource({
+    source_key: "wa-dor-rates",
+    label: "WA DOR sales & B&O tax rates (store address)",
+    url: DOR_ADDRESS_RATE_URL,
+    kind: "feed",
+    notes: "Daily: DOR address-rate lookup (state + Port Orchard local, loc. code 1802) and the verified rate schedule are compared to Settings > Tax. Any mismatch or upcoming change becomes an item here.",
+  });
   const findings: { id: string; title: string; body: string; url: string }[] = [];
 
   const xml = await fetchText(DOR_ADDRESS_RATE_URL);

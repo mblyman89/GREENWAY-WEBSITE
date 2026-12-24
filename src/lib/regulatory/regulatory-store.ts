@@ -272,6 +272,20 @@ export async function setItemStatus(
   return true;
 }
 
+/**
+ * BA-9: make sure a watched source row exists (data only, idempotent). Used by
+ * the tax-rate watch so "wa-dor-rates" appears under Watched sources without
+ * a migration.
+ */
+export async function ensureSource(row: { source_key: string; label: string; url: string; kind: "feed" | "page" | "email" | "manual"; notes: string }): Promise<void> {
+  if (!isSupabaseServiceConfigured) return;
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("regulatory_sources").upsert(row, { onConflict: "source_key", ignoreDuplicates: true });
+  if (error && !isMissingTableError(error)) {
+    console.error("[regulatory-store] ensureSource failed:", error.message);
+  }
+}
+
 /** Stamp a source as checked (cron bookkeeping). */
 export async function touchSource(sourceKey: string, hash?: string | null): Promise<void> {
   if (!isSupabaseServiceConfigured || !sourceKey) return;
