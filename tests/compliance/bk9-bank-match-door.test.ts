@@ -14,6 +14,7 @@ describe("BK9 bank match doors", () => {
     expect(eventKindForSourceRef("deposit-clear:abc")).toEqual({ txn: "abc", kind: "deposit_of_sales" });
     expect(eventKindForSourceRef("card-payment:xyz")).toEqual({ txn: "xyz", kind: "vendor_payment" });
     expect(eventKindForSourceRef("txn_123")).toEqual({ txn: "txn_123", kind: "vendor_payment" });
+    expect(eventKindForSourceRef("cash-withdrawal:w1")).toEqual({ txn: "w1", kind: "own_transfer" });
   });
   it("never guesses: till-close, seal-bag, order refs are not bank lines", () => {
     expect(eventKindForSourceRef("till-close:042c")).toBeNull();

@@ -43,6 +43,9 @@ function msg(e: { message?: string } | null | undefined): string {
 export function eventKindForSourceRef(ref: string): { txn: string; kind: (typeof BANK_EVENT_KINDS)[number] } | null {
   if (ref.startsWith("deposit-clear:")) return { txn: ref.slice(14), kind: "deposit_of_sales" };
   if (ref.startsWith("card-payment:")) return { txn: ref.slice(13), kind: "vendor_payment" };
+  // Cash taken out of the bank into the store's own safe (owner Q3, BA-5):
+  // money moving between two of the store's own cash homes, not a payment.
+  if (ref.startsWith("cash-withdrawal:")) return { txn: ref.slice(16), kind: "own_transfer" };
   if (ref.includes(":") || ref.includes("#") || ref.trim() === "") return null;
   return { txn: ref, kind: "vendor_payment" };
 }

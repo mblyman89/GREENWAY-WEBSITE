@@ -4,14 +4,16 @@
  * The approval list, Sage Intacct style: one compact row per draft, a checkbox
  * per row, "Select all routine", and one Approve button for the lot. Click a
  * row to see its debit/credit lines. Flagged rows (outliers) are not ticked by
- * "Select all routine" — they need a deliberate look and a single click.
+ * "Select all routine" — they need a deliberate look. "Select all shown" ticks
+ * every postable row the filter shows (flags included) for a batch the owner
+ * has already narrowed on purpose; each id still passes every guard.
  */
 "use client";
 
 import { Fragment, useMemo, useState, useTransition } from "react";
 
 import type { QueueRow, OutlierFlag } from "@/lib/accounting/draft-queue-core";
-import { OUTLIER_LABEL, kindLabel } from "@/lib/accounting/draft-queue-core";
+import { BULK_CAP, OUTLIER_LABEL, kindLabel } from "@/lib/accounting/draft-queue-core";
 import { bulkPostDraftsAction, postDraftAction } from "./actions";
 
 export type QueueLine = {
@@ -72,6 +74,10 @@ export function DraftQueue({
   const live = useMemo(() => rows.filter((r) => !done.has(r.draft.journalId)), [rows, done]);
   const selTotal = live.filter((r) => selected.has(r.draft.journalId)).reduce((s, r) => s + Math.abs(r.draft.totalCents), 0);
   const liveRoutine = routineIds.filter((id) => !done.has(id));
+  // Everything the current filter shows that can post (flags included), capped
+  // like the server. For a batch the owner has already narrowed on purpose,
+  // e.g. the "Intercompany" chip. Each id still passes every guard one by one.
+  const liveShown = live.filter((r) => r.postable).slice(0, BULK_CAP).map((r) => r.draft.journalId);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -121,6 +127,16 @@ export function DraftQueue({
         >
           Select all routine ({liveRoutine.length})
         </button>
+        {liveShown.length > liveRoutine.length && (
+          <button
+            type="button"
+            onClick={() => setSelected(new Set(liveShown))}
+            title="Ticks every row on screen that can post, flagged ones included. Read the flags first."
+            className="rounded-lg border border-[var(--admin-gold)]/40 px-3 py-1.5 text-xs text-white/80 hover:bg-white/5"
+          >
+            Select all shown ({liveShown.length})
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setSelected(new Set())}
