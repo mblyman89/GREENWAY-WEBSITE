@@ -57,13 +57,17 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { requiredBigint } from "@/lib/supabase/pg-bigint";
+import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
+import { GREENWAY_RATES } from "./payroll-rates-2026";
 
 import {
   applyRunToAccumulator,
   assertRowMatches,
   emptyAccumulator,
   oasdiRoomRemaining,
+  rebuildAccumulator,
   reconcileAccumulator,
+  taxYearForPayDate,
   unapplyRunFromAccumulator,
   type RunContribution,
   type YtdAccumulatorRow,
@@ -224,11 +228,149 @@ const ACCUMULATOR_COLUMNS =
   "employee_id, tax_year, oasdi_wages_cents, medicare_wages_cents, futa_wages_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, federal_income_tax_cents, last_run_id, last_recomputed_at" as const;
 
 const RUN_LINE_TAX_COLUMNS =
-  "run_id, oasdi_wages_cents, medicare_wages_cents, futa_wages_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, federal_income_tax_cents" as const;
+  "id, run_id, employee_id, oasdi_wages_cents, medicare_wages_cents, futa_wages_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, federal_income_tax_cents" as const;
 
 /* ══════════════════════════════════════════════════════════════════════════
  * READING ONE EMPLOYEE'S YEAR
  * ══════════════════════════════════════════════════════════════════════════ */
+
+type RunLineRaw = { id: string; run_id: string; employee_id: string } & Record<
+  | "oasdi_wages_cents" | "medicare_wages_cents" | "futa_wages_cents" | "wa_suta_wages_cents"
+  | "wa_pfml_wages_cents" | "wa_cares_wages_cents" | "lni_hundredth_hours" | "oasdi_employee_cents"
+  | "medicare_employee_cents" | "addl_medicare_employee_cents" | "federal_income_tax_cents",
+  number | string | null
+>;
+
+/** One saved pay line as the engine's contribution. Spelled out for the reason `toAccumulator` is. */
+function toContribution(l: RunLineRaw): RunContribution {
+  const read = (v: number | string | null, column: string) =>
+    requiredBigint(v, { table: "payroll_run_lines", column, context: `employee ${l.employee_id}` });
+  return {
+    runId: l.run_id,
+    oasdiWagesCents: read(l.oasdi_wages_cents, "oasdi_wages_cents"),
+    medicareWagesCents: read(l.medicare_wages_cents, "medicare_wages_cents"),
+    futaWagesCents: read(l.futa_wages_cents, "futa_wages_cents"),
+    waSutaWagesCents: read(l.wa_suta_wages_cents, "wa_suta_wages_cents"),
+    waPfmlWagesCents: read(l.wa_pfml_wages_cents, "wa_pfml_wages_cents"),
+    waCaresWagesCents: read(l.wa_cares_wages_cents, "wa_cares_wages_cents"),
+    lniHundredthHours: read(l.lni_hundredth_hours, "lni_hundredth_hours"),
+    oasdiEmployeeCents: read(l.oasdi_employee_cents, "oasdi_employee_cents"),
+    medicareEmployeeCents: read(l.medicare_employee_cents, "medicare_employee_cents"),
+    addlMedicareEmployeeCents: read(l.addl_medicare_employee_cents, "addl_medicare_employee_cents"),
+    federalIncomeTaxCents: read(l.federal_income_tax_cents, "federal_income_tax_cents"),
+  };
+}
+
+/**
+ * The saved pay lines behind these employees' year, oldest payday first.
+ *
+ * The one read under `reconcileEmployeeYtd`, `loadYtdBeforePayDate` and
+ * `rebuildYtdFromLines`, so what is checked, what the next check is built on
+ * and what is stored can never come from three different ideas of "the year".
+ * By PAY DATE, void runs left out - the same rule the 941 uses. Lines with no
+ * tax detail (typed on the ACH screen, or older than migration 0199) do not
+ * know their own split and are skipped rather than counted as zero.
+ */
+async function readContributions(
+  employeeIds: readonly string[],
+  taxYear: number,
+  beforePayDate: string | null = null,
+): Promise<YtdStoreResult<ReadonlyMap<string, readonly RunContribution[]>>> {
+  const supabase = createSupabaseAdminClient();
+  try {
+    const runs = await pagedAll<{ id: string; pay_date: string; status: string }>(async (from, to) => {
+      let q = supabase
+        .from("payroll_runs")
+        .select("id, pay_date, status")
+        .neq("status", "void")
+        .gte("pay_date", `${taxYear}-01-01`)
+        .lte("pay_date", `${taxYear}-12-31`);
+      if (beforePayDate !== null) q = q.lt("pay_date", beforePayDate);
+      const { data, error } = await q.order("pay_date", { ascending: true }).order("id", { ascending: true }).range(from, to);
+      if (error) throw new Error(`Could not read the ${taxYear} pay runs: ${error.message}.`);
+      return data ?? [];
+    });
+    const wanted = new Set(employeeIds);
+    const lines = await chunkedIn<string, RunLineRaw>(runs.map((r) => r.id), async (ids, from, to) => {
+      const { data, error } = await supabase
+        .from("payroll_run_lines")
+        .select(RUN_LINE_TAX_COLUMNS)
+        .in("run_id", ids)
+        .not("oasdi_wages_cents", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`Could not read the ${taxYear} pay run lines: ${error.message}.`);
+      return (data ?? []) as unknown as RunLineRaw[];
+    });
+    const order = new Map(runs.map((r, i) => [r.id, i]));
+    lines.sort((a, b) => (order.get(a.run_id) ?? 0) - (order.get(b.run_id) ?? 0));
+    const out = new Map<string, RunContribution[]>();
+    for (const l of lines) {
+      if (!wanted.has(l.employee_id)) continue;
+      const list = out.get(l.employee_id);
+      if (list) list.push(toContribution(l));
+      else out.set(l.employee_id, [toContribution(l)]);
+    }
+    return { ok: true, value: out };
+  } catch (e) {
+    return { ok: false, code: "READ_FAILED", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Where each employee stood BEFORE a payday, built from the saved pay lines.
+ *
+ * A pay run is computed on this, not on the stored total. The stored total
+ * includes the payday itself once it has been posted, so re-opening a posted
+ * payroll would count its own wages twice and hit the wage bases too early.
+ * Built from earlier paydays only, the same payroll gives the same answer
+ * however many times it is opened.
+ */
+export async function loadYtdBeforePayDate(
+  employeeIds: readonly string[],
+  payDateIso: string,
+): Promise<YtdStoreResult<ReadonlyMap<string, YtdAccumulatorRow>>> {
+  if (!isSupabaseServiceConfigured) return { ok: false, code: "NOT_CONFIGURED", message: NOT_CONFIGURED };
+  const year = taxYearForPayDate(payDateIso);
+  if (!year.ok) return { ok: false, code: "REFUSED", message: year.message, refusals: [year] };
+  const read = await readContributions(employeeIds, year.value, payDateIso);
+  if (!read.ok) return read;
+  const out = new Map<string, YtdAccumulatorRow>();
+  for (const id of employeeIds) {
+    const row = rebuildAccumulator(id, year.value, read.value.get(id) ?? []);
+    if (!row.ok) return { ok: false, code: "REFUSED", message: row.message, refusals: [row] };
+    out.set(id, row.value);
+  }
+  return { ok: true, value: out };
+}
+
+/**
+ * Set these employees' stored year to exactly what their saved pay lines say.
+ *
+ * Run after a payroll is posted. A rebuild rather than an add: pressing Post
+ * twice, or posting a corrected payroll, lands on the same total instead of
+ * doubling it, so there is nothing to unwind if a step fails half way.
+ */
+export async function rebuildYtdFromLines(
+  employeeIds: readonly string[],
+  taxYear: number,
+): Promise<YtdStoreResult<number>> {
+  if (!isSupabaseServiceConfigured) return { ok: false, code: "NOT_CONFIGURED", message: NOT_CONFIGURED };
+  if (employeeIds.length === 0) return { ok: true, value: 0 };
+  const read = await readContributions(employeeIds, taxYear);
+  if (!read.ok) return read;
+  const rows: Record<string, unknown>[] = [];
+  for (const id of employeeIds) {
+    const row = rebuildAccumulator(id, taxYear, read.value.get(id) ?? []);
+    if (!row.ok) return { ok: false, code: "REFUSED", message: row.message, refusals: [row] };
+    rows.push(toColumns(row.value));
+  }
+  const { error } = await createSupabaseAdminClient()
+    .from("payroll_ytd_accumulators")
+    .upsert(rows, { onConflict: "employee_id,tax_year" });
+  if (error) return { ok: false, code: "WRITE_FAILED", message: `Could not save the ${taxYear} year-to-date totals: ${error.message}.` };
+  return { ok: true, value: rows.length };
+}
 
 /**
  * The employee's totals for a year, or a fresh zeroed accumulator.
@@ -532,11 +674,10 @@ export type YtdBoard = {
    */
   readonly inactiveRowsNotShown: number;
   /**
-   * Populated only when the wage-base year and the requested year differ. The
-   * OASDI figures on this board are computed against the 2026 base, which is
-   * the year the mirrored authorities were verified against. Reporting a 2027
-   * board against a 2026 base without saying so is exactly the silent drift
-   * this codebase refuses to ship.
+   * Populated only when the requested year has no Social Security wage base on
+   * file, so the board had to measure against 2026. Reporting one year against
+   * another year's base without saying so is exactly the silent drift this
+   * codebase refuses to ship.
    */
   readonly wageBaseCaveat: string | null;
 };
@@ -551,7 +692,6 @@ export type YtdBoard = {
  */
 export async function loadYtdBoard(
   taxYear: number,
-  wageBaseYear = 2026,
 ): Promise<YtdStoreResult<YtdBoard>> {
   if (!isSupabaseServiceConfigured) {
     return { ok: false, code: "NOT_CONFIGURED", message: NOT_CONFIGURED };
@@ -612,10 +752,15 @@ export async function loadYtdBoard(
     };
   }
 
+  // The base in force for the year on screen, from the same rate file the pay
+  // run uses. Only when that year is not on file does the board fall back to
+  // 2026, and then it says so.
+  const base = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", `${taxYear}-01-01`, "cents");
+
   const lines: YtdBoardLine[] = staff.map((e) => {
     const stored = byEmployee.get(e.id);
     const row = stored ?? emptyAccumulator(e.id, taxYear);
-    const room = oasdiRoomRemaining(row);
+    const room = base.ok ? oasdiRoomRemaining(row, base.value) : oasdiRoomRemaining(row);
     return {
       employeeId: e.id,
       // A missing name is reported as missing, not blanked or guessed at.
@@ -634,9 +779,9 @@ export async function loadYtdBoard(
       lines,
       inactiveRowsNotShown,
       wageBaseCaveat:
-        taxYear === wageBaseYear
+        base.ok
           ? null
-          : `The Social Security wage base used on this page is the ${wageBaseYear} figure, but you are ` +
+          : `The Social Security wage base used on this page is the 2026 figure, but you are ` +
             `looking at ${taxYear}. The base is indexed and moves most years, so the "room remaining" ` +
             `column is indicative only until the ${taxYear} figure is loaded from the Social Security ` +
             `Administration's announcement. Every other number on this page is exact.`,
@@ -678,89 +823,9 @@ export async function reconcileEmployeeYtd(
   const stored = await loadYtdForEmployee(employeeId, taxYear);
   if (!stored.ok) return stored;
 
-  const supabase = createSupabaseAdminClient();
-
-  // The per-tax columns migration 0199 added to payroll_run_lines are all
-  // NULLABLE with no default, deliberately (standing rule 62d): a line written
-  // before that migration genuinely does not know its own split. Those lines
-  // cannot be reconciled against, and pretending they contribute zero would
-  // manufacture a drift that is really a gap in history. So they are counted
-  // and excluded, and the count is returned.
-  const { data: lines, error } = await supabase
-    .from("payroll_run_lines")
-    .select(RUN_LINE_TAX_COLUMNS)
-    .eq("employee_id", employeeId)
-    .not("oasdi_wages_cents", "is", null);
-
-  if (error) {
-    return {
-      ok: false,
-      code: "READ_FAILED",
-      message: `Could not read this employee's pay run lines to reconcile against: ${error.message}.`,
-    };
-  }
-
-  const contributions: RunContribution[] = [];
-  try {
-    for (const l of (lines ?? []) as Record<string, number | string | null>[]) {
-      contributions.push({
-        runId: String(l.run_id),
-        oasdiWagesCents: requiredBigintCents(l.oasdi_wages_cents, "oasdi_wages_cents", employeeId),
-        medicareWagesCents: requiredBigintCents(
-          l.medicare_wages_cents,
-          "medicare_wages_cents",
-          employeeId,
-        ),
-        futaWagesCents: requiredBigintCents(l.futa_wages_cents, "futa_wages_cents", employeeId),
-        waSutaWagesCents: requiredBigintCents(
-          l.wa_suta_wages_cents,
-          "wa_suta_wages_cents",
-          employeeId,
-        ),
-        waPfmlWagesCents: requiredBigintCents(
-          l.wa_pfml_wages_cents,
-          "wa_pfml_wages_cents",
-          employeeId,
-        ),
-        waCaresWagesCents: requiredBigintCents(
-          l.wa_cares_wages_cents,
-          "wa_cares_wages_cents",
-          employeeId,
-        ),
-        lniHundredthHours: requiredBigintCents(
-          l.lni_hundredth_hours,
-          "lni_hundredth_hours",
-          employeeId,
-        ),
-        oasdiEmployeeCents: requiredBigintCents(
-          l.oasdi_employee_cents,
-          "oasdi_employee_cents",
-          employeeId,
-        ),
-        medicareEmployeeCents: requiredBigintCents(
-          l.medicare_employee_cents,
-          "medicare_employee_cents",
-          employeeId,
-        ),
-        addlMedicareEmployeeCents: requiredBigintCents(
-          l.addl_medicare_employee_cents,
-          "addl_medicare_employee_cents",
-          employeeId,
-        ),
-        federalIncomeTaxCents: requiredBigintCents(
-          l.federal_income_tax_cents,
-          "federal_income_tax_cents",
-          employeeId,
-        ),
-      });
-    }
-  } catch (e) {
-    return {
-      ok: false,
-      code: "READ_FAILED",
-      message: e instanceof Error ? e.message : String(e),
-    };
-  }
+  const read = await readContributions([employeeId], taxYear);
+  if (!read.ok) return read;
+  const contributions = read.value.get(employeeId) ?? [];
 
   const result = reconcileAccumulator(stored.value, contributions);
 

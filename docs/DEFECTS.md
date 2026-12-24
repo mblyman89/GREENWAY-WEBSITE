@@ -1668,6 +1668,13 @@ so that if it goes wrong he can read why.
 
 ## D-68 - nothing links a pay period to a payroll run, so the database cannot tell a corrected payroll from a duplicate one
 
+**FIXED in BA-11.** Posting a pay run now saves it first as `payroll_runs` +
+`payroll_run_lines` (`pay-run-persist-store.ts`) and sends that run's id. No
+migration was needed: a new run takes the pay period's id as its own, which is
+the link. The same fix gave the 941, the 940, the W-2, the Washington returns
+and the year-to-date limits the saved lines they read, which nothing had ever
+written. The text below is the original record.
+
 **Found:** books-86, while wiring D-38.
 
 **What broke:** `gl_post_payroll_run` (migration 0188) takes `p_run_id uuid` and

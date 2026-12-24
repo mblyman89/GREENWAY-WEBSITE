@@ -559,14 +559,15 @@ describe("payroll posting — the wire is connected at both ends", () => {
     expect(src).not.toMatch(/p_content_fingerprint:\s*null/);
   });
 
-  // p_run_id is null today for a measured reason (nothing links a pay period to
-  // a payroll_runs row), which is logged as a defect. That makes the assumption
-  // note the only surviving record of WHICH run produced the entry, so the
-  // fingerprint must reach it too.
-  it("carries the fingerprint into the assumption note as well, because p_run_id is null", () => {
+  // BA-11 closed D-68: the saved run's id is what lets the database refuse a
+  // run whose money changed after it was posted.
+  it("sends the saved run's id, saved before the entry, and never a null", () => {
     const src = read(SERVICE);
     expect(src).toContain("p_assumption_note: assumptionNote(plan.contentFingerprint),");
-    expect(src).toContain("p_run_id: null,");
+    expect(src).toContain("p_run_id: saved.runId,");
+    expect(src).not.toContain("p_run_id: null");
+    expect(src.indexOf("await saveComputedPayRun(")).toBeGreaterThan(-1);
+    expect(src.indexOf("await saveComputedPayRun(")).toBeLessThan(src.indexOf('rpc("gl_post_payroll_run"'));
   });
 });
 

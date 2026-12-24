@@ -16,9 +16,12 @@ import {
   validatePayrollRun,
   planPayrollEntries,
   type PayrollLineInput,
+  centsToDollars,
+  sumTotals,
 } from "@/lib/payroll/payroll-core";
+import { achEditRefusal } from "@/lib/payroll/pay-run-persist-core";
 import { buildNachaFile } from "@/lib/payments/nacha-core";
-import { releasePayrollAchFile } from "@/lib/payments/ach-file-ledger-store";
+import { listAchFiles, releasePayrollAchFile } from "@/lib/payments/ach-file-ledger-store";
 import { creditEffectiveDateFor, payrollDeadlineFor } from "@/lib/payments/timberland-deadline-core";
 import { originatorReadiness, type OriginatorReadiness, type TimberlandStamp } from "@/lib/payments/timberland-originator-core";
 import { listEmployeeDepositPlans } from "@/lib/payroll/employee-deposit-plans-store";
@@ -281,6 +284,8 @@ export type PayrollLineRow = {
   bank_routing: string | null;
   bank_account_number: string | null;
   bank_account_type: "checking" | "savings" | null;
+  /** Set only on lines the pay run calculated (they carry the tax detail). */
+  oasdi_wages_cents: number | null;
 };
 
 export type PayrollRunDetail = { run: PayrollRunFull; lines: PayrollLineRow[] } | null;
@@ -296,7 +301,7 @@ export async function getPayrollRun(runId: string): Promise<PayrollRunDetail> {
   if (!run) return null;
   const { data: lines } = await admin
     .from("payroll_run_lines")
-    .select("id,employee_id,employee_name,net_pay_cents,gross_pay_cents,taxes_cents,deductions_cents,bank_routing,bank_account_number,bank_account_type")
+    .select("id,employee_id,employee_name,net_pay_cents,gross_pay_cents,taxes_cents,deductions_cents,bank_routing,bank_account_number,bank_account_type,oasdi_wages_cents")
     .eq("run_id", runId)
     .order("employee_name", { ascending: true });
   // S-10: line banking snapshots are envelope-encrypted at rest; decrypt for
@@ -400,65 +405,117 @@ export async function setRunSourceDocument(
   return { ok: true };
 }
 
-/** Create an empty draft run. */
+/** Create an empty draft run. The pay-run poster passes the pay period's id, so one period can only ever make one run. */
 export async function createPayrollRun(
-  input: { label: string | null; payDate: string },
+  input: { id?: string; label: string | null; payDate: string },
   actorId: string | null,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin
     .from("payroll_runs")
-    .insert({ label: input.label, pay_date: input.payDate, status: "draft", created_by: actorId, updated_by: actorId })
+    .insert({ ...(input.id ? { id: input.id } : {}), label: input.label, pay_date: input.payDate, status: "draft", created_by: actorId, updated_by: actorId })
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? "Failed to create run." };
   return { ok: true, id: (data as { id: string }).id };
 }
 
-/** Replace a run's lines with the freshly-typed values and refresh totals. */
+/**
+ * Save what was typed on the ACH screen.
+ *
+ * Lines the pay run calculated (BA-11) carry the tax detail the 941 and W-2 are
+ * built from, so they are never wiped here: only their net pay and bank details
+ * are updated, and a change to gross, taxes or deductions is refused. Typed
+ * lines are replaced as a set, new ones in before old ones out, so a failed
+ * save can never leave the run empty.
+ */
 export async function savePayrollLines(
   runId: string,
   lines: PayrollLineInput[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
+  const detail = await getPayrollRun(runId);
+  if (!detail) return { ok: false, error: "Payroll run not found." };
+  if (detail.run.status !== "draft") return { ok: false, error: "This run's ACH file has already been released, so its amounts are locked. Nothing was saved." };
+  const computed = detail.lines.filter((l) => l.oasdi_wages_cents !== null);
+  const refusal = achEditRefusal(lines, computed);
+  if (refusal) return { ok: false, error: refusal };
+
   const admin = createSupabaseAdminClient();
-  // Wipe + reinsert (a run's line set is small; simplest correct approach).
-  await admin.from("payroll_run_lines").delete().eq("run_id", runId);
-  if (lines.length) {
-    const rows = lines.map((l) => ({
-      run_id: runId,
-      employee_id: l.employeeId,
-      employee_name: l.employeeName,
-      net_pay_cents: l.netPayCents,
-      gross_pay_cents: l.grossPayCents ?? null,
-      taxes_cents: l.taxesCents ?? null,
-      deductions_cents: l.deductionsCents ?? null,
-      // S-10: encrypt banking snapshots at rest (no-op until the key is set).
-      bank_routing: l.routing ? encryptSecret(l.routing) : null,
-      bank_account_number: l.accountNumber ? encryptSecret(l.accountNumber) : null,
-      bank_account_type: l.accountType,
-    }));
-    const { error } = await admin.from("payroll_run_lines").insert(rows);
+  const bank = (l: PayrollLineInput) => ({
+    // S-10: encrypt banking snapshots at rest (no-op until the key is set).
+    bank_routing: l.routing ? encryptSecret(l.routing) : null,
+    bank_account_number: l.accountNumber ? encryptSecret(l.accountNumber) : null,
+    bank_account_type: l.accountType,
+  });
+
+  const computedIds = new Set(computed.map((c) => c.employee_id));
+  const typed = lines.filter((l) => !computedIds.has(l.employeeId));
+  if (typed.length > 0) {
+    const { error } = await admin.from("payroll_run_lines").insert(
+      typed.map((l) => ({
+        run_id: runId,
+        employee_id: l.employeeId,
+        employee_name: l.employeeName,
+        net_pay_cents: l.netPayCents,
+        gross_pay_cents: l.grossPayCents ?? null,
+        taxes_cents: l.taxesCents ?? null,
+        deductions_cents: l.deductionsCents ?? null,
+        ...bank(l),
+      })),
+    );
     if (error) return { ok: false, error: error.message };
   }
-  const v = validatePayrollRun(lines);
-  await admin
+  const oldIds = detail.lines.filter((l) => l.oasdi_wages_cents === null).map((l) => l.id);
+  if (oldIds.length > 0) {
+    const { error } = await admin.from("payroll_run_lines").delete().in("id", oldIds);
+    if (error) return { ok: false, error: `The new amounts were saved but the old ones could not be removed (${error.message}). Save again before making a file.` };
+  }
+
+  const byEmployee = new Map(lines.map((l) => [l.employeeId, l]));
+  const kept: PayrollLineInput[] = [];
+  for (const c of computed) {
+    const l = c.employee_id === null ? undefined : byEmployee.get(c.employee_id);
+    kept.push({
+      employeeId: c.employee_id ?? c.id,
+      employeeName: c.employee_name,
+      netPayCents: l?.netPayCents ?? c.net_pay_cents,
+      grossPayCents: c.gross_pay_cents,
+      taxesCents: c.taxes_cents,
+      deductionsCents: c.deductions_cents,
+      accountType: "checking",
+      routing: "",
+      accountNumber: "",
+    });
+    if (!l) continue;
+    const { error } = await admin.from("payroll_run_lines").update({ net_pay_cents: l.netPayCents, ...bank(l) }).eq("id", c.id);
+    if (error) return { ok: false, error: `${c.employee_name}'s deposit could not be saved: ${error.message}` };
+  }
+
+  const totals = sumTotals([...kept, ...typed]);
+  const { error: totalsError } = await admin
     .from("payroll_runs")
     .update({
-      total_net_cents: v.totals.net,
-      total_gross_cents: v.totals.gross,
-      total_taxes_cents: v.totals.taxes,
-      total_deductions_cents: v.totals.deductions,
-      entry_count: v.totals.count,
+      total_net_cents: totals.net,
+      total_gross_cents: totals.gross,
+      total_taxes_cents: totals.taxes,
+      total_deductions_cents: totals.deductions,
+      entry_count: totals.count,
     })
     .eq("id", runId);
+  if (totalsError) return { ok: false, error: `The amounts were saved but the run totals were not: ${totalsError.message}. Save again.` };
   return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
 // Guardrail fact gathering + evaluation
 // ---------------------------------------------------------------------------
+/** On the calculated payroll with no bank details: paid by check, never in the file. */
+function isPaidByCheck(l: PayrollLineRow): boolean {
+  return l.oasdi_wages_cents !== null && !l.bank_routing && !l.bank_account_number;
+}
+
 /**
  * Gather the recent-history facts the PURE guardrail evaluator needs, then run
  * it. Used both by the UI (to preview findings) and by generatePayrollNacha (to
@@ -534,7 +591,8 @@ export async function evaluateRunGuardrails(
 
   const report = evaluatePayrollGuardrails({
     payDate: detail.run.pay_date,
-    lines: detail.lines.map((l) => ({
+    // People paid by check are not in the bank file, so the file's checks skip them.
+    lines: detail.lines.filter((l) => !isPaidByCheck(l)).map((l) => ({
       employeeId: l.employee_id ?? l.id,
       employeeName: l.employee_name,
       netPayCents: l.net_pay_cents,
@@ -598,7 +656,12 @@ export async function generatePayrollNacha(
   if (!deadline.check.ok) return { ok: false, error: deadline.line };
   const bankEffective = deadline.effective;
 
-  const lines: PayrollLineInput[] = detail.lines.map((l) => ({
+  // Somebody on the calculated payroll with no bank details is paid by check.
+  // They stay on the run (their wages belong on the 941) but not in the file,
+  // and the notes say so by name.
+  const byCheck = detail.lines.filter(isPaidByCheck);
+  if (byCheck.length > 0 && byCheck.length === detail.lines.length) return { ok: false, error: "Nobody on this run has bank details, so there is no bank file to make. Pay everyone by check, or add their direct deposit under Banking first." };
+  const lines: PayrollLineInput[] = detail.lines.filter((l) => !byCheck.includes(l)).map((l) => ({
     employeeId: l.employee_id ?? l.id,
     employeeName: l.employee_name,
     netPayCents: l.net_pay_cents,
@@ -646,7 +709,7 @@ export async function generatePayrollNacha(
   const deposit = await listEmployeeDepositPlans(detail.lines.map((l) => l.employee_id).filter((x): x is string => !!x));
   const planned = planPayrollEntries(lines, deposit.plans);
   if (!planned.ok) return { ok: false, error: planned.errors.join(" ") };
-  const notes = deposit.tableReady
+  const depositNotes = deposit.tableReady
     ? planned.notes
     : [
         "Split deposits are not set up yet (migration 0258). Every employee is paid to the single account on their employee record.",
@@ -692,6 +755,7 @@ export async function generatePayrollNacha(
 
   // R41 S4: the 80% Timberland-limit notes ride along (the file was released).
   // R41 S5: the upload-by line (and the late warning, when past 3:30 pm) too.
+  const notes = [...byCheck.map((l) => `${l.employee_name} has no bank details on this run, so they are NOT in this file. Pay them $${centsToDollars(l.net_pay_cents)} by check.`), ...depositNotes];
   const deadlineNotes = [deadline.line, ...(released.deadlineWarning ? [released.deadlineWarning] : [])];
   return { ok: true, filename: released.filename, file: released.body, totalCents: released.totalCents, entryCount: released.entryCount, notes: [...notes, ...released.limitWarnings, ...deadlineNotes], splitsReady: deposit.tableReady };
 }
@@ -734,6 +798,9 @@ export async function getPayrollReconcileInputs(
   }
 
   const runRows = await listPayrollRuns(runLimit);
+  // The bank debits what was in the FILE. Anyone paid by check is on the run but
+  // not in the file, so the run's own total would never match the debit.
+  const fileFor = new Map((await listAchFiles(200)).rows.filter((f) => f.kind === "payroll" && f.status !== "voided").map((f) => [f.source_id, f]));
   const runs: ReconcileRun[] = runRows
     .filter((r) => r.status === "file_generated" || r.status === "submitted")
     .map((r) => ({
@@ -742,9 +809,9 @@ export async function getPayrollReconcileInputs(
       // R41 S5: the debit posts on the BANK effective date, which Schedule D
       // moves to the prior usable day when payday is not one.
       payDate: bankDateForReconcile(r.pay_date),
-      totalNetCents: r.total_net_cents,
+      totalNetCents: fileFor.get(r.id)?.total_cents ?? r.total_net_cents,
       status: r.status,
-      entryCount: r.entry_count,
+      entryCount: fileFor.get(r.id)?.entry_count ?? r.entry_count,
     }));
 
   const accounts = await listPlaidAccounts();

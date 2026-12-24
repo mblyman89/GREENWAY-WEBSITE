@@ -12,7 +12,7 @@
  *   computeTimesheetForPeriod   hours and gross, from real punches
  *   computePaycheckTaxes        federal, FICA, SUTA, PFML, WA Cares, L&I
  *   computeNetPay               garnishments, voluntary deductions, the floor
- *   loadYtdForEmployee          the wage bases the ceilings depend on
+ *   loadYtdBeforePayDate        the wage bases the ceilings depend on
  *   toWageOrder                 court orders, in the shape the engine wants
  *   payRunRatesOn               the eleven evidenced rates
  *
@@ -51,10 +51,9 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * It does not WRITE. Nothing here inserts a payroll run, posts a journal entry,
- * or touches the YTD accumulators. Computing and committing are separate acts
+ * or touches the YTD accumulators: that is postPayrollRun, after he decides. Computing and committing are separate acts
  * and they are separated here on purpose: Michael must be able to look at a
  * whole run, employee by employee, and decide - before anything is recorded.
- * The write path is a later slice and it will start from what this returns.
  */
 
 import "server-only";
@@ -76,7 +75,7 @@ import {
 import { toWageOrder, type WageOrderRow } from "@/lib/payroll/garnishment-store";
 import { payRunRatesOn, type MissingRate } from "@/lib/payroll/net-pay-ui-core";
 import { computeTimesheetForPeriod, loadPayPeriod } from "@/lib/payroll/timesheet-store";
-import { loadYtdForEmployee } from "@/lib/payroll/ytd-store";
+import { loadYtdBeforePayDate } from "@/lib/payroll/ytd-store";
 import { emptyAccumulator } from "@/lib/payroll/ytd-core";
 import type { WageOrder } from "@/lib/payroll/garnishment-core";
 
@@ -269,8 +268,10 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
 
   // ── 5. year-to-date, per employee ────────────────────────────────────────
   /*
-   * Read one employee at a time because that is the seam ytd-store exposes,
-   * and read it for the CALENDAR YEAR OF THE PAY DATE - not the period end.
+   * Built from the saved pay lines of EARLIER paydays, so opening a payroll
+   * that is already posted does not count its own wages a second time.
+   *
+   * For the CALENDAR YEAR OF THE PAY DATE - not the period end.
    * Every ceiling in this domain (the Social Security wage base, the SUTA wage
    * base, the additional-Medicare threshold) is defined on the year wages are
    * PAID. A period that ends 31 December and pays 8 January belongs to the new
@@ -278,21 +279,18 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
    * early and under-withhold every high earner.
    */
   const taxYear = yearOfDayKey(payDateIso);
-  const ytdByEmployee = new Map<string, ReturnType<typeof emptyAccumulator>>();
-  for (const id of employeeIds) {
-    const res = await loadYtdForEmployee(id, taxYear);
-    if (!res.ok) {
-      return fail(
-        "READ_FAILED",
-        `The ${taxYear} year-to-date totals could not be read, so no pay can be ` +
-          `calculated: ${res.message}`,
-        "Year-to-date totals decide when the Social Security wage base stops applying. " +
-          "Calculating without them would over-withhold anyone who has already crossed it. " +
-          "Nothing has been calculated or saved.",
-      );
-    }
-    ytdByEmployee.set(id, res.value);
+  const ytdRes = await loadYtdBeforePayDate(employeeIds, payDateIso);
+  if (!ytdRes.ok) {
+    return fail(
+      "READ_FAILED",
+      `The ${taxYear} year-to-date totals could not be read, so no pay can be ` +
+        `calculated: ${ytdRes.message}`,
+      "Year-to-date totals decide when the Social Security wage base stops applying. " +
+        "Calculating without them would over-withhold anyone who has already crossed it. " +
+        "Nothing has been calculated or saved.",
+    );
   }
+  const ytdByEmployee = ytdRes.value;
 
   // ── 6. assemble, and let the pure engine decide ──────────────────────────
   const unreadableW4EmployeeIds = [...w4s.unreadable];

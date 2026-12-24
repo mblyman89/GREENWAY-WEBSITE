@@ -26,6 +26,9 @@ export async function postPayrollAction(periodId: string): Promise<PayrollPostOu
     // The entry lands as a draft, so the drafts screen genuinely changes.
     revalidatePath("/admin/books/drafts");
     revalidatePath("/admin/books/pay-run");
+    // Posting also saves the run and rebuilds everybody's year to date.
+    revalidatePath("/admin/books/ytd");
+    revalidatePath("/admin/payroll");
   }
 
   return result;

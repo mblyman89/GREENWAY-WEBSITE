@@ -110,6 +110,14 @@ export const YTD_STORE_FUNCTION_COVERAGE: Readonly<Record<string, string>> = {
     "Taught by the screen lesson 'Year-to-date is not a report, it is an input', which explains " +
     "why this read happens before the tax calculation rather than after it, and why a missing row " +
     "is a legitimate start-of-year state rather than an error.",
+  loadYtdBeforePayDate:
+    "Taught by the same lesson, 'Year-to-date is not a report, it is an input': the pay run is " +
+    "computed on where each person stood BEFORE this payday, built from the saved pay lines, so " +
+    "opening a posted payroll again never counts its own wages twice.",
+  rebuildYtdFromLines:
+    "Taught by the review check 'Do the components of every cheque add back up to its net pay?': " +
+    "after a payroll is posted the year is set to exactly what the saved lines add up to, so " +
+    "pressing Post twice or posting a correction cannot double anybody's year.",
   applyRunToYtd:
     "Taught by the same lesson together with the NET_PAY_TAXES_REFUSED refusal lesson: this is the " +
     "conditional write that makes a pay run land exactly once, and the reason it refuses on a lost " +

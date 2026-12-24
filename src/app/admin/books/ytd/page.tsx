@@ -37,15 +37,12 @@
  * history; room remaining is the number that changes the next paycheque.
  *
  * ─────────────────────────────────────────────────────────────────────────────
- * WHY THE TAX YEAR IS NOT `new Date().getFullYear()` ALONE
+ * WHICH WAGE BASE
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * It is derived from the clock, but the wage-base year it is compared against
- * is stated explicitly, and `loadYtdBoard` emits a caveat whenever the two
- * differ. On 1 January 2027 — Michael's first payroll — the clock says 2027
- * while the mirrored Social Security wage base is the verified 2026 figure.
- * Silently measuring 2027 wages against a 2026 ceiling is precisely the kind of
- * drift this codebase refuses to ship, so the page says so in a banner instead.
+ * The one in force for the year on screen, looked up by `loadYtdBoard` in the
+ * same rate file the pay run uses. If that year is not on file the board says
+ * so in a banner rather than quietly measuring against another year's ceiling.
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * THE GATE
@@ -61,24 +58,15 @@ import { Card, CardHeader } from "@/components/admin/ui";
 import { YtdBoard } from "@/components/admin/books/YtdBoard";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadYtdBoard } from "@/lib/payroll/ytd-store";
+import { pacificToday } from "@/lib/reports/timezone";
 
 export const dynamic = "force-dynamic";
-
-/**
- * The year the mirrored Social Security wage base was verified for.
- *
- * A literal rather than a computed value, because it is a claim about which
- * SSA announcement is on file — a fact about our evidence, not about today's
- * date. When the 2027 announcement is mirrored this becomes 2027 and the
- * caveat below stops appearing on its own.
- */
-const VERIFIED_WAGE_BASE_YEAR = 2026;
 
 export default async function YtdPage() {
   await requireBooksAccess();
 
-  const taxYear = new Date().getFullYear();
-  const board = await loadYtdBoard(taxYear, VERIFIED_WAGE_BASE_YEAR);
+  const taxYear = Number(pacificToday().slice(0, 4));
+  const board = await loadYtdBoard(taxYear);
 
   return (
     <div className="space-y-6 p-6">

@@ -154,19 +154,17 @@ describe("2 Michael's instruction is enforced in the store", () => {
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 describe("3 measuring one year against another year's base is disclosed", () => {
-  it("the store emits a caveat only when the years differ", () => {
-    expect(storeCode).toContain("taxYear === wageBaseYear");
+  it("the store looks the wage base up for the year on screen, and says so when it is not on file", () => {
+    expect(storeCode).toContain('lookupValue("fica_oasdi_wage_base", `${taxYear}-01-01`, "cents")');
   });
 
   it("the screen renders the caveat rather than dropping it", () => {
     expect(viewCode).toContain("wageBaseCaveat");
   });
 
-  it("the page pins the wage-base year to the evidence, not to the clock", () => {
-    // On 2027-01-01 the clock says 2027 while the mirrored SSA figure is 2026.
-    // Silently measuring one against the other is the drift this prevents.
-    expect(pageCode).toContain("VERIFIED_WAGE_BASE_YEAR = 2026");
-    expect(pageCode).toContain("loadYtdBoard(taxYear, VERIFIED_WAGE_BASE_YEAR)");
+  it("the page keeps no wage base of its own, so there is only one place it is written down", () => {
+    expect(pageCode).not.toContain("VERIFIED_WAGE_BASE_YEAR");
+    expect(pageCode).toContain("loadYtdBoard(taxYear)");
   });
 });
 

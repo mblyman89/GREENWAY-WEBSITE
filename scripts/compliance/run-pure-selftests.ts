@@ -634,6 +634,7 @@ import { __runMenuRestageQueueCoreTests } from "../../src/lib/pos/menu-restage-q
 import { __runMergeBrandAbsorbCoreTests } from "../../src/lib/vendors/merge-brand-absorb-core";
 import { __runPdfGeminiReadCoreTests } from "../../src/lib/pos/pdf-gemini-read-core";
 import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-core";
+import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
 import { __runTimeCardCoreTests } from "../../src/lib/payroll/time-card-core";
 import { __runPayPreviewCoreTests } from "../../src/lib/payroll/pay-preview-core";
 import { __runSageCompareCoreTests } from "../../src/lib/payroll/sage-compare-core";
@@ -3186,6 +3187,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("cultivera-missing-lines-core", __runCultiveraMissingLinesCoreTests(), 72); // CV-ML: add the WCIA document lines Cultivera left out of a rebuilt manifest (filed CCRS ids, no new ids, guarded rollback)
   assertRan("competitions-core", __runCompetitionsCoreTests(), 52); // COMP C5 +3 composite doc example; COMP C3 +17 fair scoring (composite index, busy-day factors, per hour, per customer)
   // COMP C1: vendor/brand sales competitions - OR within / AND across dimensions, returns netted, ties share rank, goal + minimum
+  assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
   console.log("ALL PURE SELF-TESTS PASSED");
 }
 

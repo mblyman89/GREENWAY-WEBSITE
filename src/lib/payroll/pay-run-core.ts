@@ -17,7 +17,7 @@
  *   computePaycheckTaxes        federal + Washington withholding (payroll-withholding-core)
  *   computeAllOrders            garnishment ceilings             (garnishment-core)
  *   computeNetPay               the order the law requires       (net-pay-core)
- *   loadYtdForEmployee          wage-base tracking               (ytd-store)
+ *   loadYtdBeforePayDate        wage-base tracking               (ytd-store)
  *
  * `computeNetPay` was called exactly once in the whole codebase, from the
  * ILLUSTRATION on the net-pay screen. Meanwhile the actual payroll screen
