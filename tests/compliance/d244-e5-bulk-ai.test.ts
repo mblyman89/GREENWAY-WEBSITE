@@ -328,7 +328,7 @@ describe("D244 E-5 wiring", () => {
     expect(s).toContain('runBulkAiV2({ budgetMs: liveBudgetMs, trigger: "worker" })');
     expect(s).toContain("const batch = await runGeminiBatchTick({ budgetMs: 180_000 });");
     const v = JSON.parse(read("vercel.json")) as { crons: unknown[] };
-    expect(v.crons).toHaveLength(24); // 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log); 23 since D232 M-6; this worker added none
+    expect(v.crons).toHaveLength(26); // 26 since GW-110 added the Sunday CCRS reminders. 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log); 23 since D232 M-6; this worker added none
   });
   it("the page shows the queue, progress, failures, filters and per-product accept; old pins kept", () => {
     const p = read("src/app/admin/products/bulk-ai/page.tsx");
