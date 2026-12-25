@@ -66,7 +66,7 @@ import {
   closeOpeningEquityAction,
   approveOpeningInventoryAction,
 } from "./actions";
-import { previewOpeningInventory } from "@/lib/accounting/opening-balance-service";
+import { previewOpeningInventory, readOpeningBlockers } from "@/lib/accounting/opening-balance-service";
 import { buildCutoverChecklist, checklistProgress, type ChecklistStatus } from "@/lib/accounting/cutover-checklist-core";
 import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { listLoans } from "@/lib/loans/loan-store";
@@ -152,12 +152,14 @@ export default async function ConversionPage({
     );
   }
 
-  const [configResult, summaryResult, rowsResult, inventoryPreview, sageUploads, loans] = await Promise.all([
+  const [configResult, summaryResult, rowsResult, inventoryPreview, openingBlockers, sageUploads, loans] = await Promise.all([
     getConversionConfig(),
     getOpeningBalanceSummary(entity),
     listOpeningBalanceRows(entity),
     // BA-2: the shelf as it stands right now (read only; nothing is written).
     entity === "greenway" ? previewOpeningInventory(entity) : Promise.resolve(null),
+    // GW-134: why the opening balances may not be posted yet (empty = they may).
+    readOpeningBlockers(entity),
     // BA-7: facts for the cut-over checklist (read only).
     listSageUploads(200),
     listLoans(),
@@ -565,6 +567,14 @@ export default async function ConversionPage({
               <input type="hidden" name="entity" value={entity} />
               <p className="text-sm font-semibold text-white">Post the opening balances</p>
               <p className="text-xs text-white/50">Freezes the worksheet and writes the opening journal dated {openingDate}. Pressing it twice changes nothing.</p>
+              {openingBlockers.length > 0 && (
+                <div className="rounded-lg border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] p-2 text-xs text-white/85">
+                  <strong>Not yet. Posting is refused until this is cleared:</strong>
+                  <ul className="mt-1 list-disc space-y-1 pl-4">
+                    {openingBlockers.map((b) => <li key={b}>{b}</li>)}
+                  </ul>
+                </div>
+              )}
               <input name="memo" placeholder="Memo (optional)" className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
               <input name="confirm" required placeholder="Type POST" className="w-full rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
               <button className="rounded-lg bg-[var(--admin-orange)]/25 px-3 py-1.5 text-sm text-white">Post opening balances</button>

@@ -59,7 +59,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🔴 GW-079: The vault in the books only grows: ATM loads and bank deposits never take cash out of it
 
-**Status:** PARTLY FIXED (PR #2049); old loads and bags wait for the owner
+**Status:** PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner
 
 **Anchors**
 
@@ -148,7 +148,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🟠 GW-091: Staff tabs are booked as cash received, and paying one posts nothing
 
-**Status:** FIXED (PR #2047)
+**Status:** FIXED (PR #2047, merged in #2054)
 
 **Anchors**
 

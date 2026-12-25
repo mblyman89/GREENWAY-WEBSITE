@@ -65,7 +65,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🔴 GW-074: Refunds have never reached the ledger
 
-**Status:** FIXED (PR #2052); drafts are made the next morning, the owner approves them
+**Status:** FIXED (PR #2052, merged in #2054); drafts are made the next morning, the owner approves them
 
 **Anchors**
 
@@ -101,7 +101,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🔴 GW-075: Seven sales that customers paid for never completed
 
-**Status:** FIXED (PR #2052)
+**Status:** FIXED (PR #2052, merged in #2054)
 
 **Anchors**
 
@@ -137,7 +137,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🟡 GW-045: Two completed sales have no ledger entry ($76.20)
 
-**Status:** FIXED (PR #2052)
+**Status:** FIXED (PR #2052, merged in #2054)
 
 **Anchors**
 

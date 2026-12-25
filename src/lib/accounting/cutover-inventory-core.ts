@@ -709,6 +709,48 @@ export function snapshotTiming(pacificDate: string, openingDate: string): Snapsh
   };
 }
 
+/** What must be true before the opening balances may be posted (GW-134). */
+export type OpeningPostFacts = {
+  /** gl_conversion_config.opening_balance_date: the date the entry would carry. */
+  configDate: string;
+  /** The date the owner decided the books open on. */
+  booksOpeningDate: string;
+  /** Entries in this set of books (waiting or posted) dated on or before configDate. */
+  entriesOnOrBefore: number;
+  /** evidence_ref of every staged inventory snapshot row. */
+  snapshotRefs: readonly string[];
+};
+
+/**
+ * Why the opening balances may NOT be posted yet, in plain words. Empty = go.
+ *
+ * An opening balance is the whole position on its date. Entries dated on or
+ * before that date are already inside it, so posting both counts them twice;
+ * and a shelf read on another day holds other days' sales and deliveries.
+ */
+export function openingPostBlockers(f: OpeningPostFacts): string[] {
+  const out: string[] = [];
+  if (f.configDate !== f.booksOpeningDate) {
+    out.push(
+      `The opening entry would be dated ${f.configDate}, but these books open on ${f.booksOpeningDate}. ` +
+        `The year-end step that moves the date has not been done yet.`,
+    );
+  }
+  if (f.entriesOnOrBefore > 0) {
+    out.push(
+      `${f.entriesOnOrBefore} entries dated on or before ${f.configDate} are still in these books. ` +
+        `The opening balances already include that activity, so posting now would count it twice.`,
+    );
+  }
+  for (const ref of new Set(f.snapshotRefs)) {
+    const day = ref.startsWith(SNAPSHOT_REF_PREFIX) ? ref.slice(SNAPSHOT_REF_PREFIX.length).slice(0, 10) : "";
+    if (snapshotTiming(day, f.booksOpeningDate).verdict !== "right") {
+      out.push(`The opening inventory on the worksheet was read ${day || "on an unknown day"}. It must be read after close on ${f.booksOpeningDate}, or the next morning before opening.`);
+    }
+  }
+  return out;
+}
+
 // ===========================================================================
 // PURE SELF-TESTS
 //
@@ -1056,6 +1098,14 @@ export function __runCutoverInventoryCoreTests(): void {
   eq(snapshotTiming("2026-11-01", "2026-10-31").verdict, "right", "the old Nov-1 cut-over shape");
   eq(snapshotTiming("2026-03-01", "2026-02-28").verdict, "right", "month boundary in a non-leap year");
   eq(snapshotTiming("x", "2026-12-31").verdict, "unknown", "unreadable date");
+  // GW-134: posting the opening balances on top of the rehearsal counts it twice.
+  const go = { configDate: "2026-12-31", booksOpeningDate: "2026-12-31", entriesOnOrBefore: 0, snapshotRefs: ["inventory-snapshot:2026-12-31 22:15 PT"] };
+  eq(openingPostBlockers(go).length, 0, "date moved, rehearsal cleared, shelf read on the night: go");
+  eq(openingPostBlockers({ ...go, configDate: "2026-10-31" }).length, 1, "the date has not been moved");
+  eq(openingPostBlockers({ ...go, entriesOnOrBefore: 1 }).length, 1, "one entry left behind stops it");
+  eq(openingPostBlockers({ ...go, snapshotRefs: ["inventory-snapshot:2026-12-24 10:00 PT", "inventory-snapshot:2026-12-24 10:00 PT"] }).length, 1, "a rehearsal shelf stops it, said once");
+  eq(openingPostBlockers({ ...go, snapshotRefs: ["inventory-snapshot:"] }).length, 1, "an unreadable shelf date stops it");
+  eq(openingPostBlockers({ ...go, snapshotRefs: [] }).length, 0, "a set of books with no inventory may post");
   eq(snapshotTiming("2026-12-31", "bad").verdict, "unknown", "unreadable opening date");
   ok(snapshotTiming("2026-12-23", "2026-12-31").message.includes("replaces"), "the rehearsal message says re-approval replaces it");
 }

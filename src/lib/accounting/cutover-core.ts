@@ -72,6 +72,15 @@ export const CUTOVER_DATE: string = "2026-11-01";
  */
 export const OPENING_BALANCE_DATE: string = "2026-10-31";
 
+/**
+ * The day the REAL opening balance sheet is dated (owner decisions OD-22 and
+ * OD-24: Sage closes 12/31/2026, these books go live 1/1/2027). The database
+ * row gl_conversion_config stays at 2026-10-31 while November and December are
+ * the rehearsal, and is moved once, together with clearing the rehearsal
+ * entries (bible 15, I-01). Until both are done nothing may be posted (GW-134).
+ */
+export const BOOKS_OPENING_DATE: string = "2026-12-31";
+
 /** The window in which the books are kept in BOTH systems. */
 export const PARALLEL_RUN_START: string = "2026-11-01";
 export const PARALLEL_RUN_END: string = "2026-12-31";

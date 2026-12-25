@@ -86,14 +86,45 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 **Fix**
 
-1. This is planned: books go live 1/1/2027 with a 12/31 count. Enter the counted value as the opening balance, dated 12/31/2026, from gl_opening_balance_date().
-2. Then prove tie-out 10: shelf at cost equals the inventory accounts, per product group.
+1. Owner decision 12/25: there is no year-end count. The full scan of every item on October 1, carried forward by the system, is the basis; a full count follows in January or February.
+2. On 12/31 after the last sale, press Approve on Books, Leaving Cultivera and Sage, Opening inventory. It saves the shelf at cost, by product group.
+3. Post it only after GW-134 is done.
+4. Then prove tie-out 10: shelf at cost equals the inventory accounts, per product group. When the later count is finished, book the difference and keep the signed count sheets (26 U.S.C. 471(b), opened 12/25).
 
 **Tests that must fail before the fix**
 
 - Tie-out 10 is zero on 1/1/2027.
 
 **Owner does.** Full stock count at close on 12/31. Keep the signed sheets for 5 years.
+
+---
+
+### 🔴 GW-134: Posting the opening balances on top of the November and December entries would count them twice
+
+**Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
+
+**Anchors**
+
+- `src/lib/accounting/cutover-inventory-core.ts:731` · `openingPostBlockers`
+- `src/lib/accounting/opening-balance-service.ts:147` · `readOpeningBlockers`
+- `supabase/migrations/0186_cutover_config.sql:175` · `gl_opening_balance_date`
+- `docs/accounting-bible/15-master-plan.md`
+
+**What happens.** The plan is: November and December are practice, and at year end the practice entries are cleared and the opening date is moved from 10/31/2026 to 12/31/2026. That step (bible 15, I-01) was never built. The Post button did not check for it, and the opening inventory panel judged the shelf against 10/31.
+
+**Why it matters.** The 12/31 balances already contain every November and December purchase, sale and payment. With both in the books, inventory, cash, equity and cost of goods would be wrong from the first day of 2027, and the entry would carry the wrong date.
+
+**Proof.** Read 12/25: `gl_bless_opening_balances` dates the entry from `gl_conversion_config`, last read live as 2026-10-31, and checks nothing about existing entries. The ledger already held $175,105.02 of cost of goods since 11/1. Nothing has been posted, so no harm was done.
+
+**Fix**
+
+1. Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026.
+2. Next: build the year-end step with a preview the owner reads before pressing. It must clear practice entries in the books only, keep every sale, count and delivery, keep the staged opening rows, and move the date in the same transaction.
+
+**Tests that must fail before the fix**
+
+- openingPostBlockers self-tests: date not moved, one entry left, shelf read on another day, all clear.
+- Year-end step: sales, lots and deliveries are unchanged after it; ledger entries before 2027 are 0.
 
 ---
 
