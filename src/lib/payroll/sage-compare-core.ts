@@ -299,7 +299,7 @@ export function __runSageCompareCoreTests(): { passed: number; failed: number } 
   amounts.gross = 100000;
   amounts.federal = 6000;
   amounts.net = 85000;
-  const prow: PreviewRow = { employeeId: "e1", name: "Pat Doe", status: "ready", amounts, sickHundredthHours: 0, sickPayEstimateCents: null, tipsCents: null, problems: [], notes: [], reAdds: true };
+  const prow: PreviewRow = { employeeId: "e1", name: "Pat Doe", status: "ready", amounts, sickHundredthHours: 0, sickPayCents: 0, tipsCents: null, problems: [], notes: [], reAdds: true };
   const r0 = compareRow(prow, undefined);
   ok("row nothing entered", r0.verdict === "not_entered" && r0.entered === 0);
   const r1 = compareRow(prow, { gross: 100000, federal: 6000 });

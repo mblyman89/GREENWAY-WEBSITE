@@ -38,7 +38,7 @@ import "server-only";
 import { recordAudit } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { requiredBigint } from "@/lib/supabase/pg-bigint";
+import { optionalBigint, requiredBigint } from "@/lib/supabase/pg-bigint";
 import {
   evaluateOnboarding,
   canRevealSsn,
@@ -939,11 +939,14 @@ export function foldSalaryRows(
   const out = new Map<string, number | null>();
   for (const row of rows) {
     if (row.basis !== "salary") continue;
-    const cents =
-      row.annual_salary_cents === null || row.annual_salary_cents === undefined
-        ? NaN
-        : Number(row.annual_salary_cents);
-    out.set(row.employee_id, Number.isSafeInteger(cents) && cents > 0 ? cents : null);
+    let cents: number | null;
+    try {
+      cents = optionalBigint(row.annual_salary_cents, { table: "employee_pay", column: "annual_salary_cents", context: "a yearly salary" });
+    } catch {
+      // An amount that cannot be read is no amount. The pay run stops and names the person.
+      cents = null;
+    }
+    out.set(row.employee_id, cents !== null && cents > 0 ? cents : null);
   }
   return out;
 }

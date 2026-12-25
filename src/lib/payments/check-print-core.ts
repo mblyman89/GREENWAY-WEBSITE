@@ -17,6 +17,7 @@
  */
 import { EMPLOYEE_TAX_COLUMNS, type PersonRow } from "@/lib/payroll/payroll-reports-core";
 import type { PreviewRow } from "@/lib/payroll/pay-preview-core";
+import type { SickStatement } from "@/lib/payroll/pay-run-sick-core";
 
 /* -------------------------------------------------- the amount, in words -- */
 
@@ -116,6 +117,8 @@ export type PayStatement = {
   readonly gross: StatementLine;
   readonly deductions: StatementLine[];
   readonly net: StatementLine;
+  /** Sick leave earned, used and left (WAC 296-128-755). Null when there is no honest figure. */
+  readonly sick: SickStatement | null;
   readonly problems: string[];
 };
 
@@ -129,7 +132,7 @@ export function rateText(milliCents: number): string {
 export function buildStatement(input: {
   readonly now: PersonRow;
   readonly ytd: PersonRow;
-  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents"> | null;
+  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents" | "sickHundredthHours" | "sickPayCents" | "sickRateMilliCents" | "sickStatement"> | null;
   readonly payDate: string;
   readonly period: { readonly start: string; readonly end: string } | null;
 }): PayStatement {
@@ -137,19 +140,25 @@ export function buildStatement(input: {
   const problems: string[] = [];
   const a = preview?.amounts ?? null;
   const rate = preview?.hourlyRateMilliCents ?? null;
-  const splitOk = a !== null && a.regularPay !== null && a.overtimePay !== null && a.regularPay + a.overtimePay === now.grossCents && (a.regularHours ?? 0) + (a.overtimeHours ?? 0) === now.hundredthHours;
+  const sickPay = preview?.sickPayCents ?? 0;
+  const sickHours = preview?.sickHundredthHours ?? 0;
+  const splitOk = a !== null && a.regularPay !== null && a.overtimePay !== null && a.regularPay + a.overtimePay + sickPay === now.grossCents && (a.regularHours ?? 0) + (a.overtimeHours ?? 0) === now.hundredthHours;
 
   const basis: PayStatement["basis"] = [];
   if (splitOk && a) {
     basis.push({ label: "Regular hours", hundredthHours: a.regularHours ?? 0, rateText: rate === null ? null : rateText(rate), cents: a.regularPay });
     if (a.overtimeHours) basis.push({ label: "Overtime hours", hundredthHours: a.overtimeHours, rateText: rate === null ? null : rateText(Math.round(rate * 1.5)), cents: a.overtimePay });
+    if (sickHours) basis.push({ label: "Paid sick leave", hundredthHours: sickHours, rateText: preview?.sickRateMilliCents ? rateText(preview.sickRateMilliCents) : null, cents: sickPay });
   } else {
     basis.push({ label: "Hours worked", hundredthHours: now.hundredthHours, rateText: rate === null ? null : rateText(rate), cents: null });
     problems.push(`${now.name}: the regular and overtime split no longer adds back to the pay that was posted, so only total hours are printed. Check the time card before handing this out.`);
   }
   if (splitOk && rate === null) problems.push(`${now.name}: no hourly rate was found. The state requires the rate on a pay statement, so write it in.`);
-  if (now.hundredthHours === 0) problems.push(`${now.name}: no hours are on this pay line. The state requires the hours on a pay statement.`);
+  if (now.hundredthHours === 0 && sickHours === 0) problems.push(`${now.name}: no hours are on this pay line. The state requires the hours on a pay statement.`);
   if (!period) problems.push(`${now.name}: the pay period dates were not found on the pay calendar. The state requires them on a pay statement.`);
+
+  const sick = preview?.sickStatement ?? null;
+  if (sick === null) problems.push(`${now.name}: the sick leave balance is not on this statement, because no earning rate is filled in on the Sick Leave Balances screen. The state requires it to be given to staff at least once a month.`);
 
   const deductions: StatementLine[] = EMPLOYEE_TAX_COLUMNS.map((c) => ({ label: c.label, cents: now.employeeTaxes[c.key], ytdCents: ytd.employeeTaxes[c.key] })).filter((l) => l.cents !== 0 || l.ytdCents !== 0);
   if (now.deductionsCents !== 0 || ytd.deductionsCents !== 0) {
@@ -173,6 +182,7 @@ export function buildStatement(input: {
     gross: { label: "Gross pay", cents: now.grossCents, ytdCents: ytd.grossCents },
     deductions,
     net: { label: "Net pay", cents: now.netCents, ytdCents: ytd.netCents },
+    sick,
     problems,
   };
 }
@@ -281,14 +291,19 @@ export function __runCheckPrintTests(): { passed: number; failed: number } {
   });
   const amounts = { regularHours: 4000, overtimeHours: 1000, regularPay: 72_727, overtimePay: 27_273, garnishments: 0, voluntary: 2000 } as unknown as PreviewRow["amounts"];
   const period = { start: "2026-12-20", end: "2027-01-02" };
-  const s = buildStatement({ now: person(1), ytd: person(3), preview: { amounts, hourlyRateMilliCents: 1_818_000 }, payDate: "2027-01-08", period });
+  const pv = { hourlyRateMilliCents: 1_818_000, sickHundredthHours: 0, sickPayCents: 0, sickStatement: { earnedMinutes: 75, usedMinutes: 0, availableMinutes: 75 } };
+  const s = buildStatement({ now: person(1), ytd: person(3), preview: { amounts, ...pv }, payDate: "2027-01-08", period });
   ok("statement: hours, rate and pay split", s.basis.length === 2 && s.basis[0].rateText === "$18.18" && s.basis[1].rateText === "$27.27" && s.basis[0].cents! + s.basis[1].cents! === 100_000);
   ok("statement: deductions take gross to net", s.gross.cents - s.deductions.reduce((t, d) => t + d.cents, 0) === s.net.cents && s.problems.length === 0);
   ok("statement: year to date, and zero lines left off", s.net.ytdCents === 250_710 && !s.deductions.some((d) => d.label === "Additional Medicare"));
   ok("statement: pay period printed", s.periodText === "12/20/2026 to 01/02/2027");
-  const off = buildStatement({ now: person(1), ytd: person(1), preview: { amounts: { ...amounts, regularPay: 1 }, hourlyRateMilliCents: 1_818_000 }, payDate: "2027-01-08", period: null });
+  const off = buildStatement({ now: person(1), ytd: person(1), preview: { amounts: { ...amounts, regularPay: 1 }, ...pv }, payDate: "2027-01-08", period: null });
   ok("statement: a split that does not add back is not printed, and says so", off.basis.length === 1 && off.basis[0].cents === null && off.problems.length === 2);
-  ok("statement: net that does not follow is called out", buildStatement({ now: { ...person(1), netCents: 1 }, ytd: person(1), preview: { amounts, hourlyRateMilliCents: 1_818_000 }, payDate: "2027-01-08", period }).problems.some((p) => p.includes("Do not hand this out")));
+  ok("statement: net that does not follow is called out", buildStatement({ now: { ...person(1), netCents: 1 }, ytd: person(1), preview: { amounts, ...pv }, payDate: "2027-01-08", period }).problems.some((p) => p.includes("Do not hand this out")));
+  // 8 of the 40 regular hours become sick hours at the same rate.
+  const ill = buildStatement({ now: { ...person(1), hundredthHours: 4200 }, ytd: person(3), preview: { ...pv, amounts: { ...amounts, regularHours: 3200, regularPay: 58_183 }, sickHundredthHours: 800, sickPayCents: 14_544, sickRateMilliCents: 1_818_000 }, payDate: "2027-01-08", period });
+  ok("statement: paid sick leave has its own line and adds back", ill.basis.length === 3 && ill.basis[2].label === "Paid sick leave" && ill.basis.reduce((t, b) => t + (b.cents ?? 0), 0) === 100_000 && ill.problems.length === 0);
+  ok("statement: no sick balance is called out", s.sick?.availableMinutes === 75 && buildStatement({ now: person(1), ytd: person(3), preview: { amounts, ...pv, sickStatement: null }, payDate: "2027-01-08", period }).problems.length === 1);
   ok("rates keep a real third decimal", rateText(1_850_000) === "$18.50" && rateText(1_850_500) === "$18.505");
 
   const pay = (id: string, vendorId: string, reference: string | null, amountCents: number): CheckPayment => ({ id, vendorId, vendorName: `V${vendorId}`, invoiceNo: id, amountCents, reference, note: null, day: "2027-01-05" });

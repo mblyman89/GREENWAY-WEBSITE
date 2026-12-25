@@ -81,6 +81,9 @@ import {
   decideWaCares,
   type WaCaresLetter,
 } from "@/lib/payroll/wa-cares-exemption-core";
+import { priceSickLeave, sickStatement, usageOwed, type SickPayForPerson, type SickStatement } from "@/lib/payroll/pay-run-sick-core";
+import { loadSickFacts } from "@/lib/payroll/pay-run-sick-store";
+import type { SickLeavePolicy } from "@/lib/payroll/sick-leave-core";
 import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
 import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadYtdBeforePayDate } from "@/lib/payroll/ytd-store";
@@ -136,6 +139,15 @@ export type PayRunLoaded = {
    * would send a corrupted record quietly down the statutory-default path.
    */
   readonly unreadableW4EmployeeIds: readonly string[];
+  /** GW-071. Paid sick leave on this payday, already inside each person's gross. */
+  readonly sick: {
+    readonly paidByEmployeeId: ReadonlyMap<string, SickPayForPerson>;
+    /** Earned, used and available, for the pay statement. */
+    readonly statementByEmployeeId: ReadonlyMap<string, SickStatement>;
+    /** Hours worked, which is what earns sick leave. */
+    readonly workedHundredthHoursByEmployeeId: ReadonlyMap<string, number>;
+    readonly policy: SickLeavePolicy;
+  };
 };
 
 export type PayRunLoadResult = PayRunLoaded | PayRunStoreFailure;
@@ -253,11 +265,12 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders, waCares] = await Promise.all([
+  const [w4s, frequencies, orders, waCares, sickLoad] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(employeeIds),
     loadWaCaresFacts(employeeIds),
+    loadSickFacts(employeeIds, period),
   ]);
 
   /*
@@ -274,6 +287,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["pay records", frequencies.readFailed],
     ["wage orders", orders.readFailed],
     ["WA Cares exemption letters", waCares.readFailed],
+    ["sick leave records", sickLoad.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -284,6 +298,11 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       );
     }
   }
+
+  const sickFacts = sickLoad.facts!;
+  const paidByEmployeeId = new Map<string, SickPayForPerson>();
+  const statementByEmployeeId = new Map<string, SickStatement>();
+  const workedHundredthHoursByEmployeeId = new Map<string, number>();
 
   // ── 5. year-to-date, per employee ────────────────────────────────────────
   /*
@@ -379,6 +398,46 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       }
     }
 
+    /*
+     * GW-071. Approved sick leave is paid on this check. It joins gross here,
+     * once, so every tax, the books and the W-2 see it. Hours worked stay as
+     * they are: sick hours are not hours worked, so they never make overtime
+     * and L&I premiums are not owed on them.
+     */
+    const sick = priceSickLeave({
+      rows: usageOwed(
+        sickFacts.usage.filter((u) => u.employeeId === id),
+        { id: periodId, endDate: period.end_date, alreadyPosted: sickFacts.alreadyPosted },
+        sickFacts.firstDayPaidHere,
+      ),
+      basis: sheet.employee.basis,
+      hourlyRateMilliCents: sheet.employee.hourlyRateMilliCents,
+      minimumWageOn: (day) => rateLoad.registry.lookupValue("wa_minimum_wage", day, "milli_cents_per_hour"),
+      periodStart: period.start_date,
+    });
+    if (sick.ok) {
+      if (sick.value.rows.length > 0) paidByEmployeeId.set(id, sick.value);
+      if (sick.value.cents > 0 && grossWagesCents !== null) {
+        grossWagesCents += sick.value.cents;
+        inputNotes.push(
+          `Includes ${(sick.value.minutes / 60).toFixed(2)} hours of paid sick leave.` +
+            (sick.value.caughtUpMinutes > 0
+              ? ` ${(sick.value.caughtUpMinutes / 60).toFixed(2)} of them are from before this pay period and had not been paid.`
+              : ""),
+        );
+      }
+    } else {
+      for (const r of sick.refusals) inputRefusals.push({ code: "ENGINE_REFUSED", message: r.message, whatToDo: r.fix });
+    }
+    statementByEmployeeId.set(
+      id,
+      sickStatement(sickFacts.entriesByEmployee.get(id) ?? [], { start: period.start_date, end: period.end_date }),
+    );
+    // Somebody on salary has no recorded hours; what they earn is on GW-131.
+    if (sheet.employee.basis === "hourly" && hours !== null) {
+      workedHundredthHoursByEmployeeId.set(id, hours.totalHundredthHours);
+    }
+
     // GW-100. The letter on file decides the WA Cares premium.
     const cares = decideWaCares({
       employeeName: sheet.employee.fullName,
@@ -453,6 +512,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     periodStatus: period.status,
     result,
     unreadableW4EmployeeIds,
+    sick: { paidByEmployeeId, statementByEmployeeId, workedHundredthHoursByEmployeeId, policy: sickFacts.policy },
   };
 }
 

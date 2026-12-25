@@ -4,16 +4,14 @@
  * READS ONLY. Runs the existing pay-run engine (loadPayRun - the same answer
  * /admin/books/pay-run gives) for one period and lays it out as a register via
  * pay-preview-core. Beside the engine's money it gathers the hours split
- * (computeTimesheetForPeriod), sick leave taken (sick_leave_ledger usage rows)
- * and tips (loadTipReport) - shown "not in gross", never added.
+ * (computeTimesheetForPeriod), the paid sick leave the engine already put in
+ * gross (GW-071), and tips (loadTipReport), shown "not in gross", never added.
  *
  * Never books a journal, never files, never pays. Nothing here writes.
  */
 
 import "server-only";
 
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadPayRun, type PayRunStoreFailure } from "@/lib/payroll/pay-run-store";
 import { computeTimesheetForPeriod } from "@/lib/payroll/timesheet-store";
 import { loadTipReport } from "@/lib/staffing/tips-store";
@@ -43,7 +41,7 @@ export type PayPreviewView = {
   readonly blockedCount: number;
   /** Names of employees whose stored W-4 could not be read. */
   readonly unreadableW4Names: readonly string[];
-  /** Side-reads that failed (sick leave, tips). The register still shows; these columns say "not read". */
+  /** Side-reads that failed (hours split, tips). The register still shows; these columns say "not read". */
   readonly warnings: readonly string[];
   /** Employees on statutory-default withholding (no W-4 / unsigned), by name. */
   readonly defaultW4Names: readonly string[];
@@ -74,28 +72,6 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
     warnings.push(`The hours split could not be re-read: ${ts.message}`);
   }
 
-  // Sick leave taken in the period.
-  const sickBy = new Map<string, number>();
-  let sickRead = false;
-  if (isSupabaseServiceConfigured) {
-    try {
-      const admin = createSupabaseAdminClient();
-      const s = await admin
-        .from("sick_leave_ledger")
-        .select("employee_id, minutes")
-        .eq("entry_kind", "usage")
-        .gte("entry_date", run.periodStartDate)
-        .lte("entry_date", run.periodEndDate);
-      if (s.error) throw new Error(short(s.error));
-      for (const r of (s.data ?? []) as { employee_id: string; minutes: number }[]) {
-        sickBy.set(r.employee_id, (sickBy.get(r.employee_id) ?? 0) + Math.abs(r.minutes));
-      }
-      sickRead = true;
-    } catch (e) {
-      warnings.push(`Sick leave taken could not be read, so the sick columns are blank: ${short(e)}`);
-    }
-  }
-
   // Tips over the period (reported beside gross; WA tips are not wages paid by the employer here).
   const tipsBy = new Map<string, number>();
   let tipsRead = false;
@@ -120,7 +96,10 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
       straightTimeCents: num(h?.st),
       overtimePremiumCents: num(h?.prem),
       hourlyRateMilliCents: h?.rate ?? null,
-      sickMinutes: sickRead ? sickBy.get(line.employeeId) ?? 0 : 0,
+      sickMinutes: run.sick.paidByEmployeeId.get(line.employeeId)?.minutes ?? 0,
+      sickPayCents: run.sick.paidByEmployeeId.get(line.employeeId)?.cents ?? 0,
+      sickRateMilliCents: run.sick.paidByEmployeeId.get(line.employeeId)?.rateMilliCentsPerHour ?? null,
+      sickStatement: run.sick.statementByEmployeeId.get(line.employeeId) ?? null,
       tipsCents: tipsRead ? tipsBy.get(line.employeeId) ?? 0 : null,
     };
     return buildPreviewRow(line as unknown as PreviewLineInput, hours);

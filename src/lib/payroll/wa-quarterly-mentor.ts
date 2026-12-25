@@ -942,9 +942,9 @@ export const WA_REFUSAL_LESSONS: readonly WaRefusalLesson[] = [
     code: "FRACTIONAL_HOURS",
     whatHappened: "Somebody's hours are not a whole number.",
     whyItRefuses:
-      "Both agencies collect whole hours for this employer, so a fraction means a rounding " +
-      "decision was made somewhere it is not visible.",
-    howToFix: "Round at the timesheet, where the decision can be seen and defended.",
+      "Both agencies collect whole hours. The program rounds each person up once, on the quarter " +
+      "total, so a fraction reaching the return is a fault in the program.",
+    howToFix: "Tell your developer. Do not change a time card for it.",
   },
   {
     code: "MISSING_RATE",

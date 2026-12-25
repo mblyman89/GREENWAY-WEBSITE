@@ -75,6 +75,8 @@ const Row = ({ l, strong }: { l: StatementLine; strong?: boolean }) => (
 );
 
 /** The itemized pay statement: pay basis, rate, gross, every deduction and the pay period (WAC 296-126-040). */
+const hours = (minutes: number) => `${(minutes / 60).toFixed(2)} hours`;
+
 export function StatementBody({ payer, s, paidBy }: { payer: Payer; s: PayStatement; paidBy: string }) {
   return (
     <div className="text-[8.5pt]">
@@ -94,6 +96,11 @@ export function StatementBody({ payer, s, paidBy }: { payer: Payer; s: PayStatem
           <tbody><Row l={s.gross} />{s.deductions.map((d) => <Row key={d.label} l={d} />)}<Row l={s.net} strong /></tbody>
         </table>
       </div>
+      {s.sick && (
+        <p className="mt-2">
+          Paid sick leave: {hours(s.sick.earnedMinutes)} earned this period, {hours(s.sick.usedMinutes)} used, {hours(s.sick.availableMinutes)} available to use.
+        </p>
+      )}
       <p className="mt-2">{paidBy}</p>
     </div>
   );

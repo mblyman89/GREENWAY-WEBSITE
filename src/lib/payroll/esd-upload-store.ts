@@ -64,6 +64,8 @@ import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { decideWaCares } from "@/lib/payroll/wa-cares-exemption-core";
 import { loadWaCaresFacts } from "@/lib/payroll/pay-run-store";
+import { esdHours } from "@/lib/payroll/pay-run-sick-core";
+import { loadPaidSickMinutes } from "@/lib/payroll/pay-run-sick-store";
 import {
   buildEamsCsv,
   type EamsCsvResult,
@@ -352,6 +354,11 @@ export async function buildEsdUpload(
     };
   }
 
+  const sick = await loadPaidSickMinutes(range);
+  if (!sick.ok) {
+    return { ok: false, code: "READ_FAILED", message: `Could not read the paid sick leave for this quarter: ${sick.error}.`, blockers: [] };
+  }
+
   const employees = new Map<string, EmployeeRow>();
   for (const e of (empData ?? []) as unknown as EmployeeRow[]) {
     employees.set(e.id, e);
@@ -411,7 +418,8 @@ export async function buildEsdUpload(
      * would round eight times instead of once. Both writers then apply ESD's
      * CEILING rule to this single figure.
      */
-    const exactHours = b.hundredthHours / 100;
+    // GW-071. ESD counts paid sick hours as well (WAC 192-310-040).
+    const exactHours = esdHours(b.hundredthHours, sick.minutesByEmployee.get(employeeId) ?? 0);
 
     if (kind === "eams_unemployment") {
       eamsRows.push({

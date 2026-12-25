@@ -404,21 +404,21 @@ export default async function PayPreviewPage({
               </Card>
               <Card>
                 <CardHeader
-                  title="Beside gross - not in it"
-                  subtitle="Shown for comparison. Adding them would change every tax, and the engine has not taxed them."
+                  title="Sick pay and tips"
+                  subtitle="Paid sick leave is already in gross and taxed. Tips are not in gross."
                 />
                 <dl className="grid grid-cols-2 gap-2 text-sm">
                   <dt className="text-[var(--admin-text-muted)]">
-                    Sick hours taken
+                    Paid sick hours
                   </dt>
                   <dd className="text-right tabular-nums">
                     {fmtColumn("hours", t.sickHundredthHours)}
                   </dd>
                   <dt className="text-[var(--admin-text-muted)]">
-                    Sick pay estimate (regular rate)
+                    Paid sick pay
                   </dt>
                   <dd className="text-right tabular-nums">
-                    {money(t.sickPayEstimateCents)}
+                    {money(t.sickPayCents)}
                   </dd>
                   <dt className="text-[var(--admin-text-muted)]">
                     Tips counted at drawer close
@@ -553,16 +553,16 @@ function EmployeeStub({ row, base }: { row: PreviewRow; base: string }) {
             </div>
           ))}
           <dt className="text-[var(--admin-text-muted)]">
-            Sick hours (not in gross)
+            Paid sick hours (in gross)
           </dt>
           <dd className="text-right tabular-nums">
             {fmtColumn("hours", row.sickHundredthHours)}
           </dd>
           <dt className="text-[var(--admin-text-muted)]">
-            Sick pay estimate (not in gross)
+            Paid sick pay (in gross)
           </dt>
           <dd className="text-right tabular-nums">
-            {money(row.sickPayEstimateCents)}
+            {money(row.sickPayCents)}
           </dd>
           <dt className="text-[var(--admin-text-muted)]">
             Tips (not in gross)

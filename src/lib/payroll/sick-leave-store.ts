@@ -57,6 +57,7 @@
  */
 import "server-only";
 
+import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
@@ -1067,24 +1068,26 @@ export async function loadGenerosityBoard(): Promise<GenerosityBoard | StoreFail
   const byEmployee = new Map<string, LedgerRow[]>();
 
   if (ids.length > 0) {
-    const { data: ledgerData, error: ledgerErr } = await admin
-      .from("sick_leave_ledger")
-      .select("id, employee_id, entry_kind, minutes, drawn_from, entry_date")
-      .in("employee_id", ids);
+    const ledger = await readAll<LedgerRow & { employee_id: string }>("the sick leave ledger", (from, to) =>
+      admin
+        .from("sick_leave_ledger")
+        .select("id, employee_id, entry_kind, minutes, drawn_from, entry_date")
+        .in("employee_id", ids)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
 
-    if (ledgerErr) {
+    if (!ledger.ok) {
       return {
         ok: false,
         code: "READ_FAILED",
         message:
-          `Could not read the sick leave ledger: ${ledgerErr.message}. No balances are ` +
-          `shown, because a partly-read ledger would show balances that are too low.`,
+          `${ledger.error} No balances are shown, because a partly-read ledger would show ` +
+          `balances that are too low.`,
       };
     }
 
-    for (const row of (ledgerData ?? []) as unknown as (LedgerRow & {
-      employee_id: string;
-    })[]) {
+    for (const row of ledger.value) {
       const list = byEmployee.get(row.employee_id);
       if (list) list.push(row);
       else byEmployee.set(row.employee_id, [row]);
@@ -1117,8 +1120,8 @@ export async function loadGenerosityBoard(): Promise<GenerosityBoard | StoreFail
       .accrual_hundredth_minutes_per_hour;
     if (rate === null) {
       policyNote =
-        "No accrual rate has been set yet, so nothing is accruing. Set it to the legal minimum " +
-        "of one hour per forty hours worked.";
+        "No earning rate has been set yet, so nobody is earning sick leave. Fill in the sick leave " +
+        "rules at the top of this page.";
     } else if (rate === STATUTORY_ACCRUAL_HUNDREDTH_MINUTES_PER_HOUR) {
       accruesAtStatutoryFloor = true;
       policyNote =

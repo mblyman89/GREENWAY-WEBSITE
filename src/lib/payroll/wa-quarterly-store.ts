@@ -69,15 +69,15 @@
  * HOURS ARE STORED IN HUNDREDTHS AND THE RETURN WANTS WHOLE HOURS
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * `lni_hundredth_hours` is hundredth-hours: 4000 means 40.00 hours. The L&I
- * return is filed in whole hours, and the engine REFUSES a fractional hour
- * rather than rounding one, so the conversion has to happen here and it has to
- * happen ONCE - on the quarter total, never per line.
+ * `lni_hundredth_hours` is hundredth-hours: 4000 means 40.00 hours. Both returns
+ * are filed in whole hours, so each person is rounded UP (`wholeHours`, GW-132)
+ * and it has to happen ONCE - on the quarter total, never per line.
  *
  * That ordering is not a style preference. Rounding each of thirteen pay
  * periods and then adding can drift several hours away from rounding the sum,
  * and L&I is charged per hour. Summing first is the only way the figure on the
- * return equals the hours actually worked.
+ * return follows the hours actually worked. ESD's hours also include paid sick
+ * leave (WAC 192-310-040); L&I's do not (GW-071).
  *
  * ─────────────────────────────────────────────────────────────────────────────
  * THIS FILE WRITES NOTHING
@@ -91,10 +91,13 @@ import "server-only";
 
 import {
   buildWaQuarter,
+  wholeHours,
   type WaQuarterRates,
   type WaQuarterResult,
   type WaQuarterSubject,
 } from "@/lib/payroll/wa-quarterly-core";
+import { esdHours } from "@/lib/payroll/pay-run-sick-core";
+import { loadPaidSickMinutes } from "@/lib/payroll/pay-run-sick-store";
 import { quarterDateRange, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
@@ -166,8 +169,7 @@ export type WaQuarterLoaded = {
    *
    * Reported so the screen can show that the whole-hour figure on the return
    * came from summing and then converting, rather than from thirteen separate
-   * roundings. When this is not a whole number of hours the engine will have
-   * refused, and this is the number that explains why.
+   * roundings.
    */
   readonly totalHundredthHours: number;
 };
@@ -276,6 +278,15 @@ export async function loadWaQuarter(
     lines = read.lines;
   }
 
+  const sick = await loadPaidSickMinutes(range);
+  if (!sick.ok) {
+    return {
+      ok: false,
+      code: "READ_FAILED",
+      message: `Could not read the paid sick leave for this quarter: ${sick.error}. ESD counts paid sick hours, so the returns cannot be assembled without them.`,
+    };
+  }
+
   const usableLines = lines.filter(usable);
   const linesMissingWaDetail = lines.length - usableLines.length;
 
@@ -325,11 +336,9 @@ export async function loadWaQuarter(
     wagesCents: b.wagesCents,
     esdTaxableWagesCents: b.esdTaxableWagesCents,
     pfmlTaxableWagesCents: b.pfmlTaxableWagesCents,
-    // Divided once, on the person's quarter total. If the result is fractional
-    // the engine raises FRACTIONAL_HOURS and Michael is told which timesheet to
-    // look at - which is a better outcome than a silently rounded hour on a
-    // premium that is assessed per hour.
-    hours: b.hundredthHours / 100,
+    // Divided and rounded once, on the person's quarter total.
+    hours: wholeHours(b.hundredthHours / 100),
+    esdHours: wholeHours(esdHours(b.hundredthHours, sick.minutesByEmployee.get(subjectId) ?? 0)),
   }));
 
   /* ── 5. the engine decides ────────────────────────────────────────────── */

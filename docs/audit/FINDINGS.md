@@ -191,11 +191,11 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-071 — Sick leave is never earned automatically, and approved sick leave is never paid
-- **Where:** `src/lib/payroll/sick-leave-core.ts:383` · `accrueForPeriod`; `src/lib/payroll/sick-leave-store.ts:486` · `decideRequest`; `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/sick-leave-core.ts:383` · `accrueForPeriod`; `src/lib/payroll/sick-leave-store.ts:487` · `decideRequest`; `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** `accrueForPeriod` is written and tested but nothing calls it, so no accrual rows are ever saved. Approving a request writes the time used to the sick leave ledger, but the pay run never reads it, so the hours are not on the paycheck.
 - **Why it matters:** WAC 296-128-620(1) (opened 12/25) requires at least one hour for every 40 worked, a statement of the balance each month, and payment at the normal rate. A denied or unpaid claim is an L&I complaint.
-- **Recommendation:** When a pay run is finalized, write one accrual row per employee from that period's worked hours. Key it by run and employee so it can run twice safely. Add approved, unpaid sick time to the pay run as its own earning line, and mark the request paid with the run id. Undo both if the run is voided. Load opening balances from Sage before the first run. Print the balance on the pay statement.
-- **Status:** OPEN
+- **Recommendation:** When a pay run is finalized, write one accrual row per employee from that period's worked hours. Key it by run and employee so it can run twice safely. Add approved, unpaid sick time to the pay run as its own earning line, and mark the request paid with the run id. Undo both if the run is voided. Load opening balances from Sage before the first run. Print the balance on the pay statement. Built 12/25: a payday owes every approved day not yet paid, from the first pay period this system pays (12/21/2026). Days are stamped with the pay period before the books are touched, so a retry never pays twice. Accrual rows have one id per person per period.
+- **Status:** FIXED (PR #0000, pending)
 
 ### GW-072 — Any staff login can change or delete sales, inventory and other records directly in the database
 - **Where:** `supabase/migrations/0001_slice1_foundation.sql:133` · `is_staff`; `orders_staff_all` (database); `supabase/migrations/0007_slice7_orders.sql:173` · `orders_staff_all`. Fix card: `bible/16-database.md`.
@@ -247,7 +247,7 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-082 — The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
-- **Where:** `src/lib/accounting/payroll-posting-service.ts:149` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/accounting/payroll-posting-service.ts:150` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
 - **What:** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
 - **Why it matters:** The first payroll on 1/8 can be paid but not booked.
 - **Recommendation:** Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study. Show the missing splits on the payroll checklist before the run, not after it.
@@ -1302,18 +1302,25 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:186` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:198` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
 - **Status:** OPEN
 
 ### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:561` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:228` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:578` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:230` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
-- **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form.
-- **Status:** OPEN
+- **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
+- **Status:** FIXED (PR #0000, pending)
+
+### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
+- **Where:** `src/lib/payroll/timesheet-store.ts:373` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
+- **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
+- **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
+- **Status:** FIXED (PR #0000, pending)
 <!-- AUDIT-2026-12:END -->
 
 ---

@@ -34,27 +34,27 @@
  * shift lead should never see. `sick-leave-store` runs as the service role and
  * bypasses 0198's RLS policies entirely, so this call is the real gate.
  *
- * WHAT THIS PAGE DELIBERATELY DOES NOT DO YET (standing rule 62e)
+ * WHAT CAN BE CHANGED HERE (GW-071)
  *
- * It does not let Michael CREATE an award from here. `planAward` exists in the
- * engine, is tested, and refuses an award with no written reason - but the
- * server action, the PIN check and the audit row that a write needs are the
- * next slice's work, and a half-built write path is worse than an honest
- * read-only screen. What this page does is make the numbers visible so that
- * when the award button arrives there is somewhere sensible for it to live.
+ * The sick leave rules, each person's opening balance from Sage, extra hours,
+ * and corrections. Leave taken comes from an approved request, and leave earned
+ * is added when a payroll is posted, so neither is typed here.
  */
 
 import { Card, CardHeader } from "@/components/admin/ui";
 import { SickLeaveGenerosityBoard } from "@/components/admin/books/SickLeaveGenerosityBoard";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
+import { loadSickSettings } from "@/lib/payroll/sick-leave-admin-store";
 import { loadGenerosityBoard } from "@/lib/payroll/sick-leave-store";
+
+import { SickEntryForm, SickPolicyForm } from "./SickLeaveForms";
 
 export const dynamic = "force-dynamic";
 
-export default async function SickLeaveBalancesPage() {
+export default async function SickLeaveBalancesPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   await requireBooksAccess();
 
-  const board = await loadGenerosityBoard();
+  const [board, settings, { saved }] = await Promise.all([loadGenerosityBoard(), loadSickSettings(), searchParams]);
 
   return (
     <div className="space-y-6 p-6">
@@ -69,6 +69,38 @@ export default async function SickLeaveBalancesPage() {
           page, so it always agrees with the entries behind it.
         </p>
       </div>
+
+      {saved ? (
+        <p role="status" className="text-sm font-medium text-[var(--admin-success)]">
+          Saved.
+        </p>
+      ) : null}
+      {settings.ok ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader
+              title="Sick leave rules"
+              subtitle={
+                settings.value.policy?.accrual_hundredth_minutes_per_hour
+                  ? "In use now. A change applies from the next payroll you post."
+                  : "Not filled in yet, so nobody earns sick leave. The legal minimum is typed in for you. Check it and press Save."
+              }
+            />
+            <SickPolicyForm policy={settings.value.policy} />
+          </Card>
+          <Card>
+            <CardHeader
+              title="Add or correct hours"
+              subtitle="Bring over a balance from Sage, give extra hours, or fix a mistake."
+            />
+            <SickEntryForm people={settings.value.people} openingAsOf={settings.value.openingAsOf} />
+          </Card>
+        </div>
+      ) : (
+        <p role="alert" className="text-sm text-[var(--admin-danger)]">
+          The sick leave rules could not be read: {settings.message}
+        </p>
+      )}
 
       {/* A read failure is reported AS a read failure. A partly-read ledger
           would show balances that are too low, and a balance that is too low

@@ -15,15 +15,15 @@
  * file only arranges those numbers and checks that they add up, so the
  * register and the engine can never disagree.
  *
- * Two things the engine's gross does NOT include are reported beside it,
- * never silently added: paid sick leave taken (an estimate at the regular
- * rate) and tips. Adding them would change every tax on the row, and the
- * engine has not computed those taxes - so they are shown as "not in gross"
- * for the owner to compare with Sage line by line.
+ * Paid sick leave IS in the engine's gross, and taxed (GW-071). It is also shown
+ * on its own, so regular + overtime + sick = gross. Tips are NOT in the engine's
+ * gross. They are reported beside it, "not in gross", never silently added.
  *
  * PURE. No I/O. Self-tests at the bottom (__runPayPreviewCoreTests).
  * Never books, files or pays.
  */
+
+import type { SickStatement } from "./pay-run-sick-core";
 
 /* ═════════════════════════════════════════════════════════════════════════ *
  * INPUT SHAPES - the minimum of PayRunLine this file reads (structural, so the
@@ -73,7 +73,12 @@ export type PreviewHours = {
   readonly straightTimeCents: number | null;
   readonly overtimePremiumCents: number | null;
   readonly hourlyRateMilliCents: number | null;
+  /** Paid sick leave on this payday, already inside the engine's gross. */
   readonly sickMinutes: number;
+  readonly sickPayCents: number;
+  /** Null when more than one rate was used, or on salary. */
+  readonly sickRateMilliCents?: number | null;
+  readonly sickStatement?: SickStatement | null;
   readonly tipsCents: number | null;
 };
 
@@ -118,9 +123,12 @@ export type PreviewRow = {
   readonly name: string;
   readonly status: "ready" | "attention" | "blocked";
   readonly amounts: PreviewAmounts;
-  /** Sick hours taken in the period and their estimated pay - NOT in gross. */
+  /** Paid sick hours and their pay, already IN gross. */
   readonly sickHundredthHours: number;
-  readonly sickPayEstimateCents: number | null;
+  readonly sickPayCents: number;
+  readonly sickRateMilliCents?: number | null;
+  /** Earned, used and available, for the pay statement. */
+  readonly sickStatement?: SickStatement | null;
   readonly tipsCents: number | null;
   /** The hourly rate the hours were paid at, in thousandths of a cent. Printed on the pay statement. */
   readonly hourlyRateMilliCents?: number | null;
@@ -133,7 +141,7 @@ export type PreviewRow = {
 
 export type PreviewTotals = PreviewAmounts & {
   readonly sickHundredthHours: number;
-  readonly sickPayEstimateCents: number;
+  readonly sickPayCents: number;
   readonly tipsCents: number;
 };
 
@@ -147,20 +155,13 @@ function emptyAmounts(): PreviewAmounts {
   return a;
 }
 
-/** Sick pay estimate at the regular hourly rate, whole cents, half up. */
-export function sickPayEstimate(minutes: number, rateMilliCents: number | null): number | null {
-  if (rateMilliCents === null || rateMilliCents <= 0) return null;
-  const m = Math.max(0, Math.floor(minutes));
-  return Math.round((m * rateMilliCents) / 60 / 1000);
-}
-
 export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | null): PreviewRow {
   const a = emptyAmounts();
   const h = hours;
   a.regularHours = h?.regularHundredthHours ?? null;
   a.overtimeHours = h?.overtimeHundredthHours ?? null;
   const sickH = Math.round(((h?.sickMinutes ?? 0) * 100) / 60);
-  const sickEst = h ? sickPayEstimate(h.sickMinutes, h.hourlyRateMilliCents) : null;
+  const sickPay = h?.sickPayCents ?? 0;
   const notes: string[] = [...line.attentionNotes];
 
   const t = line.taxes;
@@ -171,7 +172,7 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
       status: "blocked",
       amounts: a,
       sickHundredthHours: sickH,
-      sickPayEstimateCents: sickEst,
+      sickPayCents: sickPay,
       tipsCents: h?.tipsCents ?? null,
       problems: line.refusals.map((r) => `${r.message} ${r.whatToDo}`.trim()),
       notes,
@@ -187,8 +188,8 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     const stOnOt = totalH > 0 ? Math.round((h.straightTimeCents * h.overtimeHundredthHours) / totalH) : 0;
     a.regularPay = h.straightTimeCents - stOnOt;
     a.overtimePay = stOnOt + h.overtimePremiumCents;
-    if (a.regularPay + a.overtimePay !== t.grossWagesCents) {
-      notes.push("Regular + OT pay do not re-add to the engine's gross; the engine's gross is the one used.");
+    if (a.regularPay + a.overtimePay + sickPay !== t.grossWagesCents) {
+      notes.push("Regular, OT and sick pay do not re-add to the engine's gross; the engine's gross is the one used.");
     }
   }
   a.gross = t.grossWagesCents;
@@ -234,9 +235,11 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     status: line.status,
     amounts: a,
     sickHundredthHours: sickH,
-    sickPayEstimateCents: sickEst,
+    sickPayCents: sickPay,
     tipsCents: h?.tipsCents ?? null,
     hourlyRateMilliCents: h?.hourlyRateMilliCents ?? null,
+    sickRateMilliCents: h?.sickRateMilliCents ?? null,
+    sickStatement: h?.sickStatement ?? null,
     problems: [],
     notes,
     reAdds: partsOk && netOk && erOk,
@@ -262,7 +265,7 @@ export function previewTotals(rows: readonly PreviewRow[]): PreviewTotals {
   return {
     ...t,
     sickHundredthHours: rows.reduce((s, r) => s + r.sickHundredthHours, 0),
-    sickPayEstimateCents: rows.reduce((s, r) => s + (r.sickPayEstimateCents ?? 0), 0),
+    sickPayCents: rows.reduce((s, r) => s + r.sickPayCents, 0),
     tipsCents: rows.reduce((s, r) => s + (r.tipsCents ?? 0), 0),
   };
 }
@@ -296,7 +299,7 @@ export function fmtColumn(kind: "hours" | "money", v: number | null): string {
 }
 
 export function previewCsv(rows: readonly PreviewRow[], meta: { periodLabel: string; payDate: string }): string {
-  const head = ["Employee", "Status", ...PREVIEW_COLUMNS.map((c) => c.label), "Sick hrs (not in gross)", "Sick pay est. (not in gross)", "Tips (not in gross)"];
+  const head = ["Employee", "Status", ...PREVIEW_COLUMNS.map((c) => c.label), "Paid sick hrs (in gross)", "Paid sick pay (in gross)", "Tips (not in gross)"];
   const lines = [
     csvCell(`Greenway payroll preview - ${meta.periodLabel} - pay date ${meta.payDate} - CALCULATED FOR COMPARISON ONLY (not booked, not paid)`),
     head.map(csvCell).join(","),
@@ -308,7 +311,7 @@ export function previewCsv(rows: readonly PreviewRow[], meta: { periodLabel: str
         r.status,
         ...PREVIEW_COLUMNS.map((c) => fmtColumn(c.kind, r.amounts[c.key])),
         fmtColumn("hours", r.sickHundredthHours),
-        fmtColumn("money", r.sickPayEstimateCents),
+        fmtColumn("money", r.sickPayCents),
         fmtColumn("money", r.tipsCents),
       ]
         .map(csvCell)
@@ -322,7 +325,7 @@ export function previewCsv(rows: readonly PreviewRow[], meta: { periodLabel: str
       "",
       ...PREVIEW_COLUMNS.map((c) => fmtColumn(c.kind, t[c.key])),
       fmtColumn("hours", t.sickHundredthHours),
-      fmtColumn("money", t.sickPayEstimateCents),
+      fmtColumn("money", t.sickPayCents),
       fmtColumn("money", t.tipsCents),
     ]
       .map(csvCell)
@@ -381,14 +384,10 @@ export function __runPayPreviewCoreTests(): { passed: number; failed: number } {
     straightTimeCents: 170000,
     overtimePremiumCents: 5000,
     hourlyRateMilliCents: 2_000_000,
-    sickMinutes: 240,
+    sickMinutes: 0,
+    sickPayCents: 0,
     tipsCents: 3125,
   };
-
-  ok(sickPayEstimate(240, 2_000_000) === 8000, "4h sick at $20 = $80");
-  ok(sickPayEstimate(240, null) === null, "no rate -> no estimate");
-  ok(sickPayEstimate(-5, 2_000_000) === 0, "negative minutes clamp");
-  ok(sickPayEstimate(1, 1_713_000) === 29, "1 min at $17.13 rounds to 29c");
 
   const r = buildPreviewRow(line(), hrs);
   ok(r.amounts.gross === 175000, "gross from engine");
@@ -400,7 +399,15 @@ export function __runPayPreviewCoreTests(): { passed: number; failed: number } {
   ok(r.amounts.net === 147044, "net");
   ok(r.amounts.employerTaxes === 15474 && r.amounts.totalCost === 190474, "employer + total cost");
   ok(r.reAdds, "row re-adds");
-  ok(r.sickHundredthHours === 400 && r.sickPayEstimateCents === 8000, "sick hours + estimate shown");
+  ok(r.sickHundredthHours === 0 && r.sickPayCents === 0, "no sick leave");
+  // 76h + 5h OT + 4h sick, all at $20.00: the sick pay is inside gross.
+  const sickHrs: PreviewHours = { ...hrs, regularHundredthHours: 7600, straightTimeCents: 162000, sickMinutes: 240, sickPayCents: 8000 };
+  const sk = buildPreviewRow(line(), sickHrs);
+  ok((sk.amounts.regularPay ?? 0) + (sk.amounts.overtimePay ?? 0) + sk.sickPayCents === sk.amounts.gross && sk.notes.length === 0, "regular + OT + sick = gross");
+  ok(sk.sickHundredthHours === 400 && sk.amounts.regularHours === 7600, "sick hours are not hours worked");
+  const stmt = { earnedMinutes: 120, usedMinutes: 240, availableMinutes: 600 };
+  ok(buildPreviewRow(line(), { ...sickHrs, sickStatement: stmt }).sickStatement === stmt && sk.sickStatement === null, "the sick leave statement reaches the check");
+  ok(buildPreviewRow(line(), { ...sickHrs, sickPayCents: 0 }).notes.some((n) => n.includes("do not re-add")), "missing sick pay is called out");
   ok(r.tipsCents === 3125, "tips shown");
   ok(r.amounts.regularHours === 8000 && r.amounts.overtimeHours === 500, "hours");
   ok(r.notes.length === 0, "no notes on a clean row");
@@ -448,7 +455,7 @@ export function __runPayPreviewCoreTests(): { passed: number; failed: number } {
   // Totals skip blocked rows.
   const tot = previewTotals([r, r, blocked]);
   ok(tot.gross === 350000 && tot.net === 294088, "totals over computed rows");
-  ok(tot.sickHundredthHours === 1200, "sick hours sum all rows");
+  ok(previewTotals([sk, sk]).sickHundredthHours === 800 && previewTotals([sk, sk]).sickPayCents === 16000, "sick totals");
   ok(previewTotals([blocked]).gross === null, "all blocked -> null total");
 
   // Effective rates.
