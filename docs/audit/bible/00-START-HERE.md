@@ -179,7 +179,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-082 | The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | OPEN |
+| 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | FIXED (PR #2051); the yearly settle-up is a question for the CPA |
 | 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
@@ -223,7 +223,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
 | 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | FIXED (PR #2050); its file reaches main with that PR |
-| 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
+| 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | FIXED (PR #2051) |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |

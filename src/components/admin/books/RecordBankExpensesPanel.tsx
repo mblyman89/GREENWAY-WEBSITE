@@ -51,11 +51,12 @@ const smallButton = "rounded-lg border border-white/15 px-2.5 py-1 text-xs text-
 /** The ways forward for one line that was not filed. */
 function LineFix({ line, booksEntity, ledger }: { line: Refused; booksEntity: string | null; ledger: readonly LedgerAccountChoice[] }) {
   const [account, setAccount] = useState("");
+  const [company, setCompany] = useState("");
   const [done, setDone] = useState<{ ok: boolean; message: string } | null>(null);
   const [busy, start] = useTransition();
   const send = (code: string) =>
     start(async () => {
-      setDone(await codeBankLineAction({ transactionId: line.transactionId, account: code }));
+      setDone(await codeBankLineAction({ transactionId: line.transactionId, account: code, company: company || undefined }));
     });
 
   if (done?.ok) return <p className="mt-2 text-xs text-emerald-300">{done.message}</p>;
@@ -89,6 +90,17 @@ function LineFix({ line, booksEntity, ledger }: { line: Refused; booksEntity: st
               </option>
             ))}
           </select>
+          {booksEntity === "greenway" && (
+            <select
+              aria-label={`Which business ${line.merchant} belongs to`}
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              className="rounded-lg border border-white/15 bg-[#11161d] px-2 py-1 text-xs text-white"
+            >
+              <option value="">for the store</option>
+              <option value="landholding">for the landholding company</option>
+            </select>
+          )}
           <button type="button" disabled={busy || account === ""} onClick={() => send(account)} className={smallButton}>
             {busy ? "Filing" : "File this line"}
           </button>

@@ -29,6 +29,7 @@
  * Pure: no I/O.
  */
 
+import { needsPayer, PAYS_FOR_OTHERS } from "@/lib/accounting/related-company-core";
 import {
   CLASSIFIABLE_ACCOUNTS,
   classifyExpense,
@@ -233,7 +234,8 @@ function asExpenseRule(r: VendorRule): ExpenseRule {
  */
 export function rulesForBooks(rules: readonly VendorRule[], booksEntity: string | null | undefined): VendorRule[] {
   const entity = asRuleEntity(booksEntity);
-  return entity === null ? [] : rules.filter((r) => r.active && r.entity === entity);
+  // GW-096: a company with no bank is paid for by the store, so its rules apply there too.
+  return entity === null ? [] : rules.filter((r) => r.active && (r.entity === entity || (entity === PAYS_FOR_OTHERS && needsPayer(r.entity))));
 }
 
 export type RuledClassification = {

@@ -57,6 +57,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitRelatedPair } from "@/lib/accounting/related-company-service";
+import { bankPairPayerRef, bankPairTransaction, COMPANY_NAME, type RelatedPair } from "@/lib/accounting/related-company-core";
 import { submitTemplated } from "@/lib/accounting/posting-core";
 import { formatCents } from "@/lib/accounting/bank-match-core";
 import { PAYMENT_REF_PREFIX, parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
@@ -313,6 +315,30 @@ export async function recordBankExpenseLines(
       continue;
     }
 
+    // GW-096: always two drafts, approved together.
+    if (plan.pair) {
+      const two = await submitRelatedPair(plan.pair, client);
+      if (!two.ok) {
+        refused += 1;
+        outcomes.push({
+          kind: "refused", transactionId: line.transactionId, merchant: merchant ?? "(no merchant)", amountCents: line.amountCents,
+          code: "GL_REFUSED", underlyingCode: two.code, message: two.message, fix: null, byHand: "none", canRemember: false,
+        });
+        continue;
+      }
+      if (two.duplicate) duplicates += 1;
+      else {
+        recorded += 1;
+        if (ruled.rule) uses.set(ruled.rule.id, (uses.get(ruled.rule.id) ?? 0) + 1);
+      }
+      outcomes.push({
+        kind: "recorded", transactionId: line.transactionId, merchant: merchant ?? "(no merchant)", amountCents: line.amountCents,
+        account: plan.lines[0].accountCode, journalId: two.journalId, status: two.status as "draft",
+        outcome: two.duplicate ? "duplicate" : "created", rulePayee: ruled.rule?.matchValue ?? null, note: two.duplicate ? null : pairNote(plan.pair),
+      });
+      continue;
+    }
+
     const decision = decideAutoPost(ruled.rule, history, line.date);
     const result = await submitTemplated(
       submitJournal,
@@ -389,6 +415,9 @@ export async function recordBankExpenseLines(
   };
 }
 
+const pairNote = (p: RelatedPair) =>
+  `Two linked drafts: ${COMPANY_NAME[p.payer.entity]} paid, and ${COMPANY_NAME[p.owner.entity]} has the cost and owes it back. Approve them together.`;
+
 /** Refusals the owner can settle by choosing the account. */
 const CODABLE: ReadonlySet<string> = new Set(["NOT_CLASSIFIED", "ACCOUNT_BOOKS_MISMATCH"]);
 
@@ -423,6 +452,12 @@ export async function alreadyExplained(db: Admin, transactionIds: readonly strin
       if (error) throw new Error(`the bank matches: ${error.message}`);
       return (data ?? []) as { transaction_id: string }[];
     });
+    // GW-096: the store's half of a bill paid for another company.
+    const pairs = await chunkedIn<string, { source_ref: string }>(transactionIds.map(bankPairPayerRef), async (chunk, from, to) => {
+      const { data, error } = await db.from("gl_journals").select("source_ref").eq("source_kind", "intercompany").in("source_ref", chunk).neq("status", "reversed").order("id").range(from, to);
+      if (error) throw new Error(`the bills paid for another company: ${error.message}`);
+      return (data ?? []) as { source_ref: string }[];
+    });
     // BA-14: a payroll payment also names what it paid, so it is read by prefix.
     // A reversed one frees its bank line, so a wrong pick can be put right.
     const payroll = await pagedAll<{ source_ref: string }>(async (from, to) => {
@@ -440,7 +475,7 @@ export async function alreadyExplained(db: Admin, transactionIds: readonly strin
     const paid = payroll.flatMap((r) => parsePaymentRef(r.source_ref)?.transactionId ?? []);
     return {
       ok: true,
-      value: new Set([...paid, ...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal):/, "")), ...matched.map((m) => m.transaction_id)]),
+      value: new Set([...paid, ...pairs.flatMap((p) => bankPairTransaction(p.source_ref) ?? []), ...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal):/, "")), ...matched.map((m) => m.transaction_id)]),
     };
   } catch (e) {
     return { ok: false, error: `Could not read ${e instanceof Error ? e.message : "what is already filed"}` };
@@ -663,7 +698,7 @@ export async function recordApprovedPayees(): Promise<{ readonly ok: boolean; re
 }
 
 /** File ONE bank line to the account the owner picked. Always a draft. */
-export async function codeOneBankLine(transactionId: string, accountCode: string): Promise<{ readonly ok: boolean; readonly message: string }> {
+export async function codeOneBankLine(transactionId: string, accountCode: string, forCompany?: string): Promise<{ readonly ok: boolean; readonly message: string }> {
   const no = (message: string) => ({ ok: false, message: `${message} Nothing was filed.` });
   if (!isSupabaseServiceConfigured) return no("Database not connected.");
   const admin = createSupabaseAdminClient();
@@ -708,8 +743,15 @@ export async function codeOneBankLine(transactionId: string, accountCode: string
 
   const hold = notAnExpense(merchant);
   if (hold?.blocksOneOff) return no(hold.why);
-  const plan = planBankExpense(line, account, classificationFromOwner(merchant, accountCode, entity));
+  const cost = forCompany ? asRuleEntity(forCompany) : entity;
+  if (!cost) return no("Pick which of your businesses this bill belongs to.");
+  if (cost !== entity && accountCode === OWNER_DRAW_ACCOUNT) return no("Money you took out belongs to the business whose account it left.");
+  const plan = planBankExpense(line, account, classificationFromOwner(merchant, accountCode, cost));
   if (!plan.ok) return no(plan.message);
+  if (plan.pair) {
+    const two = await submitRelatedPair(plan.pair, admin);
+    return two.ok ? { ok: true, message: `Filed to ${accountCode}. ${pairNote(plan.pair)}` } : no(two.message);
+  }
   return filed(await submitJournal(
     {
       entityCode: plan.entityCode,

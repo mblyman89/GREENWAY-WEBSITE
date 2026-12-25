@@ -120,11 +120,11 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🔴 GW-096: Bills paid for the landholding company cannot be recorded at all
 
-**Status:** OPEN
+**Status:** FIXED (PR #2051); the yearly settle-up is a question for the CPA
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-core.ts:168` · `ACCOUNT_BOOKS_MISMATCH`
+- `src/lib/accounting/bank-expense-core.ts:173` · `ACCOUNT_BOOKS_MISMATCH`
 - `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`
 - `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`
 - `src/lib/accounting/intercompany-service.ts`
@@ -255,7 +255,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-core.ts:133` · `NOT_AN_OUTFLOW`
+- `src/lib/accounting/bank-expense-core.ts:138` · `NOT_AN_OUTFLOW`
 
 **What happens.** The expense door accepts only money going out. A refund on the card is refused.
 
@@ -337,8 +337,8 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-service.ts:169` · `recordBankExpenseLines`
-- `src/lib/accounting/bank-expense-service.ts:399` · `alreadyExplained`
+- `src/lib/accounting/bank-expense-service.ts:171` · `recordBankExpenseLines`
+- `src/lib/accounting/bank-expense-service.ts:428` · `alreadyExplained`
 
 **What happens.** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 
@@ -361,7 +361,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-128: Loans and equipment for the ATM or landholding company are booked to the store's bank account
 
-**Status:** OPEN
+**Status:** FIXED (PR #2051)
 
 **Anchors**
 

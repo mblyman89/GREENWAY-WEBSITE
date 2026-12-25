@@ -68,7 +68,7 @@ export default async function FixedAssetsPage({ searchParams }: { searchParams: 
           <label className={lbl}>Date bought<input type="date" name="acquired_on" required defaultValue={pacificToday()} className={`${input} mt-1 w-full`} /></label>
           <label className={lbl}>Paid
             <select name="paid_from" className={`${input} mt-1 w-full`}>
-              <option value="bank">From the bank (10200)</option>
+              <option value="bank">From the bank (the store&apos;s account, or the ATM account for the ATM business)</option>
               <option value="payable">On account (30000 AP)</option>
             </select>
           </label>

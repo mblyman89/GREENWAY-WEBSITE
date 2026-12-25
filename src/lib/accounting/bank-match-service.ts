@@ -24,6 +24,7 @@ import "server-only";
 
 import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createBooksClient } from "@/lib/supabase/books-client";
+import { BANK_PAIR_PAYER_LIKE, bankPairTransaction } from "@/lib/accounting/related-company-core";
 import { parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
 import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type ExplainedLine, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
 
@@ -56,6 +57,8 @@ export function eventKindForSourceRef(ref: string): { txn: string; kind: (typeof
   // Cash taken out of the bank into the store's own safe (owner Q3, BA-5):
   // money moving between two of the store's own cash homes, not a payment.
   if (ref.startsWith("cash-withdrawal:")) return { txn: ref.slice(16), kind: "own_transfer" };
+  const paidFor = bankPairTransaction(ref);
+  if (paidFor) return { txn: paidFor, kind: "vendor_payment" };
   const pay = parsePaymentRef(ref);
   if (pay) return { txn: pay.transactionId, kind: pay.kind === "net_pay" ? "payroll_funding" : pay.kind === "owner_tax" ? "owner_draw" : "tax_payment" };
   if (ref.includes(":") || ref.includes("#") || ref.trim() === "") return null;
@@ -118,17 +121,16 @@ export async function autoMatchPosted(): Promise<MatchResult & { matched?: numbe
     if (!live || live.length < 1000) break;
   }
   const candidates: Array<{ id: string; source_ref: string }> = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("gl_journals")
-      .select("id, source_ref")
-      .eq("source_kind", "bank")
-      .eq("status", "posted")
-      .order("id")
-      .range(from, from + 999);
-    if (error) return { ok: false, message: msg(error) };
-    candidates.push(...((data ?? []) as Array<{ id: string; source_ref: string }>));
-    if (!data || data.length < 1000) break;
+  // GW-096: a bill the store paid for another company is an intercompany entry.
+  for (const kind of ["bank", "intercompany"] as const) {
+    for (let from = 0; ; from += 1000) {
+      let q = db.from("gl_journals").select("id, source_ref").eq("source_kind", kind).eq("status", "posted");
+      if (kind === "intercompany") q = q.like("source_ref", BANK_PAIR_PAYER_LIKE);
+      const { data, error } = await q.order("id").range(from, from + 999);
+      if (error) return { ok: false, message: msg(error) };
+      candidates.push(...((data ?? []) as Array<{ id: string; source_ref: string }>));
+      if (!data || data.length < 1000) break;
+    }
   }
   let matched = 0;
   let refused = 0;
