@@ -68,7 +68,7 @@ describe("GW-069 a held week is not clean", () => {
         todayIso: "2027-01-05", trialBalance: [], chartFlags: [], drafts: [], unmatchedBank: [], reversedOpen: { error: "x" },
         refusedSales: { error: "x" }, unbilledManifests: { error: "x" }, intercompanyOpen: { error: "x" }, staffTabs: { error: "x" },
         shelf: { error: "x" }, taxRates: { error: "x" }, cutover: { error: "x" }, drawers: { error: "x" }, payeesToSetUp: { error: "x" },
-        payrollSetup: { error: "x" }, payrollRates: { error: "x" }, payRuns: { error: "x" }, payrollPayments: { error: "x" }, openMonths: { error: "x" }, ccrs,
+        payrollSetup: { error: "x" }, payrollRates: { error: "x" }, payRuns: { error: "x" }, payrollPayments: { error: "x" }, openMonths: { error: "x" }, refundDaysMissing: { error: "x" }, cashOnHand: { error: "x" }, ccrs,
       }) as BooksHealthFacts;
     const check = (c: BooksHealthFacts["ccrs"]) => buildBooksHealth(facts(c)).checks.find((x) => x.key === "ccrs_reported")!;
     expect(check({ heldLines: 0, heldCents: 0, heldWeeks: 0, overdueWeeks: [] }).level).toBe("ok");
