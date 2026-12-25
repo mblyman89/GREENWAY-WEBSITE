@@ -13,8 +13,15 @@
  */
 import "server-only";
 import { generateJSON, isAiConfigured, aiModelId } from "@/lib/ai/provider";
+import { salesTaxPercentText, salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 
 export { isAiConfigured };
+
+/** The tax sentence, with today's rates (GW-067: sales tax follows a dated schedule). */
+function taxFact(): string {
+  const r = salesTaxRatesToday();
+  return `- Cannabis prices are tax-inclusive (${salesTaxPercentText(r.exciseBps)} excise + ${salesTaxPercentText(r.combinedBps)} sales); costs are pre-tax, so the sale floor is ceil(cost × ${r.cannabisInclusiveBps / 10_000}) for cannabis (× ${r.nonCannabisInclusiveBps / 10_000} for merch).`;
+}
 
 const SYSTEM = [
   "You are a meticulous Washington State cannabis retail promotions strategist for Greenway Marijuana (I-502 retailer, Port Orchard WA).",
@@ -26,7 +33,6 @@ const SYSTEM = [
   "- Promotions NEVER stack: every item receives only the single best deal (best-deal-wins).",
   "- The daily deals are SET IN STONE — never suggest changing Tuesday (prerolls/blunts/packs: 1–3 get 20% off, 4 or more get 25% off, which is the advertised '4 for the price of 3') or Sunday (3-for-2 storewide, the cheapest unit per group of 3 spread across the eligible lines to the exact cent). You may suggest ways to merchandise them better.",
   "- 'Store wins' is a ROUNDING rule (a split cent goes to the store), NOT a deal-selection rule. Never suggest resolving two advertised offers by picking the one that saves the customer less — an advertised discount is honoured as advertised. Where a discount cannot divide evenly into whole cents, the remainder is rounded in the CUSTOMER's favour so the advertised rate is always met or beaten.",
-  "- Cannabis prices are tax-inclusive (37% excise + 9.3% sales); costs are pre-tax, so the sale floor is ceil(cost × 1.463) for cannabis (× 1.093 for merch).",
   "You are given ONLY aggregate counts and audit states. Reference the ACTUAL numbers given — never invent figures, products, or events.",
   "Do not give legal advice. Keep it concrete, margin-focused, calm, and actionable.",
 ].join("\n");
@@ -110,7 +116,7 @@ export async function generatePromotionsAdvice(
     .join("\n");
 
   const raw = await generateJSON<Raw>({
-    system: SYSTEM,
+    system: `${SYSTEM}\n${taxFact()}`,
     user,
     temperature: 0.3,
     maxTokens: 800,

@@ -28,7 +28,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { getTaxSettings, getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { salesTaxRatesAt } from "@/lib/tax/sales-tax-schedule-core";
 import { ccrsSaleLineMoney } from "@/lib/reports/tax-base-core";
 import {
   deriveInventoryExternalId,
@@ -216,12 +217,10 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
   const admin = createSupabaseAdminClient();
   // PERF P3: the category lookup waits for the sold lines (below) and reads
   // only their keys; the rest start now.
-  const [settings, cannabisSet, lotIndex] = await Promise.all([
-    getTaxSettings(),
+  const [cannabisSet, lotIndex] = await Promise.all([
     getCannabisCategorySet(),
     buildLotIndex(admin),
   ]);
-  const combinedSalesBps = settings.stateSalesRateBps + settings.localSalesRateBps;
 
   // Completed sales in range. S-7: paged so a busy filing period can never
   // silently drop orders from the CCRS upload.
@@ -389,6 +388,9 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
     // (Quantity x UnitPrice - Discount) [G L1374, L1377]. On 2026-11-10 two
     // $18.00 x 3 / x 2 lines printed 12.30 x qty - 0.00 while the excise was
     // 37% of a base one cent higher, and CCRS refused both.
+    // GW-067: SalesTax is the sum of state and local retail sales tax [G L1456]
+    // at the rate of the day of THIS sale (a week can cross a rate change).
+    const saleRates = salesTaxRatesAt(order.completed_at ?? order.placed_at);
     const money = ccrsSaleLineMoney({
       soldUnitMinorUnits: soldUnit,
       regularUnitMinorUnits: regularUnit,
@@ -396,8 +398,8 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
       isCannabis,
       salesExempt: exempt?.salesExempt,
       exciseExempt: exempt?.exciseExempt,
-      combinedSalesRateBps: combinedSalesBps,
-      exciseRateBps: settings.exciseRateBps,
+      combinedSalesRateBps: saleRates.combinedBps,
+      exciseRateBps: saleRates.exciseBps,
     });
     const unitPriceCents = money.unitPriceMinor;
     const lineDiscountCents = money.discountMinor;

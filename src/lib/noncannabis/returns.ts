@@ -20,6 +20,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { dbErrorForStaff, isMissingDbFunctionError } from "@/lib/db/rpc-fallback-core";
 import { ncIdFromKey } from "@/lib/noncannabis/pos-catalog-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { refundCeilingMinor, refundTooHighMessage } from "@/lib/inventory/disposition-core";
 
 export async function createNonCannabisReturn(
@@ -88,15 +89,17 @@ export async function createNonCannabisReturn(
 
   const saleExternalId = o.order_number || o.id;
   const paid = Number(l.price_minor_units) || 0;
-  // 9.3% is inside the tax-inclusive paid price: pre-tax = paid / 1.093.
-  const preTaxUnit = Math.round((paid * 10_000) / 10_930);
+  // Sales tax is inside the paid price, at the rate of the day it was SOLD
+  // (GW-067): a January return of a December item gives back December's tax.
+  const saleDate = pacificDayKey(o.completed_at ?? o.placed_at);
+  const preTaxUnit = Math.round((paid * 10_000) / salesTaxRatesOn(saleDate).nonCannabisInclusiveBps);
   const returnRow = {
     order_id: o.id,
     order_line_id: l.id,
     sale_external_id: saleExternalId,
     sale_detail_external_id: `${saleExternalId}-${l.id.slice(0, 8)}`,
     product_name: l.product_name,
-    sale_date: pacificDayKey(o.completed_at ?? o.placed_at),
+    sale_date: saleDate,
     unit_price_minor: preTaxUnit,
     sales_tax_minor: (paid - preTaxUnit) * (Number(l.quantity) || 0),
     original_quantity: Number(l.quantity) || 0,

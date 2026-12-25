@@ -83,11 +83,22 @@ export function salesTaxRatesAt(instant: string | Date): SalesTaxRates {
 
 let nowMinute = -1;
 let nowDay = "";
+let pinnedDay: string | null = null;
+/**
+ * TESTS ONLY: hold "today" on one day, so a test about live prices gives the
+ * same answer in 2027 as it did in 2026. null returns to the real clock.
+ * (sales-tax-rate-by-day.test.ts proves no program code calls this.)
+ */
+export function __pinSaleDayForTests(day: string | null): void {
+  pinnedDay = day;
+  nowMinute = -1;
+}
 /**
  * Today's Pacific day, for live carts and price setting. Looked up once a
  * minute (midnight is always a minute boundary), so price loops stay fast.
  */
 export function currentSaleDay(): string {
+  if (pinnedDay) return pinnedDay;
   const minute = Math.floor(Date.now() / 60_000);
   if (minute !== nowMinute) {
     nowDay = pacificToday();
@@ -129,6 +140,33 @@ export function inclusiveDivisorOn(day: string, isCannabis: boolean): number {
   return (isCannabis ? r.cannabisInclusiveBps : r.nonCannabisInclusiveBps) / 10_000;
 }
 
+/**
+ * Every combined/state/local rate in force between two Pacific days (inclusive),
+ * oldest first, with the day each one starts to matter. One entry for a normal
+ * month; two when the range crosses a change.
+ */
+export function salesTaxRatesBetween(fromDay: string, toDay: string): SalesTaxRates[] {
+  const list = [salesTaxRatesOn(fromDay)];
+  for (const step of salesTaxStepDays()) {
+    if (step <= fromDay || step > toDay) continue;
+    const r = salesTaxRatesOn(step);
+    const last = list[list.length - 1];
+    if (r.stateBps !== last.stateBps || r.localBps !== last.localBps || r.exciseBps !== last.exciseBps) list.push(r);
+  }
+  return list;
+}
+
+const usDay = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}/${iso.slice(0, 4)}`;
+
+/** "9.3%", or "9.3%, then 9.4% from 1/1/2027" when the range crosses a change. */
+export function salesTaxRangeText(fromDay: string, toDay: string, pick: "combinedBps" | "stateBps" | "localBps"): string {
+  const steps: { day: string; bps: number }[] = [];
+  for (const r of salesTaxRatesBetween(fromDay, toDay)) {
+    if (steps[steps.length - 1]?.bps !== r[pick]) steps.push({ day: r.day, bps: r[pick] });
+  }
+  return steps.map((s, i) => (i === 0 ? salesTaxPercentText(s.bps) : `then ${salesTaxPercentText(s.bps)} from ${usDay(s.day)}`)).join(", ");
+}
+
 /** "9.4%" */
 export function salesTaxPercentText(bps: number): string {
   return `${Number((bps / 100).toFixed(2))}%`;
@@ -168,6 +206,11 @@ export function __runSalesTaxScheduleCoreTests(): void {
   ok(throws(() => salesTaxRatesOn("1/1/2027")), "a malformed day is refused");
   ok(throws(() => saleTaxDay("not a date")), "an unreadable timestamp is refused");
   ok(salesTaxPercentText(940) === "9.4%" && salesTaxPercentText(4640) === "46.4%", "percent text");
+
+  ok(salesTaxRangeText("2026-12-01", "2026-12-31", "combinedBps") === "9.3%", "a normal month shows one rate");
+  ok(salesTaxRangeText("2026-12-15", "2027-01-15", "combinedBps") === "9.3%, then 9.4% from 1/1/2027", "a range across the change shows both");
+  ok(salesTaxRangeText("2026-12-15", "2027-01-15", "stateBps") === "6.5%", "an unchanged part shows once");
+  ok(salesTaxRatesBetween("2027-01-01", "2027-03-31").length === 1, "starting on the change day is one rate");
 
   console.log(`sales-tax-schedule-core: ${pass} passed, ${fails.length} failed`);
   if (fails.length) throw new Error(`sales-tax-schedule-core failed: ${fails.join("; ")}`);

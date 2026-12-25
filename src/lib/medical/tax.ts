@@ -5,7 +5,7 @@
  * HB 1453 (DOH 608-050), and RCW 69.51A.230. See docs/medical-doh-requirements.md.
  *
  * KEY RULE (do not conflate the two exemptions):
- *   - SALES tax (9.3%) — RCW 82.08.9998: exempt ONLY on 246-70 COMPLIANT
+ *   - SALES tax — RCW 82.08.9998: exempt ONLY on 246-70 COMPLIANT
  *     products sold by an endorsed store to a carded patient/DP ((1)(a)), and
  *     on High-CBD compliant products sold to ANYONE ((1)(c)). A card alone
  *     does NOT exempt sales tax on non-compliant product.
@@ -20,19 +20,27 @@
  */
 import { METRIC_GRAMS_PER_OUNCE } from "@/lib/compliance/grams-per-ounce";
 import { pacificDayKey } from "@/lib/reports/timezone";
+import { salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 
 export type MedTaxSettings = {
   exciseRateBps: number; // 3700 = 37%
   stateSalesRateBps: number; // 650
-  localSalesRateBps: number; // 280
+  localSalesRateBps: number; // 290
   /** Store holds a valid LCB medical endorsement (RCW 69.50.375). */
   medicallyEndorsed: boolean;
 };
 
 export const DEFAULT_MED_TAX_SETTINGS: MedTaxSettings = {
-  exciseRateBps: 3700,
-  stateSalesRateBps: 650,
-  localSalesRateBps: 280,
+  // GW-067: today's rates from the dated schedule (getters, so they follow the clock).
+  get exciseRateBps() {
+    return salesTaxRatesToday().exciseBps;
+  },
+  get stateSalesRateBps() {
+    return salesTaxRatesToday().stateBps;
+  },
+  get localSalesRateBps() {
+    return salesTaxRatesToday().localBps;
+  },
   // A-06 / OD-27: fail CLOSED. Without a resolved endorsement the store is
   // NOT endorsed, so a missing setting can never take tax off. Callers that
   // need the real value read getMedTaxSettings() (endorsement-switch-core).

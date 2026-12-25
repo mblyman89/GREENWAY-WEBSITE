@@ -27,6 +27,7 @@
  */
 import { dueDateForPeriod } from "./ccrs-deadline-core";
 import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { backOutInclusiveMinor, preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
 
 export type ExciseReturnInput = {
@@ -92,6 +93,8 @@ export type Box1Line = {
   /** WAC 314-55-090(2) exemptions passed through at pricing (affect the back-out rate). */
   salesExempt?: boolean;
   exciseExempt?: boolean;
+  /** Pacific day the sale was made: its own tax rates apply (GW-067). */
+  saleDay: string;
 };
 
 export type Box1Aggregate = {
@@ -113,7 +116,6 @@ export type Box1Aggregate = {
  */
 export function aggregateBox1Lines(
   lines: readonly Box1Line[],
-  rates: { combinedSalesRateBps: number; exciseRateBps: number },
 ): Box1Aggregate {
   let cannabis = 0;
   let nonCannabis = 0;
@@ -123,14 +125,15 @@ export function aggregateBox1Lines(
     const qty = Math.max(0, Math.round(l.quantity ?? 0));
     const unit = Math.max(0, Math.round(l.unitPriceMinorUnits ?? 0));
     if (qty <= 0 || unit <= 0) continue;
+    const rates = salesTaxRatesOn(l.saleDay);
     const base = preTaxLineBaseMinor({
       unitPriceMinorUnits: unit,
       quantity: qty,
       isCannabis: l.isCannabis,
       salesExempt: l.salesExempt === true,
       exciseExempt: l.exciseExempt === true,
-      combinedSalesRateBps: rates.combinedSalesRateBps,
-      exciseRateBps: rates.exciseRateBps,
+      combinedSalesRateBps: rates.combinedBps,
+      exciseRateBps: rates.exciseBps,
     });
     if (l.isCannabis) {
       cannabis += base;
@@ -173,6 +176,8 @@ export type Box1ReturnRow = {
   exciseMinor: number | null;
   /** customer_returns.sale_type - RecreationalRetail | RecreationalMedical. */
   saleType: string | null;
+  /** Pacific day of the ORIGINAL sale: a January return of a December sale backs out December's rate. */
+  saleDay: string;
 };
 
 export type Box1ReturnsAggregate = {
@@ -193,7 +198,6 @@ export type Box1ReturnsAggregate = {
  */
 export function aggregateBox1Returns(
   rows: readonly Box1ReturnRow[],
-  rates: { combinedSalesRateBps: number; exciseRateBps: number },
 ): Box1ReturnsAggregate {
   let returnsMinor = 0;
   let returnCount = 0;
@@ -208,7 +212,8 @@ export function aggregateBox1Returns(
       continue;
     }
     if (refund <= 0) continue;
-    returnsMinor += backOutInclusiveMinor(refund, rates.combinedSalesRateBps + rates.exciseRateBps);
+    const rates = salesTaxRatesOn(r.saleDay);
+    returnsMinor += backOutInclusiveMinor(refund, rates.combinedBps + rates.exciseBps);
     returnCount += 1;
   }
   return { returnsMinor, returnCount, medicalExemptSkipped, nonCannabisSkipped };
@@ -393,12 +398,12 @@ export function __runExciseReturnTests(): void {
   // aggregateBox1Lines (GW-014): only CANNABIS lines feed Box 1, each backed
   // out to its pre-tax base through the shared GW-010 divisor.
   // -------------------------------------------------------------------------
+  const D = "2026-12-31"; // 9.3% sales tax
   const RATES = { combinedSalesRateBps: 930, exciseRateBps: 3700 };
 
   // GW-010's worked example: $10.00 cannabis line → pre-tax base $6.84.
   const a1 = aggregateBox1Lines(
-    [{ unitPriceMinorUnits: 1000, quantity: 1, isCannabis: true }],
-    RATES,
+    [{ unitPriceMinorUnits: 1000, quantity: 1, isCannabis: true, saleDay: D }],
   );
   eq(a1.cannabisSalesMinor, 684, "cannabis $10 line → base 684");
   eq(a1.nonCannabisSalesMinor, 0, "no non-cannabis");
@@ -408,11 +413,10 @@ export function __runExciseReturnTests(): void {
   // Box 1 must contain ONLY the flower's base; merch is reported separately.
   const a2 = aggregateBox1Lines(
     [
-      { unitPriceMinorUnits: 3500, quantity: 2, isCannabis: true }, // $70 flower
-      { unitPriceMinorUnits: 1500, quantity: 1, isCannabis: false }, // t-shirt
-      { unitPriceMinorUnits: 500, quantity: 1, isCannabis: false }, // lighter
+      { unitPriceMinorUnits: 3500, quantity: 2, isCannabis: true, saleDay: D }, // $70 flower
+      { unitPriceMinorUnits: 1500, quantity: 1, isCannabis: false, saleDay: D }, // t-shirt
+      { unitPriceMinorUnits: 500, quantity: 1, isCannabis: false, saleDay: D }, // lighter
     ],
-    RATES,
   );
   // flower: round(7000 × 10000/14630) = 4785; shirt: round(1500/1.093) = 1372; lighter: round(500/1.093) = 457
   eq(a2.cannabisSalesMinor, 4785, "Box 1 = flower base only (4785)");
@@ -423,25 +427,22 @@ export function __runExciseReturnTests(): void {
   // Exemptions change the back-out rate: an excise-exempt cannabis line only
   // has the 9.3% sales tax inside its stored price.
   const a3 = aggregateBox1Lines(
-    [{ unitPriceMinorUnits: 1093, quantity: 1, isCannabis: true, exciseExempt: true }],
-    RATES,
+    [{ unitPriceMinorUnits: 1093, quantity: 1, isCannabis: true, exciseExempt: true, saleDay: D }],
   );
   eq(a3.cannabisSalesMinor, 1000, "excise-exempt back-out uses 9.3% only");
   // Fully exempt: the stored price IS the base.
   const a4 = aggregateBox1Lines(
-    [{ unitPriceMinorUnits: 800, quantity: 1, isCannabis: true, salesExempt: true, exciseExempt: true }],
-    RATES,
+    [{ unitPriceMinorUnits: 800, quantity: 1, isCannabis: true, salesExempt: true, exciseExempt: true, saleDay: D }],
   );
   eq(a4.cannabisSalesMinor, 800, "fully exempt line: stored price is the base");
 
   // Garbage in, zero out: zero/negative qty or price never contributes.
   const a5 = aggregateBox1Lines(
     [
-      { unitPriceMinorUnits: 1000, quantity: 0, isCannabis: true },
-      { unitPriceMinorUnits: -500, quantity: 2, isCannabis: true },
-      { unitPriceMinorUnits: 0, quantity: 3, isCannabis: false },
+      { unitPriceMinorUnits: 1000, quantity: 0, isCannabis: true, saleDay: D },
+      { unitPriceMinorUnits: -500, quantity: 2, isCannabis: true, saleDay: D },
+      { unitPriceMinorUnits: 0, quantity: 3, isCannabis: false, saleDay: D },
     ],
-    RATES,
   );
   eq(a5.cannabisSalesMinor, 0, "zero-qty and negative-price lines ignored");
   eq(a5.cannabisLineCount + a5.nonCannabisLineCount, 0, "nothing counted");
@@ -451,11 +452,11 @@ export function __runExciseReturnTests(): void {
   // preTaxLineBaseMinor line-by-line with identical inputs, so equality is
   // structural — assert it anyway on a mixed basket.
   const basket: Box1Line[] = [
-    { unitPriceMinorUnits: 4500, quantity: 1, isCannabis: true },
-    { unitPriceMinorUnits: 1200, quantity: 3, isCannabis: true },
-    { unitPriceMinorUnits: 2500, quantity: 1, isCannabis: false },
+    { unitPriceMinorUnits: 4500, quantity: 1, isCannabis: true, saleDay: D },
+    { unitPriceMinorUnits: 1200, quantity: 3, isCannabis: true, saleDay: D },
+    { unitPriceMinorUnits: 2500, quantity: 1, isCannabis: false, saleDay: D },
   ];
-  const agg = aggregateBox1Lines(basket, RATES);
+  const agg = aggregateBox1Lines(basket);
   let mirror = 0;
   for (const l of basket) {
     if (!l.isCannabis) continue;
@@ -472,15 +473,23 @@ export function __runExciseReturnTests(): void {
   // Fix Phase 2.8 (G-48): returns come off Box 1 by return date.
   const rr = aggregateBox1Returns(
     [
-      { refundMinor: 1000, exciseMinor: 253, saleType: "RecreationalRetail" }, // $10 cannabis -> 684
-      { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalRetail" }, // accessory: skipped
-      { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalMedical" }, // exempt medical: skipped
-      { refundMinor: 0, exciseMinor: 253, saleType: "RecreationalRetail" }, // nothing handed back
+      { refundMinor: 1000, exciseMinor: 253, saleType: "RecreationalRetail", saleDay: D }, // $10 cannabis -> 684
+      { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalRetail", saleDay: D }, // accessory: skipped
+      { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalMedical", saleDay: D }, // exempt medical: skipped
+      { refundMinor: 0, exciseMinor: 253, saleType: "RecreationalRetail", saleDay: D }, // nothing handed back
     ],
-    RATES,
   );
   eq(rr.returnsMinor, 684, "cannabis $10 refund takes 684 off Box 1 (same base a $10 sale adds)");
   eq(rr.returnCount, 1, "one return counted");
+  // GW-067: $14.63 sold 12/31 and $14.64 sold 1/1 are both a $10.00 base, and a
+  // January return of the December sale takes off exactly what it put in.
+  const cross = aggregateBox1Lines([
+    { unitPriceMinorUnits: 1463, quantity: 1, isCannabis: true, saleDay: "2026-12-31" },
+    { unitPriceMinorUnits: 1464, quantity: 1, isCannabis: true, saleDay: "2027-01-01" },
+  ]);
+  eq(cross.cannabisSalesMinor, 2000, "each line at its own day's rate");
+  const back = aggregateBox1Returns([{ refundMinor: 1463, exciseMinor: 370, saleType: "RecreationalRetail", saleDay: "2026-12-31" }]);
+  eq(back.returnsMinor, 1000, "January return of a December sale");
   eq(rr.nonCannabisSkipped, 1, "accessory return skipped");
   eq(rr.medicalExemptSkipped, 1, "exempt medical return skipped");
   eq(netBox1(10000, 684), { netMinor: 9316, clamped: false }, "net Box 1");

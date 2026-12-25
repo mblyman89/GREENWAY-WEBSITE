@@ -118,7 +118,7 @@ export default async function CultiveraWeekdayPage({ searchParams }: { searchPar
         <p className="mt-0.5 text-xs text-white/45">
           Cultivera {mode === "ly" ? `${cvFrom} to ${cvTo} (same dates one year before ours)` : `all history before ${cut ?? "the cut-over"}`}: {c.days} days.
           Us {usFrom} to {today}: {u.days} days. Averages over days with sales; pre-tax; Pacific days. Cultivera figures are their own
-          (per sale line, summed exactly as their daily report). Their single tax figure is split 37% excise : 9.3% sales on cannabis lines.
+          (per sale line, summed exactly as their daily report). Their single tax figure is split 37% excise to that day's sales tax rate on cannabis lines.
           {coverage !== null && coverage < 0.9995 && ` Our cost is recorded on ${pct(coverage)} of our sales; our margin and profit are measured on those sales.`}
           {u.days < 4 * (sel === 7 ? 7 : 1) && " We have few days so far, so our average will still move."}
         </p>

@@ -134,7 +134,7 @@ export const MEDICAL_CONTENT_BLOCKS: readonly MedicalContentBlock[] = [
     key: "medical.perks.item1",
     label: "“Card perks” — item 1",
     fallback:
-      "Sales tax (9.3%) waived on DOH-compliant products (chapter 246-70 WAC) — look for the medical designation on qualifying items.",
+      "Sales tax waived on DOH-compliant products (chapter 246-70 WAC) — look for the medical designation on qualifying items.",
   },
   {
     key: "medical.perks.item2",

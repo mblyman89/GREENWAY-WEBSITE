@@ -527,7 +527,7 @@ export function ReceiptConfigEditor({
         <div className="space-y-2 rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3">
           <Toggle
             label="Itemize cannabis excise separately (required)"
-            help="Prints WA Cannabis Excise (37%) and State & Local Sales Tax (9.3%) as separate lines instead of one combined Tax line."
+            help="Prints WA Cannabis Excise (37%) and State & Local Sales Tax (with the rate of the day) as separate lines instead of one combined Tax line."
             checked={showTaxBreakdown}
             onChange={setShowTaxBreakdown}
           />

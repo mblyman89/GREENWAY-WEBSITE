@@ -33,8 +33,11 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import { pacificMonthKey } from "@/lib/reports/timezone";
+import { saleTaxDay, salesTaxRangeText } from "@/lib/tax/sales-tax-schedule-core";
 import {
+  DEFAULT_TAX_SETTINGS,
   getTaxSettings,
+  taxSettingsForDay,
   getCannabisCategorySet,
   isCannabisCategory,
   computeLineTax,
@@ -85,7 +88,8 @@ export type WaTaxTypeRow = {
 export type WaTaxReport = {
   hasData: boolean;
   settings: TaxSettings;
-  combinedSalesRatePct: number;
+  /** Sales tax rates in force during the range, e.g. "9.3%, then 9.4% from 1/1/2027". */
+  rateText: { combined: string; state: string; local: string };
   exciseRatePct: number;
   // Range totals
   cannabisBaseMinor: number;
@@ -193,21 +197,22 @@ export async function buildCategoryLookup(
 
 export async function getWaTaxReport(fromISO: string, toISO: string): Promise<WaTaxReport> {
   const settings = await getTaxSettings().catch(() => null);
-  const resolvedSettings = settings ?? {
-    exciseRateBps: 3700,
-    stateSalesRateBps: 650,
-    localSalesRateBps: 280,
-    medicalEndorsement: false,
-    taxBaseMode: "tax_inclusive" as const, // GW-010: matches DEFAULT_TAX_SETTINGS (line prices ARE inclusive)
+  // GW-067: the rates shown are the ones in force DURING the range (both, when
+  // it crosses a change); each line below is taxed at its own sale day's rate.
+  const fromDay = saleTaxDay(fromISO);
+  const toDay = saleTaxDay(toISO);
+  const resolvedSettings = taxSettingsForDay(settings ?? DEFAULT_TAX_SETTINGS, toDay);
+  const rateText = {
+    combined: salesTaxRangeText(fromDay, toDay, "combinedBps"),
+    state: salesTaxRangeText(fromDay, toDay, "stateBps"),
+    local: salesTaxRangeText(fromDay, toDay, "localBps"),
   };
-  const combinedSalesRatePct =
-    (resolvedSettings.stateSalesRateBps + resolvedSettings.localSalesRateBps) / 100;
   const exciseRatePct = resolvedSettings.exciseRateBps / 100;
 
   const empty: WaTaxReport = {
     hasData: false,
     settings: resolvedSettings,
-    combinedSalesRatePct,
+    rateText,
     exciseRatePct,
     cannabisBaseMinor: 0,
     nonCannabisBaseMinor: 0,
@@ -346,8 +351,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
   let medicalExemptLines = 0;
 
   // Pro-rate the combined sales tax into state vs local for reporting clarity.
-  const stateBps = resolvedSettings.stateSalesRateBps;
-  const localBps = resolvedSettings.localSalesRateBps;
+  // GW-067: rates are looked up per line, by the day the order was completed.
 
   const monthMap = new Map<string, WaTaxMonthRow>();
   const monthOrderSeen = new Map<string, Set<string>>();
@@ -365,6 +369,12 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
   for (const l of lines) {
     const qty = l.quantity ?? 0;
     if ((l.price_minor_units ?? 0) * qty <= 0) continue;
+
+    const soldAt = placedById.get(l.order_id);
+    if (!soldAt) continue; // not one of this range's completed orders
+    const daySettings = taxSettingsForDay(resolvedSettings, saleTaxDay(soldAt));
+    const stateBps = daySettings.stateSalesRateBps;
+    const localBps = daySettings.localSalesRateBps;
 
     const meta = l.product_id ? categoryLookup.get(l.product_id) : undefined;
     // Menu/catalog facts first, then the line's own placement-time snapshot
@@ -396,11 +406,11 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
       salesExempt,
       exciseExempt,
       combinedSalesRateBps: stateBps + localBps,
-      exciseRateBps: resolvedSettings.exciseRateBps,
+      exciseRateBps: daySettings.exciseRateBps,
     });
 
     // Tax engine (recreational rates first).
-    const recTax = computeLineTax({ taxableBaseMinor: base, isCannabis }, resolvedSettings);
+    const recTax = computeLineTax({ taxableBaseMinor: base, isCannabis }, daySettings);
     if (exempt) {
       exempt.matched = true;
       medicalExemptLines += 1;
@@ -504,7 +514,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
   return {
     hasData: totalBase > 0,
     settings: resolvedSettings,
-    combinedSalesRatePct,
+    rateText,
     exciseRatePct,
     cannabisBaseMinor: cannabisBase,
     nonCannabisBaseMinor: nonCannabisBase,

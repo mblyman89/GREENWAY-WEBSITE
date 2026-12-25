@@ -8,6 +8,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { saleTaxDay, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { isMissingColumn } from "@/lib/payments/payee-banking-store";
 import { dayBreakFlags, summarizeBreaks, EMPTY_BREAK_SUMMARY, type BreakFlagCode, type BreakPunch } from "@/lib/staffing/break-clock-core";
@@ -699,7 +700,7 @@ export type MedicalReport = {
   exemptSales: number; // count of exempt line items
   uniquePatients: number; // distinct UPIDs served in window
   exemptSalesMinor: number; // gross exempt sales value
-  salesTaxExemptedMinor: number; // est. 9.3% sales tax not collected
+  salesTaxExemptedMinor: number; // est. sales tax not collected, at each sale day's rate
   exciseExemptedMinor: number; // 37% excise not collected
   avgExemptBasketMinor: number; // exempt sales value / unique patients
   // Product mix + compliance audit
@@ -836,7 +837,7 @@ export async function getMedicalReport(fromDate: string, toDate: string): Promis
     const price = r.sales_price_minor ?? 0;
     const excise = r.excise_amount_exempt_minor ?? 0;
     exemptSalesMinor += price;
-    if (r.sales_tax_exempt) salesTaxExemptedMinor += Math.round((price * 930) / 10000);
+    if (r.sales_tax_exempt) salesTaxExemptedMinor += Math.round((price * salesTaxRatesOn(saleTaxDay(r.sale_date)).combinedBps) / 10000);
     exciseExemptedMinor += excise;
 
     // product mix

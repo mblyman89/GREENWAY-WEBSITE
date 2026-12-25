@@ -21,7 +21,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import { pacificDayKey, pacificToday, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
-import { getCannabisCategorySet, getTaxSettings, isCannabisCategory } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
 import { buildCategoryLookup } from "@/lib/reports/wa-tax";
 import {
   comparePeriods,
@@ -65,7 +65,7 @@ export async function loadOurDays(from: string, to: string): Promise<OurDay[]> {
   const toISO = pacificWallTimeToUtcISO(to, "end");
 
   // PERF P3: the category lookup waits for the sold lines and reads only their keys.
-  const [settings, cannabisSet] = await Promise.all([getTaxSettings(), getCannabisCategorySet()]);
+  const cannabisSet = await getCannabisCategorySet();
 
   type OrderRow = { id: string; placed_at: string; completed_at: string | null };
   const orderRows = await pagedAll<OrderRow>(
@@ -218,7 +218,6 @@ export async function loadOurDays(from: string, to: string): Promise<OurDay[]> {
     lines,
     costByOrder,
     returnDays: returnRows.map((r) => pacificDayKey(r.created_at)),
-    rates: { combinedSalesRateBps: settings.stateSalesRateBps + settings.localSalesRateBps, exciseRateBps: settings.exciseRateBps },
   });
 }
 

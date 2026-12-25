@@ -30,11 +30,12 @@ import { displayVariantLabel } from "@/lib/menu/weight-display-core";
 // The price shown on every product card IS the final out-the-door price the
 // customer pays at pickup. That displayed price already bakes in all taxes:
 //   - 37.0% WSLCB cannabis excise tax
-//   - 9.3% combined WA state + local (Port Orchard) sales tax
-//   => 46.3% combined effective tax that is INCLUDED in the card price.
+//   - combined WA state + local (Port Orchard) sales tax of the day of the sale
+//     (9.3% through 12/31/2026, 9.4% from 1/1/2027; sales-tax-schedule-core.ts)
+//   Both are INCLUDED in the card price.
 // So we work BACKWARDS from the card price to show an honest breakdown:
 //   total    = sum of card prices (what the customer actually pays)
-//   subtotal = total / 1.463            (the pre-tax portion)
+//   subtotal = total / that day's divisor (1.463, then 1.464; the pre-tax portion)
 //   tax      = total - subtotal         (the included tax portion)
 // This guarantees subtotal + tax === total exactly (no rounding drift) and the
 // Total always equals the listed card price(s). Final tax/limits confirmed in store.

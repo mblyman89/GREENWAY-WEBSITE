@@ -858,6 +858,7 @@ export function expiredCartItems(cart: readonly PosCartEntry[]): { name: string;
 }
 
 export function __runSaleFlowCoreTests(): void {
+  const D = "2026-12-31"; // 9.3% (GW-067: the rate follows the sale day)
   let pass = 0;
   let fail = 0;
   const ok = (cond: boolean, msg: string) => {
@@ -910,7 +911,7 @@ export function __runSaleFlowCoreTests(): void {
   ok(searchProducts([flower, conc], "resin").length === 1, "search matches other product");
 
   // Pricing without rules = regular prices, correct tax back-out
-  const pricedPlain = priceCart([{ product: flower, quantity: 2 }], []);
+  const pricedPlain = priceCart([{ product: flower, quantity: 2 }], [], D);
   ok(pricedPlain.lines.length === 1 && pricedPlain.problems.length === 0, "plain cart prices cleanly");
   ok(pricedPlain.totals.totalMinorUnits === 7000, "total = Σ line totals");
   ok(
@@ -935,19 +936,19 @@ export function __runSaleFlowCoreTests(): void {
     excludeProductKeys: [],
     config: {},
   };
-  const discounted = priceCart([{ product: flower, quantity: 1 }], [rule]);
+  const discounted = priceCart([{ product: flower, quantity: 1 }], [rule], D);
   ok(discounted.lines[0].unitPriceMinor === 2800, "20% promo applied (3500 → 2800)");
   // Engine label format: "<title> · <p>% off" (flatPercentDiscount).
   ok((discounted.lines[0].appliedLabel ?? "").startsWith("20% off flower"), "applied label carried");
 
   // Cost floor: a 90% discount on conc (cost 800) clamps at cost
   const deep: EngineRule = { ...rule, id: "r2", title: "90% off", discountPercent: 90, targetCategories: ["concentrate"] };
-  const clamped = priceCart([{ product: conc, quantity: 1 }], [deep]);
+  const clamped = priceCart([{ product: conc, quantity: 1 }], [deep], D);
   ok(clamped.lines[0].unitPriceMinor >= 800, "CCRS cost floor holds (never below acquisition cost)");
 
   // A zero-regular cannabis line is refused, not sold free
   const freebie: PosMenuProduct = { ...flower, variantId: "var-free", regularPriceMinor: 0 };
-  const refused = priceCart([{ product: freebie, quantity: 1 }], []);
+  const refused = priceCart([{ product: freebie, quantity: 1 }], [], D);
   ok(refused.problems.length === 1 && refused.lines.length === 0, "zero-price cannabis refused (RCW 69.50.357)");
 
   // Limits
@@ -985,7 +986,7 @@ export function __runSaleFlowCoreTests(): void {
 
   // Sale payload assembly
   const drawerId = "55555555-5555-4555-8555-555555555555";
-  const priced = priceCart([{ product: flower, quantity: 1 }], []);
+  const priced = priceCart([{ product: flower, quantity: 1 }], [], D);
   const built = buildSalePayload({
     lines: priced.lines,
     totals: priced.totals,

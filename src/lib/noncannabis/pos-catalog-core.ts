@@ -15,13 +15,14 @@
  *    "nc-"), so a non-cannabis scan never falls through to cannabis, and the
  *    cannabis lot / CCRS paths filter these lines out by key.
  *  - Category: Apparel / Merch -> "merch", everything else -> "accessories".
- *    Both are NON_CANNABIS_TAX_CATEGORIES (9.3% sales tax, no 37% excise) and
+ *    Both are NON_CANNABIS_TAX_CATEGORIES (sales tax, no 37% excise) and
  *    categoryToBucket() = null (no WAC 314-55-095 limit).
  *  - Cost of goods = quantity x the item's unit cost (weighted average, kept
  *    current by the paper-invoice receiving RPC). Integer cents.
  */
 
 import type { PosMenuProduct } from "@/lib/pos/sale-flow-core";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 export const NC_KEY_PREFIX = "nc-";
 
@@ -255,7 +256,7 @@ export function validatePriceCostChange(input: {
  *  G-29 item 8: report
  * ------------------------------------------------------------------ */
 
-export type NcSoldLine = { productId: string | null; productName: string; quantity: number; priceMinorUnits: number; costMinorUnits: number | null };
+export type NcSoldLine = { productId: string | null; productName: string; quantity: number; priceMinorUnits: number; costMinorUnits: number | null; /** Pacific day of the sale: its own tax rate applies (GW-067). */ saleDay: string };
 
 export type NcItemSales = {
   ncId: string;
@@ -263,7 +264,7 @@ export type NcItemSales = {
   units: number;
   /** Tax-INCLUSIVE paid (what the register stored). */
   paidMinor: number;
-  /** Pre-tax revenue at 9.3% (paid / 1.093, rounded). */
+  /** Pre-tax revenue: each line's paid amount backed out at its sale day's rate. */
   revenueMinor: number;
   costMinor: number;
   marginMinor: number;
@@ -271,7 +272,7 @@ export type NcItemSales = {
 };
 
 /** Per-item sales, revenue (pre-tax), cost and margin. */
-export function summarizeNcSales(lines: readonly NcSoldLine[], salesRateBps = 930): NcItemSales[] {
+export function summarizeNcSales(lines: readonly NcSoldLine[]): NcItemSales[] {
   const by = new Map<string, NcItemSales>();
   for (const l of lines) {
     const id = ncIdFromKey(l.productId);
@@ -281,13 +282,13 @@ export function summarizeNcSales(lines: readonly NcSoldLine[], salesRateBps = 93
     const cur = by.get(id) ?? { ncId: id, name: l.productName, units: 0, paidMinor: 0, revenueMinor: 0, costMinor: 0, marginMinor: 0, costKnown: true };
     cur.units += qty;
     cur.paidMinor += paid;
+    cur.revenueMinor += Math.round((paid * 10_000) / salesTaxRatesOn(l.saleDay).nonCannabisInclusiveBps);
     if (l.costMinorUnits === null || l.costMinorUnits <= 0) cur.costKnown = false;
     else cur.costMinor += l.costMinorUnits * qty;
     by.set(id, cur);
   }
   const out = [...by.values()];
   for (const r of out) {
-    r.revenueMinor = Math.round((r.paidMinor * 10_000) / (10_000 + salesRateBps));
     r.marginMinor = r.revenueMinor - r.costMinor;
   }
   return out.sort((a, b) => b.revenueMinor - a.revenueMinor || a.name.localeCompare(b.name));
@@ -379,9 +380,14 @@ export function __runNcPosCatalogTests(): number {
   ok(!validatePriceCostChange({ field: "cost", oldMinor: 100, newMinor: 120, reason: "" }).ok, "reason required");
   ok(validatePriceCostChange({ field: "cost", oldMinor: 100, newMinor: 120, reason: "vendor raise" }).ok, "valid");
   const s = summarizeNcSales([
-    { productId: key, productName: "Glass Bong 12in", quantity: 2, priceMinorUnits: 1093, costMinorUnits: 400 },
-    { productId: "flower-a", productName: "Flower", quantity: 1, priceMinorUnits: 5000, costMinorUnits: 10 },
+    { productId: key, productName: "Glass Bong 12in", quantity: 2, priceMinorUnits: 1093, costMinorUnits: 400, saleDay: "2026-12-31" },
+    { productId: "flower-a", productName: "Flower", quantity: 1, priceMinorUnits: 5000, costMinorUnits: 10, saleDay: "2026-12-31" },
   ]);
+  const jan = summarizeNcSales([
+    { productId: key, productName: "Glass Bong 12in", quantity: 1, priceMinorUnits: 1093, costMinorUnits: 400, saleDay: "2026-12-31" },
+    { productId: key, productName: "Glass Bong 12in", quantity: 1, priceMinorUnits: 1094, costMinorUnits: 400, saleDay: "2027-01-01" },
+  ]);
+  ok(jan[0].revenueMinor === 2000, "a December and a January sale are each backed out at their own rate");
   const cards = toInStoreCards([
     row,
     { ...row, id: "22222222-2222-4222-8222-222222222222", qty_on_hand: 0 },

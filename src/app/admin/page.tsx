@@ -368,7 +368,7 @@ async function CockpitTaxSection() {
     <>
       {/* ── CVB-D18: today's taxes and after-tax sales ──────────────────────────────────
           Owner: "I want to see excise tax, sales tax, and after tax sales figures." Same engine and
-          basis as Reports -> Tax (completed orders, 37% excise on cannabis, 9.3% sales tax, medical
+          basis as Reports -> Tax (completed orders, 37% excise on cannabis, the sale day's sales tax, medical
           exemptions honoured). Unreadable = "Unavailable", never $0.00. */}
       <Section
         title="Today's taxes"

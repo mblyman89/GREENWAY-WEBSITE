@@ -258,7 +258,7 @@ export async function checkTaxRateWatch(): Promise<TaxRateWatchSummary> {
       findings.push({
         id: `dor-lookup:${live.period}:${live.locCode}:${live.stateBps}:${live.localBps}:${stored.state_sales}:${stored.local_sales}`,
         title: `Sales tax rate check: DOR and Greenway disagree (${live.period})`,
-        body: `${diffs.join(" ")} Fix it in Settings → Tax (/admin/settings/tax) on the day the new rate takes effect. Source: ${DOR_ADDRESS_RATE_URL}`,
+        body: `${diffs.join(" ")} Tell the developer: the dated rate list in the program needs this rate before the day it takes effect. Source: ${DOR_ADDRESS_RATE_URL}`,
         url: DOR_ADDRESS_RATE_URL,
       });
     }

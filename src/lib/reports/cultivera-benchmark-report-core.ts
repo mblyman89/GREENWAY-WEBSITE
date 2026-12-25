@@ -33,6 +33,7 @@
  * A metric with any unknown day is null for the whole period: a partial sum would look like a real number.
  */
 import { preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import {
   METRICS,
   daysInRange,
@@ -155,6 +156,12 @@ export type OurLine = {
 
 export type OurRates = { combinedSalesRateBps: number; exciseRateBps: number };
 
+/** The tax rates in force on a Pacific day (GW-067). */
+export function ratesOnDay(day: string): OurRates {
+  const r = salesTaxRatesOn(day);
+  return { combinedSalesRateBps: r.combinedBps, exciseRateBps: r.exciseBps };
+}
+
 /** One of our Pacific days. Cost is null when any order of the day has no single cost entry. */
 export type OurDay = {
   day: string;
@@ -207,7 +214,6 @@ export type BuildOurDaysInput = {
   costByOrder: ReadonlyMap<string, number>;
   /** Pacific days of our customer returns (one entry per return). */
   returnDays: readonly string[];
-  rates: OurRates;
 };
 
 /** Our per-day figures. Orders or returns on a day outside liveDays are ignored (that day is not ours). */
@@ -235,7 +241,7 @@ export function buildOurDays(input: BuildOurDaysInput): OurDay[] {
     const d = dayOf.get(l.orderId);
     if (!d) continue;
     const row = days.get(d) as OurDay;
-    const f = lineFigures(l, input.rates);
+    const f = lineFigures(l, ratesOnDay(d));
     row.grossMinor += f.gross;
     row.soldMinor += f.sold;
     row.discountsMinor += f.discount;
@@ -442,7 +448,6 @@ export function __runCultiveraBenchmarkReportCoreTests(): { passed: number; fail
       ["b", 900],
     ]),
     returnDays: ["2026-11-02", "2026-10-15"],
-    rates,
   });
   ok(days.length === 3 && days.map((d) => d.day).join() === "2026-11-01,2026-11-02,2026-11-03", "every live day has a row, sorted");
   ok(days[0].orders === 2 && days[0].grossMinor === 5000 && days[0].discountsMinor === 2000 && days[0].soldMinor === 3000, "day 1 sums");

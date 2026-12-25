@@ -32,7 +32,8 @@ import {
   type CustomerReturnDisposition,
 } from "@/lib/inventory/disposition-core";
 import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
-import { getTaxSettings, getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { ccrsSaleLineMoney } from "@/lib/reports/tax-base-core";
 import {
   deriveInventoryExternalId,
@@ -645,7 +646,7 @@ export async function createCustomerReturn(
     // medical tables absent — treat as non-medical.
   }
 
-  const [taxSettings, cannabisSet] = await Promise.all([getTaxSettings(), getCannabisCategorySet()]);
+  const cannabisSet = await getCannabisCategorySet();
   let category = "";
   if (l.product_id) {
     // PERF P4: the newest category for this ONE key via latest_menu_facts
@@ -667,7 +668,10 @@ export async function createCustomerReturn(
   // tax-INCLUSIVE, so the correction snapshot backs out the pre-tax figures
   // the original Sale row reported (UnitPrice pre-tax, taxes on the pre-tax
   // base, exemption-aware still-due rate).
-  const combinedBps = taxSettings.stateSalesRateBps + taxSettings.localSalesRateBps;
+  // GW-067: at the rate of the day it was SOLD, so a January return of a
+  // December sale restates December's tax, exactly as the Sale row printed it.
+  const saleDate = pacificDayKey(o.completed_at ?? o.placed_at); // YYYY-MM-DD
+  const saleRates = salesTaxRatesOn(saleDate);
   // D227: the SAME helper as the Sale.csv builder, so the snapshot restates
   // exactly the money the Sale row printed, and Quantity x UnitPrice -
   // Discount == base keeps CannabisExciseTax at 37% of the printed base
@@ -679,8 +683,8 @@ export async function createCustomerReturn(
     isCannabis,
     salesExempt,
     exciseExempt,
-    combinedSalesRateBps: combinedBps,
-    exciseRateBps: taxSettings.exciseRateBps,
+    combinedSalesRateBps: saleRates.combinedBps,
+    exciseRateBps: saleRates.exciseBps,
   });
   const preTaxRegularUnit = money.unitPriceMinor;
   const discountCents = money.discountMinor;
@@ -689,7 +693,6 @@ export async function createCustomerReturn(
 
   const saleExternalId = o.order_number || o.id;
   const saleDetailExternalId = `${saleExternalId}-${l.id.slice(0, 8)}`;
-  const saleDate = pacificDayKey(o.completed_at ?? o.placed_at); // YYYY-MM-DD
 
   // ── Post the POSITIVE add-back adjustment (internal 'return' → CCRS Other) ─
   const note = buildCustomerReturnAdjustmentNote({

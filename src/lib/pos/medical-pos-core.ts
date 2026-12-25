@@ -411,8 +411,8 @@ export function __runMedicalPosCoreTests(): void {
   ok(htCarded.lines[0].unitPriceMinor === 1000, "high-THC carded: both exemptions passed through");
 
   // Post-sunset: sales exemption survives, excise is due again.
-  // Base $10.00, excise due $3.70 → patient pays $13.70.
-  const sunset = applyMedicalPricing([mk("prod-compliant", "edibles", 1463)], cfg, { cardedValid: true, saleDateYmd: "2029-07-01" });
+  // Base $10.00, excise due $3.70 → patient pays $13.70. ($14.64: the 9.4% price, GW-067.)
+  const sunset = applyMedicalPricing([mk("prod-compliant", "edibles", 1464)], cfg, { cardedValid: true, saleDateYmd: "2029-07-01" });
   ok(sunset.exciseSunsetPassed, "sunset detected");
   ok(sunset.lines[0].unitPriceMinor === 1000 + 370, "post-sunset: base + excise due, sales exempt");
 

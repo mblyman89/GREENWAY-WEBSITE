@@ -22,7 +22,7 @@
  *  to "Other" (shown, never dropped). A line Cultivera marks IsCannabis=false is always "Accessories".
  */
 import { dollarsToCents, isDay } from "@/lib/reports/cultivera-benchmark-core";
-import { lineFigures, type OurLine, type OurRates } from "@/lib/reports/cultivera-benchmark-report-core";
+import { lineFigures, ratesOnDay, type OurLine, type OurRates } from "@/lib/reports/cultivera-benchmark-report-core";
 
 export const GROUPS = [
   { key: "flower", label: "Flower" },
@@ -90,7 +90,6 @@ export class CultiveraLineFold {
   private orderIds = new Map<string, Set<string>>();
   rows = 0;
   skipped = 0;
-  constructor(private rates: OurRates) {}
   add(rows: readonly Record<string, unknown>[]): void {
     for (const r of rows) {
       this.rows++;
@@ -104,7 +103,7 @@ export class CultiveraLineFold {
       const g = groupOf(typeof r.Category === "string" ? r.Category : null, cann);
       const net = cents(r.NetSales);
       const cost = cents(r.Cost);
-      const tax = splitTax(cents(r.TotalTax), cann, this.rates);
+      const tax = splitTax(cents(r.TotalTax), cann, ratesOnDay(day));
       const f: Fig = {
         orders: 0,
         units: Number.isFinite(Number(r.Units)) ? Number(r.Units) : 0,
@@ -142,7 +141,6 @@ export type OurWeekdayInput = {
   lines: readonly OurWeekdayLine[];
   /** order id -> cost cents of its single COGS entry; missing = uncosted order. */
   costByOrder: ReadonlyMap<string, number>;
-  rates: OurRates;
 };
 
 /** Our days in the same shape (cost and costedNet only from orders with a cost entry). */
@@ -158,12 +156,12 @@ export function foldOurDays(input: OurWeekdayInput): DayFacts[] {
     const c = input.costByOrder.get(o.id);
     if (c !== undefined) d.total.cost += c;
   }
-  const r = input.rates;
   const bps = (a: number, rate: number) => Math.round((a * rate) / 10000);
   for (const l of input.lines) {
     const day = dayOf.get(l.orderId);
     if (!day) continue;
     const d = days.get(day) as DayFacts;
+    const r = ratesOnDay(day);
     const lf = lineFigures(l, r);
     const costed = input.costByOrder.has(l.orderId);
     const f: Fig = {
@@ -257,7 +255,7 @@ export function __runCultiveraWeekdayTests(): { passed: number; failed: number }
   ok(s.excise === 3700 && s.salesTax === 930, "cannabis tax split 37 : 9.3");
   ok(splitTax(93, false, rates).excise === 0, "non-cannabis tax is all sales tax");
 
-  const fold = new CultiveraLineFold(rates);
+  const fold = new CultiveraLineFold();
   fold.add([
     { CreatedAt: "2025-10-03T02:00:00Z", OrderId: 1, Category: "Flower", IsCannabis: true, GrossSales: 20, DiscountAmount: 5, NetSales: 15, TotalTax: 6.95, Cost: 6, Units: 1 },
     { CreatedAt: "2025-10-03T02:00:00Z", OrderId: 1, Category: "Pipe", IsCannabis: false, GrossSales: 10, DiscountAmount: 0, NetSales: 10, TotalTax: 0.93, Cost: 4, Units: 1 },
@@ -275,7 +273,6 @@ export function __runCultiveraWeekdayTests(): { passed: number; failed: number }
       { orderId: "b", quantity: 1, priceMinor: 1463, regularPriceMinor: null, isCannabis: true, salesExempt: false, exciseExempt: false, category: "preroll" },
     ],
     costByOrder: new Map([["a", 400]]),
-    rates,
   });
   ok(ours[0].total.orders === 2 && ours[0].total.cost === 400 && ours[0].total.costedNet === ours[0].total.net / 2, "uncosted order counts in sales, not in costed sales");
   const m = marginOf(ours[0].total) as number;

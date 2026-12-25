@@ -7,8 +7,9 @@
  *   - Cannabis EXCISE tax = 37% on CANNABIS products only (not accessories/merch).
  *     CCRS calls this "OtherTax" / CannabisExciseTax and requires it to equal 37%
  *     of the unit price (× quantity) for retail, except medical which is exempt.
- *   - Combined SALES tax = state 6.5% + local (Port Orchard) 2.8% = 9.3%. Applies
- *     to BOTH cannabis and non-cannabis goods. CCRS calls this "SalesTax".
+ *   - Combined SALES tax = state 6.5% + local (Port Orchard). The rate follows the
+ *     SALE'S OWN day (GW-067): 9.3% through 2026-12-31, 9.4% from 2027-01-01, from
+ *     src/lib/tax/sales-tax-schedule-core.ts. Applies to BOTH cannabis and non-cannabis goods. CCRS calls this "SalesTax".
  *   - The sales-tax BASE is the pre-tax price (it does NOT include the excise tax).
  *   - MEDICAL sales (valid card + med endorsement + medically-compliant product)
  *     are EXEMPT from BOTH taxes. The exemption is NOT a discount.
@@ -21,11 +22,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { resolveEndorsement, type RawEndorsementRow } from "@/lib/medical/endorsement-switch-core";
 import { pacificToday } from "@/lib/reports/timezone";
-import {
-  CANNABIS_EXCISE_TAX_BPS,
-  STATE_SALES_TAX_BPS,
-  LOCAL_CITY_SALES_TAX_BPS,
-} from "@/lib/orders/order-pricing-core";
+import { salesTaxRatesOn, salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 import { DEFAULT_BO_RATES, type BoRates } from "@/lib/accounting/bo-tax-core";
 
 /**
@@ -55,24 +52,47 @@ export type TaxBaseMode = "pre_tax" | "tax_inclusive" | "auto";
 export type TaxSettings = {
   exciseRateBps: number; // 3700 = 37%
   stateSalesRateBps: number; // 650 = 6.5%
-  localSalesRateBps: number; // 280 = 2.8%
+  localSalesRateBps: number; // 290 = 2.9%
   medicalEndorsement: boolean;
   /** How stored line prices relate to tax. Default "pre_tax". */
   taxBaseMode: TaxBaseMode;
 };
 
 export const DEFAULT_TAX_SETTINGS: TaxSettings = {
-  // S-19/S-20: single source of truth — these mirror the cart's inclusive-tax
-  // divisors (order-pricing-core.ts) so the client and server can never drift.
-  exciseRateBps: CANNABIS_EXCISE_TAX_BPS, // 3700
-  stateSalesRateBps: STATE_SALES_TAX_BPS, // 650
-  localSalesRateBps: LOCAL_CITY_SALES_TAX_BPS, // 280
+  // S-19/S-20 + GW-067: single source of truth. These are TODAY'S rates from the
+  // dated schedule the register uses, read fresh each time (getters) so a server
+  // that stays up over midnight on 12/31 does not keep the old rate.
+  get exciseRateBps() {
+    return salesTaxRatesToday().exciseBps;
+  },
+  get stateSalesRateBps() {
+    return salesTaxRatesToday().stateBps;
+  },
+  get localSalesRateBps() {
+    return salesTaxRatesToday().localBps;
+  },
   medicalEndorsement: false,
   // GW-010: line prices ARE tax-inclusive (schema contract, migration 0007) —
   // the old "pre_tax" default made reports tax the inclusive price when the
   // tax_settings row/column was absent.
   taxBaseMode: "tax_inclusive",
 };
+
+/**
+ * The same settings with the rates of ONE sale's own Pacific day (GW-067).
+ * Every report, return and export must use this per sale: a report run in
+ * January still shows December's sales at December's rate.
+ */
+export function taxSettingsForDay(settings: TaxSettings, saleDay: string): TaxSettings {
+  const r = salesTaxRatesOn(saleDay);
+  return {
+    exciseRateBps: r.exciseBps,
+    stateSalesRateBps: r.stateBps,
+    localSalesRateBps: r.localBps,
+    medicalEndorsement: settings.medicalEndorsement,
+    taxBaseMode: settings.taxBaseMode,
+  };
+}
 
 /** Combined sales-tax rate in basis points (state + local). */
 export function combinedSalesRateBps(s: TaxSettings): number {
@@ -247,7 +267,14 @@ export function computeCartTax(lines: CartTaxLine[], settings: TaxSettings): Car
 // DB loaders (thin wrappers).
 // ---------------------------------------------------------------------------
 
-/** Load the singleton tax settings (falls back to defaults). */
+/**
+ * Load the tax settings (falls back to defaults). The three rates are TODAY'S,
+ * from the dated schedule, never from the stored row: a number typed on the
+ * settings screen used to be able to disagree with what the register charged,
+ * and had to be changed by hand at midnight (GW-067). For a past sale use
+ * taxSettingsForDay(). The row still decides the endorsement mirror and the
+ * price base mode.
+ */
 export async function getTaxSettings(): Promise<TaxSettings> {
   try {
     const admin = createSupabaseAdminClient();
@@ -278,9 +305,9 @@ export async function getTaxSettings(): Promise<TaxSettings> {
       resolvedEndorsed = false;
     }
     return {
-      exciseRateBps: data.excise_rate_bps ?? DEFAULT_TAX_SETTINGS.exciseRateBps,
-      stateSalesRateBps: data.state_sales_rate_bps ?? DEFAULT_TAX_SETTINGS.stateSalesRateBps,
-      localSalesRateBps: data.local_sales_rate_bps ?? DEFAULT_TAX_SETTINGS.localSalesRateBps,
+      exciseRateBps: DEFAULT_TAX_SETTINGS.exciseRateBps,
+      stateSalesRateBps: DEFAULT_TAX_SETTINGS.stateSalesRateBps,
+      localSalesRateBps: DEFAULT_TAX_SETTINGS.localSalesRateBps,
       medicalEndorsement: !!data.medical_endorsement && resolvedEndorsed,
       taxBaseMode: mode,
     };

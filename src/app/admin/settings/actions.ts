@@ -21,7 +21,7 @@ import {
   saveTaxSettings,
   saveBoRates,
 } from "@/lib/admin/settings-store";
-import { getBoRates, getTaxSettings, type TaxBaseMode, type TaxSettings } from "@/lib/reports/tax";
+import { DEFAULT_TAX_SETTINGS, getBoRates, getTaxSettings, type TaxBaseMode, type TaxSettings } from "@/lib/reports/tax";
 import { getPricingSettings, type PricingSettings } from "@/lib/inventory/pricing";
 import { redirect } from "next/navigation";
 import { auditFactoryReset, reseedFiscalPeriods, runFactoryReset } from "@/lib/admin/reset-service";
@@ -71,13 +71,6 @@ export async function saveStoreProfileAction(fd: FormData): Promise<ActionResult
 
 // ── Tax settings ─────────────────────────────────────────────────────────────
 
-/** Convert a percent string (e.g. "37" or "6.5") to basis points. */
-function pctToBps(fd: FormData, key: string, fallback = 0): number {
-  const pct = Number(String(fd.get(key) ?? "").trim());
-  if (!Number.isFinite(pct) || pct < 0) return fallback;
-  return Math.round(pct * 100);
-}
-
 export async function saveTaxSettingsAction(fd: FormData): Promise<ActionResult> {
   const session = await requirePermission("settings.manage");
   const before = await getTaxSettings().catch(() => null);
@@ -89,9 +82,11 @@ export async function saveTaxSettingsAction(fd: FormData): Promise<ActionResult>
     rawMode === "pre_tax" || rawMode === "auto" ? (rawMode as TaxBaseMode) : "tax_inclusive";
 
   const next: TaxSettings = {
-    exciseRateBps: pctToBps(fd, "excisePct", before?.exciseRateBps ?? 3700),
-    stateSalesRateBps: pctToBps(fd, "stateSalesPct", before?.stateSalesRateBps ?? 650),
-    localSalesRateBps: pctToBps(fd, "localSalesPct", before?.localSalesRateBps ?? 280),
+    // GW-067: the rates are never read from the form. They are the law's, from
+    // the dated schedule the register uses; the stored columns only mirror them.
+    exciseRateBps: DEFAULT_TAX_SETTINGS.exciseRateBps,
+    stateSalesRateBps: DEFAULT_TAX_SETTINGS.stateSalesRateBps,
+    localSalesRateBps: DEFAULT_TAX_SETTINGS.localSalesRateBps,
     // Slice A-06 (OD-40): the endorsement has ONE authority, the owner switch
     // on /admin/medical (medical_endorsement_config), which mirrors
     // tax_settings.medical_endorsement. The tax form only SHOWS it; the form is
@@ -101,16 +96,6 @@ export async function saveTaxSettingsAction(fd: FormData): Promise<ActionResult>
     medicalEndorsement: before?.medicalEndorsement === true,
     taxBaseMode,
   };
-
-  // S-19 (fat-finger guard): the WA cannabis excise is 37% by statute
-  // (RCW 69.50.535). Any other value needs an explicit typed confirmation —
-  // the client asks for it; the server refuses without it.
-  if (next.exciseRateBps !== 3700 && String(fd.get("confirmExciseDeviation") ?? "") !== "1") {
-    return {
-      ok: false,
-      error: `Excise is set to ${(next.exciseRateBps / 100).toFixed(2)}% but the WA statutory rate is 37% (RCW 69.50.535). Confirm the deviation to save anyway.`,
-    };
-  }
 
   const res = await saveTaxSettings(next);
   if (!res.ok) return { ok: false, error: res.error };

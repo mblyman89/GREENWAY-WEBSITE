@@ -533,7 +533,7 @@ export function __runPriceExplainCoreTests(): { passed: number; failed: number }
   // Labels.
   ok(fmtMultiple(2.5) === "2.5×" && fmtMultiple(2) === "2×", "fmtMultiple");
   ok(priceTaxShortLabelFor("flower") === "46.3% tax", "short tax label");
-  ok(priceTaxDivisorFor("accessories") === NON_CANNABIS_TAX_INCLUSIVE_DIVISOR, "accessories divisor");
+  ok(priceTaxDivisorFor("accessories", "2026-12-31") === 1.093 && priceTaxDivisorFor("accessories", "2027-01-01") === 1.094, "accessories divisor");
 
   // Velocity planning.
   const now = new Date("2026-03-01T00:00:00Z");

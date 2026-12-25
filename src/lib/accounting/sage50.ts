@@ -12,7 +12,7 @@ import "server-only";
  *   DR  Cash/Card clearing              = total collected (base + sales tax + excise)
  *   CR  Sales – cannabis (pre-tax)
  *   CR  Sales – non-cannabis (pre-tax)
- *   CR  Sales Tax Payable (9.3%)
+ *   CR  Sales Tax Payable (the sale day's rate)
  *   CR  Cannabis Excise Tax Payable (37%)
  *   DR  Sales discounts (contra-revenue)   [optional, if mapped]
  *   DR  COGS
@@ -28,7 +28,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { getTaxSettings, getCannabisCategorySet, isCannabisCategory, applyBps } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory, applyBps } from "@/lib/reports/tax";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
 import {
@@ -172,12 +173,10 @@ export async function buildSage50Journal(fromISO: string, toISO: string): Promis
   }
 
   const admin = createSupabaseAdminClient();
-  const [tax, cannabisSet, lookups] = await Promise.all([
-    getTaxSettings(),
+  const [cannabisSet, lookups] = await Promise.all([
     getCannabisCategorySet(),
     buildCategoryAndCostLookup(admin),
   ]);
-  const combinedSalesBps = tax.stateSalesRateBps + tax.localSalesRateBps;
 
   // Completed orders in range. S-7: paged so busy months post completely.
   type Sage50OrderRow = { id: string; status: string; placed_at: string; completed_at: string | null };
@@ -252,12 +251,13 @@ export async function buildSage50Journal(fromISO: string, toISO: string): Promis
     // order-pricing-core.ts) — the GL journal books the PRE-TAX base and taxes
     // computed ON that base, so cash = base + taxes = the inclusive amount
     // actually collected.
+    const rates = salesTaxRatesOn(ymd); // GW-067: the sale day's own rates
     const base = preTaxLineBaseMinor({
       unitPriceMinorUnits: soldUnit,
       quantity: qty,
       isCannabis,
-      combinedSalesRateBps: combinedSalesBps,
-      exciseRateBps: tax.exciseRateBps,
+      combinedSalesRateBps: rates.combinedBps,
+      exciseRateBps: rates.exciseBps,
     });
     if (base <= 0) continue;
     // Discount in pre-tax terms so it stays commensurate with the sales lines.
@@ -265,12 +265,12 @@ export async function buildSage50Journal(fromISO: string, toISO: string): Promis
       unitPriceMinorUnits: regularUnit,
       quantity: qty,
       isCannabis,
-      combinedSalesRateBps: combinedSalesBps,
-      exciseRateBps: tax.exciseRateBps,
+      combinedSalesRateBps: rates.combinedBps,
+      exciseRateBps: rates.exciseBps,
     });
     const discount = Math.max(0, regularBase - base);
-    const salesTax = applyBps(base, combinedSalesBps);
-    const excise = isCannabis ? applyBps(base, tax.exciseRateBps) : 0;
+    const salesTax = applyBps(base, rates.combinedBps);
+    const excise = isCannabis ? applyBps(base, rates.exciseBps) : 0;
     const unitCost = l.product_id ? lookups.costLookup.get(l.product_id) ?? 0 : 0;
     const cogs = unitCost * qty;
 

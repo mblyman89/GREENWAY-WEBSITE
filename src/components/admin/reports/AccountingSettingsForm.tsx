@@ -9,7 +9,7 @@ const FIELDS: { name: string; key: keyof AccountingSettings; label: string; hint
   { name: "gl_cash_clearing", key: "glCashClearing", label: "Cash / card clearing", hint: "Debit — total collected" },
   { name: "gl_sales_cannabis", key: "glSalesCannabis", label: "Sales — cannabis", hint: "Credit — pre-tax" },
   { name: "gl_sales_non_cannabis", key: "glSalesNonCannabis", label: "Sales — non-cannabis", hint: "Credit — pre-tax" },
-  { name: "gl_sales_tax_payable", key: "glSalesTaxPayable", label: "Sales tax payable", hint: "Credit — 9.3%" },
+  { name: "gl_sales_tax_payable", key: "glSalesTaxPayable", label: "Sales tax payable", hint: "Credit — state + local" },
   { name: "gl_excise_tax_payable", key: "glExciseTaxPayable", label: "Excise tax payable", hint: "Credit — 37%" },
   { name: "gl_cogs", key: "glCogs", label: "Cost of goods sold", hint: "Debit" },
   { name: "gl_inventory", key: "glInventory", label: "Inventory asset", hint: "Credit — relief" },

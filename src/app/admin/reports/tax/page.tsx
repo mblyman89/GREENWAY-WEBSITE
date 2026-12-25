@@ -2,7 +2,7 @@
  * src/app/admin/reports/tax/page.tsx  (Run 4 / Slice 16)
  *
  * The "Tax" tab — WSLCB excise (37% cannabis-only) + DOR retail sales tax
- * (state 6.5% + local 2.8% = 9.3%). Monthly summary, per-category breakdown,
+ * (state + local, at each sale day's rate). Monthly summary, per-category breakdown,
  * and a printable / CSV export for filing.
  */
 import { ExportButtons } from "@/components/admin/reports/ExportButtons";
@@ -83,7 +83,7 @@ const typeColumns: ReportColumn<WaTaxTypeRow & Record<string, unknown>>[] = [
 const nonCannabisCatColumnsFor = (categoryLabel: (s: string) => string): ReportColumn<WaTaxCategoryRow & Record<string, unknown>>[] => [
   { key: "category", header: "Category", emphasis: true, render: (r) => categoryLabel(r.category) },
   { key: "baseMinor", header: "Taxable sales", align: "right", render: (r) => formatMinorCurrency(r.baseMinor) },
-  { key: "salesTaxMinor", header: "Sales tax (9.3%)", align: "right", emphasis: true, render: (r) => formatMinorCurrency(r.salesTaxMinor) },
+  { key: "salesTaxMinor", header: "Sales tax", align: "right", emphasis: true, render: (r) => formatMinorCurrency(r.salesTaxMinor) },
   { key: "units", header: "Units", align: "right", render: (r) => r.units.toLocaleString() },
 ];
 
@@ -128,9 +128,8 @@ export default async function TaxReportPage({
       {/* Rate banner */}
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-5 py-3 text-xs text-white/50">
         Rates in effect: <span className="font-bold text-white/80">{report.exciseRatePct.toFixed(2)}%</span> cannabis
-        excise · <span className="font-bold text-white/80">{report.combinedSalesRatePct.toFixed(2)}%</span> retail sales
-        tax (state {(report.settings.stateSalesRateBps / 100).toFixed(2)}% + local{" "}
-        {(report.settings.localSalesRateBps / 100).toFixed(2)}%)
+        excise · <span className="font-bold text-white/80">{report.rateText.combined}</span> retail sales
+        tax (state {report.rateText.state} + local {report.rateText.local})
         {report.settings.medicalEndorsement ? " · medical endorsement: ON" : ""}
       </div>
 
@@ -159,8 +158,8 @@ export default async function TaxReportPage({
 
       {/* State / local split */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="State sales tax (6.5%)" value={formatMinorCurrency(report.stateSalesTaxMinor)} accent="muted" />
-        <StatCard label="Local sales tax (2.8%)" value={formatMinorCurrency(report.localSalesTaxMinor)} accent="muted" />
+        <StatCard label={`State sales tax (${report.rateText.state})`} value={formatMinorCurrency(report.stateSalesTaxMinor)} accent="muted" />
+        <StatCard label={`Local sales tax (${report.rateText.local})`} value={formatMinorCurrency(report.localSalesTaxMinor)} accent="muted" />
         <StatCard label="Orders in range" value={report.orders.toLocaleString()} accent="muted" />
       </div>
 
@@ -243,7 +242,7 @@ export default async function TaxReportPage({
           <StatCard
             label="Sales tax on non-cannabis"
             value={formatMinorCurrency(report.nonCannabisSalesTaxMinor)}
-            hint={`${report.combinedSalesRatePct.toFixed(2)}% retail rate`}
+            hint={`Retail rate ${report.rateText.combined}`}
             accent="gold"
           />
           <StatCard label="Non-cannabis units" value={report.nonCannabisUnits.toLocaleString()} accent="muted" />

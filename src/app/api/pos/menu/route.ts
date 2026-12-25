@@ -762,7 +762,7 @@ async function handleGet(req: NextRequest): Promise<NextResponse> {
 
   // Phase 4 (G-29 items 1–2) — Other Inventory (non-cannabis goods) on the
   // register. ACTIVE catalog items with a price ship as their own `nc-<id>`
-  // cards (taxed 9.3%, no excise, never counted toward cannabis limits) and
+  // cards (sales tax, no excise, never counted toward cannabis limits) and
   // their barcodes join the scan index. A cannabis barcode always wins a
   // collision; a colliding Other Inventory code is left out. Best-effort.
   try {

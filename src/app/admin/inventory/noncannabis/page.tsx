@@ -383,7 +383,7 @@ export default async function NonCannabisInventoryPage({
           <div className="border-b border-[var(--admin-border)] px-5 py-4">
             <h2 className="text-sm font-bold text-[var(--admin-text)]">Register sales — last 30 days</h2>
             <p className="text-xs text-[var(--admin-text-faint)]">
-              Other Inventory sold at the register (voided sales left out). Revenue is before the 9.3% sales tax;
+              Other Inventory sold at the register (voided sales left out). Revenue is before sales tax;
               cost is the average unit cost at the moment of sale.
             </p>
           </div>
