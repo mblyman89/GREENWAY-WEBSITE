@@ -61,6 +61,16 @@ export type TbRow = {
   isAbnormal: boolean;
 };
 
+export type CashOnHand = {
+  vaultCents: number;
+  safeCountCents: number;
+  unsealedBagCents: number;
+  bagsToSeal: number;
+  oldestBag: string | null;
+  /** Null when the machine or its bank account has no reading. */
+  atm: { booksCents: number; machineCents: number; bankCents: number; inTransitCents: number } | null;
+};
+
 export type BooksHealthFacts = {
   todayIso: string;
   /** gl_trial_balance rows (posted, all time). */
@@ -87,6 +97,8 @@ export type BooksHealthFacts = {
   /** BA-15. Drawers since the cut-over whose close never reached the books. */
   drawers: { noEntry: DrawerRef[]; notReconciled: DrawerRef[] } | Unread;
   /** BA-15. Payees charged twice or more that nothing can file yet, most frequent first. */
+  /** GW-079: the cash accounts against what was last counted or read. */
+  cashOnHand: CashOnHand | Unread;
   payeesToSetUp: string[] | Unread;
   payrollSetup: { scheduleSet: boolean; activeEmployees: number; missingPay: readonly string[]; missingW4: readonly string[]; withoutBank: number } | Unread;
   /** The next payday this system runs, and the rates it still lacks. Null payday = no pay schedule yet. */
@@ -168,6 +180,7 @@ const LINK = {
   waTaxes: { label: "WA taxes", href: "/admin/books/wa-taxes" },
   regulatory: { label: "Regulatory Watch", href: "/admin/compliance/regulatory" },
   tills: { label: "Registers & Drawers", href: "/admin/registers" },
+  depositBags: { label: "Deposit Bags", href: "/admin/registers/deposit-bags" },
   tillHistory: { label: "Till history", href: "/admin/registers/history" },
   vendorRules: { label: "Bank → Vendor rules", href: "/admin/books/bank?tab=rules" },
   payrollRates: { label: "Payroll Rates", href: "/admin/books/payroll-rates" },
@@ -629,6 +642,42 @@ function checkDrawers(f: BooksHealthFacts): BooksHealthCheck {
   };
 }
 
+/** Same tolerance as a till count (ba5). */
+export const CASH_TOLERANCE_CENTS = 2_500;
+
+function checkCashOnHand(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "cash_on_hand";
+  const title = "Cash in the books is cash you have";
+  const links = [LINK.depositBags, LINK.drafts, LINK.ledger("greenway", "10100"), LINK.ledger("atm", "10300")];
+  if (isUnread(f.cashOnHand)) return unknownCheck(key, title, f.cashOnHand, links);
+  const c = f.cashOnHand;
+  const said: string[] = [];
+  const safeCents = c.safeCountCents + c.unsealedBagCents;
+  if (Math.abs(c.vaultCents - safeCents) > CASH_TOLERANCE_CENTS) {
+    said.push(`The books say ${money(c.vaultCents)} is in the vault; the last safe count plus unsealed deposit bags is ${money(safeCents)}`);
+  }
+  // Card-network money for the last few days is between the machine and the bank.
+  if (c.atm && Math.abs(c.atm.booksCents - c.atm.machineCents - c.atm.bankCents) > CASH_TOLERANCE_CENTS + c.atm.inTransitCents) {
+    said.push(`The books say the ATM business holds ${money(c.atm.booksCents)}; the machine and its bank account hold ${money(c.atm.machineCents + c.atm.bankCents)}`);
+  }
+  if (c.bagsToSeal > 0) said.push(`${c.bagsToSeal} counted deposit bag${c.bagsToSeal === 1 ? " is" : "s are"} waiting for you to seal${c.oldestBag ? ` (oldest ${c.oldestBag})` : ""}`);
+  if (said.length === 0) return { key, title, level: "ok", summary: "The vault and the ATM agree with the last count, the machine and the bank.", steps: [], links: [] };
+  const openingPosted = !isUnread(f.cutover) && f.cutover.greenwayOpeningPosted;
+  return {
+    key,
+    title,
+    level: openingPosted ? "critical" : "warning",
+    summary: `${said.join(". ")}.`,
+    steps: [
+      "Deposit Bags: seal each counted bag. Sealing takes its cash out of the vault.",
+      "Waiting to Post: approve the ATM loads. Each one takes its cash out of the vault and puts it in the ATM.",
+      "Bank \u2192 Cash deposits: clear each deposit the bank received.",
+      ...(openingPosted ? ["If a difference is left, count the safe and look through the ledger from the last day it agreed."] : ["The opening cash is not in the books until Sage closes, so a difference can remain until then."]),
+    ],
+    links,
+  };
+}
+
 function checkVendorRules(f: BooksHealthFacts): BooksHealthCheck {
   const key = "vendor_rules";
   const title = "Repeat vendors file themselves";
@@ -807,6 +856,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkTaxRates(f),
     checkCutover(f),
     checkDrawers(f),
+    checkCashOnHand(f),
     checkVendorRules(f),
     checkPayrollSetup(f),
     checkPayrollRates(f),
@@ -843,7 +893,7 @@ export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly 
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },
-  { title: "Opening balances", why: "Needs Sage's final numbers, and the entries above to be in.", keys: ["cutover", "negative_inventory", "books_vs_shelf"] },
+  { title: "Opening balances", why: "Needs Sage's final numbers, and the entries above to be in.", keys: ["cutover", "cash_on_hand", "negative_inventory", "books_vs_shelf"] },
   { title: "Close the month", why: "Last, because a closed month refuses new entries.", keys: ["month_close"] },
 ];
 

@@ -890,7 +890,7 @@
     "severity": "CRITICAL",
     "chapter": "18-drawers-and-cash.md",
     "title": "The vault in the books only grows: ATM loads and bank deposits never take cash out of it",
-    "status": "OPEN",
+    "status": "PARTLY FIXED (PR #2049); old loads and bags wait for the owner",
     "anchors": [
       "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
       "src/lib/accounting/seal-bag-posting-service.ts#postSealForBag",
@@ -919,7 +919,7 @@
     "severity": "CRITICAL",
     "chapter": "20-bank-and-cards.md",
     "title": "The bank deposit clearing screen can never work",
-    "status": "OPEN",
+    "status": "FIXED (PR #2049)",
     "anchors": [
       "src/lib/accounting/deposit-clearing-service.ts#undepositedBalanceMinor",
       "src/lib/accounting/deposit-clearing-service.ts#UNDEPOSITED_ACCOUNT"

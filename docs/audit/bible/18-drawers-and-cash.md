@@ -59,13 +59,13 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🔴 GW-079: The vault in the books only grows: ATM loads and bank deposits never take cash out of it
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (PR #2049); old loads and bags wait for the owner
 
 **Anchors**
 
-- `src/lib/accounting/cash-moves-service.ts:48` · `draftAtmLoad`
+- `src/lib/accounting/cash-moves-service.ts:51` · `draftAtmLoad`
 - `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`
-- `src/lib/accounting/deposit-clearing-service.ts:171` · `undepositedBalanceMinor`
+- `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`
 - `src/lib/accounting/bank-deposit-door-service.ts`
 
 **What happens.** Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.

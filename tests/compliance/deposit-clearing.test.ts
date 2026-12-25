@@ -60,7 +60,7 @@ vi.mock("@/lib/accounting/posting-service", () => ({
 type MockLine = {
   amount_cents: number;
   description?: string | null;
-  gl_journals: { status: string; journal_date: string; source_ref?: string | null };
+  gl_journals: { status: string; journal_date: string; source_ref?: string | null; reverses_journal_id?: string | null };
 };
 let LINES: MockLine[] = [];
 let READ_FAILS = false;
@@ -93,6 +93,16 @@ vi.mock("@/lib/supabase/admin", () => ({
         filters[col] = val;
         return q;
       },
+      is: (col: string, val: unknown) => {
+        filters[col] = val;
+        return q;
+      },
+      order: () => q,
+      range: (from: number, to: number) => {
+        filters.from = from;
+        filters.to = to;
+        return q;
+      },
       then: undefined as unknown,
     };
     // `eq` is awaited on the last call, so the chain must be thenable.
@@ -102,10 +112,13 @@ vi.mock("@/lib/supabase/admin", () => ({
       LAST_QUERY = { ...filters };
       if (READ_FAILS) return resolve({ data: null, error: { message: "boom" } });
       const wantStatus = filters["gl_journals.status"];
-      const wantAccount = filters["account_code"];
+      // gl_journal_lines has no account_code column. Postgres refuses it (GW-080).
+      if ("account_code" in filters) return resolve({ data: null, error: { message: "column does not exist" } });
+      const wantAccount = filters["gl_accounts.code"];
       const rows = LINES.filter(
         (l) =>
           l.gl_journals.status === wantStatus &&
+          !l.gl_journals.reverses_journal_id &&
           (wantAccount === UNDEPOSITED_ACCOUNT || wantAccount === undefined),
       ).map((l) => {
         // Postgres returns every SELECTED column on every row, null when empty
@@ -120,7 +133,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         }
         return { ...l, description: l.description ?? null };
       });
-      return resolve({ data: rows, error: null });
+      return resolve({ data: rows.slice(Number(filters.from ?? 0), Number(filters.to ?? 999) + 1), error: null });
     };
     return q;
   },
@@ -523,7 +536,8 @@ describe("books-95 · the balance is read, not taken on trust", () => {
 
   it("the balance is read from 10400 and no other account", async () => {
     await undepositedBalanceMinor();
-    expect(LAST_QUERY["account_code"]).toBe(UNDEPOSITED_ACCOUNT);
+    expect(LAST_QUERY["gl_accounts.code"]).toBe(UNDEPOSITED_ACCOUNT);
+    expect(LAST_QUERY["gl_journals.reverses_journal_id"]).toBeNull();
     expect(LAST_QUERY["table"]).toBe("gl_journal_lines");
   });
 
@@ -875,6 +889,23 @@ describe("books-96 · a banked day leaves the pool", () => {
       },
     ];
     expect(await undepositedBalanceMinor()).toBeNull();
+  });
+
+  it("GW-080: 1,500 lines are all counted, past the 1,000-row page", async () => {
+    LINES = Array.from({ length: 1500 }, () => ({
+      amount_cents: 100,
+      gl_journals: { status: "posted", journal_date: "2026-11-01" },
+    }));
+    expect((await undepositedBalanceMinor())?.balanceMinor).toBe(150_000);
+  });
+
+  it("GW-080: a reversal's own line is not counted as a second movement", async () => {
+    LINES = [
+      { amount_cents: 700, gl_journals: { status: "posted", journal_date: "2026-11-01" } },
+      { amount_cents: 900, gl_journals: { status: "reversed", journal_date: "2026-11-02" } },
+      { amount_cents: -900, gl_journals: { status: "posted", journal_date: "2026-11-02", reverses_journal_id: "j2" } },
+    ];
+    expect((await undepositedBalanceMinor())?.balanceMinor).toBe(700);
   });
 
   it("the query actually ASKS for `description`", async () => {

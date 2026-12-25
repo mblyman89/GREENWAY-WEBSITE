@@ -14,8 +14,11 @@ import "server-only";
 
 import { submitIntercompanyPair, submitJournal } from "@/lib/accounting/posting-service";
 import { buildTillOpenJournal } from "@/lib/accounting/register-cash-journal-core";
-import { planAtmVaultLoad, tillOpenSourceRef } from "@/lib/accounting/cash-moves-core";
+import { atmLoadsToDraft, planAtmVaultLoad, tillOpenSourceRef, type AtmLoadRow } from "@/lib/accounting/cash-moves-core";
+import { CUTOVER_DATE } from "@/lib/accounting/cutover-core";
 import { getRegister, getSession } from "@/lib/registers/store";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 
 export type CashMoveResult = { ok: boolean; message: string };
 
@@ -62,4 +65,35 @@ export async function draftAtmLoad(input: { loadDate: string; amountCents: numbe
     assumptionNote: p.assumptionNote,
   });
   return { ok: r.ok, message: r.ok ? `${p.memo}: ${r.message}` : r.message };
+}
+
+export type AtmLoadsDrafted = { drafted: number; refused: number; note: string | null };
+
+/**
+ * Draft the store -> ATM entry for every load the machine reported since the
+ * cut-over that the books do not have yet (GW-079). Drafts only: the owner
+ * approves them on Waiting to Post. Runs after the morning ATM sync.
+ */
+export async function draftMissingAtmLoads(since: string = CUTOVER_DATE): Promise<AtmLoadsDrafted> {
+  const db = createSupabaseAdminClient();
+  const loads = await pagedAllChecked<AtmLoadRow>(async (from, to) => {
+    const r = await db.from("atm_cash_loads").select("id, load_date, loaded_at, cash_load_cents").gte("load_date", since).order("id").range(from, to);
+    return { rows: (r.data ?? []) as AtmLoadRow[], ok: !r.error };
+  });
+  const have = await pagedAllChecked<{ source_ref: string }>(async (from, to) => {
+    const r = await db.from("gl_journals").select("source_ref").like("source_ref", "atm-load:%").order("id").range(from, to);
+    return { rows: (r.data ?? []) as { source_ref: string }[], ok: !r.error };
+  });
+  if (!loads.verdict.complete || !have.verdict.complete) {
+    return { drafted: 0, refused: 0, note: "The ATM loads or their entries could not be read, so none were drafted." };
+  }
+  const todo = atmLoadsToDraft(loads.rows, new Set(have.rows.map((r) => r.source_ref)));
+  let drafted = 0;
+  const refusals: string[] = [];
+  for (const l of todo) {
+    const r = await draftAtmLoad(l);
+    if (r.ok) drafted++;
+    else refusals.push(`${l.loadDate}: ${r.message}`);
+  }
+  return { drafted, refused: refusals.length, note: refusals[0] ?? null };
 }

@@ -19,7 +19,7 @@
 select count(*) as loads, sum(cash_load_cents)/100.0 as dollars, min(load_date), max(load_date),
        count(distinct terminal_id) as terminals
 from public.atm_cash_loads where load_date >= date '2026-11-01';
--- expect 91 loads, $238,540.00, 1 terminal
+-- expect 94 loads, $247,100.00 as of 12/24/2026 (more if the ATM was loaded since), 1 terminal
 select count(*) as already_drafted from public.gl_journals where source_ref like 'atm-load:%';
 -- expect 0 the first time (a re-run is safe: every half answers "duplicate")
 
@@ -71,7 +71,7 @@ join public.gl_entities e on e.id = j.entity_id
 join public.gl_journal_lines l on l.journal_id = j.id
 where j.source_ref like 'atm-load:%'
 group by e.code, j.status order by 1, 2;
--- expect: atm draft 91 $238,540.00 · greenway draft 91 $238,540.00
+-- expect: the count and dollars Step 1 printed, once for atm and once for greenway
 select count(*) as unpaired from (
   select intercompany_ref from public.gl_journals where source_ref like 'atm-load:%'
   group by intercompany_ref having count(*) <> 2) x;
@@ -82,5 +82,5 @@ select count(*) as unpaired from (
 -- Each row carries the "Has an assumption" flag (the loan wording above), which
 -- is why "Select all routine" skips them. Post both halves together (same
 -- screen, same press) so 36000 nets to zero across the two sets of books.
--- After posting: Vault 10100 drops by $238,540 (the overstatement found in BA-5)
--- and the ATM books show $238,540 loaded.
+-- After posting: Vault 10100 drops by the Step 1 total (the overstatement found in BA-5)
+-- and the ATM books show the same total loaded.
