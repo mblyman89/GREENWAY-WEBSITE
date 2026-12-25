@@ -105,7 +105,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | Data fix in `docs/sql/` | State |
 |---|---|
 | `ba5_till_close_tolerance_25` | **Not run** |
-| `ba5b_seal_and_bank_old_bags`, `ba5c_draft_atm_loads`, `ba5d_draft_cash_withdrawals` | **Not run.** ba5c expects 91 loads for $238,540; there are now 94 for $247,100. Refresh it first |
+| `ba5b_seal_and_bank_old_bags`, `ba5c_draft_atm_loads`, `ba5d_draft_cash_withdrawals` | **Not run.** ba5b failed on 12/25 (nothing changed) and was rewritten: paste the whole file, nothing to fill in. ba5c expects 91 loads for $238,540; there are now 94 for $247,100. Refresh it first |
 | `ba4c_credit_bills_and_check_7182` | Leaves 3 bills in draft |
 | `ba10_bank_accounts_debit_normal` | Appears run |
 | `bk1`, `bk2`, `bk3` | Done in effect |
