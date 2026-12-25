@@ -98,9 +98,8 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 **Anchors**
 
-- `src/lib/orders/order-pricing-core.ts:0` · `LOCAL_CITY_SALES_TAX_BPS`
-- `src/lib/accounting/sale-journal-core.ts:0` · `SALES_TAX_BPS`
-- `src/lib/accounting/sale-journal-core.ts:0` · `CANNABIS_INCLUSIVE_BPS`
+- `src/lib/orders/order-pricing-core.ts`
+- `src/lib/accounting/sale-journal-core.ts`
 - `src/lib/pos/receipt-tax-core.ts`
 - `src/lib/reports/tax-base-core.ts`
 - `src/lib/reports/tax.ts:278` · `getTaxSettings`

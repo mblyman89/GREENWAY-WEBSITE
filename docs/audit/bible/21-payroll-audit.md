@@ -119,14 +119,14 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🔴 GW-070: Federal unemployment tax (FUTA) is calculated about nine times too high
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
 - `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`
 - `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`
 - `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`
-- `src/lib/payroll/payroll-withholding-guidance-core.ts:0` · `Your FUTA credit under section 3302`
+- `src/lib/payroll/payroll-withholding-guidance-core.ts`
 
 **What happens.** The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.
 
@@ -189,13 +189,13 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🔴 GW-081: A salaried person is paid $0.00 with no warning
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
 - `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`
 - `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`
-- `src/lib/payroll/pay-run-store.ts:0` · `grossWagesCents: hours?.grossCents`
+- `src/lib/payroll/pay-run-store.ts`
 
 **What happens.** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 
@@ -219,7 +219,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🔴 GW-082: The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
@@ -269,7 +269,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-100: The WA Cares exemption is ignored
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
@@ -350,7 +350,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-103: The W-2 Social Security check only works for 2026
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
@@ -427,7 +427,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-129: Two garnishments on one paycheck can take more than the legal limit
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
@@ -520,11 +520,11 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
-**Status:** OPEN
+**Status:** FIXED (PR #2045)
 
 **Anchors**
 
-- `src/lib/payroll/ytd-core.ts:0` · `OASDI_WAGE_BASE_2026_CENTS`
+- `src/lib/payroll/ytd-core.ts`
 
 **What happens.** The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.
 
