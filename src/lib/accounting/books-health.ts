@@ -33,7 +33,7 @@ import { KIND_SPEC, PAYROLL_STARTS, openObligations, type Obligation } from "@/l
 import { loadPayrollOwing } from "@/lib/payroll/payroll-payment-store";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { tillCloseSourceRef } from "@/lib/registers/drawer-posting-service";
-import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
+import { chunkedIn } from "@/lib/supabase/chunked-in";
 import {
   buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS,
   type BooksHealthFacts, type BooksHealthReport, type CashOnHand, type DrawerRef, type PaymentDue, type TbRow, type Unread,
@@ -89,14 +89,6 @@ async function readTrialBalance(db: Admin): Promise<TbRow[]> {
 const ATM_TRANSIT_DAYS = 5;
 
 type BagRow = { business_day: string; status: string; morning_count_minor: number | null; night_count_minor: number | null };
-
-/** Every row, page by page; a failed page throws instead of reading as "none". */
-const allRows = <T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) =>
-  pagedAll<T>(async (from, to) => {
-    const { data, error } = await page(from, to);
-    if (error) throw new Error(error.message);
-    return (data ?? []) as T[];
-  });
 
 /** GW-079: the vault and the ATM in the books, against the counts and readings. */
 async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string): Promise<CashOnHand> {
