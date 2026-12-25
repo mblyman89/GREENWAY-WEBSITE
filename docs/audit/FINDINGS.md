@@ -170,11 +170,11 @@
 - **Status:** OPEN
 
 ### GW-067 — Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%
-- **Where:** `src/lib/orders/order-pricing-core.ts:30` · `LOCAL_CITY_SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:98` · `SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:101` · `CANNABIS_INCLUSIVE_BPS`; `src/lib/pos/receipt-tax-core.ts`; `src/lib/reports/tax-base-core.ts`; `src/lib/reports/tax.ts:251` · `getTaxSettings`; `src/lib/checkout/estimator-core.ts`; `src/lib/medical/medical-sale-core.ts`; `src/lib/leafly/order-cart-core.ts`; `src/lib/inventory/price-correction-core.ts`; `src/lib/accounting/refund-journal-core.ts`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/orders/order-pricing-core.ts:0` · `LOCAL_CITY_SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:0` · `SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:0` · `CANNABIS_INCLUSIVE_BPS`; `src/lib/pos/receipt-tax-core.ts`; `src/lib/reports/tax-base-core.ts`; `src/lib/reports/tax.ts:278` · `getTaxSettings`; `src/lib/checkout/estimator-core.ts`; `src/lib/medical/medical-sale-core.ts`; `src/lib/leafly/order-cart-core.ts`; `src/lib/inventory/price-correction-core.ts`; `src/lib/accounting/refund-journal-core.ts`. Fix card: `bible/22-taxes.md`.
 - **What:** Kitsap County adds 0.1% on 1/1/2027, so the combined Port Orchard rate becomes 9.4%. The register, receipts, ledger, refunds, estimator, Leafly and medical code all use the constant 930 (650 + 280). The tax reports instead read the `tax_settings` row. Changing the setting alone would make the reports use 9.4% while the register and the books still use 9.3%. Neither side knows which rate applied on which date.
 - **Why it matters:** From the first sale of 2027 every receipt would show the wrong sales tax, the sales tax liability would be short, and the DOR return would not match the ledger. The amount is small (about 0.1% of pre-tax sales, roughly $170 a month at current volume) but it is wrong on every receipt.
 - **Recommendation:** Add ONE dated rate schedule (rate, effective date, source) in a pure core. Reuse the pattern of `TAX_RATE_REGISTRY` and `rateForPeriod` in tax-rate-verification-core.ts; do not invent a second one. Pick the rate by the sale's Pacific completion date. A refund uses the ORIGINAL sale's date. An offline sale uses the time it was rung up, not the time it synced. Make every consumer above ask that function. Remove 930, 280, 1.463, 1.093, 14630 and 10930 as literals outside it. The iPad bundle must carry both rates and their dates, because a register can be open and offline across midnight. Make `tax_settings` read the same schedule, or show a warning when the row disagrees with it. Ship before 1/1/2027. If it cannot ship in time, the owner must not change the setting alone.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2044, 85714ed)
 
 ### GW-068 — 895 cannabis sale lines ($17,292.86) were sold but never reported to the state
 - **Where:** `src/lib/compliance/ccrs-batch.ts:527` · `readRestockItems`; `src/lib/compliance/ccrs-lot-product-core.ts:28` · `LOT_PRODUCT_NOT_IN_MENU_REASON`; `src/lib/compliance/ccrs-ledger-core.ts`; `src/app/api/pos/menu/route.ts:591` · `LOTS WITH NO MENU PRODUCT`; `src/lib/pos/register-fix-later-core.ts`; `src/app/admin/inventory/fix-later/page.tsx`; `src/lib/compliance/ccrs-held-back-fix-core.ts`. Fix card: `bible/24-ccrs-audit.md`.
@@ -184,7 +184,7 @@
 - **Status:** OPEN
 
 ### GW-070 — Federal unemployment tax (FUTA) is calculated about nine times too high
-- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1333` · `computeFutaForPeriod`; `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`; `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`; `src/lib/payroll/payroll-withholding-guidance-core.ts:898` · `Your FUTA credit under section 3302`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`; `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`; `src/lib/payroll/payroll-withholding-guidance-core.ts:0` · `Your FUTA credit under section 3302`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.
 - **Why it matters:** Each employee would show $392.00 a year instead of $42.00. For nine people that is $3,528.00 instead of $378.00, booked as an expense and deposited. It would not match Sage or Form 940.
 - **Recommendation:** Set the credit to 5.4% when state tax is paid on time and there is no credit reduction. Keep the late-payment (90%) and credit-reduction branches. The state rate must still be known for SUTA, but must not change FUTA. Correct the wrong self-test, the guidance text and the comment. Form 940 code already uses 0.6%; make the two tie. Ship before the first payday, 1/8/2027.
@@ -212,14 +212,14 @@
 - **Status:** OPEN
 
 ### GW-074 — Refunds have never reached the ledger
-- **Where:** `src/lib/accounting/refund-posting-service.ts:321` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** The code that turns a day's refunds into an entry is written and tested, but the only thing that calls it is a button on the Drafts page. It has never been pressed. No scheduled job and no sale step does it.
 - **Why it matters:** Revenue, excise and sales tax are overstated by every refund, and till cash in the books is higher than the real cash.
 - **Recommendation:** Today, no code: press the button for each refund day. The list of days is in s3_returns; the page shows them. Then post refunds at the moment they happen, the way postSaleForOrder does for sales, using the same day function so there is one path. Cost side: a restocked item goes back to inventory at its original cost; a destroyed item does not (see GW-078). Add a daily catch-up and a Books Health line: 'refunds without an entry'.
 - **Status:** OPEN
 
 ### GW-075 — Seven sales that customers paid for never completed
-- **Where:** `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`; `src/lib/orders/completion-gate.ts:108` · `runCompletionGate`; `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`; `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`; `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** The register lets the clerk sell the item and takes the money. When the sale reaches the server, the completion check refuses an expired edible and parks the sale. The money is in the drawer but there is no completed order, no ledger entry, no CCRS row and no stock reduction.
 - **Why it matters:** Cash without a sale, unreported excise and sales tax, and a state report that is short. The check protects the state's rule against expired edibles, but it runs too late to protect anything.
 - **Recommendation:** First run docs/sql false-expiry fix (dry run, then real), then finish the seven from Sync Exceptions. Refuse BEFORE payment: the register menu already carries expired lots. Block an expired edible at scan with a manager message, online and offline. After payment never refuse. Complete the sale, record the violation, and alert the owner, because the product already left the store. This matches 'Everything must sell. No exceptions. We will fix it all later.' Same for loyalty checks: complete the sale and record the points problem.
@@ -240,14 +240,14 @@
 - **Status:** OPEN
 
 ### GW-081 — A salaried person is paid $0.00 with no warning
-- **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts:324` · `grossWagesCents: hours?.grossCents`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts:0` · `grossWagesCents: hours?.grossCents`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 - **Why it matters:** An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.
 - **Recommendation:** Add the salary per period to the pay record and use it as gross. Until then refuse the run with a plain message naming the person.
 - **Status:** OPEN
 
 ### GW-082 — The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
-- **Where:** `src/lib/accounting/payroll-posting-service.ts:144` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:228` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/accounting/payroll-posting-service.ts:149` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
 - **What:** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
 - **Why it matters:** The first payroll on 1/8 can be paid but not booked.
 - **Recommendation:** Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study. Show the missing splits on the payroll checklist before the run, not after it.
@@ -1141,7 +1141,7 @@
 - **Status:** OPEN
 
 ### GW-093 — Seventeen returned items have waited for destruction since 11/2
-- **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:186` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
+- **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:187` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
 - **What:** Returns marked 'destroy' create a destruction record that starts in quarantine. No one has moved any of them on.
 - **Why it matters:** Marijuana waste must be recorded and made unusable under WAC 314-55-097. Items that sit unfinished look like missing product.
 - **Recommendation:** Add a count of overdue destructions to the daily owner list. Show the exact next step on each one.
@@ -1183,14 +1183,14 @@
 - **Status:** OPEN
 
 ### GW-100 — The WA Cares exemption is ignored
-- **Where:** `src/lib/payroll/pay-run-core.ts:587` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:586` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-core.ts:602` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:601` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The pay run always passes 'no exemption', even if one is recorded on the employee.
 - **Why it matters:** 0.58% would be taken from someone the state has exempted, and must be paid back.
 - **Recommendation:** Read the exemption and its approval document from the employee record and pass them in. The engine already handles them.
 - **Status:** OPEN
 
 ### GW-101 — Corporate officers may not be covered by state unemployment, and there is no setting for it
-- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1333` · `computeFutaForPeriod`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** RCW 50.04.165 says officer services are not covered employment unless the company elects to cover all officers under RCW 50.24.160. The app always charges SUTA.
 - **Why it matters:** The company could pay and report state unemployment tax for officers who are not covered, or owe a written notice it never gave.
 - **Recommendation:** Add an officer flag and an 'elected coverage' setting with a document. If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages need checking first (UNVERIFIED).
@@ -1204,7 +1204,7 @@
 - **Status:** OPEN
 
 ### GW-103 — The W-2 Social Security check only works for 2026
-- **Where:** `src/lib/payroll/form-w2-core.ts:819` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** `box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.
 - **Why it matters:** The first W-2s this system makes will be for 2027, without that safety check.
 - **Recommendation:** Derive the limit from the rates registry for the year asked for. Remove the 2026 default in ytd-core. Make the year required.
@@ -1225,14 +1225,14 @@
 - **Status:** OPEN
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
-- **Where:** `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:442` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:251` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:438` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:278` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
 - **What:** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
 - **Why it matters:** A zero or short return looks finished. The warning is text the owner can miss.
 - **Recommendation:** If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts. Disable the export and sign-off buttons while there is a read failure. Surface the failed insert in `logExciseReturnBatch`. Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`.
 - **Status:** OPEN
 
 ### GW-107 — The DOR figures do not subtract refunds, but the LIQ-1295 does
-- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:98` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:98` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
 - **What:** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.
 - **Why it matters:** The store overpays sales tax and B&O by a little each month, and the two returns do not agree with each other or with a ledger that books refunds.
 - **Recommendation:** Subtract refunds in wa-tax.ts using the same reader the excise return uses. Do not write a second one. Date basis must match GW-074 (refund day). Show returns as their own deduction line, because the DOR return asks for deductions separately. A partial refund is NOT automatically deductible under WAC 458-20-278. Flag it for review.
@@ -1299,6 +1299,20 @@
 - **What:** Each order is limited correctly by itself. When there are several, the only combined limit is the whole of disposable pay. So two ordinary creditor orders take 25% each, and two support orders can take the entire check.
 - **Why it matters:** Federal law limits the total taken, not each order. The employer could owe the employee money that was wrongly withheld.
 - **Recommendation:** Track the total taken so far on the check, and limit each later order to what its own combined limit leaves. Ordinary orders (creditor, consumer debt, student loan): nothing more once 25% or more has already been taken. Support: total taken may not pass 50% to 65%, as the order states. Count tax levies that come first toward the total, as example (i) in 29 CFR 870.11(b)(2) does. Read the Washington rules for several creditor writs and for child support before coding. They were not checked in this audit.
+- **Status:** OPEN
+
+### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
+- **Where:** `src/lib/payroll/pay-run-store.ts:186` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
+- **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
+- **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
+- **Status:** OPEN
+
+### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:561` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:228` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
+- **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
+- **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form.
 - **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 
@@ -1724,7 +1738,7 @@
 - **Status:** OPEN
 
 ### GW-117 — The Social Security wage limit defaults to 2026 when the year is not passed
-- **Where:** `src/lib/payroll/ytd-core.ts:53` · `OASDI_WAGE_BASE_2026_CENTS`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/ytd-core.ts:0` · `OASDI_WAGE_BASE_2026_CENTS`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.
 - **Why it matters:** A forgotten argument in January gives last year's limit with no error.
 - **Recommendation:** Make the year a required argument.
@@ -1958,7 +1972,7 @@
 <!-- AUDIT-2026-12:START HARDENING, generated: edit bible/findings.json -->
 
 ### GW-077 — The completion check does not look at lab results
-- **Where:** `src/lib/orders/completion-gate.ts:108` · `runCompletionGate`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** A comment in the menu route says the completion gate stops a sale of a lot that failed testing. It does not: nothing in the gate reads lab results. If reading lab results fails while the menu is built, those lots are still offered.
 - **Why it matters:** Selling a lot that failed testing would break WAC 314-55-102. Nothing has failed so far, so this is a missing backstop, not an event.
 - **Recommendation:** In the menu route, treat a failed lab read as 'unknown' and show the lot with a warning, but block a known fail. In the gate, record (not refuse, after payment) a sale of a failed lot and alert. Correct the comment. List the 63 lots with an empty result for the owner to check against the certificate.

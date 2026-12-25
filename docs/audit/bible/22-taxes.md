@@ -94,16 +94,16 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 ### 🔴 GW-067: Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%
 
-**Status:** OPEN
+**Status:** FIXED (PR #2044, 85714ed)
 
 **Anchors**
 
-- `src/lib/orders/order-pricing-core.ts:30` · `LOCAL_CITY_SALES_TAX_BPS`
-- `src/lib/accounting/sale-journal-core.ts:98` · `SALES_TAX_BPS`
-- `src/lib/accounting/sale-journal-core.ts:101` · `CANNABIS_INCLUSIVE_BPS`
+- `src/lib/orders/order-pricing-core.ts:0` · `LOCAL_CITY_SALES_TAX_BPS`
+- `src/lib/accounting/sale-journal-core.ts:0` · `SALES_TAX_BPS`
+- `src/lib/accounting/sale-journal-core.ts:0` · `CANNABIS_INCLUSIVE_BPS`
 - `src/lib/pos/receipt-tax-core.ts`
 - `src/lib/reports/tax-base-core.ts`
-- `src/lib/reports/tax.ts:251` · `getTaxSettings`
+- `src/lib/reports/tax.ts:278` · `getTaxSettings`
 - `src/lib/checkout/estimator-core.ts`
 - `src/lib/medical/medical-sale-core.ts`
 - `src/lib/leafly/order-cart-core.ts`
@@ -188,9 +188,9 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 **Anchors**
 
-- `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`
-- `src/lib/compliance/excise-return.ts:442` · `logExciseReturnBatch`
-- `src/lib/reports/tax.ts:251` · `getTaxSettings`
+- `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`
+- `src/lib/compliance/excise-return.ts:438` · `logExciseReturnBatch`
+- `src/lib/reports/tax.ts:278` · `getTaxSettings`
 
 **What happens.** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
 
@@ -219,7 +219,7 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 **Anchors**
 
 - `src/lib/reports/wa-tax.ts`
-- `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`
+- `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`
 - `src/lib/compliance/taxes-owed-core.ts:98` · `buildTaxMonths`
 
 **What happens.** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.
