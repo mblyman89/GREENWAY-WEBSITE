@@ -222,7 +222,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
 | 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | OPEN |
+| 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | FIXED (PR #2050); its file reaches main with that PR |
 | 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
