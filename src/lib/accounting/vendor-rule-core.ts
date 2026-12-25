@@ -529,7 +529,8 @@ export function __fixtureVendorRule(over: Partial<VendorRule> = {}): VendorRule 
 }
 
 export function __runVendorRuleCoreTests(): void {
-  const rule = __fixtureVendorRule();
+  // A made-up payee: Astound itself now has a built-in landholding rule (GW-096).
+  const rule = __fixtureVendorRule({ matchValue: "ACME BROADBAND" });
   const charge = (payee: string, amountCents: number, date: string, entity: RuleEntity = "greenway"): PastCharge => ({
     transactionId: `${payee}-${date}`,
     payee,
@@ -540,14 +541,16 @@ export function __runVendorRuleCoreTests(): void {
   });
   const cls = (m: string, rs: readonly VendorRule[], e: string | null = "greenway") => classifyWithVendorRules(m, rs, e);
 
+  const astound = cls("Astound Broadband", []).classification;
+  ok("Astound is a landholding bill with no rule needed", astound.ok && astound.entity === "landholding" && astound.account === "70020");
   // The owner's rule is used, and beats a built-in one for the same payee.
-  ok("unknown payee is refused without a rule", !cls("Astound Broadband", []).classification.ok);
-  ok("owner rule classifies it", cls("Astound Broadband", [rule]).rule?.id === "r1");
+  ok("unknown payee is refused without a rule", !cls("Acme Broadband", []).classification.ok);
+  ok("owner rule classifies it", cls("Acme Broadband", [rule]).rule?.id === "r1");
   const pse = __fixtureVendorRule({ id: "pse", matchValue: "PUGET SOUND ENERGY", account: "70020" });
   const p = cls("Puget Sound Energy", [pse]);
   ok("owner rule beats the seed", p.classification.ok && p.classification.entity === "greenway" && p.rule?.id === "pse");
-  ok("a rule that is off is ignored", !cls("Astound Broadband", [{ ...rule, active: false }]).classification.ok);
-  ok("a rule on other books is ignored", !cls("Astound Broadband", [{ ...rule, entity: "atm" }]).classification.ok);
+  ok("a rule that is off is ignored", !cls("Acme Broadband", [{ ...rule, active: false }]).classification.ok);
+  ok("a rule on other books is ignored", !cls("Acme Broadband", [{ ...rule, entity: "atm" }]).classification.ok);
   const seeded = cls("Google Cloud", []);
   ok("seeds never report an owner rule", seeded.rule === null && cls("AMAZON", [rule]).rule === null);
 
@@ -559,8 +562,8 @@ export function __runVendorRuleCoreTests(): void {
   for (const n of ["Puget Sound Energy", "Check Point Software", "Google", "Waste Management", "Resend"]) ok(`${n} is not held`, notAnExpense(n) === null);
 
   // Checking a new rule.
-  const history = [charge("Washington Department of Revenue", 5, "2026-11-01"), charge("ASTOUND BROADBAND", 20_312, "2026-10-01"), charge("ASTOUND BROADBAND", 20_343, "2026-11-01"), charge("ASTOUND BROADBAND", 999, "2026-11-01", "atm")];
-  const good = checkRule({ matchKind: "merchant_exact", payee: "Astound Broadband", account: "73040", entity: "greenway" }, [], history);
+  const history = [charge("Washington Department of Revenue", 5, "2026-11-01"), charge("ACME BROADBAND", 20_312, "2026-10-01"), charge("ACME BROADBAND", 20_343, "2026-11-01"), charge("ACME BROADBAND", 999, "2026-11-01", "atm")];
+  const good = checkRule({ matchKind: "merchant_exact", payee: "Acme Broadband", account: "73040", entity: "greenway" }, [], history);
   ok("a good rule passes and shows only its own books' charges", good.ok && good.caught.length === 2);
   ok("contains that sweeps up a tax agency is refused", !checkRule({ matchKind: "merchant_contains", payee: "Washington", account: "76010", entity: "greenway" }, [], history).ok);
   ok("short contains is refused", !checkRule({ matchKind: "merchant_contains", payee: "AB", account: "76010", entity: "greenway" }, [], []).ok);
@@ -579,9 +582,9 @@ export function __runVendorRuleCoreTests(): void {
   // Usual amount and auto-post.
   ok("the charge itself is not its own yardstick", usualAmountCents(rule, history, "2026-11-01") === null);
   ok("median of two", usualAmountCents(rule, history, "2026-12-01") === 20_327);
-  ok("one spike does not move the usual amount", usualAmountCents(rule, [...history, charge("ASTOUND BROADBAND", 999_999, "2026-11-15")], "2026-12-01") === 20_343);
+  ok("one spike does not move the usual amount", usualAmountCents(rule, [...history, charge("ACME BROADBAND", 999_999, "2026-11-15")], "2026-12-01") === 20_343);
   ok("no template, no auto-post", !decideAutoPost(rule, history, "2026-12-01").auto);
-  const on = __fixtureVendorRule({ autoPost: { templateCode: "T", active: true, tolMilliPct: 10_000, maxCents: 30_000 } });
+  const on = __fixtureVendorRule({ ...rule, autoPost: { templateCode: "T", active: true, tolMilliPct: 10_000, maxCents: 30_000 } });
   const d = decideAutoPost(on, history, "2026-12-01");
   ok("approved rule asks to post against the usual amount", d.auto && d.expectedCents === 20_327);
   ok("too little history stays a draft and says so", (() => { const r = decideAutoPost(on, [], "2026-12-01"); return !r.auto && r.why !== null; })());
@@ -589,7 +592,7 @@ export function __runVendorRuleCoreTests(): void {
 
   // The to-do list.
   const todo = payeesToSetUp([...history, charge("Puget Sound Energy", 1, "2026-10-01"), charge("Puget Sound Energy", 2, "2026-11-01"), charge("Once Only", 1, "2026-11-01")], []);
-  ok("lists repeat payees with no usable rule", todo.map((t) => t.payee).join() === "ASTOUND BROADBAND,Puget Sound Energy");
+  ok("lists repeat payees with no usable rule", todo.map((t) => t.payee).join() === "ACME BROADBAND,Puget Sound Energy");
   ok("flags a building cost", todo[1].buildingCost && todo[1].suggestedAccount === "70020");
   ok("a rule clears it", payeesToSetUp(history, [rule]).length === 0);
 }
