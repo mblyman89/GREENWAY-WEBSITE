@@ -47,7 +47,7 @@ describe("applyLoyaltyToPricedLines", () => {
     const applied = applyLoyaltyToPricedLines([mk("v1", 1000, 2), mk("v2", 2000)], {
       v1: 100,
       v2: 300,
-    });
+    }, "2026-12-31");
     expect(applied.lines[0].unitPriceMinor).toBe(900);
     expect(applied.lines[0].loyaltyDiscountMinor).toBe(100);
     expect(applied.lines[1].unitPriceMinor).toBe(1700);
@@ -56,18 +56,18 @@ describe("applyLoyaltyToPricedLines", () => {
       computeOrderTotals([
         { category: "flower", quantity: 2, unitPriceMinorUnits: 900, regularPriceMinorUnits: 1000 },
         { category: "flower", quantity: 1, unitPriceMinorUnits: 1700, regularPriceMinorUnits: 2000 },
-      ]).totalMinorUnits,
+      ], "2026-12-31").totalMinorUnits,
     );
   });
 
   it("leaves unmatched variants untouched", () => {
-    const untouched = applyLoyaltyToPricedLines([mk("v1", 1000)], { v9: 100 });
+    const untouched = applyLoyaltyToPricedLines([mk("v1", 1000)], { v9: 100 }, "2026-12-31");
     expect(untouched.lines[0].unitPriceMinor).toBe(1000);
     expect(untouched.appliedMinor).toBe(0);
   });
 
   it("clamps a corrupted over-large reduction at the 1-cent floor", () => {
-    const clamped = applyLoyaltyToPricedLines([mk("v1", 100)], { v1: 500 });
+    const clamped = applyLoyaltyToPricedLines([mk("v1", 100)], { v1: 500 }, "2026-12-31");
     expect(clamped.lines[0].unitPriceMinor).toBe(1);
     expect(clamped.lines[0].loyaltyDiscountMinor).toBe(99);
   });

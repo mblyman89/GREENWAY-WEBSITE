@@ -84,7 +84,7 @@ The 37% cannabis excise inside a tax-inclusive price is separated from the retai
 - Builds the entry: `src/lib/accounting/sale-journal-core.ts#buildSaleJournal`
 - Posts the entry: `src/lib/accounting/sale-posting-service.ts#postSaleForOrder`
 
-- **exists: PRESENT** -- sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / 14630), sales tax on the excise-exclusive base; credits 32000 and 32100 separately.
+- **exists: PRESENT** -- sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / (10000 + 3700 + the sale day's sales tax)), sales tax on the excise-exclusive base; credits 32000 and 32100 separately.
 - **reachable: PRESENT** -- books-82: orders-store.ts#setOrderStatus -> postSaleForOrder on completion. MEASURED 2026-12 (BK17): 6,388 pos_sale lines on 32000 and 6,400 on 32100.
 - **correct: PRESENT** -- The split is DERIVED from the paid price (both rates are statutory), so the orders table needs no excise column. Accessories carry sales tax and no excise (asserted in the builder self-test). Sub-cent rounding goes to revenue, never a trust account.
 - **accepted: PRESENT** -- Thousands of pos_sale journals accepted by gl_submit_journal and posted under the POS-SALE template (0382).

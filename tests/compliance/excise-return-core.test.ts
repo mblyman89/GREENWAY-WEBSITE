@@ -81,11 +81,10 @@ describe("GW-014 — Box 1 is cannabis lines only, pre-tax", () => {
   it("merch and accessories never reach Box 1", () => {
     const agg = aggregateBox1Lines(
       [
-        { unitPriceMinorUnits: 3500, quantity: 2, isCannabis: true }, // $70 flower
-        { unitPriceMinorUnits: 1500, quantity: 1, isCannabis: false }, // t-shirt
-        { unitPriceMinorUnits: 500, quantity: 1, isCannabis: false }, // lighter
+        { unitPriceMinorUnits: 3500, quantity: 2, isCannabis: true, saleDay: "2026-12-31" }, // $70 flower
+        { unitPriceMinorUnits: 1500, quantity: 1, isCannabis: false, saleDay: "2026-12-31" }, // t-shirt
+        { unitPriceMinorUnits: 500, quantity: 1, isCannabis: false, saleDay: "2026-12-31" }, // lighter
       ],
-      RATES,
     );
     // round(7000 × 10000/14630) = 4785
     expect(agg.cannabisSalesMinor).toBe(4785);
@@ -110,13 +109,11 @@ describe("GW-014 — Box 1 is cannabis lines only, pre-tax", () => {
 
   it("medical exemptions change the back-out rate per line", () => {
     const exciseExemptOnly = aggregateBox1Lines(
-      [{ unitPriceMinorUnits: 1093, quantity: 1, isCannabis: true, exciseExempt: true }],
-      RATES,
+      [{ unitPriceMinorUnits: 1093, quantity: 1, isCannabis: true, saleDay: "2026-12-31", exciseExempt: true }],
     );
     expect(exciseExemptOnly.cannabisSalesMinor).toBe(1000); // ÷1.093 only
     const fullyExempt = aggregateBox1Lines(
-      [{ unitPriceMinorUnits: 800, quantity: 1, isCannabis: true, salesExempt: true, exciseExempt: true }],
-      RATES,
+      [{ unitPriceMinorUnits: 800, quantity: 1, isCannabis: true, saleDay: "2026-12-31", salesExempt: true, exciseExempt: true }],
     );
     expect(fullyExempt.cannabisSalesMinor).toBe(800); // stored price IS the base
   });
@@ -124,11 +121,10 @@ describe("GW-014 — Box 1 is cannabis lines only, pre-tax", () => {
   it("zero/negative quantities and prices are ignored", () => {
     const agg = aggregateBox1Lines(
       [
-        { unitPriceMinorUnits: 1000, quantity: 0, isCannabis: true },
-        { unitPriceMinorUnits: -500, quantity: 2, isCannabis: true },
-        { unitPriceMinorUnits: 0, quantity: 3, isCannabis: false },
+        { unitPriceMinorUnits: 1000, quantity: 0, isCannabis: true, saleDay: "2026-12-31" },
+        { unitPriceMinorUnits: -500, quantity: 2, isCannabis: true, saleDay: "2026-12-31" },
+        { unitPriceMinorUnits: 0, quantity: 3, isCannabis: false, saleDay: "2026-12-31" },
       ],
-      RATES,
     );
     expect(agg.cannabisSalesMinor).toBe(0);
     expect(agg.cannabisLineCount + agg.nonCannabisLineCount).toBe(0);
@@ -136,12 +132,12 @@ describe("GW-014 — Box 1 is cannabis lines only, pre-tax", () => {
 
   it("reconciliation identity: Box 1 ≡ Σ per-line wa-tax cannabis bases", () => {
     const basket = [
-      { unitPriceMinorUnits: 4500, quantity: 1, isCannabis: true },
-      { unitPriceMinorUnits: 1200, quantity: 3, isCannabis: true },
-      { unitPriceMinorUnits: 999, quantity: 7, isCannabis: true },
-      { unitPriceMinorUnits: 2500, quantity: 1, isCannabis: false },
+      { unitPriceMinorUnits: 4500, quantity: 1, isCannabis: true, saleDay: "2026-12-31" },
+      { unitPriceMinorUnits: 1200, quantity: 3, isCannabis: true, saleDay: "2026-12-31" },
+      { unitPriceMinorUnits: 999, quantity: 7, isCannabis: true, saleDay: "2026-12-31" },
+      { unitPriceMinorUnits: 2500, quantity: 1, isCannabis: false, saleDay: "2026-12-31" },
     ];
-    const agg = aggregateBox1Lines(basket, RATES);
+    const agg = aggregateBox1Lines(basket);
     const mirror = basket
       .filter((l) => l.isCannabis)
       .reduce(

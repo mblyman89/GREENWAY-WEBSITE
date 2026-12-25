@@ -304,8 +304,8 @@ MUTATIONS = [
      "  const exciseMinor = Math.round((preTaxMinor * CANNABIS_EXCISE_TAX_BPS) / 10000);",
      "  const exciseMinor = Math.round((preTaxMinor * CANNABIS_EXCISE_TAX_BPS) / 20000);"),
     (PREVIEW, "the cannabis divisor is used for merch too",
-     "  const divisor = isNonCannabisCategory(category)\n    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR\n    : TAX_INCLUSIVE_DIVISOR;",
-     "  const divisor = TAX_INCLUSIVE_DIVISOR;"),
+     "  return Math.round(inclusiveMinor / taxInclusiveDivisor(category, saleDay));",
+     "  return Math.round(inclusiveMinor / taxInclusiveDivisor(\"flower\", saleDay));"),
 
     # ---- tax labels: what the shopper actually reads ----
     (PREVIEW, "the excise label is blanked (TaxComponent.label must be a real string)",

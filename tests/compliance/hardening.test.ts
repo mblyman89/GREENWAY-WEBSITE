@@ -17,14 +17,10 @@ import {
 import { isAtLeast21 } from "@/lib/customers/store";
 import {
   CANNABIS_EXCISE_TAX_BPS,
-  STATE_SALES_TAX_BPS,
-  LOCAL_CITY_SALES_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
 } from "@/lib/orders/order-pricing-core";
+import { salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 import { DEFAULT_TAX_SETTINGS, combinedSalesRateBps } from "@/lib/reports/tax";
 
 // ---------------------------------------------------------------------------
@@ -176,22 +172,21 @@ describe("isAtLeast21", () => {
 describe("tax constants — one source of truth", () => {
   it("statutory basis points", () => {
     expect(CANNABIS_EXCISE_TAX_BPS).toBe(3700);
-    expect(STATE_SALES_TAX_BPS).toBe(650);
-    expect(LOCAL_CITY_SALES_TAX_BPS).toBe(280);
-    expect(COMBINED_SALES_TAX_BPS).toBe(930);
+    expect(salesTaxRatesToday()).toMatchObject({ stateBps: 650, localBps: 280, combinedBps: 930 });
   });
 
   it("client cart rates derive from the same bps", () => {
     expect(CANNABIS_EXCISE_TAX_RATE).toBeCloseTo(0.37, 10);
-    expect(LOCAL_SALES_TAX_RATE).toBeCloseTo(0.093, 10);
-    expect(TAX_INCLUSIVE_DIVISOR).toBeCloseTo(1.463, 10);
-    expect(NON_CANNABIS_TAX_INCLUSIVE_DIVISOR).toBeCloseTo(1.093, 10);
+    expect(taxInclusiveDivisor("flower", "2026-12-31")).toBeCloseTo(1.463, 10);
+    expect(taxInclusiveDivisor("merch", "2026-12-31")).toBeCloseTo(1.093, 10);
+    expect(taxInclusiveDivisor("flower", "2027-01-01")).toBeCloseTo(1.464, 10);
+    expect(taxInclusiveDivisor("merch", "2027-01-01")).toBeCloseTo(1.094, 10);
   });
 
   it("server report defaults match the client constants exactly", () => {
     expect(DEFAULT_TAX_SETTINGS.exciseRateBps).toBe(CANNABIS_EXCISE_TAX_BPS);
-    expect(DEFAULT_TAX_SETTINGS.stateSalesRateBps).toBe(STATE_SALES_TAX_BPS);
-    expect(DEFAULT_TAX_SETTINGS.localSalesRateBps).toBe(LOCAL_CITY_SALES_TAX_BPS);
-    expect(combinedSalesRateBps(DEFAULT_TAX_SETTINGS)).toBe(COMBINED_SALES_TAX_BPS);
+    expect(DEFAULT_TAX_SETTINGS.stateSalesRateBps).toBe(salesTaxRatesToday().stateBps);
+    expect(DEFAULT_TAX_SETTINGS.localSalesRateBps).toBe(salesTaxRatesToday().localBps);
+    expect(combinedSalesRateBps(DEFAULT_TAX_SETTINGS)).toBe(salesTaxRatesToday().combinedBps);
   });
 });

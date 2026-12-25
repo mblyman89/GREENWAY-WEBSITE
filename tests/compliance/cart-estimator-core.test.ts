@@ -174,7 +174,7 @@ describe("medical estimate mirrors the completion gate math", () => {
       { category: "merch", quantity: 1, unitPriceMinorUnits: 2000 },
     ];
     for (const c of cases) {
-      expect(estimatorLineBaseMinor(c)).toBe(lineBaseMinor(c as PlanLine));
+      expect(estimatorLineBaseMinor(c)).toBe(lineBaseMinor(c as PlanLine, "2026-12-31"));
     }
   });
 
@@ -226,7 +226,7 @@ describe("medical estimate mirrors the completion gate math", () => {
     );
     // base per line = round(3500 / 1.463); savings = 37% excise + 9.3% sales on the base.
     const base = estimatorLineBaseMinor({ category: "flower", quantity: 1, unitPriceMinorUnits: 3500 });
-    expect(base).toBe(lineBaseMinor({ category: "flower", quantity: 1, unitPriceMinorUnits: 3500 }));
+    expect(base).toBe(lineBaseMinor({ category: "flower", quantity: 1, unitPriceMinorUnits: 3500 }, "2026-12-31"));
     const perLine = Math.round((base * 3700) / 10000) + Math.round((base * 930) / 10000);
     expect(est.verifiedMinor).toBe(perLine);
     expect(est.bestCaseAdditionalMinor).toBe(perLine);

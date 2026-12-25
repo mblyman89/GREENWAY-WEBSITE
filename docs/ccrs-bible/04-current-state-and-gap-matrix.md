@@ -424,6 +424,12 @@ The gate now keeps `rows`/`code`/`specPin`; the hub, the compliance report and t
   - The re-home leaves added lots alone (`isAddedLineLot`). Rollback removes only untouched added lots.
 - See `docs/cultivera-missing-lines-ord44778.md`. Mutations M620-M635.
 
+### A.29 GW-067 SalesTax uses the rate of the day of the sale: DONE in code (2026-12-25)
+
+- **Before:** the Sale builder read one stored sales tax rate from the settings when the file was built. A file built in January for the week of 12/27 to 1/2 would have put one rate on both sides of 1/1/2027, when Port Orchard goes from 9.3% to 9.4%.
+- **Now:** each row takes the rate of its own Pacific sale day from the dated schedule (`sales-tax-schedule-core.ts`), the same one the register, the receipts and the books use. The column is still state plus local retail sales tax [G L1456]. Excise is still 37% of the printed base, so the identity in A.22 is untouched.
+- **Proof:** `tests/compliance/sales-tax-rate-by-day.test.ts`; `d227-ccrs-sale-excise-identity.test.ts` still passes.
+
 ## B. Gap matrix — errors (blocking) and warnings
 
 Legend: **Spec** = LCB text pin; **Code** = current behaviour pin; **Fix** = what the slice must do; **Slice** = Part 09 id.

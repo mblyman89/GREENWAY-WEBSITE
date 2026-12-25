@@ -112,19 +112,19 @@ describe("the reported defect: a big bottle must not be sold 72 times", () => {
   });
 
   it("FIXED: the same bottle now meters its real volume and stops at one", () => {
-    const one = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 1 }], []).lines);
+    const one = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 1 }], [], "2026-12-31").lines);
     expect(one[0].volumeMl).toBe(1500);
     expect(liquidMl(one)).toBe(1500);
     expect(evaluateCart(one, "recreational").blocked).toBe(false);
 
-    const two = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 2 }], []).lines);
+    const two = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 2 }], [], "2026-12-31").lines);
     expect(liquidMl(two)).toBe(3000);
     // 3000 ml against a 2129.292 ml cap.
     expect(evaluateCart(two, "recreational").blocked).toBe(true);
   });
 
   it("FIXED: 72 of them is refused by a factor of fifty", () => {
-    const lines = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 72 }], []).lines);
+    const lines = limitLinesFor(priceCart([{ product: BOTTLE_1_5L, quantity: 72 }], [], "2026-12-31").lines);
     expect(liquidMl(lines)).toBe(108000);
     expect(liquidMl(lines) / REC_LIQUID_ML).toBeGreaterThan(50);
     expect(evaluateCart(lines, "recreational").blocked).toBe(true);
@@ -138,7 +138,7 @@ describe("the reported defect: a big bottle must not be sold 72 times", () => {
 describe("register path — the volume survives priceCart -> limitLinesFor", () => {
   it("the plumbed net_volume_ml reaches the engine untouched", () => {
     const p = card({ variantLabel: "750ml", unitVolumeMl: 750 });
-    const [line] = limitLinesFor(priceCart([{ product: p, quantity: 2 }], []).lines);
+    const [line] = limitLinesFor(priceCart([{ product: p, quantity: 2 }], [], "2026-12-31").lines);
     expect(line.volumeMl).toBe(1500);
     expect(lineBucket(line)).toBe("liquid_edible");
   });
@@ -156,7 +156,7 @@ describe("register path — the volume survives priceCart -> limitLinesFor", () 
     // liquid" and take the product out of the limit entirely. Absent means
     // "unknown", and lineMl() then carries the weight across instead.
     const p = card({ variantLabel: "each", unitVolumeMl: null });
-    const [line] = limitLinesFor(priceCart([{ product: p, quantity: 1 }], []).lines);
+    const [line] = limitLinesFor(priceCart([{ product: p, quantity: 1 }], [], "2026-12-31").lines);
     expect(line.volumeMl).toBeUndefined();
     expect("volumeMl" in line).toBe(false);
     // Still metered — on the category default, exactly as before L4.
@@ -166,7 +166,7 @@ describe("register path — the volume survives priceCart -> limitLinesFor", () 
   it("quantity multiplies: the LINE total is what the bucket sees", () => {
     const p = card({ variantLabel: "100ml", unitVolumeMl: 100 });
     for (const q of [1, 5, 21, 22]) {
-      const lines = limitLinesFor(priceCart([{ product: p, quantity: q }], []).lines);
+      const lines = limitLinesFor(priceCart([{ product: p, quantity: q }], [], "2026-12-31").lines);
       expect(liquidMl(lines)).toBe(100 * q);
       // 21 x 100 = 2100 <= 2129.292 < 2200 = 22 x 100.
       expect(evaluateCart(lines, "recreational").blocked).toBe(q > 21);
@@ -268,7 +268,7 @@ describe("the four surfaces agree on an identical basket", () => {
   it("register, website, placement and pickup reach the same verdict", () => {
     const p = card({ variantLabel: "750ml", unitVolumeMl: 750 });
 
-    const register = limitLinesFor(priceCart([{ product: p, quantity: QTY }], []).lines);
+    const register = limitLinesFor(priceCart([{ product: p, quantity: QTY }], [], "2026-12-31").lines);
     const website = cartLimitLines([
       { category: "edible-liquid", quantity: QTY, variantLabel: "750ml", unitVolumeMl: 750 },
     ]);
@@ -293,7 +293,7 @@ describe("the four surfaces agree on an identical basket", () => {
 
   it("and they agree that three bottles is over", () => {
     const p = card({ variantLabel: "750ml", unitVolumeMl: 750 });
-    const register = limitLinesFor(priceCart([{ product: p, quantity: 3 }], []).lines);
+    const register = limitLinesFor(priceCart([{ product: p, quantity: 3 }], [], "2026-12-31").lines);
     const website = cartLimitLines([
       { category: "edible-liquid", quantity: 3, variantLabel: "750ml", unitVolumeMl: 750 },
     ]);
@@ -344,8 +344,8 @@ describe("no correct answer changed", () => {
     // (sale-flow-core.ts:446). Building the card the way the route does is
     // what makes this a real regression test rather than a default-value one.
     const p = card({ variantLabel: "12oz", unitGrams: gramsFromVariantLabel("12oz") });
-    const six = limitLinesFor(priceCart([{ product: p, quantity: 6 }], []).lines);
-    const seven = limitLinesFor(priceCart([{ product: p, quantity: 7 }], []).lines);
+    const six = limitLinesFor(priceCart([{ product: p, quantity: 6 }], [], "2026-12-31").lines);
+    const seven = limitLinesFor(priceCart([{ product: p, quantity: 7 }], [], "2026-12-31").lines);
     expect(evaluateCart(six, "recreational").blocked).toBe(false);
     expect(evaluateCart(seven, "recreational").blocked).toBe(true);
   });
@@ -359,7 +359,7 @@ describe("no correct answer changed", () => {
       lowThcLiquid: true,
       unitThcMg: 4,
     });
-    const lines = limitLinesFor(priceCart([{ product: p, quantity: 50 }], []).lines);
+    const lines = limitLinesFor(priceCart([{ product: p, quantity: 50 }], [], "2026-12-31").lines);
     const v = evaluateCart(lines, "recreational");
     expect(v.buckets.find((b) => b.bucket === "liquid_edible")!.used).toBe(0);
     expect(v.buckets.find((b) => b.bucket === "low_thc_liquid")!.used).toBe(200);
@@ -375,7 +375,7 @@ describe("no correct answer changed", () => {
       otherwiseTaken: true,
       unitsPerPackage: 6,
     });
-    const lines = limitLinesFor(priceCart([{ product: p, quantity: 1 }], []).lines);
+    const lines = limitLinesFor(priceCart([{ product: p, quantity: 1 }], [], "2026-12-31").lines);
     const v = evaluateCart(lines, "recreational");
     expect(v.buckets.find((b) => b.bucket === "otherwise_taken")!.used).toBe(6);
     expect(v.buckets.find((b) => b.bucket === "liquid_edible")!.used).toBe(0);
@@ -405,7 +405,7 @@ describe("no correct answer changed", () => {
 
   it("non-liquid buckets never see a volume", () => {
     const flower = limitLinesFor(
-      priceCart([{ product: card({ category: "flower", categories: ["flower"], variantLabel: "3.5g" }), quantity: 1 }], []).lines,
+      priceCart([{ product: card({ category: "flower", categories: ["flower"], variantLabel: "3.5g" }), quantity: 1 }], [], "2026-12-31").lines,
     );
     expect("volumeMl" in flower[0]).toBe(false);
     expect(evaluateCart(flower, "recreational").blocked).toBe(false);
@@ -464,14 +464,14 @@ describe("pickup gate — verifyStoredOrderForCompletion, executed", () => {
         quantity: l.quantity,
         unitPriceMinorUnits: l.price_minor_units,
         regularPriceMinorUnits: l.regular_price_minor_units,
-      })),
+      })), "2026-12-31",
     );
     return verifyStoredOrderForCompletion({
       subtotal_minor_units: totals.subtotalMinorUnits,
       estimated_tax_minor_units: totals.estimatedTaxMinorUnits,
       total_minor_units: totals.totalMinorUnits,
       lines: lines as never,
-    });
+    }, "2026-12-31");
   }
 
   it("THE HOLE M17/M18 CLOSED: the snapshot reaches the gate's limit line", async () => {
@@ -507,7 +507,7 @@ describe("pickup gate — verifyStoredOrderForCompletion, executed", () => {
     // The disagreement this whole snapshot exists to prevent, asserted by
     // running BOTH surfaces rather than by reading either one.
     const p = card({ variantLabel: "750ml", unitVolumeMl: 750 });
-    const register = limitLinesFor(priceCart([{ product: p, quantity: 3 }], []).lines);
+    const register = limitLinesFor(priceCart([{ product: p, quantity: 3 }], [], "2026-12-31").lines);
     const pickup = (await verify([storedLine({ unit_volume_ml: 750, quantity: 3 })])).limitLines;
 
     expect(liquidMl(register)).toBe(liquidMl(pickup));

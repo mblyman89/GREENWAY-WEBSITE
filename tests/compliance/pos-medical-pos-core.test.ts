@@ -134,7 +134,7 @@ describe("applyMedicalPricing (exemption pass-through)", () => {
   });
 
   it("post-sunset (WAC 314-55-090(6)): sales exemption survives, excise is due", () => {
-    const r = applyMedicalPricing([mk("prod-compliant", "edibles", 1463)], cfg, {
+    const r = applyMedicalPricing([mk("prod-compliant", "edibles", 1464)], cfg, {
       cardedValid: true,
       saleDateYmd: "2029-07-01",
     });

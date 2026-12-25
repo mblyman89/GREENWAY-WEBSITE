@@ -38,7 +38,7 @@ describe("price-lookup-core self-tests", () => {
 describe("price-lookup-core pins", () => {
   it("today's price equals what the sale screen would ring", () => {
     const p = prod();
-    expect(lookupPrice(p, []).todayMinor).toBe(priceCart([{ product: p, quantity: 1 }], []).lines[0].unitPriceMinor);
+    expect(lookupPrice(p, []).todayMinor).toBe(priceCart([{ product: p, quantity: 1 }], [], "2026-12-31").lines[0].unitPriceMinor);
   });
 
   it("a scan never adds anything — it only shows", () => {

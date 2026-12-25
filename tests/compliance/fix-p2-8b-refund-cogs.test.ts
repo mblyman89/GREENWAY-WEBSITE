@@ -271,7 +271,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("a restocked return: cost from the lot (2 x 412) -> DR 20010 824 / CR 60010 -824, refunds:<day>#cogs, no autoPost", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 2, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 2, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     QUEUE.inventory_lots = [{ data: { id: "lot-1", unit_cost_minor_units: 412 }, error: null }];
     const out = await draftRefundsForDay("2026-11-02");
@@ -332,7 +332,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("a destroyed return: the lot is not read, no cost entry, the money entry still drafts", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "destroy" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "destroy" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     const out = await draftRefundsForDay("2026-11-02");
     expect(out.kind).toBe("drafted");
@@ -343,7 +343,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("an unknown lot cost refuses ONLY the cost entry; the money entry is still drafted", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     QUEUE.inventory_lots = [{ data: { id: "lot-1", unit_cost_minor_units: null }, error: null }];
     const out = await draftRefundsForDay("2026-11-02");
@@ -358,7 +358,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("a lot read failure is unknown, never zero", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     QUEUE.inventory_lots = [{ data: null, error: { message: "down" } }];
     const out = await draftRefundsForDay("2026-11-02");
@@ -368,7 +368,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("a return with no lot recorded is an unknown cost, never zero", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: null, quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: null, quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     const out = await draftRefundsForDay("2026-11-02");
     expect(out.cogs?.kind === "refused" && out.cogs.code).toBe("REFUND_COGS_UNKNOWN_COST");
@@ -386,7 +386,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("the cost entry is drafted even when the money entry is refused (untied refund)", async () => {
     DAY_READ = { ...DAY_READ, refunds: [{ ...drawerReturn, paidFrom: null }] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     QUEUE.inventory_lots = [{ data: { id: "lot-1", unit_cost_minor_units: 412 }, error: null }];
     const out = await draftRefundsForDay("2026-11-02");
@@ -397,7 +397,7 @@ describe("Fix Phase 2.8b: the poster drafts the cost entry beside the money entr
 
   it("a cost-entry conflict explains itself and does not stop the money entry", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [flowerLine];
     QUEUE.inventory_lots = [{ data: { id: "lot-1", unit_cost_minor_units: 412 }, error: null }];
     SUBMIT_RESULT = { ok: false, code: "GL_POST_CONFLICT", message: "conflict" };
@@ -422,7 +422,7 @@ describe("Fix Phase 2.8b: the audit and the panel", () => {
       ...DAY_READ,
       refunds: [{ source: "return", sourceId: "r1", refundMinor: 1463, paidFrom: "drawer", drawerSessionId: "s1", label: null, atIso: "" }],
     };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01", lot_id: "lot-1", quantity: 1, disposition: "restock" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     QUEUE.inventory_lots = [{ data: { id: "lot-1", unit_cost_minor_units: 412 }, error: null }];
     await draftRefundsAction("2026-11-02");

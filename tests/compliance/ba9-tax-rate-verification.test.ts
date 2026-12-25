@@ -32,21 +32,23 @@ describe("BA-9 registry", () => {
 });
 
 describe("BA-9 checkTaxRates", () => {
-  it("today (12/24/2026): warns of the two coming changes, nothing critical", () => {
+  it("today (12/24/2026): warns of the B&O change the owner types; sales tax changes by itself", () => {
     const r = checkTaxRates(LIVE, "2026-12-24");
     expect(r.level).toBe("warning");
-    expect(r.checks.filter((c) => c.level === "warning").map((c) => c.key).sort()).toEqual(["bo_retailing", "local_sales"]);
-    expect(r.checks.find((c) => c.key === "local_sales")!.steps.join(" ")).toContain("/admin/settings/tax");
+    expect(r.checks.filter((c) => c.level === "warning").map((c) => c.key).sort()).toEqual(["bo_retailing"]);
+    const local = r.checks.find((c) => c.key === "local_sales")!;
+    expect(local.level).toBe("ok");
+    expect(JSON.stringify(local)).toContain("nothing to change");
   });
   it("well before a change: green", () => {
     expect(checkTaxRates(LIVE, "2026-11-15").level).toBe("ok");
   });
-  it("1/1/2027 not updated: critical with steps", () => {
+  it("1/1/2027 and the rate in use is still the old one: critical, goes to the developer", () => {
     const r = checkTaxRates(LIVE, "2027-01-01");
     expect(r.level).toBe("critical");
     const c = r.checks.find((x) => x.key === "local_sales")!;
     expect(c.level).toBe("critical");
-    expect(c.steps.some((s) => s.includes("2.9"))).toBe(true);
+    expect(c.steps.join(" ")).toMatch(/developer/i);
   });
   it("1/1/2027 updated: green", () => {
     expect(checkTaxRates(NEW, "2027-01-02").level).toBe("ok");

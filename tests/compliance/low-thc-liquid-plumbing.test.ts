@@ -81,7 +81,7 @@ const UNCLASSIFIED: PosMenuProduct = {
 
 describe("register path \u2014 the fact survives priceCart \u2192 limitLinesFor", () => {
   it("a qualifying can reaches the engine with its classification intact", () => {
-    const priced = priceCart([{ product: CAN, quantity: 4 }], []);
+    const priced = priceCart([{ product: CAN, quantity: 4 }], [], "2026-12-31");
     const [line] = limitLinesFor(priced.lines);
 
     expect(line.lowThcLiquid).toBe(true);
@@ -94,21 +94,21 @@ describe("register path \u2014 the fact survives priceCart \u2192 limitLinesFor"
   it("a 4-pack rung as four units counts as 16 mg, not one 4 mg unit", () => {
     // Michael: "one can is one unit, and a 4 pack of cans is 4 units. So a 4
     // pack would qualify, the budtender would scan each can in the pack."
-    const asOneLine = limitLinesFor(priceCart([{ product: CAN, quantity: 4 }], []).lines);
+    const asOneLine = limitLinesFor(priceCart([{ product: CAN, quantity: 4 }], [], "2026-12-31").lines);
     const v = evaluateCart(asOneLine, "recreational");
     const bucket = v.buckets.find((b) => b.bucket === "low_thc_liquid")!;
     expect(bucket.used).toBe(16);
   });
 
   it("the 16 mg bottle does NOT qualify even though its serving math says 4 mg", () => {
-    const priced = priceCart([{ product: BOTTLE, quantity: 1 }], []);
+    const priced = priceCart([{ product: BOTTLE, quantity: 1 }], [], "2026-12-31");
     const [line] = limitLinesFor(priced.lines);
     expect(line.lowThcLiquid).toBe(false);
     expect(lineBucket(line)).toBe("liquid_edible");
   });
 
   it("an unclassified liquid arrives as null and is treated as a normal liquid", () => {
-    const priced = priceCart([{ product: UNCLASSIFIED, quantity: 1 }], []);
+    const priced = priceCart([{ product: UNCLASSIFIED, quantity: 1 }], [], "2026-12-31");
     const [line] = limitLinesFor(priced.lines);
     expect(line.lowThcLiquid).toBeNull();
     expect(line.unitThcMg).toBeNull();
@@ -117,13 +117,13 @@ describe("register path \u2014 the fact survives priceCart \u2192 limitLinesFor"
 
   it("50 cans is legal on the register; 51 is not", () => {
     const ok = evaluateCart(
-      limitLinesFor(priceCart([{ product: CAN, quantity: 50 }], []).lines),
+      limitLinesFor(priceCart([{ product: CAN, quantity: 50 }], [], "2026-12-31").lines),
       "recreational",
     );
     expect(ok.blocked).toBe(false);
 
     const over = evaluateCart(
-      limitLinesFor(priceCart([{ product: CAN, quantity: 51 }], []).lines),
+      limitLinesFor(priceCart([{ product: CAN, quantity: 51 }], [], "2026-12-31").lines),
       "recreational",
     );
     expect(over.blocked).toBe(true);
@@ -157,7 +157,7 @@ describe("the three surfaces agree on an identical basket", () => {
   const QTY = 40;
 
   it("register, website and stored-order snapshot reach the same verdict", () => {
-    const register = limitLinesFor(priceCart([{ product: CAN, quantity: QTY }], []).lines);
+    const register = limitLinesFor(priceCart([{ product: CAN, quantity: QTY }], [], "2026-12-31").lines);
 
     const website = cartLimitLines([
       { category: "edible-liquid", quantity: QTY, variantLabel: "12oz", lowThcLiquid: true, unitThcMg: 4 },
