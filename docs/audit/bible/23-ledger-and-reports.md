@@ -40,11 +40,13 @@ The key (`source_ref`) stops the same event from posting twice. Search the ledge
 | Card payment | `card-payment:<transaction id>` | `card-payment-core.ts` |
 | ATM settlement | `atm-settle:<terminal>:<date>` | `src/lib/atm/atm-settlement-service.ts` |
 | Entry between two companies | `<natural key>:greenway` and `:atm` | `cash-moves-core.ts`, `src/lib/atm/atm-sweep-core.ts` |
+| Vendor payment | `vendor-pay:<payment id>` | `vendor-payment-journal-core.ts` |
+| ATM sweep, one entry per company | `atm-sweep:<date>:<to>:<cents>#<n>:greenway` and `:atm` | `src/lib/atm/atm-sweep-core.ts`, `bank-auto-match-core.ts` |
 | Loan drawn and paid | `loan-draw:<loan id>`, `loan-pay:<payment id>` | `loan-journal-core.ts` |
 | Fixed asset bought and depreciated | `fa-acq:<entity>:<tag>`, `depr:<entity>:<tag>:<year>` | `fixed-asset-journal-core.ts` |
 | Excise paid | `excise-remit:YYYY-MM` | `excise-remit-service.ts` |
 | B&O accrued | `bo-accrual:<period>:<entity>` | `wa-dor-core.ts` |
-| State return paid | `dor-remit:<period>:greenway` or `:atm` | `wa-dor-core.ts` |
+| State return paid | `dor-remit:<period>:greenway` or `:atm`; with no ATM B&O in the month, `dor-remit:<period>` alone | `wa-dor-core.ts` |
 | Payroll | `payroll:<entity>:<start>:<end>:<paydate>`, then `:paid:<date>` | `payroll-cogs-core.ts` |
 
 After a reversal the key stays used. That is GW-109, and it affects **every row above**.

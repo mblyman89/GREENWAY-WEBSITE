@@ -2717,11 +2717,11 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2716,"5 Bank, cards and loans",Action (writes or changes),stopAutoPostAction,src/app/admin/books/bank/actions.ts,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 2717,"5 Bank, cards and loans",Action (writes or changes),unmatchBankLineAction,src/app/admin/books/bank/actions.ts,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 2718,"5 Bank, cards and loans",Calculation or rule file,account-classification-core.ts,src/lib/plaid/account-classification-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2719,"5 Bank, cards and loans",Calculation or rule file,bank-auto-match-core.ts,src/lib/accounting/bank-auto-match-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2719,"5 Bank, cards and loans",Calculation or rule file,bank-auto-match-core.ts,src/lib/accounting/bank-auto-match-core.ts,,,Read line by line: keys and pairs agree with their writers. Not run on live rows,,2026-12-24
 2720,"5 Bank, cards and loans",Calculation or rule file,bank-deposit-door-core.ts,src/lib/accounting/bank-deposit-door-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2721,"5 Bank, cards and loans",Calculation or rule file,bank-expense-core.ts,src/lib/accounting/bank-expense-core.ts,,Finding,Read for its finding,GW-096,2026-12-24
 2722,"5 Bank, cards and loans",Calculation or rule file,bank-match-core.ts,src/lib/accounting/bank-match-core.ts,,Finding,Read for its finding,GW-039,2026-12-24
-2723,"5 Bank, cards and loans",Calculation or rule file,card-payment-core.ts,src/lib/accounting/card-payment-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2723,"5 Bank, cards and loans",Calculation or rule file,card-payment-core.ts,src/lib/accounting/card-payment-core.ts,,Pass,"Read line by line: entry balances, signs right, key card-payment:<id>",,2026-12-24
 2724,"5 Bank, cards and loans",Calculation or rule file,coreum-client-core.ts,src/lib/crypto/coreum/coreum-client-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2725,"5 Bank, cards and loans",Calculation or rule file,coreum-map-core.ts,src/lib/crypto/coreum/coreum-map-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2726,"5 Bank, cards and loans",Calculation or rule file,coreum-sync-core.ts,src/lib/crypto/coreum/coreum-sync-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -2762,7 +2762,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2761,"5 Bank, cards and loans",Calculation or rule file,investments-core.ts,src/lib/plaid/investments-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2762,"5 Bank, cards and loans",Calculation or rule file,liabilities-core.ts,src/lib/plaid/liabilities-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2763,"5 Bank, cards and loans",Calculation or rule file,loan-core.ts,src/lib/loans/loan-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2764,"5 Bank, cards and loans",Calculation or rule file,loan-journal-core.ts,src/lib/accounting/loan-journal-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2764,"5 Bank, cards and loans",Calculation or rule file,loan-journal-core.ts,src/lib/accounting/loan-journal-core.ts,,Finding,Read for its finding,GW-128,2026-12-24
 2765,"5 Bank, cards and loans",Calculation or rule file,plaid-core.ts,src/lib/plaid/plaid-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2766,"5 Bank, cards and loans",Calculation or rule file,plaid-credentials-core.ts,src/lib/plaid/plaid-credentials-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2767,"5 Bank, cards and loans",Calculation or rule file,plaid-money-core.ts,src/lib/plaid/plaid-money-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -2773,7 +2773,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2772,"5 Bank, cards and loans",Calculation or rule file,stellar-map-core.ts,src/lib/crypto/stellar/stellar-map-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2773,"5 Bank, cards and loans",Calculation or rule file,stellar-sync-core.ts,src/lib/crypto/stellar/stellar-sync-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2774,"5 Bank, cards and loans",Calculation or rule file,sync-core.ts,src/lib/plaid/sync-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2775,"5 Bank, cards and loans",Calculation or rule file,vendor-payment-journal-core.ts,src/lib/accounting/vendor-payment-journal-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2775,"5 Bank, cards and loans",Calculation or rule file,vendor-payment-journal-core.ts,src/lib/accounting/vendor-payment-journal-core.ts,,Pass,"Read line by line: entry balances, signs right, key vendor-pay:<id>",,2026-12-24
 2776,"5 Bank, cards and loans",Calculation or rule file,xrpl-client-core.ts,src/lib/crypto/xrpl/xrpl-client-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2777,"5 Bank, cards and loans",Calculation or rule file,xrpl-map-core.ts,src/lib/crypto/xrpl/xrpl-map-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2778,"5 Bank, cards and loans",Calculation or rule file,xrpl-sync-core.ts,src/lib/crypto/xrpl/xrpl-sync-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -2781,7 +2781,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2780,"5 Bank, cards and loans",Route,/api/webhooks/plaid,src/app/api/webhooks/plaid/route.ts,,,Who can open it was read: fn:verifyPlaidWebhook. Not used on screen,,2026-12-24
 2781,"5 Bank, cards and loans",Screen,/admin/books/bank,src/app/admin/books/bank/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 2782,"5 Bank, cards and loans",Screen,/admin/books/intercompany,src/app/admin/books/intercompany/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
-2783,"5 Bank, cards and loans",Screen,/admin/books/loans,src/app/admin/books/loans/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
+2783,"5 Bank, cards and loans",Screen,/admin/books/loans,src/app/admin/books/loans/page.tsx,,Finding,Read for its finding,GW-128,2026-12-24
 2784,"5 Bank, cards and loans",Screen,/admin/crypto,src/app/admin/crypto/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:finance. Not used on screen",,2026-12-24
 2785,"5 Bank, cards and loans",Screen,/admin/loans,src/app/admin/loans/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:finance. Not used on screen",,2026-12-24
 2786,"5 Bank, cards and loans",Screen,/admin/plaid,src/app/admin/plaid/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:finance. Not used on screen",,2026-12-24
@@ -2949,10 +2949,10 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2948,6 Payroll,Calculation or rule file,form-sheet-core.ts,src/lib/payroll/form-sheet-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2949,6 Payroll,Calculation or rule file,form-w2-core.ts,src/lib/payroll/form-w2-core.ts,,Finding,Read for its finding,GW-103,2026-12-24
 2950,6 Payroll,Calculation or rule file,form-w2-ui-core.ts,src/lib/payroll/form-w2-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2951,6 Payroll,Calculation or rule file,garnishment-core.ts,src/lib/payroll/garnishment-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2951,6 Payroll,Calculation or rule file,garnishment-core.ts,src/lib/payroll/garnishment-core.ts,,Finding,Read for its finding,GW-129,2026-12-24
 2952,6 Payroll,Calculation or rule file,handbook-ack-core.ts,src/lib/staffing/handbook-ack-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2953,6 Payroll,Calculation or rule file,hours-nav-core.ts,src/lib/staffing/hours-nav-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2954,6 Payroll,Calculation or rule file,net-pay-core.ts,src/lib/payroll/net-pay-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2954,6 Payroll,Calculation or rule file,net-pay-core.ts,src/lib/payroll/net-pay-core.ts,,Finding,Read for its finding,GW-129,2026-12-24
 2955,6 Payroll,Calculation or rule file,net-pay-ui-core.ts,src/lib/payroll/net-pay-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2956,6 Payroll,Calculation or rule file,new-hire-report-core.ts,src/lib/payroll/new-hire-report-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2957,6 Payroll,Calculation or rule file,offboarding-core.ts,src/lib/staffing/offboarding-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3126,7 +3126,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3125,6 Payroll,Supporting code file,garnishment-authorities.ts,src/lib/payroll/garnishment-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3126,6 Payroll,Supporting code file,garnishment-mentor-gates.ts,src/lib/payroll/garnishment-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3127,6 Payroll,Supporting code file,garnishment-mentor.ts,src/lib/payroll/garnishment-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3128,6 Payroll,Supporting code file,garnishment-store.ts,src/lib/payroll/garnishment-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3128,6 Payroll,Supporting code file,garnishment-store.ts,src/lib/payroll/garnishment-store.ts,,Finding,Read for its finding,GW-129,2026-12-24
 3129,6 Payroll,Supporting code file,handbook-ack-store.ts,src/lib/staffing/handbook-ack-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3130,6 Payroll,Supporting code file,handbook-content.ts,src/lib/staffing/handbook-content.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3131,6 Payroll,Supporting code file,hours-nav-store.ts,src/lib/staffing/hours-nav-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3217,8 +3217,8 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3216,7 Taxes and returns,Calculation or rule file,crypto-tax-center-core.ts,src/lib/crypto/crypto-tax-center-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3217,7 Taxes and returns,Calculation or rule file,crypto-tax-ledger-builder-core.ts,src/lib/crypto/crypto-tax-ledger-builder-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3218,7 Taxes and returns,Calculation or rule file,endorsement-switch-core.ts,src/lib/medical/endorsement-switch-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3219,7 Taxes and returns,Calculation or rule file,excise-payment-core.ts,src/lib/compliance/excise-payment-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3220,7 Taxes and returns,Calculation or rule file,excise-remit-core.ts,src/lib/accounting/excise-remit-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3219,7 Taxes and returns,Calculation or rule file,excise-payment-core.ts,src/lib/compliance/excise-payment-core.ts,,,Read line by line. PayStation product code not checked with the state,,2026-12-24
+3220,7 Taxes and returns,Calculation or rule file,excise-remit-core.ts,src/lib/accounting/excise-remit-core.ts,,Pass,"Read line by line: entry balances, signs right, key excise-remit:YYYY-MM",,2026-12-24
 3221,7 Taxes and returns,Calculation or rule file,excise-return-core.ts,src/lib/compliance/excise-return-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3222,7 Taxes and returns,Calculation or rule file,excise-send-core.ts,src/lib/compliance/excise-send-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3223,7 Taxes and returns,Calculation or rule file,exempt-sale-record-core.ts,src/lib/medical/exempt-sale-record-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3234,7 +3234,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3233,7 Taxes and returns,Calculation or rule file,tax-penalty-core.ts,src/lib/accounting/tax-penalty-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3234,7 Taxes and returns,Calculation or rule file,tax-rate-verification-core.ts,src/lib/accounting/tax-rate-verification-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3235,7 Taxes and returns,Calculation or rule file,taxes-owed-core.ts,src/lib/compliance/taxes-owed-core.ts,,Finding,Read for its finding,GW-107,2026-12-24
-3236,7 Taxes and returns,Calculation or rule file,wa-dor-core.ts,src/lib/accounting/wa-dor-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3236,7 Taxes and returns,Calculation or rule file,wa-dor-core.ts,src/lib/accounting/wa-dor-core.ts,,,Read line by line: entries balance. B&O figures it receives not checked,,2026-12-24
 3237,7 Taxes and returns,Control to prove it runs,C-TAX-1 32000 excise rollforward ties to LIQ-1295 filed figure,docs/accounting-bible/11-enterprise-capability-checklist.md,monthly by the 20th,Finding,November differs by $88.89; refunds are missing,GW-108,2026-12-24
 3238,7 Taxes and returns,Control to prove it runs,C-TAX-2 32100/32200 tie to DOR return,docs/accounting-bible/11-enterprise-capability-checklist.md,monthly by the 25th,Blocked,The filed DOR return is not in the system,GW-107,2026-12-24
 3239,7 Taxes and returns,Control to prove it runs,C-TAX-3 Medical exemption records retained (69.50.535(2)(b)),docs/accounting-bible/11-enterprise-capability-checklist.md,per sale,,Not checked,,
@@ -3388,7 +3388,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3387,"8 Ledger, reports and month-end",Calculation or rule file,filing-center-core.ts,src/lib/accounting/filing-center-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3388,"8 Ledger, reports and month-end",Calculation or rule file,financial-statements-core.ts,src/lib/accounting/financial-statements-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3389,"8 Ledger, reports and month-end",Calculation or rule file,financial-statements-ui-core.ts,src/lib/accounting/financial-statements-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3390,"8 Ledger, reports and month-end",Calculation or rule file,fixed-asset-journal-core.ts,src/lib/accounting/fixed-asset-journal-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3390,"8 Ledger, reports and month-end",Calculation or rule file,fixed-asset-journal-core.ts,src/lib/accounting/fixed-asset-journal-core.ts,,Finding,Read for its finding,GW-128,2026-12-24
 3391,"8 Ledger, reports and month-end",Calculation or rule file,fixed-assets-core.ts,src/lib/accounting/fixed-assets-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3392,"8 Ledger, reports and month-end",Calculation or rule file,forecast-core.ts,src/lib/reports/forecast-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3393,"8 Ledger, reports and month-end",Calculation or rule file,forecast-source-core.ts,src/lib/reports/forecast-source-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3545,7 +3545,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3544,"8 Ledger, reports and month-end",Screen,/admin/books/drafts,src/app/admin/books/drafts/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3545,"8 Ledger, reports and month-end",Screen,/admin/books/filing,src/app/admin/books/filing/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3546,"8 Ledger, reports and month-end",Screen,/admin/books/financial-statements,src/app/admin/books/financial-statements/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
-3547,"8 Ledger, reports and month-end",Screen,/admin/books/fixed-assets,src/app/admin/books/fixed-assets/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
+3547,"8 Ledger, reports and month-end",Screen,/admin/books/fixed-assets,src/app/admin/books/fixed-assets/page.tsx,,Finding,Read for its finding,GW-128,2026-12-24
 3548,"8 Ledger, reports and month-end",Screen,/admin/books/health,src/app/admin/books/health/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3549,"8 Ledger, reports and month-end",Screen,/admin/books/journal,src/app/admin/books/journal/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireOwner, fn:requireStaff, fn:resolveAuthorities, ge. Not used on screen",,2026-12-24
 3550,"8 Ledger, reports and month-end",Screen,/admin/books/learn,src/app/admin/books/learn/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, fn:resolveAuthorities, getStaffSession, re. Not used on screen",,2026-12-24

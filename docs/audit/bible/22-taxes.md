@@ -26,7 +26,7 @@ completed orders ─┬─► compliance/excise-return.ts ──► LIQ-1295 fig
 | Sales tax and B&O figures | `src/lib/reports/wa-tax.ts`, `src/lib/reports/bo-tax-report.ts` | none |
 | Preview the state month | `src/lib/accounting/wa-dor-service.ts#previewMonth` | none |
 | Accrue B&O | `src/lib/accounting/wa-dor-service.ts#accrueBo` | `bo-accrual:<period>:<entity>` |
-| Book the state payment | `src/lib/accounting/wa-dor-service.ts#fileDorPayment` | `dor-remit:<period>:greenway` or `:atm` |
+| Book the state payment | `src/lib/accounting/wa-dor-service.ts#fileDorPayment` | `dor-remit:<period>:greenway` or `:atm`; with no ATM B&O in the month, `dor-remit:<period>` alone |
 | Rate for a date | `src/lib/accounting/tax-rate-verification-core.ts#rateForPeriod` | none |
 
 **Two sources of the sales tax rate.** The register and books use a constant (9.3%). The reports read `tax_settings`. This is GW-067, and it must be fixed before the first sale of 1/1/2027.
