@@ -1,21 +1,21 @@
 # 03 — Code Anchor Atlas (generated from the tree)
 
-Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8` by `build_atlas_part.py`.
+Generated 2026-12-25 06:44Z at commit `0df73474f47de946db6d0e608aff3ea087b9cc98` by `build_atlas_part.py`.
 
 **Rules for using this part**
 
-1. Every `L####` here was read from the file at the commit above. Before editing, run `git diff a65aedd -- <file>`; if the file changed, re-run the generator and re-pin.
+1. Every `L####` here was read from the file at the commit above. Before editing, run `git diff 0df7347 -- <file>`; if the file changed, re-run the generator and re-pin.
 2. Snippets are verbatim. If a snippet here disagrees with the file, the FILE wins and this part must be regenerated — never 'fix' the atlas by hand.
 3. Anchors are grouped by the flow they belong to: (A) batch builders, (B) core/pure helpers, (C) identifiers, (D) week/ledger, (E) triage/gate, (F) adjustments & corrections, (G) returns/disposition, (H) intake & Cultivera identity, (I) routes/pages/components, (J) schema.
 
 ## 0. Module inventory (line counts + every `export` with its line)
 
-### `src/lib/compliance/ccrs-batch.ts` (2298 L)
+### `src/lib/compliance/ccrs-batch.ts` (2379 L)
 
-- L161: `export type CcrsFile = {`
-- L173: `export type CcrsSyncIssue = {`
-- L190: `export type CcrsBatch = {`
-- L1251: `export async function buildCcrsBatch(`
+- L163: `export type CcrsFile = {`
+- L175: `export type CcrsSyncIssue = {`
+- L192: `export type CcrsBatch = {`
+- L1263: `export async function buildCcrsBatch(`
 
 ### `src/lib/compliance/ccrs-batch-core.ts` (1574 L)
 
@@ -71,12 +71,12 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L1205: `export function verifyCcrsBatch(`
 - L1222: `export function __runCcrsBatchCoreTests(): void {`
 
-### `src/lib/compliance/ccrs-sales.ts` (548 L)
+### `src/lib/compliance/ccrs-sales.ts` (606 L)
 
-- L52: `export type CcrsLicenseSettings = {`
-- L57: `export type CcrsBuildResult = {`
-- L96: `export async function getCcrsLicenseSettings(): Promise<CcrsLicenseSettings> {`
-- L191: `export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<CcrsBuildResult> {`
+- L53: `export type CcrsLicenseSettings = {`
+- L58: `export type CcrsBuildResult = {`
+- L99: `export async function getCcrsLicenseSettings(): Promise<CcrsLicenseSettings> {`
+- L194: `export async function buildCcrsSaleCsv(`
 
 ### `src/lib/compliance/ccrs-identifiers.ts` (456 L)
 
@@ -98,7 +98,7 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L315: `export function resolveSaleInventoryExternalId(opts: {`
 - L336: `export function __runCcrsIdentifierTests(): { passed: number; failed: number } {`
 
-### `src/lib/compliance/ccrs-week-core.ts` (555 L)
+### `src/lib/compliance/ccrs-week-core.ts` (589 L)
 
 - L48: `export function addDaysIso(iso: string, days: number): string {`
 - L55: `export function isoWeekday(iso: string): number {`
@@ -115,20 +115,21 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L149: `export function weekDeadline(`
 - L170: `export type WeeklyOverview = {`
 - L190: `export function weeklyDeadlineOverview(`
-- L247: `export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "sunday_due" | "overdue_daily";`
-- L249: `export type PlannedReminder = {`
-- L266: `export function planWeeklyReminders(`
-- L342: `export function __runCcrsWeekTests(): { passed: number; failed: number } {`
+- L249: `export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "saturday_night" | "sunday_due" | "sunday_noon" | "overdue_daily";`
+- L251: `export type PlannedReminder = {`
+- L268: `export function planWeeklyReminders(`
+- L376: `export function __runCcrsWeekTests(): { passed: number; failed: number } {`
 
-### `src/lib/compliance/ccrs-week-store.ts` (161 L)
+### `src/lib/compliance/ccrs-week-store.ts` (200 L)
 
-- L25: `export type WeekSubmissionRow = {`
-- L47: `export async function listWeekSubmissions(limit = 12): Promise<WeekSubmissionRow[]> {`
-- L63: `export async function getWeekResolutions(lookbackWeeks = 8): Promise<Map<string, WeekResolution>> {`
-- L71: `export async function getWeeklyOverview(opts?: { lookbackWeeks?: number }): Promise<WeeklyOverview> {`
-- L84: `export async function resolveWeek(opts: {`
-- L128: `export async function unresolveWeek(weekKey: string): Promise<{ ok: boolean; error?: string }> {`
-- L142: `export async function setWeekErrorStatus(opts: {`
+- L26: `export type WeekSubmissionRow = {`
+- L48: `export async function listWeekSubmissions(limit = 12): Promise<WeekSubmissionRow[]> {`
+- L64: `export async function getWeekResolutions(lookbackWeeks = 8): Promise<Map<string, WeekResolution>> {`
+- L72: `export async function getWeeklyOverview(opts?: { lookbackWeeks?: number }): Promise<WeeklyOverview> {`
+- L85: `export async function readWeekUpload(env: "preprod" | "prod", weekStart: string): Promise<WeekUpload> {`
+- L121: `export async function resolveWeek(opts: {`
+- L167: `export async function unresolveWeek(weekKey: string): Promise<{ ok: boolean; error?: string }> {`
+- L181: `export async function setWeekErrorStatus(opts: {`
 
 ### `src/lib/compliance/ccrs-error-triage-core.ts` (383 L)
 
@@ -141,7 +142,7 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L256: `export function buildExaminerDraft(opts: {`
 - L291: `export function __runCcrsErrorTriageTests(): { passed: number; failed: number } {`
 
-### `src/lib/compliance/ccrs-submit-gate-core.ts` (379 L)
+### `src/lib/compliance/ccrs-submit-gate-core.ts` (380 L)
 
 - L27: `export type GateSeverity = "error" | "warning";`
 - L30: `export type GateIssueInput = {`
@@ -149,12 +150,12 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L51: `export type GateIssue = {`
 - L64: `export type CcrsSubmitVerdict = {`
 - L91: `export const HELD_BACK_CODES: ReadonlySet<string> = new Set([`
-- L126: `export function isHeldBack(i: { severity: GateSeverity; code?: string }): boolean {`
-- L137: `export function toGateInput(s: {`
-- L163: `export function defaultClassifyWarning(message: string | null | undefined): GateSeverity {`
-- L172: `export function assertCcrsBatchSubmittable(input: {`
-- L248: `export function verdictSummary(v: CcrsSubmitVerdict): string {`
-- L262: `export function __runCcrsSubmitGateTests(): { passed: number; failed: number } {`
+- L127: `export function isHeldBack(i: { severity: GateSeverity; code?: string }): boolean {`
+- L138: `export function toGateInput(s: {`
+- L164: `export function defaultClassifyWarning(message: string | null | undefined): GateSeverity {`
+- L173: `export function assertCcrsBatchSubmittable(input: {`
+- L249: `export function verdictSummary(v: CcrsSubmitVerdict): string {`
+- L263: `export function __runCcrsSubmitGateTests(): { passed: number; failed: number } {`
 
 ### `src/lib/compliance/ccrs-inventory-adjustment-core.ts` (423 L)
 
@@ -175,7 +176,7 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L251: `export function makeAdjustmentFileName(licenseNumber: string): string {`
 - L259: `export function __runCcrsAdjustmentTests(): void {`
 
-### `src/lib/compliance/ccrs-inventory-adjustment.ts` (151 L)
+### `src/lib/compliance/ccrs-inventory-adjustment.ts` (169 L)
 
 - L31: `export {`
 - L40: `export type {`
@@ -460,20 +461,20 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L302: `export function pointsClawback(input: PointsClawbackInput): number {`
 - L319: `export function __runPosReturnsCoreTests(): void {`
 
-### `src/lib/pos/returns-store.ts` (645 L)
+### `src/lib/pos/returns-store.ts` (656 L)
 
-- L80: `export type CounterReturnLine = {`
-- L102: `export type CounterReturnSale = {`
-- L121: `export type CounterReturnLookup =`
-- L136: `export async function lookupSaleByReceipt(rawReceipt: string, asOfIso?: string, exactSaleClientUuid?: string): Promise<CounterReturnLookup> {`
-- L320: `export type MemberSalesResult = { ok: true; sales: MemberSaleRow[]; windowDays: number } | { ok: false; error: string };`
-- L328: `export async function listMemberSalesForReturn(customerId: string, asOfIso?: string): Promise<MemberSalesResult> {`
-- L393: `export async function lookupSaleForMember(customerId: string, orderId: string, asOfIso?: string): Promise<CounterReturnLookup> {`
-- L422: `export async function verifyReturnScan(`
-- L451: `export type ProcessCounterReturnInput = {`
-- L468: `export type ProcessCounterReturnResult =`
-- L495: `export async function processCounterReturn(`
-- L644: `export { receiptNumber };`
+- L82: `export type CounterReturnLine = {`
+- L104: `export type CounterReturnSale = {`
+- L123: `export type CounterReturnLookup =`
+- L138: `export async function lookupSaleByReceipt(rawReceipt: string, asOfIso?: string, exactSaleClientUuid?: string): Promise<CounterReturnLookup> {`
+- L331: `export type MemberSalesResult = { ok: true; sales: MemberSaleRow[]; windowDays: number } | { ok: false; error: string };`
+- L339: `export async function listMemberSalesForReturn(customerId: string, asOfIso?: string): Promise<MemberSalesResult> {`
+- L404: `export async function lookupSaleForMember(customerId: string, orderId: string, asOfIso?: string): Promise<CounterReturnLookup> {`
+- L433: `export async function verifyReturnScan(`
+- L462: `export type ProcessCounterReturnInput = {`
+- L479: `export type ProcessCounterReturnResult =`
+- L506: `export async function processCounterReturn(`
+- L655: `export { receiptNumber };`
 
 ### `src/lib/pos/variant-lot-core.ts` (145 L)
 
@@ -483,40 +484,40 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L68: `export function lotKeysForLines(`
 - L86: `export function __runVariantLotCoreTests(): void {`
 
-### `src/app/admin/compliance/ccrs/page.tsx` (1418 L)
+### `src/app/admin/compliance/ccrs/page.tsx` (1437 L)
 
-- L112: `export const dynamic = "force-dynamic";`
-- L117: `export const maxDuration = 300;`
-- L295: `export default async function CcrsCommandCenterPage({`
+- L114: `export const dynamic = "force-dynamic";`
+- L119: `export const maxDuration = 300;`
+- L297: `export default async function CcrsCommandCenterPage({`
 
-### `src/app/admin/compliance/ccrs/actions.ts` (833 L)
+### `src/app/admin/compliance/ccrs/actions.ts` (840 L)
 
 - L77: `export async function resolveWeekAction(formData: FormData): Promise<void> {`
-- L134: `export async function unresolveWeekAction(formData: FormData): Promise<void> {`
-- L157: `export async function setWeekErrorStatusAction(formData: FormData): Promise<void> {`
-- L199: `export async function assignProductIdsAction(formData: FormData): Promise<void> {`
-- L280: `export async function markUploadedAction(formData: FormData): Promise<void> {`
-- L310: `export async function recordSuccessAction(formData: FormData): Promise<void> {`
-- L376: `export async function recordErrorAction(formData: FormData): Promise<void> {`
-- L434: `export async function recordNoEmailAction(formData: FormData): Promise<void> {`
-- L460: `export async function abandonFileAction(formData: FormData): Promise<void> {`
-- L485: `export async function startPreprodLedgerAction(formData: FormData): Promise<void> {`
-- L529: `export async function settlePreprodDuplicatesAction(formData: FormData): Promise<void> {`
-- L556: `export async function assignPreprodProductIdsAction(formData: FormData): Promise<void> {`
-- L604: `export async function setObligationStartAction(formData: FormData): Promise<void> {`
-- L628: `export async function setHandoverFactsAction(formData: FormData): Promise<void> {`
-- L651: `export async function dismissPeriodAction(formData: FormData): Promise<void> {`
-- L674: `export async function undoDismissalAction(formData: FormData): Promise<void> {`
-- L699: `export async function ccrsCleanupAction(formData: FormData): Promise<void> {`
-- L733: `export async function transferCorrectionAction(formData: FormData): Promise<void> {`
-- L770: `export async function resendRefusedRowsAction(formData: FormData): Promise<void> {`
+- L141: `export async function unresolveWeekAction(formData: FormData): Promise<void> {`
+- L164: `export async function setWeekErrorStatusAction(formData: FormData): Promise<void> {`
+- L206: `export async function assignProductIdsAction(formData: FormData): Promise<void> {`
+- L287: `export async function markUploadedAction(formData: FormData): Promise<void> {`
+- L317: `export async function recordSuccessAction(formData: FormData): Promise<void> {`
+- L383: `export async function recordErrorAction(formData: FormData): Promise<void> {`
+- L441: `export async function recordNoEmailAction(formData: FormData): Promise<void> {`
+- L467: `export async function abandonFileAction(formData: FormData): Promise<void> {`
+- L492: `export async function startPreprodLedgerAction(formData: FormData): Promise<void> {`
+- L536: `export async function settlePreprodDuplicatesAction(formData: FormData): Promise<void> {`
+- L563: `export async function assignPreprodProductIdsAction(formData: FormData): Promise<void> {`
+- L611: `export async function setObligationStartAction(formData: FormData): Promise<void> {`
+- L635: `export async function setHandoverFactsAction(formData: FormData): Promise<void> {`
+- L658: `export async function dismissPeriodAction(formData: FormData): Promise<void> {`
+- L681: `export async function undoDismissalAction(formData: FormData): Promise<void> {`
+- L706: `export async function ccrsCleanupAction(formData: FormData): Promise<void> {`
+- L740: `export async function transferCorrectionAction(formData: FormData): Promise<void> {`
+- L777: `export async function resendRefusedRowsAction(formData: FormData): Promise<void> {`
 
 ### `src/app/admin/reports/compliance/page.tsx` (501 L)
 
 - L28: `export const dynamic = "force-dynamic";`
 - L42: `export default async function CompliancePage({`
 
-### `src/app/admin/reports/compliance/batch-export/route.ts` (292 L)
+### `src/app/admin/reports/compliance/batch-export/route.ts` (295 L)
 
 - L59: `export const dynamic = "force-dynamic";`
 - L60: `export const runtime = "nodejs";`
@@ -570,467 +571,467 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L62: `export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false, showBooksTab = false): ReportTab[] {`
 - L71: `export function ReportTabs({`
 
-### `src/components/admin/admin-nav-data.ts` (306 L)
+### `src/components/admin/admin-nav-data.ts` (307 L)
 
 - L4: `export type AdminNavItem = {`
 - L59: `export const adminNav: AdminNavItem[] = [`
-- L269: `export const navGroups: AdminNavItem["group"][] = [`
+- L270: `export const navGroups: AdminNavItem["group"][] = [`
 
 ## A. Batch builders — `src/lib/compliance/ccrs-batch.ts`
 
 `src/lib/compliance/ccrs-batch.ts` L160-L193 — buildStrainFile — NOTE: no guard for Unknown/THC/Other (guide p.12 L358: 'Strain name is invalid, cannot be Unknown, THC, or Other'). Defaults StrainType to Hybrid.
 
 ```ts
- 160| 
- 161| export type CcrsFile = {
- 162|   type: CcrsRetailerFileType;
- 163|   group: number;
- 164|   fileName: string;
- 165|   csv: string;
- 166|   recordCount: number;
- 167|   skipped: number;
- 168|   warnings: string[];
- 169|   /** True when this file has zero data rows (nothing to report for the range). */
- 170|   empty: boolean;
- 171| };
- 172| 
- 173| export type CcrsSyncIssue = {
- 174|   severity: "error" | "warning";
- 175|   file: CcrsRetailerFileType | "General";
- 176|   message: string;
- 177|   count?: number;
- 178|   /**
- 179|    * S-02: stable machine id for the check that fired, e.g. "E7_TOTALCOST_ZERO".
- 180|    * Optional so the many legacy warnings keep compiling; every issue raised by
- 181|    * a bible-grounded check MUST set it (Part 08 §C).
- 182|    */
- 183|   code?: CcrsIssueCode | LedgerProblemCode;
- 184|   /** The verbatim LCB pin behind the check, e.g. "[G L0614]". */
- 185|   specPin?: string;
- 186|   /** Every offending row — NEVER capped; a capped list hides the blocker. */
- 187|   rows?: CcrsIssueRow[];
- 188| };
- 189| 
- 190| export type CcrsBatch = {
- 191|   licenseNumber: string;
- 192|   submittedBy: string;
- 193|   fromISO: string;
+ 160|   type ReturnRecord,
+ 161| } from "@/lib/compliance/ccrs-return-corrections-core";
+ 162| 
+ 163| export type CcrsFile = {
+ 164|   type: CcrsRetailerFileType;
+ 165|   group: number;
+ 166|   fileName: string;
+ 167|   csv: string;
+ 168|   recordCount: number;
+ 169|   skipped: number;
+ 170|   warnings: string[];
+ 171|   /** True when this file has zero data rows (nothing to report for the range). */
+ 172|   empty: boolean;
+ 173| };
+ 174| 
+ 175| export type CcrsSyncIssue = {
+ 176|   severity: "error" | "warning";
+ 177|   file: CcrsRetailerFileType | "General";
+ 178|   message: string;
+ 179|   count?: number;
+ 180|   /**
+ 181|    * S-02: stable machine id for the check that fired, e.g. "E7_TOTALCOST_ZERO".
+ 182|    * Optional so the many legacy warnings keep compiling; every issue raised by
+ 183|    * a bible-grounded check MUST set it (Part 08 §C).
+ 184|    */
+ 185|   code?: CcrsIssueCode | LedgerProblemCode;
+ 186|   /** The verbatim LCB pin behind the check, e.g. "[G L0614]". */
+ 187|   specPin?: string;
+ 188|   /** Every offending row — NEVER capped; a capped list hides the blocker. */
+ 189|   rows?: CcrsIssueRow[];
+ 190| };
+ 191| 
+ 192| export type CcrsBatch = {
+ 193|   licenseNumber: string;
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L201-L213 — buildAreaFile — emits Area 'Quarantine' IsQuarantine=TRUE whenever hasQuarantine. FAQ (Data Reporting, IsQuarantine Q): 'There are no quarantine requirements for cannabis products. You will have an entry as FALSE.' → compliance question, Part 04 flag N-01.
 
 ```ts
- 201|    * (every row Insert, our ids) because the 0248 migration is not applied or
- 202|    * the production seed is not finalized yet (ccrs-ledger-store-core).
- 203|    */
- 204|   ledger: {
- 205|     env: LedgerEnv;
- 206|     view: LedgerView | null;
- 207|     /** why there is no view (null when loaded). */
- 208|     absentReason: "migration-not-applied" | "seed-not-finalized" | "not-configured" | null;
- 209|     /** greatest file stamp already stored in this env (ISO), null = none. */
- 210|     lastStamp: string | null;
- 211|     /**
- 212|      * Product keys withheld ONLY because no GWP- id is assigned yet (sorted).
- 213|      * The owner assigns them with one audited action (ccrs_assign_product_ids);
+ 201|   /**
+ 202|    * S-12b: what the rows were routed against. `view` null = legacy routing
+ 203|    * (every row Insert, our ids) because the 0248 migration is not applied or
+ 204|    * the production seed is not finalized yet (ccrs-ledger-store-core).
+ 205|    */
+ 206|   ledger: {
+ 207|     env: LedgerEnv;
+ 208|     view: LedgerView | null;
+ 209|     /** why there is no view (null when loaded). */
+ 210|     absentReason: "migration-not-applied" | "seed-not-finalized" | "not-configured" | null;
+ 211|     /** greatest file stamp already stored in this env (ISO), null = none. */
+ 212|     lastStamp: string | null;
+ 213|     /**
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L215-L260 — buildProductFile (part 1) — weightByKey from lots; grams may be '' when no lot weight.
 
 ```ts
- 215|      */
- 216|     unassignedProductKeys: string[];
- 217|   };
- 218|   /**
- 219|    * R74 S25: what every lot and product is filed under (Cultivera lots on the
- 220|    * ids Cultivera filed vs our intake lots on our ids / GWP- products). Null
- 221|    * when no lots were read (not configured).
- 222|    */
- 223|   identity: IdentityProof | null;
- 224|   /**
- 225|    * R5-1: customer-return Sale corrections carried in this batch's Sale file.
- 226|    * `exportReturnIds` is filled ONLY for a production emission (preprod never
- 227|    * marks the shared correction_status); the route marks them after emit.
- 228|    */
- 229|   corrections: {
- 230|     exportReturnIds: string[];
- 231|     emitted: number;
- 232|     withheld: number;
- 233|     invalid: number;
- 234|     reflected: number;
- 235|   };
- 236| };
- 237| 
- 238| // ---------------------------------------------------------------------------
- 239| // Helpers to read the published menu snapshot + inventory lots
- 240| // ---------------------------------------------------------------------------
+ 215|      * The owner assigns them with one audited action (ccrs_assign_product_ids);
+ 216|      * the export never assigns on its own (D-01a: ids are minted deliberately).
+ 217|      */
+ 218|     unassignedProductKeys: string[];
+ 219|   };
+ 220|   /**
+ 221|    * R74 S25: what every lot and product is filed under (Cultivera lots on the
+ 222|    * ids Cultivera filed vs our intake lots on our ids / GWP- products). Null
+ 223|    * when no lots were read (not configured).
+ 224|    */
+ 225|   identity: IdentityProof | null;
+ 226|   /**
+ 227|    * R5-1: customer-return Sale corrections carried in this batch's Sale file.
+ 228|    * `exportReturnIds` is filled ONLY for a production emission (preprod never
+ 229|    * marks the shared correction_status); the route marks them after emit.
+ 230|    */
+ 231|   /** GW-068: owed Sale lines of earlier weeks this batch sends (or CCRS already holds); the route closes them after emit. */
+ 232|   lateSettled: string[];
+ 233|   corrections: {
+ 234|     exportReturnIds: string[];
+ 235|     emitted: number;
+ 236|     withheld: number;
+ 237|     invalid: number;
+ 238|     reflected: number;
+ 239|   };
+ 240| };
  241| 
- 242| type Admin = ReturnType<typeof createSupabaseAdminClient>;
- 243| 
- 244| async function getPublishedVersionId(admin: Admin): Promise<string | null> {
- 245|   const { data } = await admin
- 246|     .from("menu_versions")
- 247|     .select("id")
- 248|     .eq("status", "published")
- 249|     .order("published_at", { ascending: false })
- 250|     .limit(1)
- 251|     .maybeSingle();
- 252|   return (data as { id: string } | null)?.id ?? null;
- 253| }
- 254| 
- 255| const LOT_COLUMNS =
- 256|   "id, lot_code, pos_product_key, product_name, ccrs_inventory_external_id, received_qty, on_hand_qty, unit_cost_minor_units, unit_weight, unit_weight_uom, status, create
- 257| 
- 258| /**
- 259|  * R6-2: every ACCEPTED lot of a delivery received on or before `toDay` (live
- 260|  * or destroyed: a lot sold out or destroyed was still received), with the
+ 242| // ---------------------------------------------------------------------------
+ 243| // Helpers to read the published menu snapshot + inventory lots
+ 244| // ---------------------------------------------------------------------------
+ 245| 
+ 246| type Admin = ReturnType<typeof createSupabaseAdminClient>;
+ 247| 
+ 248| async function getPublishedVersionId(admin: Admin): Promise<string | null> {
+ 249|   const { data } = await admin
+ 250|     .from("menu_versions")
+ 251|     .select("id")
+ 252|     .eq("status", "published")
+ 253|     .order("published_at", { ascending: false })
+ 254|     .limit(1)
+ 255|     .maybeSingle();
+ 256|   return (data as { id: string } | null)?.id ?? null;
+ 257| }
+ 258| 
+ 259| const LOT_COLUMNS =
+ 260|   "id, lot_code, pos_product_key, product_name, ccrs_inventory_external_id, received_qty, on_hand_qty, unit_cost_minor_units, unit_weight, unit_weight_uom, status, create
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L280-L349 — buildProductFile (part 2) — classification via deriveCcrsClassificationFromType; E4 error message; clamps; warnings.slice(0,30).
 
 ```ts
- 280| };
- 281| type TransferManifestRow = LineageManifestRow & {
- 282|   vendor_id: string | null;
- 283|   from_license_number?: string | null;
- 284|   vendor_license?: string | null;
- 285| };
- 286| async function readTransferLots(admin: Admin, toDay: string): Promise<{ kind: "absent" } | { kind: "loaded"; lots: TransferLot[] }> {
- 287|   let missing = false;
- 288|   let failed: string | null = null;
- 289|   const rows = await pagedAll<TransferLotRow>(async (from, to) => {
- 290|     if (missing || failed) return [];
- 291|     const { data, error } = await admin
- 292|       .from("inventory_lots")
- 293|       .select(TRANSFER_LOT_COLUMNS)
- 294|       .not("manifest_id", "is", null)
- 295|       .eq("disposition", "accepted")
- 296|       .lte("received_on", toDay)
- 297|       .order("id", { ascending: true })
- 298|       .range(from, to);
- 299|     if (error) {
- 300|       if (isMissingColumnError(error)) missing = true;
- 301|       else failed = error.message;
- 302|       return [];
- 303|     }
- 304|     return (data as TransferLotRow[] | null) ?? [];
- 305|   });
- 306|   if (missing) return { kind: "absent" };
- 307|   if (failed) throw new Error(`R6-2: reading received lots for InventoryTransfer failed: ${failed}`);
- 308|   const manifestIds = [...new Set(rows.map((r) => (r.manifest_id ?? "").trim()).filter(Boolean))];
- 309|   let mFailed: string | null = null;
- 310|   const manifests = await chunkedIn<string, TransferManifestRow>(manifestIds, async (chunk, from, to) => {
- 311|     const { data, error } = await admin
- 312|       .from("inbound_manifests")
- 313|       .select(`${LINEAGE_MANIFEST_SELECT}, vendor_id, from_license_number:raw_payload->>from_license_number, vendor_license:raw_payload->>vendor_license`)
- 314|       .in("id", chunk)
- 315|       .order("id", { ascending: true })
- 316|       .range(from, to);
- 317|     if (error) mFailed = error.message;
- 318|     return (data as TransferManifestRow[] | null) ?? [];
- 319|   });
- 320|   if (mFailed) throw new Error(`R6-2: reading delivery manifests for InventoryTransfer failed: ${mFailed}`);
- 321|   const byManifest = new Map(manifests.map((m) => [m.id, m]));
- 322|   const vendorIds = [
- 323|     ...new Set([...rows.map((r) => r.vendor_id), ...manifests.map((m) => m.vendor_id)].filter((x): x is string => !!x)),
- 324|   ];
- 325|   let vFailed: string | null = null;
- 326|   const vendors = await chunkedIn<string, { id: string; license_number: string | null }>(vendorIds, async (chunk, from, to) => {
- 327|     const { data, error } = await admin.from("vendors").select("id, license_number").in("id", chunk).order("id", { ascending: true }).range(from, to);
- 328|     if (error) vFailed = error.message;
- 329|     return (data as { id: string; license_number: string | null }[] | null) ?? [];
- 330|   });
- 331|   if (vFailed) throw new Error(`R6-2: reading vendor licenses for InventoryTransfer failed: ${vFailed}`);
- 332|   const licenseByVendor = new Map(vendors.map((v) => [v.id, (v.license_number ?? "").trim()]));
- 333|   const migration = cultiveraManifestIdSet(manifests);
- 334|   const lots: TransferLot[] = rows.map((r) => {
- 335|     const m = r.manifest_id ? byManifest.get(r.manifest_id) : undefined;
- 336|     // The delivery's own sending license first (exact for THIS manifest),
- 337|     // then the vendor record's license.
- 338|     const fromDoc = (m?.from_license_number ?? m?.vendor_license ?? "").trim();
- 339|     const vendorRecord = licenseByVendor.get(m?.vendor_id ?? r.vendor_id ?? "") ?? "";
- 340|     const qty = r.received_qty === null ? null : Number(r.received_qty);
- 341|     return {
- 342|       lotId: r.id,
- 343|       manifestId: r.manifest_id,
- 344|       label: r.lot_code ?? r.id,
- 345|       ourId: assignedInventoryExternalId(r),
- 346|       vendorId: r.vendor_inventory_external_id,
- 347|       vendorIdSource: r.vendor_inventory_external_id_source,
- 348|       vendorLicense: fromDoc || vendorRecord || null,
- 349|       receivedQty: qty,
+ 280|   received_on: string | null;
+ 281|   disposition: string | null;
+ 282|   vendor_inventory_external_id: string | null;
+ 283|   vendor_inventory_external_id_source: string | null;
+ 284| };
+ 285| type TransferManifestRow = LineageManifestRow & {
+ 286|   vendor_id: string | null;
+ 287|   from_license_number?: string | null;
+ 288|   vendor_license?: string | null;
+ 289| };
+ 290| async function readTransferLots(admin: Admin, toDay: string): Promise<{ kind: "absent" } | { kind: "loaded"; lots: TransferLot[] }> {
+ 291|   let missing = false;
+ 292|   let failed: string | null = null;
+ 293|   const rows = await pagedAll<TransferLotRow>(async (from, to) => {
+ 294|     if (missing || failed) return [];
+ 295|     const { data, error } = await admin
+ 296|       .from("inventory_lots")
+ 297|       .select(TRANSFER_LOT_COLUMNS)
+ 298|       .not("manifest_id", "is", null)
+ 299|       .eq("disposition", "accepted")
+ 300|       .lte("received_on", toDay)
+ 301|       .order("id", { ascending: true })
+ 302|       .range(from, to);
+ 303|     if (error) {
+ 304|       if (isMissingColumnError(error)) missing = true;
+ 305|       else failed = error.message;
+ 306|       return [];
+ 307|     }
+ 308|     return (data as TransferLotRow[] | null) ?? [];
+ 309|   });
+ 310|   if (missing) return { kind: "absent" };
+ 311|   if (failed) throw new Error(`R6-2: reading received lots for InventoryTransfer failed: ${failed}`);
+ 312|   const manifestIds = [...new Set(rows.map((r) => (r.manifest_id ?? "").trim()).filter(Boolean))];
+ 313|   let mFailed: string | null = null;
+ 314|   const manifests = await chunkedIn<string, TransferManifestRow>(manifestIds, async (chunk, from, to) => {
+ 315|     const { data, error } = await admin
+ 316|       .from("inbound_manifests")
+ 317|       .select(`${LINEAGE_MANIFEST_SELECT}, vendor_id, from_license_number:raw_payload->>from_license_number, vendor_license:raw_payload->>vendor_license`)
+ 318|       .in("id", chunk)
+ 319|       .order("id", { ascending: true })
+ 320|       .range(from, to);
+ 321|     if (error) mFailed = error.message;
+ 322|     return (data as TransferManifestRow[] | null) ?? [];
+ 323|   });
+ 324|   if (mFailed) throw new Error(`R6-2: reading delivery manifests for InventoryTransfer failed: ${mFailed}`);
+ 325|   const byManifest = new Map(manifests.map((m) => [m.id, m]));
+ 326|   const vendorIds = [
+ 327|     ...new Set([...rows.map((r) => r.vendor_id), ...manifests.map((m) => m.vendor_id)].filter((x): x is string => !!x)),
+ 328|   ];
+ 329|   let vFailed: string | null = null;
+ 330|   const vendors = await chunkedIn<string, { id: string; license_number: string | null }>(vendorIds, async (chunk, from, to) => {
+ 331|     const { data, error } = await admin.from("vendors").select("id, license_number").in("id", chunk).order("id", { ascending: true }).range(from, to);
+ 332|     if (error) vFailed = error.message;
+ 333|     return (data as { id: string; license_number: string | null }[] | null) ?? [];
+ 334|   });
+ 335|   if (vFailed) throw new Error(`R6-2: reading vendor licenses for InventoryTransfer failed: ${vFailed}`);
+ 336|   const licenseByVendor = new Map(vendors.map((v) => [v.id, (v.license_number ?? "").trim()]));
+ 337|   const migration = cultiveraManifestIdSet(manifests);
+ 338|   const lots: TransferLot[] = rows.map((r) => {
+ 339|     const m = r.manifest_id ? byManifest.get(r.manifest_id) : undefined;
+ 340|     // The delivery's own sending license first (exact for THIS manifest),
+ 341|     // then the vendor record's license.
+ 342|     const fromDoc = (m?.from_license_number ?? m?.vendor_license ?? "").trim();
+ 343|     const vendorRecord = licenseByVendor.get(m?.vendor_id ?? r.vendor_id ?? "") ?? "";
+ 344|     const qty = r.received_qty === null ? null : Number(r.received_qty);
+ 345|     return {
+ 346|       lotId: r.id,
+ 347|       manifestId: r.manifest_id,
+ 348|       label: r.lot_code ?? r.id,
+ 349|       ourId: assignedInventoryExternalId(r),
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L351-L417 — buildInventoryFile — ext id derive; Area choice; TotalCost = unit_cost_minor_units*received_qty (0 when cost missing → guide p.17 L614 'TotalCost cannot equal 0'); IsMedical hard 'FALSE'; Operation Insert.
 
 ```ts
- 351|       disposition: r.disposition,
- 352|       isCultivera: lotFlaggedCultivera(r, migration),
- 353|     };
- 354|   });
- 355|   return { kind: "loaded", lots };
- 356| }
- 357| 
- 358| /**
- 359|  * R74 S25: ids of the migration manifests the batch's lots sit on (the shared
- 360|  * lineage predicate, cultiveraManifestIdSet). A read error THROWS: without it a
- 361|  * re-homed Cultivera lot whose notes lost the marker could pass as ours.
- 362|  */
- 363| /** R74 S42: true when the batch has a non-empty Sale file to check. */
- 364| function f_saleRowsChecked(files: readonly CcrsFile[]): boolean {
- 365|   const sf = files.find((f) => f.type === "Sale");
- 366|   return !!sf && sf.recordCount > 0;
- 367| }
- 368| 
- 369| /** R74 S42: the owner's CCRS clean-up list (relic products never reported). */
- 370| async function readCleanupList(admin: Admin): Promise<{ items: CleanupProduct[]; error: string | null }> {
- 371|   try {
- 372|     const { data, error } = await admin.from("site_settings").select("value_json").eq("key", CCRS_CLEANUP_SETTING_KEY).maybeSingle();
- 373|     if (error) return { items: [], error: error.message };
- 374|     return { items: normalizeCleanup((data as { value_json?: unknown } | null)?.value_json ?? null), error: null };
- 375|   } catch (e) {
- 376|     return { items: [], error: e instanceof Error ? e.message : String(e) };
- 377|   }
- 378| }
- 379| 
- 380| async function readMigrationManifestIds(admin: Admin, lots: readonly { manifest_id: string | null }[]): Promise<Set<string>> {
- 381|   const ids = [...new Set(lots.map((l) => (l.manifest_id ?? "").trim()).filter(Boolean))];
- 382|   let failed: string | null = null;
- 383|   const rows = await chunkedIn<string, LineageManifestRow>(ids, async (chunk, from, to) => {
- 384|     const { data, error } = await admin
- 385|       .from("inbound_manifests")
- 386|       .select(LINEAGE_MANIFEST_SELECT)
- 387|       .in("id", chunk)
- 388|       .order("id", { ascending: true })
- 389|       .range(from, to);
- 390|     if (error) failed = error.message;
- 391|     return (data as LineageManifestRow[] | null) ?? [];
- 392|   });
- 393|   if (failed) throw new Error(`R74 S25: reading lot manifests for the CCRS identity guard failed: ${failed}`);
- 394|   return cultiveraManifestIdSet(rows);
- 395| }
- 396| 
- 397| const TRANSFER_ISSUE_TEXT: Record<TransferIssueCode, (n: number) => string> = {
- 398|   E14_TRANSFER_FIELD_MISSING: (n) => `${n} received lot(s) are missing a field InventoryTransfer.csv requires (vendor license, our lot id, or received date). Fix each del
- 399|   E14_TRANSFER_VENDOR_ID_UNKNOWN: (n) =>
- 400|     `${n} received lot(s) have no confirmed vendor inventory id. CCRS needs "the original ... InventoryExternalIdentifier from the producer" [FAQ L0058-L0059]. Open the d
- 401|   E14_TRANSFER_SAME_LICENSE: (n) => `${n} received lot(s) name our own license as the vendor. A transfer to the same license is an error [G L1205]; fix the vendor on the 
- 402|   E14_TRANSFER_QUANTITY: (n) => `${n} received lot(s) have a received quantity that is not positive ("No negative entries allowed" [G L1238]).`,
- 403|   E14_TRANSFER_LEDGER_WITHHELD: (n) => `${n} transfer(s) were left out because an earlier file naming them is not answered yet. Record that file's CCRS result, then rebui
- 404|   E14_TRANSFER_LOT_NOT_REPORTED: (n) =>
- 405|     `${n} transfer(s) were left out because their lot is not in Inventory.csv and CCRS does not hold it yet ("ensure the inventory has been reported through the inventory
- 406|   E63_TRANSFER_CORRECTION_PENDING: (n) =>
- 407|     `${n} transfer(s) CCRS already holds now differ from what CCRS accepted (received quantity, date or vendor id changed). The examiner: "the update path is the correct 
- 408| };
- 409| 
- 410| /** C1: the owner's approved transfer corrections (site_settings). Unreadable = none approved (nothing is sent on a guess). */
- 411| async function readTransferApprovals(admin: Admin, env: LedgerEnv): Promise<TransferCorrectionApproval[]> {
- 412|   try {
- 413|     const { data, error } = await admin.from("site_settings").select("value_json").eq("key", transferCorrectionSettingKey(env)).maybeSingle();
- 414|     if (error) return [];
- 415|     return normalizeTransferApprovals((data as { value_json?: unknown } | null)?.value_json ?? null);
- 416|   } catch {
- 417|     return [];
+ 351|       vendorIdSource: r.vendor_inventory_external_id_source,
+ 352|       vendorLicense: fromDoc || vendorRecord || null,
+ 353|       receivedQty: qty,
+ 354|       receivedOn: r.received_on,
+ 355|       disposition: r.disposition,
+ 356|       isCultivera: lotFlaggedCultivera(r, migration),
+ 357|     };
+ 358|   });
+ 359|   return { kind: "loaded", lots };
+ 360| }
+ 361| 
+ 362| /**
+ 363|  * R74 S25: ids of the migration manifests the batch's lots sit on (the shared
+ 364|  * lineage predicate, cultiveraManifestIdSet). A read error THROWS: without it a
+ 365|  * re-homed Cultivera lot whose notes lost the marker could pass as ours.
+ 366|  */
+ 367| /** R74 S42: true when the batch has a non-empty Sale file to check. */
+ 368| function f_saleRowsChecked(files: readonly CcrsFile[]): boolean {
+ 369|   const sf = files.find((f) => f.type === "Sale");
+ 370|   return !!sf && sf.recordCount > 0;
+ 371| }
+ 372| 
+ 373| /** R74 S42: the owner's CCRS clean-up list (relic products never reported). */
+ 374| async function readCleanupList(admin: Admin): Promise<{ items: CleanupProduct[]; error: string | null }> {
+ 375|   try {
+ 376|     const { data, error } = await admin.from("site_settings").select("value_json").eq("key", CCRS_CLEANUP_SETTING_KEY).maybeSingle();
+ 377|     if (error) return { items: [], error: error.message };
+ 378|     return { items: normalizeCleanup((data as { value_json?: unknown } | null)?.value_json ?? null), error: null };
+ 379|   } catch (e) {
+ 380|     return { items: [], error: e instanceof Error ? e.message : String(e) };
+ 381|   }
+ 382| }
+ 383| 
+ 384| async function readMigrationManifestIds(admin: Admin, lots: readonly { manifest_id: string | null }[]): Promise<Set<string>> {
+ 385|   const ids = [...new Set(lots.map((l) => (l.manifest_id ?? "").trim()).filter(Boolean))];
+ 386|   let failed: string | null = null;
+ 387|   const rows = await chunkedIn<string, LineageManifestRow>(ids, async (chunk, from, to) => {
+ 388|     const { data, error } = await admin
+ 389|       .from("inbound_manifests")
+ 390|       .select(LINEAGE_MANIFEST_SELECT)
+ 391|       .in("id", chunk)
+ 392|       .order("id", { ascending: true })
+ 393|       .range(from, to);
+ 394|     if (error) failed = error.message;
+ 395|     return (data as LineageManifestRow[] | null) ?? [];
+ 396|   });
+ 397|   if (failed) throw new Error(`R74 S25: reading lot manifests for the CCRS identity guard failed: ${failed}`);
+ 398|   return cultiveraManifestIdSet(rows);
+ 399| }
+ 400| 
+ 401| const TRANSFER_ISSUE_TEXT: Record<TransferIssueCode, (n: number) => string> = {
+ 402|   E14_TRANSFER_FIELD_MISSING: (n) => `${n} received lot(s) are missing a field InventoryTransfer.csv requires (vendor license, our lot id, or received date). Fix each del
+ 403|   E14_TRANSFER_VENDOR_ID_UNKNOWN: (n) =>
+ 404|     `${n} received lot(s) have no confirmed vendor inventory id. CCRS needs "the original ... InventoryExternalIdentifier from the producer" [FAQ L0058-L0059]. Open the d
+ 405|   E14_TRANSFER_SAME_LICENSE: (n) => `${n} received lot(s) name our own license as the vendor. A transfer to the same license is an error [G L1205]; fix the vendor on the 
+ 406|   E14_TRANSFER_QUANTITY: (n) => `${n} received lot(s) have a received quantity that is not positive ("No negative entries allowed" [G L1238]).`,
+ 407|   E14_TRANSFER_LEDGER_WITHHELD: (n) => `${n} transfer(s) were left out because an earlier file naming them is not answered yet. Record that file's CCRS result, then rebui
+ 408|   E14_TRANSFER_LOT_NOT_REPORTED: (n) =>
+ 409|     `${n} transfer(s) were left out because their lot is not in Inventory.csv and CCRS does not hold it yet ("ensure the inventory has been reported through the inventory
+ 410|   E63_TRANSFER_CORRECTION_PENDING: (n) =>
+ 411|     `${n} transfer(s) CCRS already holds now differ from what CCRS accepted (received quantity, date or vendor id changed). The examiner: "the update path is the correct 
+ 412| };
+ 413| 
+ 414| /** C1: the owner's approved transfer corrections (site_settings). Unreadable = none approved (nothing is sent on a guess). */
+ 415| async function readTransferApprovals(admin: Admin, env: LedgerEnv): Promise<TransferCorrectionApproval[]> {
+ 416|   try {
+ 417|     const { data, error } = await admin.from("site_settings").select("value_json").eq("key", transferCorrectionSettingKey(env)).maybeSingle();
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L424-L500 — buildCcrsBatch (part 1) — license/Supabase guards E1/E2; published menu; lots pagedAll excluding status=destroyed.
 
 ```ts
- 424|  * still needs its Inventory row (QoH 0) in the emission that carries its
- 425|  * Destruction adjustment [G L1302-L1304, EXAM L0430]. A read error THROWS:
- 426|  * silently dropping the lot would send an adjustment CCRS rejects.
- 427|  */
- 428| async function readDestroyedLots(admin: Admin, refs: readonly string[]): Promise<LotRow[]> {
- 429|   if (refs.length === 0) return [];
- 430|   let failed: string | null = null;
- 431|   const rows = await chunkedIn<string, LotRow>(refs, async (chunk, from, to) => {
- 432|     const { data, error } = await admin
- 433|       .from("inventory_lots")
- 434|       .select(LOT_COLUMNS)
- 435|       .eq("status", "destroyed")
- 436|       .in("ccrs_inventory_external_id", chunk)
- 437|       .order("id", { ascending: true })
- 438|       .range(from, to);
- 439|     if (error) failed = error.message;
- 440|     return (data as LotRow[] | null) ?? [];
- 441|   });
- 442|   if (failed) throw new Error(`R5-1: could not read destroyed lots named by this batch: ${failed}`);
- 443|   // The stored id may carry surrounding spaces; assignedInventoryExternalId
- 444|   // trims, so match on what the event row printed.
- 445|   const wanted = new Set(refs);
- 446|   const seen = new Set<string>();
- 447|   return rows.filter((l) => {
- 448|     const assigned = assignedInventoryExternalId(l);
- 449|     if (!assigned || !wanted.has(assigned) || seen.has(l.id)) return false;
- 450|     seen.add(l.id);
- 451|     return true;
- 452|   });
- 453| }
- 454| 
- 455| const RETURN_COLUMNS =
- 456|   "id, sale_external_id, sale_detail_external_id, inventory_external_id, sale_type, sale_date, unit_price_minor, discount_minor, sales_tax_minor, excise_minor, quantity, 
- 457| 
- 458| /** customer_returns missing (pre-0115) reads as "no returns"; any other error throws. */
- 459| function isMissingTable(error: { code?: string; message?: string } | null): boolean {
- 460|   if (!error) return false;
- 461|   const msg = (error.message ?? "").toLowerCase();
- 462|   return error.code === "42P01" || error.code === "PGRST205" || /relation .* does not exist|could not find the table/.test(msg);
- 463| }
- 464| 
- 465| /**
- 466|  * R5-1: the returns a batch must consider for Sale corrections: every PENDING
- 467|  * return, every return made (created_at) inside the batch range, and every
- 468|  * other return of those sale lines (the correction states the line after ALL
- 469|  * its returns: rule 1). Same rule in both envs.
- 470|  *   - `correction_status` is ONE flag that only a PROD emission sets
- 471|  *     (correctionExportIds), so it cannot say what PREprod has seen, nor
- 472|  *     whether CCRS accepted a prod correction. The env's own ledger decides
- 473|  *     that (reflected = already applied, in flight = wait).
- 474|  *   - The range part lets a correction whose file was rejected or abandoned
- 475|  *     be planned again by rebuilding that week; the ledger stops re-sends.
- 476|  */
- 477| async function readReturnsForCorrections(
- 478|   admin: Admin,
- 479|   fromISO: string,
- 480|   toISO: string,
- 481| ): Promise<{ records: ReturnRecord[]; tableMissing: boolean }> {
- 482|   const seeds = await pagedAll<CustomerReturnRowLike>(async (from, to) => {
- 483|     const { data, error } = await admin
- 484|       .from("customer_returns")
- 485|       .select(RETURN_COLUMNS)
- 486|       .or(`correction_status.eq.pending,and(created_at.gte.${fromISO},created_at.lte.${toISO})`)
- 487|       .order("id", { ascending: true })
- 488|       .range(from, to);
- 489|     if (error) {
- 490|       if (isMissingTable(error)) throw new MissingReturnsTable();
- 491|       throw new Error(`R5-1: could not read customer_returns: ${error.message}`);
- 492|     }
- 493|     return (data as CustomerReturnRowLike[] | null) ?? [];
- 494|   }).catch((e) => {
- 495|     if (e instanceof MissingReturnsTable) return null;
- 496|     throw e;
- 497|   });
- 498|   if (seeds === null) return { records: [], tableMissing: true };
- 499|   const lineIds = [...new Set(seeds.map((r) => (r.sale_detail_external_id ?? "").trim()).filter(Boolean))];
- 500|   let failed: string | null = null;
+ 424| 
+ 425| /**
+ 426|  * R5-1: the DESTROYED lots that this batch's event rows name (by CCRS id).
+ 427|  * Live lots are read with `.neq("status", "destroyed")`; a lot destroyed to 0
+ 428|  * still needs its Inventory row (QoH 0) in the emission that carries its
+ 429|  * Destruction adjustment [G L1302-L1304, EXAM L0430]. A read error THROWS:
+ 430|  * silently dropping the lot would send an adjustment CCRS rejects.
+ 431|  */
+ 432| async function readDestroyedLots(admin: Admin, refs: readonly string[]): Promise<LotRow[]> {
+ 433|   if (refs.length === 0) return [];
+ 434|   let failed: string | null = null;
+ 435|   const rows = await chunkedIn<string, LotRow>(refs, async (chunk, from, to) => {
+ 436|     const { data, error } = await admin
+ 437|       .from("inventory_lots")
+ 438|       .select(LOT_COLUMNS)
+ 439|       .eq("status", "destroyed")
+ 440|       .in("ccrs_inventory_external_id", chunk)
+ 441|       .order("id", { ascending: true })
+ 442|       .range(from, to);
+ 443|     if (error) failed = error.message;
+ 444|     return (data as LotRow[] | null) ?? [];
+ 445|   });
+ 446|   if (failed) throw new Error(`R5-1: could not read destroyed lots named by this batch: ${failed}`);
+ 447|   // The stored id may carry surrounding spaces; assignedInventoryExternalId
+ 448|   // trims, so match on what the event row printed.
+ 449|   const wanted = new Set(refs);
+ 450|   const seen = new Set<string>();
+ 451|   return rows.filter((l) => {
+ 452|     const assigned = assignedInventoryExternalId(l);
+ 453|     if (!assigned || !wanted.has(assigned) || seen.has(l.id)) return false;
+ 454|     seen.add(l.id);
+ 455|     return true;
+ 456|   });
+ 457| }
+ 458| 
+ 459| const RETURN_COLUMNS =
+ 460|   "id, sale_external_id, sale_detail_external_id, inventory_external_id, sale_type, sale_date, unit_price_minor, discount_minor, sales_tax_minor, excise_minor, quantity, 
+ 461| 
+ 462| /** customer_returns missing (pre-0115) reads as "no returns"; any other error throws. */
+ 463| function isMissingTable(error: { code?: string; message?: string } | null): boolean {
+ 464|   if (!error) return false;
+ 465|   const msg = (error.message ?? "").toLowerCase();
+ 466|   return error.code === "42P01" || error.code === "PGRST205" || /relation .* does not exist|could not find the table/.test(msg);
+ 467| }
+ 468| 
+ 469| /**
+ 470|  * R5-1: the returns a batch must consider for Sale corrections: every PENDING
+ 471|  * return, every return made (created_at) inside the batch range, and every
+ 472|  * other return of those sale lines (the correction states the line after ALL
+ 473|  * its returns: rule 1). Same rule in both envs.
+ 474|  *   - `correction_status` is ONE flag that only a PROD emission sets
+ 475|  *     (correctionExportIds), so it cannot say what PREprod has seen, nor
+ 476|  *     whether CCRS accepted a prod correction. The env's own ledger decides
+ 477|  *     that (reflected = already applied, in flight = wait).
+ 478|  *   - The range part lets a correction whose file was rejected or abandoned
+ 479|  *     be planned again by rebuilding that week; the ledger stops re-sends.
+ 480|  */
+ 481| async function readReturnsForCorrections(
+ 482|   admin: Admin,
+ 483|   fromISO: string,
+ 484|   toISO: string,
+ 485| ): Promise<{ records: ReturnRecord[]; tableMissing: boolean }> {
+ 486|   const seeds = await pagedAll<CustomerReturnRowLike>(async (from, to) => {
+ 487|     const { data, error } = await admin
+ 488|       .from("customer_returns")
+ 489|       .select(RETURN_COLUMNS)
+ 490|       .or(`correction_status.eq.pending,and(created_at.gte.${fromISO},created_at.lte.${toISO})`)
+ 491|       .order("id", { ascending: true })
+ 492|       .range(from, to);
+ 493|     if (error) {
+ 494|       if (isMissingTable(error)) throw new MissingReturnsTable();
+ 495|       throw new Error(`R5-1: could not read customer_returns: ${error.message}`);
+ 496|     }
+ 497|     return (data as CustomerReturnRowLike[] | null) ?? [];
+ 498|   }).catch((e) => {
+ 499|     if (e instanceof MissingReturnsTable) return null;
+ 500|     throw e;
 ```
 
 `src/lib/compliance/ccrs-batch.ts` L540-L652 — buildCcrsBatch (part 2) — InventoryTransfer emitted EMPTY with an explanatory note (guide p.33 L1162 says it 'is required weekly by any licensed facility that receives inventory'); sort; E3; orphan products; verifySaleNumericColumns; WARNING_CAP_PER_FILE.
 
 ```ts
- 540|   }
- 541|   const r = restockItems(items, links);
- 542|   if (r.ambiguous.length > 0) {
- 543|     issues.push({ severity: "warning", file: "Product", message: `${r.ambiguous.length} restock lot(s) sit on more than one menu card, so their product is not guessed and
- 544|   }
- 545|   return r.items;
- 546| }
- 547| 
- 548| /**
- 549|  * S-17b: for product keys that lots name but the published menu does not show,
- 550|  * read whether each is HIDDEN in the published version (with its reason) or
- 551|  * present only in a STAGED version. Any read error → `readable: false` (the
- 552|  * lot is still withheld; only the explanation is lost, and that is said).
- 553|  */
- 554| async function readMenuPresence(
- 555|   admin: Admin,
- 556|   publishedVersionId: string | null,
- 557|   visiblePublishedKeys: Iterable<string>,
- 558|   keys: readonly string[],
- 559| ): Promise<MenuPresence> {
- 560|   if (keys.length === 0 || !publishedVersionId) {
- 561|     return menuPresenceFromRows(!!publishedVersionId, visiblePublishedKeys, [], []);
- 562|   }
- 563|   try {
- 564|     let failed: string | null = null;
- 565|     const hidden = await chunkedIn<string, { source_item_id: string | null; hidden_reason: string | null }>(keys, async (chunk, from, to) => {
- 566|       const { data, error } = await admin
- 567|         .from("menu_items")
- 568|         .select("source_item_id, hidden_reason")
- 569|         .eq("menu_version_id", publishedVersionId)
- 570|         .eq("hidden", true)
- 571|         .in("source_item_id", chunk)
- 572|         .order("id", { ascending: true })
- 573|         .range(from, to);
- 574|       if (error) failed = error.message;
- 575|       return (data as { source_item_id: string | null; hidden_reason: string | null }[] | null) ?? [];
- 576|     });
- 577|     const { data: stagedVersions, error: sErr } = await admin.from("menu_versions").select("id").eq("status", "staged");
- 578|     if (sErr) failed = sErr.message;
- 579|     const stagedIds = ((stagedVersions as { id: string }[] | null) ?? []).map((v) => v.id);
- 580|     const staged =
- 581|       stagedIds.length === 0
- 582|         ? []
- 583|         : await chunkedIn<string, { source_item_id: string | null }>(keys, async (chunk, from, to) => {
- 584|             const { data, error } = await admin
- 585|               .from("menu_items")
- 586|               .select("source_item_id")
- 587|               .in("menu_version_id", stagedIds)
- 588|               .in("source_item_id", chunk)
- 589|               .order("id", { ascending: true })
- 590|               .range(from, to);
- 591|             if (error) failed = error.message;
- 592|             return (data as { source_item_id: string | null }[] | null) ?? [];
- 593|           });
- 594|     if (failed) return { readable: false, error: failed };
- 595|     return menuPresenceFromRows(true, visiblePublishedKeys, hidden, staged);
- 596|   } catch (e) {
- 597|     return { readable: false, error: e instanceof Error ? e.message : String(e) };
- 598|   }
- 599| }
- 600| 
- 601| type MenuItemRow = {
- 602|   /** D251 S1: menu_items.id, to find the card a restock variant sits on. */
- 603|   id?: string | null;
- 604|   source_item_id: string;
- 605|   name: string;
- 606|   strain_name: string | null;
- 607|   strain_type: string | null;
- 608|   pos_inventory_type: string | null;
- 609|   pos_inventory_category: string | null;
- 610|   description: string | null;
- 611|   // SLICE 53 (two-layer naming): fields the CCRS Product.Name composer uses.
- 612|   brand_name: string | null;
- 613|   vendor_name: string | null;
- 614|   category: string | null;
- 615|   total_thc_json: unknown;
- 616|   total_cbd_json: unknown;
- 617|   compounds_json: unknown;
- 618| };
- 619| 
- 620| /** Parse a stored cannabinoid JSON blob (same shape live-menu.ts reads). */
- 621| function jsonToCannabinoid(json: unknown): Cannabinoid | null {
- 622|   if (!json || typeof json !== "object") return null;
- 623|   const o = json as Record<string, unknown>;
- 624|   if (typeof o.type !== "string" || typeof o.unit !== "string") return null;
- 625|   return {
- 626|     type: o.type as Cannabinoid["type"],
- 627|     value: typeof o.value === "string" || typeof o.value === "number" ? o.value : null,
- 628|     unit: o.unit as Cannabinoid["unit"],
- 629|   };
- 630| }
- 631| 
- 632| function jsonToCompounds(json: unknown): Cannabinoid[] {
- 633|   if (!Array.isArray(json)) return [];
- 634|   return json.map(jsonToCannabinoid).filter((c): c is Cannabinoid => c != null);
- 635| }
- 636| 
- 637| type LotRow = {
- 638|   id: string;
- 639|   /** P-F: the lot's own strain (migration 0024, from the transfer); a fallback when the product has none. */
- 640|   strain_name?: string | null;
- 641|   lot_code: string | null;
- 642|   pos_product_key: string | null;
- 643|   product_name: string | null;
- 644|   ccrs_inventory_external_id: string | null;
- 645|   received_qty: number;
- 646|   on_hand_qty: number;
- 647|   unit_cost_minor_units: number | null;
- 648|   unit_weight: number | null;
- 649|   unit_weight_uom: string | null;
- 650|   status: string;
- 651|   created_at: string;
- 652|   /**
+ 540|   });
+ 541|   if (failed) {
+ 542|     issues.push({ severity: "warning", file: "Product", message: `Could not read restock variants (${failed}); restock lots stay held back.` });
+ 543|     // GW-068: without this answer no lot can be called "has no card".
+ 544|     for (const l of lots) undecided.add((l.pos_product_key ?? "").trim());
+ 545|     return [];
+ 546|   }
+ 547|   const r = restockItems(items, links);
+ 548|   for (const k of r.ambiguous) undecided.add(k);
+ 549|   if (r.ambiguous.length > 0) {
+ 550|     issues.push({ severity: "warning", file: "Product", message: `${r.ambiguous.length} restock lot(s) sit on more than one menu card, so their product is not guessed and
+ 551|   }
+ 552|   return r.items;
+ 553| }
+ 554| 
+ 555| /**
+ 556|  * S-17b: for product keys that lots name but the published menu does not show,
+ 557|  * read whether each is HIDDEN in the published version (with its reason) or
+ 558|  * present only in a STAGED version. Any read error → `readable: false` (the
+ 559|  * lot is still withheld; only the explanation is lost, and that is said).
+ 560|  */
+ 561| async function readMenuPresence(
+ 562|   admin: Admin,
+ 563|   publishedVersionId: string | null,
+ 564|   visiblePublishedKeys: Iterable<string>,
+ 565|   keys: readonly string[],
+ 566| ): Promise<MenuPresence> {
+ 567|   if (keys.length === 0 || !publishedVersionId) {
+ 568|     return menuPresenceFromRows(!!publishedVersionId, visiblePublishedKeys, [], []);
+ 569|   }
+ 570|   try {
+ 571|     let failed: string | null = null;
+ 572|     const hidden = await chunkedIn<string, { source_item_id: string | null; hidden_reason: string | null }>(keys, async (chunk, from, to) => {
+ 573|       const { data, error } = await admin
+ 574|         .from("menu_items")
+ 575|         .select("source_item_id, hidden_reason")
+ 576|         .eq("menu_version_id", publishedVersionId)
+ 577|         .eq("hidden", true)
+ 578|         .in("source_item_id", chunk)
+ 579|         .order("id", { ascending: true })
+ 580|         .range(from, to);
+ 581|       if (error) failed = error.message;
+ 582|       return (data as { source_item_id: string | null; hidden_reason: string | null }[] | null) ?? [];
+ 583|     });
+ 584|     const { data: stagedVersions, error: sErr } = await admin.from("menu_versions").select("id").eq("status", "staged");
+ 585|     if (sErr) failed = sErr.message;
+ 586|     const stagedIds = ((stagedVersions as { id: string }[] | null) ?? []).map((v) => v.id);
+ 587|     const staged =
+ 588|       stagedIds.length === 0
+ 589|         ? []
+ 590|         : await chunkedIn<string, { source_item_id: string | null }>(keys, async (chunk, from, to) => {
+ 591|             const { data, error } = await admin
+ 592|               .from("menu_items")
+ 593|               .select("source_item_id")
+ 594|               .in("menu_version_id", stagedIds)
+ 595|               .in("source_item_id", chunk)
+ 596|               .order("id", { ascending: true })
+ 597|               .range(from, to);
+ 598|             if (error) failed = error.message;
+ 599|             return (data as { source_item_id: string | null }[] | null) ?? [];
+ 600|           });
+ 601|     if (failed) return { readable: false, error: failed };
+ 602|     return menuPresenceFromRows(true, visiblePublishedKeys, hidden, staged);
+ 603|   } catch (e) {
+ 604|     return { readable: false, error: e instanceof Error ? e.message : String(e) };
+ 605|   }
+ 606| }
+ 607| 
+ 608| type MenuItemRow = {
+ 609|   /** D251 S1: menu_items.id, to find the card a restock variant sits on. */
+ 610|   id?: string | null;
+ 611|   source_item_id: string;
+ 612|   name: string;
+ 613|   strain_name: string | null;
+ 614|   strain_type: string | null;
+ 615|   pos_inventory_type: string | null;
+ 616|   pos_inventory_category: string | null;
+ 617|   description: string | null;
+ 618|   // SLICE 53 (two-layer naming): fields the CCRS Product.Name composer uses.
+ 619|   brand_name: string | null;
+ 620|   vendor_name: string | null;
+ 621|   category: string | null;
+ 622|   total_thc_json: unknown;
+ 623|   total_cbd_json: unknown;
+ 624|   compounds_json: unknown;
+ 625| };
+ 626| 
+ 627| /** Parse a stored cannabinoid JSON blob (same shape live-menu.ts reads). */
+ 628| function jsonToCannabinoid(json: unknown): Cannabinoid | null {
+ 629|   if (!json || typeof json !== "object") return null;
+ 630|   const o = json as Record<string, unknown>;
+ 631|   if (typeof o.type !== "string" || typeof o.unit !== "string") return null;
+ 632|   return {
+ 633|     type: o.type as Cannabinoid["type"],
+ 634|     value: typeof o.value === "string" || typeof o.value === "number" ? o.value : null,
+ 635|     unit: o.unit as Cannabinoid["unit"],
+ 636|   };
+ 637| }
+ 638| 
+ 639| function jsonToCompounds(json: unknown): Cannabinoid[] {
+ 640|   if (!Array.isArray(json)) return [];
+ 641|   return json.map(jsonToCannabinoid).filter((c): c is Cannabinoid => c != null);
+ 642| }
+ 643| 
+ 644| type LotRow = {
+ 645|   id: string;
+ 646|   /** GW-068: received facts used when the lot has no shop card (ccrs-lot-facts-product-core). */
+ 647|   strain_type?: string | null;
+ 648|   inventory_type?: string | null;
+ 649|   category?: string | null;
+ 650|   disposition?: string | null;
+ 651|   /** P-F: the lot's own strain (migration 0024, from the transfer); a fallback when the product has none. */
+ 652|   strain_name?: string | null;
 ```
 
 ## B. Core/pure helpers — `src/lib/compliance/ccrs-batch-core.ts`
@@ -1551,147 +1552,147 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
  240|  * upload deadlines"). Evaluated once per day (cron) against Pacific `todayIso`:
  241|  *   • thursday_heads_up — Thursday of the in-progress week: deadline preview.
  242|  *   • saturday_wrap     — Saturday: the reporting week closes tonight.
- 243|  *   • sunday_due        — the due Sunday while the owed week is unresolved.
- 244|  *   • overdue_daily     — EVERY day after the due date while unresolved.
- 245|  * Each reminder carries a dedupe key so a re-run cron can never double-send.
- 246|  */
- 247| export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "sunday_due" | "overdue_daily";
- 248| 
- 249| export type PlannedReminder = {
- 250|   stage: ReminderStage;
- 251|   /** Week the reminder is about. */
- 252|   weekKey: string;
- 253|   /** Unique send-once key. overdue_daily includes the date so it repeats daily. */
- 254|   dedupeKey: string;
- 255|   /** Plain-language subject line seed. */
- 256|   subject: string;
- 257|   /** Plain-language body seed (the sender may add links/formatting). */
- 258|   body: string;
- 259|   urgency: "info" | "warning" | "critical";
- 260| };
+ 243|  *   • saturday_night    — GW-110: Saturday evening, a second nudge.
+ 244|  *   • sunday_noon       — GW-110: noon of the due Sunday while still unresolved.
+ 245|  *   • sunday_due        — the due Sunday while the owed week is unresolved.
+ 246|  *   • overdue_daily     — EVERY day after the due date while unresolved.
+ 247|  * Each reminder carries a dedupe key so a re-run cron can never double-send.
+ 248|  */
+ 249| export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "saturday_night" | "sunday_due" | "sunday_noon" | "overdue_daily";
+ 250| 
+ 251| export type PlannedReminder = {
+ 252|   stage: ReminderStage;
+ 253|   /** Week the reminder is about. */
+ 254|   weekKey: string;
+ 255|   /** Unique send-once key. overdue_daily includes the date so it repeats daily. */
+ 256|   dedupeKey: string;
+ 257|   /** Plain-language subject line seed. */
+ 258|   subject: string;
+ 259|   /** Plain-language body seed (the sender may add links/formatting). */
+ 260|   body: string;
 ```
 
 `src/lib/compliance/ccrs-week-store.ts` L40-L157 — listWeekSubmissions, getWeekResolutions, getWeeklyOverview, resolveWeek, unresolveWeek, setWeekErrorStatus
 
 ```ts
-  40| };
-  41| 
-  42| const ROW_COLUMNS =
-  43|   "id, week_key, week_start, week_end, due_date, resolution, resolved_at, " +
-  44|   "resolved_by_email, on_time, files_json, total_records, error_status, error_notes, notes";
-  45| 
-  46| /** Recent ledger rows, newest week first. */
-  47| export async function listWeekSubmissions(limit = 12): Promise<WeekSubmissionRow[]> {
-  48|   if (!isSupabaseServiceConfigured) return [];
-  49|   try {
-  50|     const admin = createSupabaseAdminClient();
-  51|     const { data } = await admin
-  52|       .from("ccrs_week_submissions")
-  53|       .select(ROW_COLUMNS)
-  54|       .order("week_start", { ascending: false })
-  55|       .limit(Math.min(Math.max(limit, 1), 60));
-  56|     return (data as WeekSubmissionRow[] | null) ?? [];
-  57|   } catch {
-  58|     return [];
-  59|   }
-  60| }
-  61| 
-  62| /** week_key → resolution map for the deadline engine. */
-  63| export async function getWeekResolutions(lookbackWeeks = 8): Promise<Map<string, WeekResolution>> {
-  64|   const out = new Map<string, WeekResolution>();
-  65|   const rows = await listWeekSubmissions(Math.max(lookbackWeeks, 8));
-  66|   for (const r of rows) out.set(r.week_key, r.resolution);
-  67|   return out;
-  68| }
-  69| 
-  70| /** The full weekly deadline picture as of today (Pacific). */
-  71| export async function getWeeklyOverview(opts?: { lookbackWeeks?: number }): Promise<WeeklyOverview> {
-  72|   const lookbackWeeks = opts?.lookbackWeeks ?? 4;
-  73|   // S-12d: the first day of sales + written dismissals (fails safe: an
-  74|   // unreadable context nags as before).
-  75|   const [resolutions, ctx] = await Promise.all([getWeekResolutions(lookbackWeeks), getObligationContext()]);
-  76|   return weeklyDeadlineOverview(pacificToday(), resolutions, { lookbackWeeks, ctx });
-  77| }
-  78| 
-  79| /**
-  80|  * Resolve a week: record 'submitted' (with the generated files summary) or
-  81|  * 'nothing_to_report'. Upserts on week_key so a correction overwrites the
-  82|  * previous resolution rather than duplicating it.
-  83|  */
-  84| export async function resolveWeek(opts: {
-  85|   weekKey: string;
-  86|   resolution: WeekResolution;
-  87|   byId: string | null;
-  88|   byEmail: string | null;
-  89|   files?: { type: string; fileName: string; recordCount: number }[];
-  90|   totalRecords?: number;
-  91|   notes?: string | null;
-  92| }): Promise<{ ok: boolean; error?: string }> {
-  93|   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
-  94|   const week = weekFromKey(opts.weekKey);
-  95|   if (!week) return { ok: false, error: "Invalid week key." };
-  96|   // A week can only be resolved once it has COMPLETED (today past its end).
-  97|   const today = pacificToday();
-  98|   if (today <= week.end) {
-  99|     return { ok: false, error: "This reporting week is still in progress — it can be resolved after Saturday." };
- 100|   }
- 101|   try {
- 102|     const admin = createSupabaseAdminClient();
- 103|     const { error } = await admin.from("ccrs_week_submissions").upsert(
- 104|       {
- 105|         week_key: week.key,
- 106|         week_start: week.start,
- 107|         week_end: week.end,
- 108|         due_date: week.due,
- 109|         resolution: opts.resolution,
- 110|         resolved_at: new Date().toISOString(),
- 111|         resolved_by: opts.byId,
- 112|         resolved_by_email: opts.byEmail,
- 113|         on_time: today <= week.due,
- 114|         files_json: opts.resolution === "submitted" ? (opts.files ?? []) : null,
- 115|         total_records: opts.resolution === "submitted" ? (opts.totalRecords ?? 0) : 0,
- 116|         notes: opts.notes ?? null,
- 117|       },
- 118|       { onConflict: "week_key" },
- 119|     );
- 120|     if (error) return { ok: false, error: error.message };
- 121|     return { ok: true };
- 122|   } catch (e) {
- 123|     return { ok: false, error: e instanceof Error ? e.message : "Save failed." };
- 124|   }
- 125| }
- 126| 
- 127| /** Un-resolve a week (undo a mistaken sign-off). */
- 128| export async function unresolveWeek(weekKey: string): Promise<{ ok: boolean; error?: string }> {
- 129|   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
- 130|   if (!weekFromKey(weekKey)) return { ok: false, error: "Invalid week key." };
- 131|   try {
- 132|     const admin = createSupabaseAdminClient();
- 133|     const { error } = await admin.from("ccrs_week_submissions").delete().eq("week_key", weekKey);
- 134|     if (error) return { ok: false, error: error.message };
- 135|     return { ok: true };
- 136|   } catch (e) {
- 137|     return { ok: false, error: e instanceof Error ? e.message : "Delete failed." };
- 138|   }
- 139| }
- 140| 
- 141| /** Flag / clear an error-email status on a submitted week. */
- 142| export async function setWeekErrorStatus(opts: {
- 143|   weekKey: string;
- 144|   errorStatus: "clean" | "errors_reported" | "resolved";
- 145|   errorNotes?: string | null;
- 146| }): Promise<{ ok: boolean; error?: string }> {
- 147|   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
- 148|   if (!weekFromKey(opts.weekKey)) return { ok: false, error: "Invalid week key." };
- 149|   try {
- 150|     const admin = createSupabaseAdminClient();
- 151|     const { error } = await admin
- 152|       .from("ccrs_week_submissions")
- 153|       .update({ error_status: opts.errorStatus, error_notes: opts.errorNotes ?? null })
- 154|       .eq("week_key", opts.weekKey);
- 155|     if (error) return { ok: false, error: error.message };
- 156|     return { ok: true };
- 157|   } catch (e) {
+  40|   notes: string | null;
+  41| };
+  42| 
+  43| const ROW_COLUMNS =
+  44|   "id, week_key, week_start, week_end, due_date, resolution, resolved_at, " +
+  45|   "resolved_by_email, on_time, files_json, total_records, error_status, error_notes, notes";
+  46| 
+  47| /** Recent ledger rows, newest week first. */
+  48| export async function listWeekSubmissions(limit = 12): Promise<WeekSubmissionRow[]> {
+  49|   if (!isSupabaseServiceConfigured) return [];
+  50|   try {
+  51|     const admin = createSupabaseAdminClient();
+  52|     const { data } = await admin
+  53|       .from("ccrs_week_submissions")
+  54|       .select(ROW_COLUMNS)
+  55|       .order("week_start", { ascending: false })
+  56|       .limit(Math.min(Math.max(limit, 1), 60));
+  57|     return (data as WeekSubmissionRow[] | null) ?? [];
+  58|   } catch {
+  59|     return [];
+  60|   }
+  61| }
+  62| 
+  63| /** week_key → resolution map for the deadline engine. */
+  64| export async function getWeekResolutions(lookbackWeeks = 8): Promise<Map<string, WeekResolution>> {
+  65|   const out = new Map<string, WeekResolution>();
+  66|   const rows = await listWeekSubmissions(Math.max(lookbackWeeks, 8));
+  67|   for (const r of rows) out.set(r.week_key, r.resolution);
+  68|   return out;
+  69| }
+  70| 
+  71| /** The full weekly deadline picture as of today (Pacific). */
+  72| export async function getWeeklyOverview(opts?: { lookbackWeeks?: number }): Promise<WeeklyOverview> {
+  73|   const lookbackWeeks = opts?.lookbackWeeks ?? 4;
+  74|   // S-12d: the first day of sales + written dismissals (fails safe: an
+  75|   // unreadable context nags as before).
+  76|   const [resolutions, ctx] = await Promise.all([getWeekResolutions(lookbackWeeks), getObligationContext()]);
+  77|   return weeklyDeadlineOverview(pacificToday(), resolutions, { lookbackWeeks, ctx });
+  78| }
+  79| 
+  80| /**
+  81|  * GW-110: what was really uploaded for a week, from the CCRS outbox (the
+  82|  * `ccrs.batch.emit` audit row names the week and its files). THROWS on a read
+  83|  * error: a guess here would become the evidence shown to an inspector.
+  84|  */
+  85| export async function readWeekUpload(env: "preprod" | "prod", weekStart: string): Promise<WeekUpload> {
+  86|   const admin = createSupabaseAdminClient();
+  87|   const { data: emits, error } = await admin
+  88|     .from("audit_logs")
+  89|     .select("created_at, after_json")
+  90|     .eq("action", "ccrs.batch.emit")
+  91|     .eq("after_json->>env", env)
+  92|     .eq("after_json->range->>0", weekStart)
+  93|     .order("created_at", { ascending: true })
+  94|     .limit(100);
+  95|   if (error) throw new Error(`audit_logs: ${error.message}`);
+  96|   const rows = (emits ?? []) as { created_at: string; after_json: { files?: { id?: string }[] } | null }[];
+  97|   const idsOf = (r: (typeof rows)[number]) => (r.after_json?.files ?? []).map((f) => f.id ?? "").filter(Boolean);
+  98|   const ids = [...new Set(rows.flatMap(idsOf))];
+  99|   const byId = new Map<string, WeekEmission["files"][number]>();
+ 100|   for (let i = 0; i < ids.length; i += 100) {
+ 101|     const { data, error: fErr } = await admin
+ 102|       .from("ccrs_files")
+ 103|       .select("id, file_type, file_name, number_records, state, uploaded_at")
+ 104|       .in("id", ids.slice(i, i + 100));
+ 105|     if (fErr) throw new Error(`ccrs_files: ${fErr.message}`);
+ 106|     for (const f of (data ?? []) as { id: string; file_type: string; file_name: string; number_records: number | null; state: string; uploaded_at: string | null }[]) {
+ 107|       byId.set(f.id, { type: f.file_type, fileName: f.file_name, recordCount: f.number_records ?? 0, state: f.state, uploadedAt: f.uploaded_at });
+ 108|     }
+ 109|   }
+ 110|   return weekUpload(
+ 111|     rows.map((r) => ({ emittedAt: r.created_at, files: idsOf(r).flatMap((id) => byId.get(id) ?? []) })),
+ 112|     pacificDayKey,
+ 113|   );
+ 114| }
+ 115| 
+ 116| /**
+ 117|  * Resolve a week: record 'submitted' (with the generated files summary) or
+ 118|  * 'nothing_to_report'. Upserts on week_key so a correction overwrites the
+ 119|  * previous resolution rather than duplicating it.
+ 120|  */
+ 121| export async function resolveWeek(opts: {
+ 122|   weekKey: string;
+ 123|   resolution: WeekResolution;
+ 124|   byId: string | null;
+ 125|   byEmail: string | null;
+ 126|   files?: { type: string; fileName: string; recordCount: number }[];
+ 127|   totalRecords?: number;
+ 128|   notes?: string | null;
+ 129| }): Promise<{ ok: boolean; error?: string }> {
+ 130|   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database is not configured." };
+ 131|   const week = weekFromKey(opts.weekKey);
+ 132|   if (!week) return { ok: false, error: "Invalid week key." };
+ 133|   // A week can only be resolved once it has COMPLETED (today past its end).
+ 134|   const today = pacificToday();
+ 135|   if (today <= week.end) {
+ 136|     return { ok: false, error: "This reporting week is still in progress — it can be resolved after Saturday." };
+ 137|   }
+ 138|   try {
+ 139|     const admin = createSupabaseAdminClient();
+ 140|     // GW-110: the day the files went up decides, not the day this is pressed.
+ 141|     const uploaded = opts.resolution === "submitted" ? (await readWeekUpload("prod", week.start)).uploadedDay : null;
+ 142|     const { error } = await admin.from("ccrs_week_submissions").upsert(
+ 143|       {
+ 144|         week_key: week.key,
+ 145|         week_start: week.start,
+ 146|         week_end: week.end,
+ 147|         due_date: week.due,
+ 148|         resolution: opts.resolution,
+ 149|         resolved_at: new Date().toISOString(),
+ 150|         resolved_by: opts.byId,
+ 151|         resolved_by_email: opts.byEmail,
+ 152|         on_time: weekOnTime(week.due, uploaded, today),
+ 153|         files_json: opts.resolution === "submitted" ? (opts.files ?? []) : null,
+ 154|         total_records: opts.resolution === "submitted" ? (opts.totalRecords ?? 0) : 0,
+ 155|         notes: opts.notes ?? null,
+ 156|       },
+ 157|       { onConflict: "week_key" },
 ```
 
 ## E. Triage / gate
@@ -1953,32 +1954,32 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
  120|   "E63_TRANSFER_CORRECTION_PENDING",
  121|   // P-F: a lot with no strain anywhere is left out of Inventory.csv and owed.
  122|   "E64_INVENTORY_NO_STRAIN",
- 123| ]);
- 124| 
- 125| /** True when an error-severity issue only describes rows left out of the files. */
- 126| export function isHeldBack(i: { severity: GateSeverity; code?: string }): boolean {
- 127|   return i.severity === "error" && !!i.code && HELD_BACK_CODES.has(i.code);
- 128| }
- 129| 
- 130| /**
- 131|  * S-17a: the ONE mapping from a builder sync issue to gate input. Every caller
- 132|  * (hub page, compliance report, batch-export route) uses this instead of a
- 133|  * hand-written `{severity, file, message, count}` literal — that literal is
- 134|  * exactly how the 2026-10-19 hub lost the rows of "17 lot(s) were left out"
- 135|  * (Part 17 §C.4 defect 1). A source test pins that no caller maps by hand.
- 136|  */
- 137| export function toGateInput(s: {
- 138|   severity: GateSeverity;
- 139|   file: string;
- 140|   message: string;
- 141|   count?: number;
- 142|   code?: string;
- 143|   specPin?: string;
- 144|   rows?: readonly DisplayRow[];
- 145| }): GateIssueInput {
- 146|   return {
- 147|     severity: s.severity,
- 148|     file: String(s.file),
+ 123|   "E66_SALE_LINE_LEFT_OUT",
+ 124| ]);
+ 125| 
+ 126| /** True when an error-severity issue only describes rows left out of the files. */
+ 127| export function isHeldBack(i: { severity: GateSeverity; code?: string }): boolean {
+ 128|   return i.severity === "error" && !!i.code && HELD_BACK_CODES.has(i.code);
+ 129| }
+ 130| 
+ 131| /**
+ 132|  * S-17a: the ONE mapping from a builder sync issue to gate input. Every caller
+ 133|  * (hub page, compliance report, batch-export route) uses this instead of a
+ 134|  * hand-written `{severity, file, message, count}` literal — that literal is
+ 135|  * exactly how the 2026-10-19 hub lost the rows of "17 lot(s) were left out"
+ 136|  * (Part 17 §C.4 defect 1). A source test pins that no caller maps by hand.
+ 137|  */
+ 138| export function toGateInput(s: {
+ 139|   severity: GateSeverity;
+ 140|   file: string;
+ 141|   message: string;
+ 142|   count?: number;
+ 143|   code?: string;
+ 144|   specPin?: string;
+ 145|   rows?: readonly DisplayRow[];
+ 146| }): GateIssueInput {
+ 147|   return {
+ 148|     severity: s.severity,
 ```
 
 ## F. Adjustments & sale corrections
@@ -2222,56 +2223,56 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
   59| export async function buildCcrsInventoryAdjustmentCsv(
   60|   fromISO: string,
   61|   toISO: string,
-  62| ): Promise<CcrsAdjustmentBuildResult> {
-  63|   const license = await getCcrsLicenseSettings();
-  64|   const result: CcrsAdjustmentBuildResult = {
-  65|     csv: "",
-  66|     fileName: makeAdjustmentFileName(license.licenseNumber),
-  67|     recordCount: 0,
-  68|     skipped: 0,
-  69|     warnings: [],
-  70|     licenseNumber: license.licenseNumber,
-  71|   };
-  72| 
-  73|   if (!license.licenseNumber) {
-  74|     result.warnings.push("License number is not set — set it on the Compliance tab before uploading.");
-  75|   }
-  76| 
-  77|   if (!isSupabaseServiceConfigured) {
-  78|     result.csv = buildAdjustmentFile([], license);
-  79|     return result;
-  80|   }
-  81| 
-  82|   const admin = createSupabaseAdminClient();
-  83|   // R74 S39: paged. One read stopped at PostgREST's 1,000-row cap, so a week
-  84|   // with more adjustments silently dropped the rest from the file.
-  85|   let error: { message: string } | null = null;
-  86|   const data = await pagedAll<unknown>(async (from, to) => {
-  87|     if (error) return [];
-  88|     const r = await admin
-  89|       .from("inventory_adjustments")
-  90|       .select(
-  91|         "id, qty_delta, reason, note, created_at, lot:inventory_lots(id, lot_code, pos_product_key, ccrs_inventory_external_id)",
-  92|       )
-  93|       .gte("created_at", fromISO)
-  94|       .lte("created_at", toISO)
-  95|       .order("created_at", { ascending: true })
-  96|       .order("id", { ascending: true })
-  97|       .range(from, to);
-  98|     if (r.error) error = r.error;
-  99|     return (r.data as unknown[] | null) ?? [];
- 100|   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
- 101| 
- 102|   const loadErr = error as { message: string } | null; // assigned inside the pager
- 103|   if (loadErr) {
- 104|     result.warnings.push(`Could not load adjustments: ${loadErr.message}`);
- 105|     result.csv = buildAdjustmentFile([], license);
- 106|     return result;
- 107|   }
- 108| 
- 109|   const rows: string[][] = [];
- 110|   for (const raw of (data ?? []) as unknown as AdjustmentSourceRow[]) {
- 111|     const lotRel = (raw as { lot: unknown }).lot;
+  62|   /** GW-068: `ADJ-<id>` records earlier weeks held back, to try again. */
+  63|   lateIds: readonly string[] = [],
+  64| ): Promise<CcrsAdjustmentBuildResult> {
+  65|   const license = await getCcrsLicenseSettings();
+  66|   const result: CcrsAdjustmentBuildResult = {
+  67|     csv: "",
+  68|     fileName: makeAdjustmentFileName(license.licenseNumber),
+  69|     recordCount: 0,
+  70|     skipped: 0,
+  71|     warnings: [],
+  72|     licenseNumber: license.licenseNumber,
+  73|   };
+  74| 
+  75|   if (!license.licenseNumber) {
+  76|     result.warnings.push("License number is not set — set it on the Compliance tab before uploading.");
+  77|   }
+  78| 
+  79|   if (!isSupabaseServiceConfigured) {
+  80|     result.csv = buildAdjustmentFile([], license);
+  81|     return result;
+  82|   }
+  83| 
+  84|   const admin = createSupabaseAdminClient();
+  85|   // R74 S39: paged. One read stopped at PostgREST's 1,000-row cap, so a week
+  86|   // with more adjustments silently dropped the rest from the file.
+  87|   let error: { message: string } | null = null;
+  88|   const data = await pagedAll<unknown>(async (from, to) => {
+  89|     if (error) return [];
+  90|     const r = await admin
+  91|       .from("inventory_adjustments")
+  92|       .select(
+  93|         "id, qty_delta, reason, note, created_at, lot:inventory_lots(id, lot_code, pos_product_key, ccrs_inventory_external_id)",
+  94|       )
+  95|       .gte("created_at", fromISO)
+  96|       .lte("created_at", toISO)
+  97|       .order("created_at", { ascending: true })
+  98|       .order("id", { ascending: true })
+  99|       .range(from, to);
+ 100|     if (r.error) error = r.error;
+ 101|     return (r.data as unknown[] | null) ?? [];
+ 102|   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+ 103| 
+ 104|   const loadErr = error as { message: string } | null; // assigned inside the pager
+ 105|   if (loadErr) {
+ 106|     result.warnings.push(`Could not load adjustments: ${loadErr.message}`);
+ 107|     result.csv = buildAdjustmentFile([], license);
+ 108|     return result;
+ 109|   }
+ 110| 
+ 111|   const late = [...new Set(lateIds.map((x) => /^ADJ-([0-9a-f-]{36})$/i.exec(x)?.[1]).filter((x): x is string => !!x))];
 ```
 
 `src/lib/compliance/ccrs-sale-correction-core.ts` L80-L160 — mapSaleCorrectionRow (Delete full / Update partial), buildSaleCorrectionFile, makeSaleCorrectionFileName
@@ -2799,7 +2800,7 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
   31| import { recordAudit } from "@/lib/auth/audit";
   32| import { resolveRange } from "@/lib/reports/range";
   33| import { heldRecordsOf } from "@/lib/compliance/ccrs-held-back-core";
-  34| import { recordHeldBack } from "@/lib/compliance/ccrs-held-store";
+  34| import { recordHeldBack, resolveLate } from "@/lib/compliance/ccrs-held-store";
   35| import { buildCcrsBatch } from "@/lib/compliance/ccrs-batch";
   36| import { verifyCcrsBatch, classifyWarning } from "@/lib/compliance/ccrs-batch-core";
   37| import {
@@ -2933,29 +2934,29 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
   99| import { medicalSaleRowCount, pickSelectedWeek, recordGate, settle, waitingFilesOfEnv, WAITING_STATES } from "@/lib/compliance/ccrs-hub-view-core";
  100| import { CCRS_UPLOAD_ORDER } from "@/lib/compliance/ccrs-batch-core";
  101| import type { CcrsBatch } from "@/lib/compliance/ccrs-batch";
- 102| import { readOwed } from "@/lib/compliance/ccrs-held-store";
- 103| import { owedByWeek, owedSentence } from "@/lib/compliance/ccrs-held-back-core";
- 104| import { parseLedgerEnv } from "@/lib/compliance/ccrs-ledger-store-core";
- 105| import { ccrsPortalUrl } from "@/lib/compliance/ccrs-lifecycle-core";
- 106| import { isUnansweredState, unansweredWarningLines } from "@/lib/compliance/ccrs-answer-core";
- 107| // D250 S4: the late weeks, one verdict + the exact steps for the selected one.
- 108| import { lateWeekReadiness, lateWeeksOf, type LateWeekDelivery } from "@/lib/compliance/ccrs-late-weeks-core";
- 109| import { listDeliveryLoads } from "@/lib/compliance/ccrs-delivery-store";
- 110| import { CcrsLateWeeksPanel } from "@/components/admin/compliance/CcrsLateWeeksPanel";
+ 102| import { checkWeek } from "@/lib/compliance/ccrs-completeness-store";
+ 103| import { heldByWeek, weekLabel } from "@/lib/compliance/ccrs-week-status-core";
+ 104| import { readOwed } from "@/lib/compliance/ccrs-held-store";
+ 105| import { owedByWeek, owedSentence } from "@/lib/compliance/ccrs-held-back-core";
+ 106| import { parseLedgerEnv } from "@/lib/compliance/ccrs-ledger-store-core";
+ 107| import { ccrsPortalUrl } from "@/lib/compliance/ccrs-lifecycle-core";
+ 108| import { isUnansweredState, unansweredWarningLines } from "@/lib/compliance/ccrs-answer-core";
+ 109| // D250 S4: the late weeks, one verdict + the exact steps for the selected one.
+ 110| import { lateWeekReadiness, lateWeeksOf, type LateWeekDelivery } from "@/lib/compliance/ccrs-late-weeks-core";
 ```
 
 `src/app/admin/compliance/ccrs/page.tsx` — hub page section anchors
 
-- L691: `title="Step 1 — Pick the reporting week"`
-- L722: `title={`Step 2 — Review week ${week.start} – ${week.end}`}`
-- L895: `{({ batch }) => (batch ? <CcrsAdvisorPanel aiEnabled={isAiConfigured} sp={{ from: week.start, to: week.end }} /> : null)}`
-- L922: `<UploadWalkthrough`
-- L1031: `title="Step 3 — Record this week"`
-- L1205: `<ErrorTriagePanel`
-- L1218: `title="DOH / Medical sales"`
-- L1284: `title="Monthly LIQ-1295 (tax report)"`
-- L1357: `<PushRemindersPanel />`
-- L1367: `<Section title="Submission ledger" subtitle="Newest first. This is the evidence trail.">`
+- L693: `title="Step 1 — Pick the reporting week"`
+- L724: `title={`Step 2 — Review week ${week.start} – ${week.end}`}`
+- L893: `{({ batch }) => (batch ? <CcrsAdvisorPanel aiEnabled={isAiConfigured} sp={{ from: week.start, to: week.end }} /> : null)}`
+- L920: `<UploadWalkthrough`
+- L1029: `title="Step 3 — Record this week"`
+- L1216: `<ErrorTriagePanel`
+- L1229: `title="DOH / Medical sales"`
+- L1295: `title="Monthly LIQ-1295 (tax report)"`
+- L1368: `<PushRemindersPanel />`
+- L1378: `<Section title="Submission ledger" subtitle="Newest first. This is the evidence trail.">`
 
 `src/app/admin/compliance/ccrs/actions.ts` — server actions
 
@@ -2963,42 +2964,42 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L14: `import { requirePermission } from "@/lib/auth/session";`
 - L77: `export async function resolveWeekAction(formData: FormData): Promise<void> {`
 - L78: `const session = await requirePermission("settings.manage");`
-- L129: `revalidatePath(BASE);`
-- L134: `export async function unresolveWeekAction(formData: FormData): Promise<void> {`
-- L135: `const session = await requirePermission("settings.manage");`
-- L152: `revalidatePath(BASE);`
-- L157: `export async function setWeekErrorStatusAction(formData: FormData): Promise<void> {`
-- L158: `const session = await requirePermission("settings.manage");`
-- L187: `revalidatePath(BASE);`
-- L199: `export async function assignProductIdsAction(formData: FormData): Promise<void> {`
-- L200: `const session = await requirePermission("settings.manage");`
-- L236: `revalidatePath(BASE);`
-- L280: `export async function markUploadedAction(formData: FormData): Promise<void> {`
-- L281: `const session = await requirePermission("settings.manage");`
-- L301: `revalidatePath(BASE);`
-- L310: `export async function recordSuccessAction(formData: FormData): Promise<void> {`
-- L311: `const session = await requirePermission("settings.manage");`
-- L360: `revalidatePath(BASE);`
-- L376: `export async function recordErrorAction(formData: FormData): Promise<void> {`
-- L377: `const session = await requirePermission("settings.manage");`
-- L402: `revalidatePath(BASE);`
-- L429: `revalidatePath(BASE);`
-- L434: `export async function recordNoEmailAction(formData: FormData): Promise<void> {`
-- L435: `const session = await requirePermission("settings.manage");`
-- L455: `revalidatePath(BASE);`
-- L460: `export async function abandonFileAction(formData: FormData): Promise<void> {`
-- L461: `const session = await requirePermission("settings.manage");`
-- L480: `revalidatePath(BASE);`
-- L485: `export async function startPreprodLedgerAction(formData: FormData): Promise<void> {`
-- L486: `const session = await requirePermission("settings.manage");`
-- L502: `revalidatePath(BASE);`
-- L508: `session: Awaited<ReturnType<typeof requirePermission>>,`
-- L529: `export async function settlePreprodDuplicatesAction(formData: FormData): Promise<void> {`
-- L530: `const session = await requirePermission("settings.manage");`
-- L547: `revalidatePath(BASE);`
-- L556: `export async function assignPreprodProductIdsAction(formData: FormData): Promise<void> {`
-- L557: `const session = await requirePermission("settings.manage");`
-- L582: `revalidatePath(BASE);`
+- L136: `revalidatePath(BASE);`
+- L141: `export async function unresolveWeekAction(formData: FormData): Promise<void> {`
+- L142: `const session = await requirePermission("settings.manage");`
+- L159: `revalidatePath(BASE);`
+- L164: `export async function setWeekErrorStatusAction(formData: FormData): Promise<void> {`
+- L165: `const session = await requirePermission("settings.manage");`
+- L194: `revalidatePath(BASE);`
+- L206: `export async function assignProductIdsAction(formData: FormData): Promise<void> {`
+- L207: `const session = await requirePermission("settings.manage");`
+- L243: `revalidatePath(BASE);`
+- L287: `export async function markUploadedAction(formData: FormData): Promise<void> {`
+- L288: `const session = await requirePermission("settings.manage");`
+- L308: `revalidatePath(BASE);`
+- L317: `export async function recordSuccessAction(formData: FormData): Promise<void> {`
+- L318: `const session = await requirePermission("settings.manage");`
+- L367: `revalidatePath(BASE);`
+- L383: `export async function recordErrorAction(formData: FormData): Promise<void> {`
+- L384: `const session = await requirePermission("settings.manage");`
+- L409: `revalidatePath(BASE);`
+- L436: `revalidatePath(BASE);`
+- L441: `export async function recordNoEmailAction(formData: FormData): Promise<void> {`
+- L442: `const session = await requirePermission("settings.manage");`
+- L462: `revalidatePath(BASE);`
+- L467: `export async function abandonFileAction(formData: FormData): Promise<void> {`
+- L468: `const session = await requirePermission("settings.manage");`
+- L487: `revalidatePath(BASE);`
+- L492: `export async function startPreprodLedgerAction(formData: FormData): Promise<void> {`
+- L493: `const session = await requirePermission("settings.manage");`
+- L509: `revalidatePath(BASE);`
+- L515: `session: Awaited<ReturnType<typeof requirePermission>>,`
+- L536: `export async function settlePreprodDuplicatesAction(formData: FormData): Promise<void> {`
+- L537: `const session = await requirePermission("settings.manage");`
+- L554: `revalidatePath(BASE);`
+- L563: `export async function assignPreprodProductIdsAction(formData: FormData): Promise<void> {`
+- L564: `const session = await requirePermission("settings.manage");`
+- L589: `revalidatePath(BASE);`
 
 `src/components/admin/compliance/UploadWalkthrough.tsx` L26-L35 — PORTAL_URL + WAIT_MINUTES constants
 
@@ -3210,9 +3211,9 @@ Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8`
 - L147: `{ label: "Compliance Health", href: "/admin/compliance/health", permission: "reports.view", icon: "\ud83e\ude7a", group: "CCRS" }, // 🩺 health check`
 - L148: `{ label: "Regulatory Watch", href: "/admin/compliance/regulatory", permission: "reports.view", icon: "\ud83d\udce1", group: "CCRS" }, // 📡 rule-change`
 - L149: `{ label: "Compliance Calendar", href: "/admin/compliance/calendar", permission: "compliance.calendar", icon: "\ud83d\udcc5", group: "Lyman" }, // 📅 S-`
-- L256: `{ label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal li`
-- L261: `{ label: "Sales-Limit Classification", href: "/admin/compliance/classification", permission: "inventory.manage", icon: "\ud83c\udff7\ufe0f", group: "A`
-- L279: `"CCRS",`
+- L257: `{ label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal li`
+- L262: `{ label: "Sales-Limit Classification", href: "/admin/compliance/classification", permission: "inventory.manage", icon: "\ud83c\udff7\ufe0f", group: "A`
+- L280: `"CCRS",`
 
 ## J. Schema anchors (Supabase migrations)
 

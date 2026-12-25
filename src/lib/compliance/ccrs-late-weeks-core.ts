@@ -127,6 +127,7 @@ const CODE_GROUPS: Record<string, { label: string; nextStep: string }> = {
   E62_ADJUSTMENT_LEDGER: { label: "adjustment state unproven", nextStep: "Rebuild once the hub loads cleanly; if it stays, apply the CCRS email of the file that carried it." },
   E63_TRANSFER_CORRECTION_PENDING: { label: "transfer correction waiting for approval", nextStep: "Approve or reject the correction, rebuild." },
   E64_INVENTORY_NO_STRAIN: { label: "lot has no strain anywhere", nextStep: "Set the strain on the product or lot, rebuild." },
+  E66_SALE_LINE_LEFT_OUT: { label: "sale line has no quantity or price", nextStep: "Open the order and correct the line, rebuild." },
 };
 
 /** The group key + label + next step for one held row. Exported for tests. */

@@ -127,6 +127,8 @@ import {
   type TransferLot,
 } from "@/lib/compliance/ccrs-transfer-core";
 import { getObligationContext } from "@/lib/compliance/obligation-waiver-store";
+import { readLateHeld } from "@/lib/compliance/ccrs-held-store";
+import { lotFactsMessage, productsFromLotFacts } from "@/lib/compliance/ccrs-lot-facts-product-core";
 import { csvDataRows, dropEventRowsForHeldLots, heldEventRowsMessage, sendableLotIds } from "@/lib/compliance/ccrs-held-back-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
 import {
@@ -226,6 +228,8 @@ export type CcrsBatch = {
    * `exportReturnIds` is filled ONLY for a production emission (preprod never
    * marks the shared correction_status); the route marks them after emit.
    */
+  /** GW-068: owed Sale lines of earlier weeks this batch sends (or CCRS already holds); the route closes them after emit. */
+  lateSettled: string[];
   corrections: {
     exportReturnIds: string[];
     emitted: number;
@@ -253,7 +257,7 @@ async function getPublishedVersionId(admin: Admin): Promise<string | null> {
 }
 
 const LOT_COLUMNS =
-  "id, lot_code, pos_product_key, product_name, ccrs_inventory_external_id, received_qty, on_hand_qty, unit_cost_minor_units, unit_weight, unit_weight_uom, status, created_at, received_on, is_sample, notes, manifest_id, strain_name";
+  "id, lot_code, pos_product_key, product_name, ccrs_inventory_external_id, received_qty, on_hand_qty, unit_cost_minor_units, unit_weight, unit_weight_uom, status, created_at, received_on, is_sample, notes, manifest_id, strain_name, strain_type, inventory_type, category, disposition";
 
 /**
  * R6-2: every ACCEPTED lot of a delivery received on or before `toDay` (live
@@ -524,7 +528,7 @@ class MissingReturnsTable extends Error {}
  * D251 S1: product rows for restock lots (pure part: ccrs-held-back-fix-core).
  * A read error is reported and nothing is added (those lots stay held, E41).
  */
-async function readRestockItems(admin: Admin, items: MenuItemRow[], lots: readonly LotRow[], issues: CcrsSyncIssue[]): Promise<MenuItemRow[]> {
+async function readRestockItems(admin: Admin, items: MenuItemRow[], lots: readonly LotRow[], issues: CcrsSyncIssue[], undecided: Set<string>): Promise<MenuItemRow[]> {
   const itemKeys = new Set(items.map((i) => i.source_item_id.trim()));
   const ids = restockVariantIds(lots.map((l) => l.pos_product_key ?? ""), itemKeys);
   if (ids.length === 0) return [];
@@ -536,9 +540,12 @@ async function readRestockItems(admin: Admin, items: MenuItemRow[], lots: readon
   });
   if (failed) {
     issues.push({ severity: "warning", file: "Product", message: `Could not read restock variants (${failed}); restock lots stay held back.` });
+    // GW-068: without this answer no lot can be called "has no card".
+    for (const l of lots) undecided.add((l.pos_product_key ?? "").trim());
     return [];
   }
   const r = restockItems(items, links);
+  for (const k of r.ambiguous) undecided.add(k);
   if (r.ambiguous.length > 0) {
     issues.push({ severity: "warning", file: "Product", message: `${r.ambiguous.length} restock lot(s) sit on more than one menu card, so their product is not guessed and they stay held back: ${r.ambiguous.slice(0, 20).join(", ")}.` });
   }
@@ -636,6 +643,11 @@ function jsonToCompounds(json: unknown): Cannabinoid[] {
 
 type LotRow = {
   id: string;
+  /** GW-068: received facts used when the lot has no shop card (ccrs-lot-facts-product-core). */
+  strain_type?: string | null;
+  inventory_type?: string | null;
+  category?: string | null;
+  disposition?: string | null;
   /** P-F: the lot's own strain (migration 0024, from the transfer); a fallback when the product has none. */
   strain_name?: string | null;
   lot_code: string | null;
@@ -1272,6 +1284,7 @@ export async function buildCcrsBatch(
     generatedAt: now.toISOString(),
     ledger: { env, view: null, absentReason: "not-configured", lastStamp: null, unassignedProductKeys: [] },
     identity: null,
+    lateSettled: [],
     corrections: { exportReturnIds: [], emitted: 0, withheld: 0, invalid: 0, reflected: 0 },
   });
 
@@ -1300,8 +1313,14 @@ export async function buildCcrsBatch(
     p.catch(() => {});
     return p;
   };
+  // GW-068: sale lines an EARLIER week held back are tried again with every
+  // later upload, so the owner never has to rebuild old weeks one by one.
+  const lateIdsP = early(readLateHeld(admin, env, pacificDayKey(fromISO)));
   const eventFilesP = early(
-    Promise.all([buildCcrsInventoryAdjustmentCsv(fromISO, toISO), buildCcrsSaleCsv(fromISO, toISO)]),
+    Promise.all([
+      lateIdsP.then((late) => buildCcrsInventoryAdjustmentCsv(fromISO, toISO, late.adjustmentIds)),
+      lateIdsP.then((late) => buildCcrsSaleCsv(fromISO, toISO, { lateDetailIds: late.ids })),
+    ]),
   );
   const returnsReadP = early(readReturnsForCorrections(admin, fromISO, toISO));
   const cleanupP = early(readCleanupList(admin));
@@ -1315,12 +1334,14 @@ export async function buildCcrsBatch(
     // PERF2 round 4: pages in waves (same rows, same order, fewer round trips).
     pagedAll<LotRow>(
       async (from, to) => {
-        const { data } = await admin
+        const { data, error } = await admin
           .from("inventory_lots")
           .select(LOT_COLUMNS)
           .neq("status", "destroyed")
           .order("id", { ascending: true })
           .range(from, to);
+        // GW-068: a failed page must never read as "no more lots" in a filing.
+        if (error) throw new Error(`CCRS Inventory.csv: inventory lots could not be read: ${error.message}`);
         return (data as LotRow[] | null) ?? [];
       },
       { concurrency: ADMIN_PAGED_CONCURRENCY },
@@ -1361,8 +1382,8 @@ export async function buildCcrsBatch(
   // weight), else the lot is held as "not in the published menu".
   // SLICE 2 (paged live lots): started above, in parallel with the menu read.
   const liveLots = await liveLotsP;
-  if (versionId) items = [...items, ...(await readRestockItems(admin, items, liveLots, syncIssues))];
-  const itemsByKey = new Map(items.map((i) => [i.source_item_id.trim(), i]));
+  const undecidedKeys = new Set<string>();
+  if (versionId) items = [...items, ...(await readRestockItems(admin, items, liveLots, syncIssues, undecidedKeys))];
 
   // --- Event files first (R5-1) ---------------------------------------------
   // Adjustment + Sale are built BEFORE the ledger slice so the lots their rows
@@ -1374,6 +1395,25 @@ export async function buildCcrsBatch(
   // own method is an Inventory Update to zero plus the adjustment [EXAM L0430].
   // So every destroyed lot an event row of THIS batch names is reported too.
   const [adj, sale] = await eventFilesP;
+  const lateRead = await lateIdsP;
+  /** Late records this batch sends, or that CCRS turns out to hold already. */
+  const lateSettled = new Set<string>();
+  const lateIds = new Set([...lateRead.ids, ...lateRead.adjustmentIds]);
+  if (lateRead.error) {
+    syncIssues.push({ severity: "warning", file: "Sale", message: `Could not read the sale lines earlier weeks still owe (${lateRead.error}), so none of them were added to this file.` });
+  }
+  if (sale.leftOut.length > 0) {
+    // GW-118: a completed line that cannot be written is owed, never dropped.
+    syncIssues.push({
+      severity: "error",
+      file: "Sale",
+      code: "E66_SALE_LINE_LEFT_OUT",
+      specPin: specPinFor("E66_SALE_LINE_LEFT_OUT"),
+      count: sale.leftOut.length,
+      rows: sale.leftOut.map((x) => ({ id: x.id, label: x.id, detail: x.reason })),
+      message: `${sale.leftOut.length} completed sale line(s) could not be put in Sale.csv because the quantity or price is missing. HELD BACK, not blocking: they are kept on the still-owed list until the sale is corrected.`,
+    });
+  }
   // R5-1: the customer returns whose Sale corrections this batch may carry.
   // Read BEFORE the destroyed-lot lookup: a correction row names its lot too.
   const returnsRead = await returnsReadP;
@@ -1389,6 +1429,24 @@ export async function buildCcrsBatch(
   ].filter((ref) => !liveIds.has(ref));
   const destroyedLots = await readDestroyedLots(admin, destroyedRefs);
   const lots: LotRow[] = [...liveLots, ...destroyedLots];
+  // GW-068: a received lot with no shop card (or a hidden one) still has to be
+  // reported, so its Product row is written from the lot's own received facts.
+  if (versionId) {
+    const cardKeys = new Set(items.map((i) => i.source_item_id.trim()));
+    const fromLots = productsFromLotFacts(lots, cardKeys, undecidedKeys);
+    items = [...items, ...fromLots.items];
+    if (fromLots.items.length > 0) {
+      syncIssues.push({ severity: "warning", file: "Product", message: lotFactsMessage(fromLots.items.length) });
+    }
+    if (fromLots.skipped.length > 0) {
+      syncIssues.push({
+        severity: "warning",
+        file: "Product",
+        message: `${fromLots.skipped.length} lot(s) with no shop card also lack a fact CCRS needs, so they stay held back: ${fromLots.skipped.slice(0, 20).map((s) => `${s.label} (${s.reason})`).join("; ")}.`,
+      });
+    }
+  }
+  const itemsByKey = new Map(items.map((i) => [i.source_item_id.trim(), i]));
 
   // --- Build each master-data file ------------------------------------------
   // S-11: one pure plan routes every Strain/Product/Inventory row against the
@@ -1855,6 +1913,7 @@ export async function buildCcrsBatch(
         message: inflightHeldMessage("Sale", routed.inFlight.length, ["the waiting Sale file"]),
       });
     }
+    for (const d of routed.alreadyHeld) if (lateIds.has(d)) lateSettled.add(d);
     if (routed.alreadyHeld.length > 0) {
       syncIssues.push({
         severity: "warning",
@@ -1946,6 +2005,7 @@ export async function buildCcrsBatch(
         if (merged.duplicates.length > 0) throw new Error(`W-3: InventoryAdjustment ledger entries collide with the batch ledger: ${merged.duplicates.join(", ")}`);
         saleAwareLedger = merged.view;
       }
+      for (const a of routedAdj.alreadyHeld) if (lateIds.has(a.id)) lateSettled.add(a.id);
       if (routedAdj.alreadyHeld.length > 0) {
         syncIssues.push({
           severity: "warning",
@@ -1986,7 +2046,21 @@ export async function buildCcrsBatch(
   const adjDrop = dropEventRowsForHeldLots("InventoryAdjustment", adjRows, sendableLots, heldWhy);
   for (const d of saleDrop.dropped) e38WithheldLines.add(d.id);
   const saleRows = saleDrop.rows;
-  if (adjDrop.dropped.length > 0 || adjRouted) {
+  // GW-068: late lines are owed under their OWN week already. One that still
+  // cannot go is only mentioned here, never recorded a second time.
+  const lateStillHeld = [...saleDrop.dropped, ...adjDrop.dropped].filter((d) => lateIds.has(d.id));
+  saleDrop.dropped = saleDrop.dropped.filter((d) => !lateIds.has(d.id));
+  adjDrop.dropped = adjDrop.dropped.filter((d) => !lateIds.has(d.id));
+  const ADJ_ID = CCRS_COLUMNS.InventoryAdjustment.indexOf("ExternalIdentifier");
+  const lateSent = [...saleRows.map((r) => r[SALE_DETAIL]), ...adjDrop.rows.map((r) => r[ADJ_ID])].filter((d) => lateIds.has(d));
+  for (const d of lateSent) lateSettled.add(d);
+  if (lateSent.length > 0) {
+    syncIssues.push({ severity: "warning", file: "Sale", message: `${lateSent.length} sale line(s) or adjustment(s) that earlier weeks held back are in this upload, under their real dates.` });
+  }
+  if (lateStillHeld.length > 0) {
+    syncIssues.push({ severity: "warning", file: "Sale", message: `${lateStillHeld.length} sale line(s) or adjustment(s) of earlier weeks still cannot be sent; they stay on the still-owed list under their own week. First reason: ${lateStillHeld[0].detail}` });
+  }
+  if (adjDrop.rows.length !== adjRows.length || adjRouted) {
     const before = csvDataRows(adj.csv).length;
     adj.csv = assembleCcrsFile({ type: "InventoryAdjustment", submittedBy: license.submittedBy, rows: adjDrop.rows });
     adj.recordCount = adjDrop.rows.length;
@@ -2205,7 +2279,13 @@ export async function buildCcrsBatch(
       f.empty = d.kept === 0;
     }
   }
-  for (const [type, rows] of e60Rows) {
+  for (const [type, found] of e60Rows) {
+    // GW-068: a late record refused here was not sent: it stays owed under its
+    // own week and is not recorded a second time.
+    const isLate = (r: CcrsIssueRow) => (type === "Sale" || type === "InventoryAdjustment") && lateIds.has(r.id);
+    for (const r of found) if (isLate(r)) lateSettled.delete(r.id);
+    const rows = found.filter((r) => !isLate(r));
+    if (rows.length === 0) continue;
     syncIssues.push({
       severity: "error",
       file: type,
@@ -2286,6 +2366,7 @@ export async function buildCcrsBatch(
         .sort(),
     },
     identity,
+    lateSettled: [...lateSettled].sort(),
     corrections: {
       exportReturnIds: correctionExportIds(env, corrections, e38WithheldLines),
       emitted: corrections.rows.length - correctionE38.withheld.length,

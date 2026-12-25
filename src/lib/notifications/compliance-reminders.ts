@@ -28,7 +28,7 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { pacificToday, pacificDayKey } from "@/lib/reports/timezone";
+import { pacificToday, pacificDayKey, pacificHour } from "@/lib/reports/timezone";
 import { planPosExceptionReminder } from "@/lib/pos/exception-reminder-core";
 import { planWageOrderReminders } from "@/lib/payroll/wage-order-watch-core";
 import { loadWageOrderWatchSnapshot } from "@/lib/payroll/wage-order-watch-store";
@@ -217,7 +217,7 @@ export async function runComplianceReminders(): Promise<ReminderRunResult> {
   const reminders: Reminder[] = [];
   try {
     const resolutions = await getWeekResolutions(8);
-    for (const r of planWeeklyReminders(todayIso, resolutions, { lookbackWeeks: 4, ctx: obligationCtx })) {
+    for (const r of planWeeklyReminders(todayIso, resolutions, { lookbackWeeks: 4, ctx: obligationCtx, hour: pacificHour(new Date()) })) {
       reminders.push({
         dedupeKey: r.dedupeKey,
         stage: r.stage,

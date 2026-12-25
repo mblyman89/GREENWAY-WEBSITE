@@ -21,6 +21,7 @@ function green(): BooksHealthFacts {
     unbilledManifests: { count: 0, examples: [] },
     intercompanyOpen: { count: 0, oldest: null },
     staffTabs: { openTabCents: 0, openTabCount: 0, openAdvanceCents: 0 },
+    ccrs: { heldLines: 0, heldCents: 0, heldWeeks: 0, overdueWeeks: [] },
     shelf: { shelfCents: 100_000, openingPosted: true },
     taxRates: { level: "ok", problems: [] },
     cutover: { cutoverDate: "2026-11-01", parallelEnd: "2026-12-31", greenwayOpeningPosted: true },
@@ -41,7 +42,7 @@ describe("BA-10 Books Health core", () => {
     expect(r.overall).toBe("ok");
     expect(r.criticalCount + r.warningCount + r.unknownCount).toBe(0);
     for (const c of r.checks) expect(c.steps).toEqual([]);
-    expect(r.checks.length).toBe(21); // BA-15 added 7, GW-091 added staff tabs
+    expect(r.checks.length).toBe(22); // BA-15 added 7, GW-091 added staff tabs, GW-069 added CCRS
   });
 
   it("every check that is not green has numbered steps and at least one link to a books/admin screen", () => {

@@ -100,7 +100,7 @@ describe("2. Inventory Update: never a blank Strain", () => {
     expect(fixLinksFor({ code: "E64_INVENTORY_NO_STRAIN", file: "Inventory" }, { id: "pos-123" })[0]).toEqual({ label: "Product page", href: "/admin/products/pos-123" });
   });
   it("the batch: lot strain_name read, plan uses pickLotStrain, fill runs before the delta", () => {
-    expect(BATCH).toMatch(/const LOT_COLUMNS =\s*"[^"]*, strain_name";/);
+    expect(BATCH).toMatch(/const LOT_COLUMNS =\s*"[^"]*, strain_name, strain_type, inventory_type, category, disposition";/);
     expect(BATCH).toContain("strain: pickLotStrain({");
     expect(BATCH.indexOf("const strainFill = fillBlankStrains(")).toBeLessThan(BATCH.indexOf("const delta = planInventoryDelta("));
     expect(BATCH).toContain('code: "E64_INVENTORY_NO_STRAIN"');

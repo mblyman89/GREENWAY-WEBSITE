@@ -14,7 +14,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import type { LedgerEnv } from "./ccrs-ledger-core";
-import type { HeldRecord, OwedRow } from "./ccrs-held-back-core";
+import { lateSaleIds, type HeldRecord, type OwedRow } from "./ccrs-held-back-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -36,6 +36,32 @@ export async function recordHeldBack(admin: Admin, env: LedgerEnv, weekStart: st
   }
   const row = (Array.isArray(data) ? data[0] : data) as { held?: number; resolved?: number } | null;
   return { available: true, held: Number(row?.held ?? 0), resolved: Number(row?.resolved ?? 0), error: null };
+}
+
+/** GW-068: sale lines and adjustments weeks before `beforeDay` still owe, by CCRS line id. A missing table reads as none. */
+export async function readLateHeld(admin: Admin, env: LedgerEnv, beforeDay: string): Promise<{ ids: string[]; adjustmentIds: string[]; error: string | null }> {
+  const owed = await readOwed(admin, env);
+  if (owed.error) return { ids: [], adjustmentIds: [], error: owed.error };
+  return { ids: lateSaleIds(owed.rows, beforeDay), adjustmentIds: lateSaleIds(owed.rows, beforeDay, "InventoryAdjustment"), error: null };
+}
+
+/** GW-068: close owed Sale lines (and adjustments) of earlier weeks that this emission carried. Never throws. */
+export async function resolveLate(admin: Admin, env: LedgerEnv, beforeDay: string, ids: readonly string[]): Promise<{ resolved: number; error: string | null }> {
+  let resolved = 0;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await admin
+      .from("ccrs_held_sync")
+      .update({ resolved_at: new Date().toISOString() })
+      .eq("env", env)
+      .in("record_type", ["Sale", "InventoryAdjustment"])
+      .is("resolved_at", null)
+      .lt("week_start", beforeDay)
+      .in("record_id", ids.slice(i, i + 200))
+      .select("id");
+    if (error) return { resolved, error: `ccrs_held_sync: ${error.message}` };
+    resolved += data?.length ?? 0;
+  }
+  return { resolved, error: null };
 }
 
 export type OwedRead = { available: boolean; rows: OwedRow[]; error: string | null };

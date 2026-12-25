@@ -240,11 +240,13 @@ export function weeklyDeadlineOverview(
  * upload deadlines"). Evaluated once per day (cron) against Pacific `todayIso`:
  *   • thursday_heads_up — Thursday of the in-progress week: deadline preview.
  *   • saturday_wrap     — Saturday: the reporting week closes tonight.
+ *   • saturday_night    — GW-110: Saturday evening, a second nudge.
+ *   • sunday_noon       — GW-110: noon of the due Sunday while still unresolved.
  *   • sunday_due        — the due Sunday while the owed week is unresolved.
  *   • overdue_daily     — EVERY day after the due date while unresolved.
  * Each reminder carries a dedupe key so a re-run cron can never double-send.
  */
-export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "sunday_due" | "overdue_daily";
+export type ReminderStage = "thursday_heads_up" | "saturday_wrap" | "saturday_night" | "sunday_due" | "sunday_noon" | "overdue_daily";
 
 export type PlannedReminder = {
   stage: ReminderStage;
@@ -266,7 +268,12 @@ export type PlannedReminder = {
 export function planWeeklyReminders(
   todayIso: string,
   resolutions: ReadonlyMap<string, WeekResolution> | Record<string, WeekResolution>,
-  opts?: { lookbackWeeks?: number; ctx?: ObligationContext },
+  opts?: {
+    lookbackWeeks?: number;
+    ctx?: ObligationContext;
+    /** Pacific hour of this run (0-23). Without it only the once-a-day stages are planned. */
+    hour?: number;
+  },
 ): PlannedReminder[] {
   const out: PlannedReminder[] = [];
   const dow = isoWeekday(todayIso);
@@ -306,7 +313,34 @@ export function planWeeklyReminders(
     });
   }
 
+  const hour = opts?.hour ?? 0;
+  if (dow === 6 && currentOwed && hour >= 19) {
+    const wk = overview.current.week;
+    out.push({
+      stage: "saturday_night",
+      weekKey: wk.key,
+      dedupeKey: `saturday_night:${wk.key}`,
+      subject: `CCRS upload is due TOMORROW (week ${wk.start} – ${wk.end})`,
+      body:
+        `The CCRS week ${wk.start} – ${wk.end} ends when you close tonight. ` +
+        `Upload it tomorrow, Sunday ${wk.due}, before midnight. A Monday upload counts as late.`,
+      urgency: "warning",
+    });
+  }
+
   for (const w of overview.weeks) {
+    if (w.status === "due_today" && hour >= 12) {
+      out.push({
+        stage: "sunday_noon",
+        weekKey: w.week.key,
+        dedupeKey: `sunday_noon:${w.week.key}`,
+        subject: `CCRS upload still not recorded: due by midnight tonight (week ${w.week.start} – ${w.week.end})`,
+        body:
+          `It is past noon and the CCRS week ${w.week.start} – ${w.week.end} is not recorded as uploaded. ` +
+          `Upload every file today, then record the week in the Command Center.`,
+        urgency: "critical",
+      });
+    }
     if (w.status === "due_today") {
       out.push({
         stage: "sunday_due",

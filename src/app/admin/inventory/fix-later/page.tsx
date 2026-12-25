@@ -26,6 +26,8 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs } from "@/components/admin/ux";
+import { readSoldNotReported } from "@/lib/compliance/ccrs-completeness-store";
+import { soldNotReportedLine } from "@/lib/compliance/ccrs-week-status-core";
 import { readFixLaterCoverage } from "@/lib/pos/register-fix-later-store";
 import { Button } from "@/components/admin/ui";
 import { FetchRunAutoRefresh } from "@/components/admin/catalog/FetchRunAutoRefresh";
@@ -341,7 +343,13 @@ function CoaTrustAll({ panel, tone, msg }: { panel: TrustPanel; tone: string | u
 export default async function FixLaterPage({ searchParams }: { searchParams: Promise<{ coa?: string; coa_msg?: string; gm?: string; gm_msg?: string; tr?: string; tr_msg?: string; why?: string }> }) {
   await requirePermission("inventory.manage");
   const sp = await searchParams;
-  const [read, coaPanel, gmailPanel, trustPanel] = await Promise.all([readFixLaterCoverage(), readCoaPanel(), readGmailPanel(), readTrustPanel()]);
+  const [read, coaPanel, gmailPanel, trustPanel, sold] = await Promise.all([
+    readFixLaterCoverage(),
+    readCoaPanel(),
+    readGmailPanel(),
+    readTrustPanel(),
+    readSoldNotReported("prod").then(soldNotReportedLine, (e: unknown) => `Sold but not reported to CCRS: could not be read (${e instanceof Error ? e.message : "unknown error"}).`),
+  ]);
   const filter = parseFixLaterFilter(sp.why);
   const sellingRows = read.ok
     ? read.coverage.rows.filter((r) => r.sells && r.fixLater.length > 0).map((r) => ({ ...r, delivery: read.lots.get(r.lotId)?.delivery ?? null }))
@@ -363,6 +371,12 @@ export default async function FixLaterPage({ searchParams }: { searchParams: Pro
         <>
           <div className={CARD} data-testid="fix-later-summary">
             <p className="text-base font-bold text-[var(--admin-text)]">{coverageSentence(read.coverage)}</p>
+            <p className="mt-2 text-sm font-semibold text-[var(--admin-text)]" data-testid="fix-later-ccrs-dollars">
+              {sold}{" "}
+              <Link className="underline" href="/admin/compliance/ccrs">
+                CCRS weekly report
+              </Link>
+            </p>
             {!read.complete ? (
               <p className="mt-2 text-sm text-[var(--admin-text-muted)]">The lot list may be incomplete (a read stopped early). Refresh to try again.</p>
             ) : null}

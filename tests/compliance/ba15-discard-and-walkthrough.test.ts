@@ -25,6 +25,7 @@ function green(over: Partial<BooksHealthFacts> = {}): BooksHealthFacts {
     todayIso: "2027-01-20", trialBalance: [], chartFlags: [], drafts: [], unmatchedBank: [],
     refusedSales: { count: 0, totalCents: 0 }, unbilledManifests: { count: 0, examples: [] }, intercompanyOpen: { count: 0, oldest: null },
     staffTabs: { openTabCents: 0, openTabCount: 0, openAdvanceCents: 0 },
+    ccrs: { heldLines: 0, heldCents: 0, heldWeeks: 0, overdueWeeks: [] },
     shelf: { shelfCents: 0, openingPosted: true }, taxRates: { level: "ok", problems: [] },
     cutover: { cutoverDate: "2026-11-01", parallelEnd: "2026-12-31", greenwayOpeningPosted: true },
     drawers: { noEntry: [], notReconciled: [] }, payeesToSetUp: [],

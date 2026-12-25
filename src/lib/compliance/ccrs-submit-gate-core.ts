@@ -120,6 +120,7 @@ export const HELD_BACK_CODES: ReadonlySet<string> = new Set([
   "E63_TRANSFER_CORRECTION_PENDING",
   // P-F: a lot with no strain anywhere is left out of Inventory.csv and owed.
   "E64_INVENTORY_NO_STRAIN",
+  "E66_SALE_LINE_LEFT_OUT",
 ]);
 
 /** True when an error-severity issue only describes rows left out of the files. */

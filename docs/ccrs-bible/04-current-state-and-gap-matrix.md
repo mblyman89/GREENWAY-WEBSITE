@@ -430,6 +430,31 @@ The gate now keeps `rows`/`code`/`specPin`; the hub, the compliance report and t
 - **Now:** each row takes the rate of its own Pacific sale day from the dated schedule (`sales-tax-schedule-core.ts`), the same one the register, the receipts and the books use. The column is still state plus local retail sales tax [G L1456]. Excise is still 37% of the printed base, so the identity in A.22 is untouched.
 - **Proof:** `tests/compliance/sales-tax-rate-by-day.test.ts`; `d227-ccrs-sale-excise-identity.test.ts` still passes.
 
+### A.30 GW-068/069/110/118 Every sold lot reported; honest week status: DONE in code (2026-12-25)
+
+Cause: Product rows came only from published menu cards, so a received lot whose
+card was missing or hidden had no Product row, its Inventory row was withheld
+(E41/E52) and its sales were held (E56). 895 sale lines from seven weeks were owed.
+
+- Product rows now also come from the received lot itself (`ccrs-lot-facts-product-core`):
+  name, inventory type and strain as accepted from the vendor. Nothing is guessed: a lot
+  with no name, no type or two types that disagree stays held with that reason, and
+  so does an unaccepted quarantine lot. The type still has to match the examiner's product
+  categories [G L1351].
+- Owed Sale and InventoryAdjustment rows of earlier weeks go out with the next upload,
+  under their real ids and dates (`readLateHeld`, `resolveLate`). A Sale row still needs an
+  accepted lot id ("Invalid InventoryExternalIdentifier" [G L1302-L1304]), so rows whose lot
+  is refused at the last check stay owed. No earlier week has to be rebuilt.
+- A completed line that cannot be written is owed as `E66_SALE_LINE_LEFT_OUT`, never
+  dropped without a word. Next free code: E67.
+- `on_time` is the Pacific day the first fully uploaded emission of the week finished
+  (`ccrs-week-status-core.weekUpload`), not the day it was recorded. Past weeks:
+  `docs/sql/gw110_ccrs_on_time_backfill.sql` (owner-applied).
+- The week table says "Submitted, N sale lines held" until nothing is owed. The hub shows the
+  register-to-CCRS tie-out, Books Health has "Every sale was reported to the state", and Fix
+  later shows the dollars.
+- Reminders added Saturday from 7 pm and Sunday from noon Pacific.
+
 ## B. Gap matrix — errors (blocking) and warnings
 
 Legend: **Spec** = LCB text pin; **Code** = current behaviour pin; **Fix** = what the slice must do; **Slice** = Part 09 id.

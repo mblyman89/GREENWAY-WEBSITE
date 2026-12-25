@@ -406,3 +406,11 @@ we never invent a CCRS value.
   schedule for each order's own Pacific day, so a week that crosses 1/1/2027 carries
   9.3% and 9.4% on the right rows. Excise and the 37% identity are unchanged.
   See `docs/ccrs-bible/04-current-state-and-gap-matrix.md` A.29.
+
+#### D3: 2026-12-25 (GW-068, GW-069, GW-110, GW-118): every sale reaches CCRS, and the week says so
+- Lots sold without a published menu card had no Product row, so 895 sale lines were held over
+  seven weeks while each week showed as clean. Product rows are now also built from the received
+  lot, and owed sale and adjustment rows go out with the next upload under their real dates.
+- A line that cannot be written is owed (`E66_SALE_LINE_LEFT_OUT`), not skipped.
+- On time is decided by the upload day. A week that owes rows is not shown as clean.
+  See `docs/ccrs-bible/04-current-state-and-gap-matrix.md` A.30.

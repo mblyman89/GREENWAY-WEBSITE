@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 describe("R74 S39 CCRS unblock", () => {
   it("pure self-tests pinned", () => {
-    expect(__runCcrsHeldBackTests()).toEqual({ passed: 10, failed: 0 });
+    expect(__runCcrsHeldBackTests()).toEqual({ passed: 12, failed: 0 });
     expect(__runCcrsSubmitGateTests().failed).toBe(0);
   });
 

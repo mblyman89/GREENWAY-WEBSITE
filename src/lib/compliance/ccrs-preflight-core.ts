@@ -93,6 +93,7 @@ export const CCRS_ISSUE_CODES = [
   "E63_TRANSFER_CORRECTION_PENDING",
   "E64_INVENTORY_NO_STRAIN",
   "E65_INVENTORY_STRAIN_FROM_CCRS",
+  "E66_SALE_LINE_LEFT_OUT",
 ] as const;
 
 export type CcrsIssueCode = (typeof CCRS_ISSUE_CODES)[number];
@@ -509,6 +510,9 @@ const PINS: Record<CcrsIssueCode, string> = {
   // (examiner Brian 4d, [EXAM2 L0034-L0035]); the rule it satisfies is the
   // guide's "Strain is required".
   E65_INVENTORY_STRAIN_FROM_CCRS: "[G L0551-L0554]",
+  // GW-118: a completed sale line with no quantity or price. "UnitPrice is
+  // required", so it is held (owed) instead of silently skipped.
+  E66_SALE_LINE_LEFT_OUT: "[G L1351]",
 };
 
 export function specPinFor(code: CcrsIssueCode): string {

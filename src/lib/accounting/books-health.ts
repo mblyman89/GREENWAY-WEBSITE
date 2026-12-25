@@ -11,6 +11,8 @@ import "server-only";
  * Callers must have passed requireBooksAccess() (the admin client bypasses RLS).
  */
 
+import { readSoldNotReported } from "@/lib/compliance/ccrs-completeness-store";
+import { getWeeklyOverview } from "@/lib/compliance/ccrs-week-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
 import { readUnbooked } from "@/lib/accounting/unbooked-sales-store";
@@ -170,6 +172,17 @@ async function readIntercompanyOpen(db: Admin) {
   return { count: open.length, oldest: open.map((p) => p.journalDate).sort()[0] ?? null };
 }
 
+/** GW-069. Only weeks after the first day of sales count (the week engine knows them). */
+async function readCcrs() {
+  const [sold, weeks] = await Promise.all([readSoldNotReported("prod"), getWeeklyOverview({ lookbackWeeks: 8 })]);
+  return {
+    heldLines: sold.lines,
+    heldCents: sold.cents,
+    heldWeeks: sold.weeks.length,
+    overdueWeeks: weeks.weeks.filter((w) => w.status === "overdue").map((w) => `${w.week.start} to ${w.week.end}`),
+  };
+}
+
 async function readConversion(db: Admin) {
   const { data, error } = await db.from("gl_conversion_config").select("cutover_date, parallel_run_end").eq("id", 1).maybeSingle();
   if (error) throw new Error(error.message);
@@ -300,7 +313,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -309,6 +322,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readPayrollMoney(db, todayIso)),
     safe(() => readOpenMonths(since, todayIso)),
     safe(() => readStaffTabs(db, since)),
+    safe(() => readCcrs()),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -321,6 +335,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },
     intercompanyOpen,
     staffTabs,
+    ccrs,
     shelf:
       "error" in preview
         ? preview

@@ -31,7 +31,7 @@ import { can } from "@/lib/auth/roles";
 import { recordAudit } from "@/lib/auth/audit";
 import { resolveRange } from "@/lib/reports/range";
 import { heldRecordsOf } from "@/lib/compliance/ccrs-held-back-core";
-import { recordHeldBack } from "@/lib/compliance/ccrs-held-store";
+import { recordHeldBack, resolveLate } from "@/lib/compliance/ccrs-held-store";
 import { buildCcrsBatch } from "@/lib/compliance/ccrs-batch";
 import { verifyCcrsBatch, classifyWarning } from "@/lib/compliance/ccrs-batch-core";
 import {
@@ -198,7 +198,10 @@ export async function GET(request: Request) {
     // longer holds is resolved. Recorded AFTER the bytes are stored; a failure
     // here never withholds the zip (the good records must go out).
     const owed = await recordHeldBack(admin, env, range.fromDate, heldRecordsOf(verdict.held));
+    // GW-068: owed sale lines and adjustments of earlier weeks that this emission carried.
+    const late = await resolveLate(admin, env, range.fromDate, batch.lateSettled);
     outboxNote = [
+      ...(late.error ? [`WARNING: the late records in this file were NOT taken off the still-owed list (${late.error}).`] : late.resolved ? [`Late records of earlier weeks closed: ${late.resolved}.`] : []),
       ...(waitingLines.length ? [...waitingLines, ""] : []),
       `Recorded in the CCRS outbox (${env}): ${result.length - dupes.length} new file(s), ${dupes.length} already emitted.`,
       ...dupes.map((d) => duplicateEmitLine(d.state, d.file_name)),

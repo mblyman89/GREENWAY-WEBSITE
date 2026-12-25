@@ -12,7 +12,7 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { ADMIN_PAGED_CONCURRENCY, pagedAll } from "@/lib/supabase/chunked-in";
+import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import { getCcrsLicenseSettings } from "@/lib/compliance/ccrs-sales";
 import {
   buildAdjustmentFile,
@@ -59,6 +59,8 @@ export type CcrsAdjustmentBuildResult = {
 export async function buildCcrsInventoryAdjustmentCsv(
   fromISO: string,
   toISO: string,
+  /** GW-068: `ADJ-<id>` records earlier weeks held back, to try again. */
+  lateIds: readonly string[] = [],
 ): Promise<CcrsAdjustmentBuildResult> {
   const license = await getCcrsLicenseSettings();
   const result: CcrsAdjustmentBuildResult = {
@@ -104,6 +106,22 @@ export async function buildCcrsInventoryAdjustmentCsv(
     result.warnings.push(`Could not load adjustments: ${loadErr.message}`);
     result.csv = buildAdjustmentFile([], license);
     return result;
+  }
+
+  const late = [...new Set(lateIds.map((x) => /^ADJ-([0-9a-f-]{36})$/i.exec(x)?.[1]).filter((x): x is string => !!x))];
+  if (late.length > 0) {
+    const have = new Set((data as { id: string }[]).map((r) => r.id));
+    const more = await chunkedIn<string, { id: string }>(late, async (chunk, from, to) => {
+      const r = await admin
+        .from("inventory_adjustments")
+        .select("id, qty_delta, reason, note, created_at, lot:inventory_lots(id, lot_code, pos_product_key, ccrs_inventory_external_id)")
+        .in("id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (r.error) throw new Error(`CCRS InventoryAdjustment.csv: late adjustments could not be read: ${r.error.message}`);
+      return (r.data as unknown as { id: string }[] | null) ?? [];
+    });
+    data.push(...more.filter((r) => !have.has(r.id)));
   }
 
   const rows: string[][] = [];
