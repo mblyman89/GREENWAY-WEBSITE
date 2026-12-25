@@ -47,7 +47,6 @@ import { buildEamsConfirmation } from "@/lib/payroll/eams-confirmation-core";
 import { loadConfirmationEmployeeFacts } from "@/lib/payroll/esd-upload-store";
 import { WA_QUARTERLY_LESSONS } from "@/lib/payroll/form-box-lessons-wa";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
-import { wageBaseSpec } from "@/lib/payroll/payroll-withholding-core";
 import { type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { loadWaQuarter } from "@/lib/payroll/wa-quarterly-store";
 import { waRateAsOfDate, waResolveRates } from "@/lib/payroll/wa-quarterly-ui-core";
@@ -99,6 +98,7 @@ export default async function EamsConfirmationPage({
   const asOf = waRateAsOfDate(quarter);
   const rateLoad = await loadRateRegistry();
   const resolved = rateLoad.ok ? waResolveRates(rateLoad.registry, asOf) : null;
+  const sutaBase = rateLoad.ok ? rateLoad.registry.lookupValue("wa_suta_wage_base", asOf, "cents") : null;
 
   const header = (
     <div className="admin-chrome mx-auto w-full max-w-[1000px] px-4 pt-6 print:hidden">
@@ -291,12 +291,11 @@ export default async function EamsConfirmationPage({
     uiRateMilliPct: resolved.rates.sutaUiMilliPct,
     eafRateMilliPct: resolved.rates.sutaEafMilliPct,
     /*
-     * The wage base comes from `wageBaseSpec("wa_suta")`, the same constant the
-     * withholding engine charges against — not a number typed here. Michael's
-     * filed Q1 confirmation prints "Annual taxable wage base: $78,200.00" and
-     * that spec holds 7_820_000 cents, which is how we know the two agree.
+     * The wage base in force for THIS quarter, from the same dated rate rows the
+     * pay run charges against: $78,200.00 for 2026 (as the filed Q1 2026
+     * confirmation prints), $82,000.00 for 2027. Null prints no figure.
      */
-    wageBaseCents: wageBaseSpec("wa_suta").ceilingCents,
+    wageBaseCents: sutaBase !== null && sutaBase.ok ? sutaBase.value : null,
     socCodeBySubject: facts.socCodeBySubject,
     ssnBySubject: facts.ssnBySubject,
     /*

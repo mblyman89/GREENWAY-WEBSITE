@@ -75,6 +75,7 @@ import {
   applyMilliPct,
   wageBaseSpec,
 } from "@/lib/payroll/payroll-withholding-core";
+import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
 import type { YtdAccumulatorRow } from "@/lib/payroll/ytd-core";
 import {
   W2_BOX_4_CEILING_2026_CENTS,
@@ -814,16 +815,13 @@ export function buildW2(req: W2Request): W2Result {
  *
  * Returns null for any year whose wage base this system does not hold, because
  * a ceiling check against a guessed base is worse than no ceiling check: it
- * would refuse correct W-2s. `wageBaseSpec` is the single source of the base.
+ * would refuse correct W-2s. The base comes from the dated rate registry, the
+ * same row the pay run withholds against (GW-103: this used to answer for 2026
+ * only, so the 2027 W-2s would have had no over-withholding check).
  */
 export function box4CeilingCentsFor(taxYear: number): number | null {
-  // The wage base registry is per-year elsewhere in the system; today it holds
-  // 2026 only. Rather than reach past it, this asks for the base it has and
-  // refuses to extrapolate to a year it was not told about.
-  if (taxYear !== 2026) return null;
-  const base = wageBaseSpec("oasdi").ceilingCents;
-  if (base === null || base === undefined) return null;
-  return applyMilliPct(base, OASDI_RATE_MILLI_PCT);
+  const base = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", `${taxYear}-01-01`, "cents");
+  return base.ok ? applyMilliPct(base.value, OASDI_RATE_MILLI_PCT) : null;
 }
 
 /** "$1,234.56". Prose only - never used in arithmetic. */

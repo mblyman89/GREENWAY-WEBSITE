@@ -895,10 +895,9 @@ export const BLOCK_TYPE_SUTA_RATE_FROM_MEMORY: PayrollBlocker = {
     "it individually from your own layoff history and mails it to you each December, and it changes " +
     "every year. There is no way for me to check a typed rate against anything, which means a " +
     "transposed digit produces quarterly returns that balance perfectly and are wrong all year.\n\n" +
-    "The rate also does more work than it looks like it does. Your FUTA credit under section 3302 is " +
-    "capped at the LOWER of your actual state rate or 5.4%, so the state rate you enter here changes " +
-    "your FEDERAL unemployment tax too. One wrong digit misstates both returns, in the same direction, " +
-    "all year - and the two agreeing with each other makes it look right.",
+    "It does not change your FEDERAL unemployment tax as long as Washington is paid on time: section " +
+    "3302(b) tops your credit up to 5.4% whatever your own rate is, so FUTA stays at 0.6%. If the state " +
+    "is paid late, the credit for the money you paid the state is cut to 90%.",
   whatAreYouTryingToDo: [
     "I have the notice right here and I am just typing what it says.",
     "I cannot find the notice but I remember the rate.",
@@ -913,7 +912,7 @@ export const BLOCK_TYPE_SUTA_RATE_FROM_MEMORY: PayrollBlocker = {
         "The notice is stored and the rate is linked to it, with the year it applies to. Next December " +
         "you will get a reminder, and if a return is ever questioned the source document is one click " +
         "away instead of in a drawer.",
-      thenWhat: "SUTA computes, and your FUTA credit computes correctly from the same figure.",
+      thenWhat: "SUTA computes. FUTA already does; it does not wait for this notice.",
     },
     {
       action: "Get a copy from your ESD online account - it is faster than looking for the paper",
@@ -922,7 +921,7 @@ export const BLOCK_TYPE_SUTA_RATE_FROM_MEMORY: PayrollBlocker = {
         "None until you upload it. Until then this system will keep refusing to compute SUTA, which " +
         "is deliberate: an accrual built on a remembered rate is worse than a visible gap, because a " +
         "gap gets fixed and a wrong number gets relied on.",
-      thenWhat: "Once it is loaded, SUTA and the FUTA credit both start computing.",
+      thenWhat: "Once it is loaded, SUTA starts computing.",
     },
     {
       action: "Load the revised notice with its effective date",

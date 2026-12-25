@@ -101,7 +101,7 @@ describe("books-34: the IRS worked example is reproduced by accumulation", () =>
 
       // Ask the withholding engine, giving it the stored year to date. This is
       // the seam the whole slice exists to create.
-      const fica = computePeriodWithYtd({ row, periodWagesCents: periodWages });
+      const fica = computePeriodWithYtd({ row, periodWagesCents: periodWages, oasdiWageBaseCents: OASDI_WAGE_BASE_2026_CENTS });
       totalOasdiWithheld += fica.employeeOasdiCents;
 
       const applied = applyRunToAccumulator(
@@ -147,7 +147,7 @@ describe("books-34: the IRS worked example is reproduced by accumulation", () =>
     if (!atCeiling.ok) return;
     row = atCeiling.value;
 
-    const fica = computePeriodWithYtd({ row, periodWagesCents: 500_000 });
+    const fica = computePeriodWithYtd({ row, periodWagesCents: 500_000, oasdiWageBaseCents: OASDI_WAGE_BASE_2026_CENTS });
     // Nothing more is taxable for social security...
     expect(fica.oasdiTaxableCents).toBe(0);
     expect(fica.employeeOasdiCents).toBe(0);
@@ -179,11 +179,11 @@ describe("books-34: the IRS worked example is reproduced by accumulation", () =>
     if (!seeded.ok) return;
     row = seeded.value;
 
-    expect(oasdiRoomRemaining(row).roomCents).toBe(100_000);
-    expect(oasdiRoomRemaining(row).ceilingReached).toBe(false);
+    expect(oasdiRoomRemaining(row, OASDI_WAGE_BASE_2026_CENTS).roomCents).toBe(100_000);
+    expect(oasdiRoomRemaining(row, OASDI_WAGE_BASE_2026_CENTS).ceilingReached).toBe(false);
 
     // A $2,500 cheque against $1,000 of room: exactly $1,000 is taxable.
-    const fica = computePeriodWithYtd({ row, periodWagesCents: 250_000 });
+    const fica = computePeriodWithYtd({ row, periodWagesCents: 250_000, oasdiWageBaseCents: OASDI_WAGE_BASE_2026_CENTS });
     expect(fica.oasdiTaxableCents).toBe(100_000);
     expect(fica.medicareTaxableCents).toBe(250_000);
     expect(fica.employeeOasdiCents).toBe(Math.round(100_000 * 0.062));
@@ -203,7 +203,7 @@ describe("books-34: the IRS worked example is reproduced by accumulation", () =>
     if (!seeded.ok) return;
     row = seeded.value;
 
-    const fica = computePeriodWithYtd({ row, periodWagesCents: 100_000 });
+    const fica = computePeriodWithYtd({ row, periodWagesCents: 100_000, oasdiWageBaseCents: OASDI_WAGE_BASE_2026_CENTS });
     expect(fica.additionalMedicareTaxableCents).toBe(100_000);
     expect(fica.employeeAdditionalMedicareCents).toBe(Math.round(100_000 * 0.009));
     // The reason it has its own column in the schema.
@@ -425,8 +425,8 @@ describe("books-34: the engine seam", () => {
       ...emptyAccumulator(EMP, YEAR),
       wages: { ...emptyAccumulator(EMP, YEAR).wages, oasdiWagesCents: OASDI_WAGE_BASE_2026_CENTS + 1 },
     };
-    expect(oasdiRoomRemaining(row).roomCents).toBe(0);
-    expect(oasdiRoomRemaining(row).ceilingReached).toBe(true);
+    expect(oasdiRoomRemaining(row, OASDI_WAGE_BASE_2026_CENTS).roomCents).toBe(0);
+    expect(oasdiRoomRemaining(row, OASDI_WAGE_BASE_2026_CENTS).ceilingReached).toBe(true);
   });
 });
 
