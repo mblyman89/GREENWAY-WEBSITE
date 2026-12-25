@@ -1,0 +1,2004 @@
+[
+  {
+    "id": "GW-037",
+    "severity": "CRITICAL",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "The two ways of working out cost of goods had no screen to compare them",
+    "status": "FIXED (PR #2041); numbers to be proven after opening inventory",
+    "anchors": [
+      "src/lib/accounting/s-corporation-year-core.ts"
+    ],
+    "what": "Built in PR #2041.",
+    "why": "The owner keeps his grandfather's method for the return (OD-28) and must be able to see the other.",
+    "proof": "Screen exists. The 2026 comparison is empty until the opening inventory is entered.",
+    "fix": [
+      "Prove its numbers after 1/1/2027."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-038",
+    "severity": "CRITICAL",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "There is no opening inventory in the books",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/migration-stock-core.ts",
+      "docs/accounting-bible"
+    ],
+    "what": "Stock that was on the shelf on 11/1 was loaded for selling, but its cost was never entered in the ledger. As it sells, cost of goods is charged against an inventory balance that never held it.",
+    "why": "Inventory in the books is far below the shelf, and could go negative. The opening number is also the starting point for the 280E cost of goods calculation.",
+    "proof": "Shelf at cost 12/24 about $135,238.67. Cost of goods posted since 11/1: $175,105.02, of which about $63,000 came from opening stock.",
+    "fix": [
+      "This is planned: books go live 1/1/2027 with a 12/31 count. Enter the counted value as the opening balance, dated 12/31/2026, from gl_opening_balance_date().",
+      "Then prove tie-out 10: shelf at cost equals the inventory accounts, per product group."
+    ],
+    "tests": [
+      "Tie-out 10 is zero on 1/1/2027."
+    ],
+    "owner": "Full stock count at close on 12/31. Keep the signed sheets for 5 years."
+  },
+  {
+    "id": "GW-039",
+    "severity": "CRITICAL",
+    "chapter": "20-bank-and-cards.md",
+    "title": "No bank or card account has been reconciled",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0189_bank_matching.sql#v_cutover",
+      "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
+    ],
+    "what": "Every feed line since 11/1 is unmatched, no rules exist, no opening balance is entered and no reconciliation has been started.",
+    "why": "Until the bank agrees to the books, nothing else in the books is proven.",
+    "proof": "Live 12/24: about 5,900 lines, 0 matched, 0 rules, 0 vendor payments, 0 reconciliations. About 14 of 507 card and checking lines would classify by themselves.",
+    "fix": [
+      "Fix the doors in order: GW-080, GW-096, GW-097, GW-098, GW-099, then GW-113.",
+      "Then the owner enters opening balances and reconciles month by month, 12/31/2026 first."
+    ],
+    "tests": [
+      "A complete test month reconciles to $0.00 with every kind of line in it."
+    ],
+    "owner": "Save every December statement as PDF. Do not start matching until the doors are fixed."
+  },
+  {
+    "id": "GW-040",
+    "severity": "CRITICAL",
+    "chapter": "22-taxes.md",
+    "title": "The November LIQ-1295 is not marked as filed",
+    "status": "OPEN (owner)",
+    "anchors": [
+      "src/lib/compliance/excise-return.ts"
+    ],
+    "what": "The owner mailed it by certified mail on 12/21/2026.",
+    "why": "The record here still looks open.",
+    "proof": "Owner's message. Amount $61,282.55 on sales of $165,628.51.",
+    "fix": [
+      "Nothing in code."
+    ],
+    "tests": [],
+    "owner": "Mark it filed, enter the check number, and keep the certified mail receipt."
+  },
+  {
+    "id": "GW-041",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "2026 federal payroll deposits were made late and in batches",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/ledger-census-data.ts"
+    ],
+    "what": "Deposits run through Sage were sent several paydays at a time.",
+    "why": "The IRS charges 2% to 10% for late deposits.",
+    "proof": "Carried from the strategy report. Deposit due dates in this system were tested and are right.",
+    "fix": [
+      "Nothing to fix here for 2026.",
+      "From 1/1/2027 the due date shows on each pay run and on the calendar. Test that the reminder arrives."
+    ],
+    "tests": [],
+    "owner": "Pay each federal deposit on the date shown. Ask the CPA about penalties for 2026."
+  },
+  {
+    "id": "GW-042",
+    "severity": "MODERATE",
+    "chapter": "22-taxes.md",
+    "title": "There were no 1099 vendor totals",
+    "status": "FIXED (PR #2041)",
+    "anchors": [
+      "src/lib/accounting/reports/report-catalog.ts"
+    ],
+    "what": "Built in PR #2041.",
+    "why": "1099-NEC forms are due 2/1/2027.",
+    "proof": "2026 totals still come from Sage.",
+    "fix": [
+      "Nothing for 2026. The 2027 report depends on GW-099."
+    ],
+    "tests": [],
+    "owner": "Collect a W-9 from every contractor now."
+  },
+  {
+    "id": "GW-043",
+    "severity": "MODERATE",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "79 draft entries have waited since November",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/admin/books/drafts/actions.ts"
+    ],
+    "what": "They are not in any report until approved.",
+    "why": "November and December reports are incomplete.",
+    "proof": "Live 12/24: bank November 38 for $87,658.91, bank December 38 for $79,909.07, purchases 3 for $6,322.05. 44 of the drawer drafts differ by $25 or less.",
+    "fix": [
+      "The tolerance change to $25 (docs/sql ba5) lets the 44 post by themselves."
+    ],
+    "tests": [],
+    "owner": "Run ba5, then approve or discard the rest."
+  },
+  {
+    "id": "GW-044",
+    "severity": "MODERATE",
+    "chapter": "18-drawers-and-cash.md",
+    "title": "Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/admin/registers",
+      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_BELOW_FLOAT"
+    ],
+    "what": "The larger differences are counts typed wrong, not missing money: a pair of opposite errors, or a count typed as zero. Each needs a recount note.",
+    "why": "Over/short is a real expense account. An unexplained shortage of this size is an audit question, and the real shortages are hidden behind the typing errors.",
+    "proof": "The strategy report said $6,398.42; corrections made since then brought it to $4,477.17. 211 sessions, 207 reconciled. Large ones: 11/1 -$1,853.00 and -$2,778.00 (one typed as 0); 11/15 -$1,290.00 and -$579.80; 11/22 +$1,901.75; 12/10 -$1,039.10 and -$941.60; 12/18 +$594.40. Tie-out: tills in the books $22,655.51 = drawers $21,484.00 + refunds not booked $622.59 + staff tabs $508.30 + $93.50 - $1.68 - $51.20. Fully explained.",
+    "fix": [
+      "Give the owner a one-screen list of sessions over $25 with a 'correct the count' button that keeps the original number and the reason.",
+      "At closing, ask 'Are you sure?' when the difference is over $100 or the count is 0."
+    ],
+    "tests": [
+      "Closing with a count of 0 and sales above 0 asks for a second entry."
+    ],
+    "owner": "Fix the counts for 11/1 and 12/15. Reconcile 11/25, 12/23 and both 12/24 drawers."
+  },
+  {
+    "id": "GW-045",
+    "severity": "LOW",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "Two completed sales have no ledger entry ($76.20)",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/sale-posting-service.ts",
+      "src/lib/orders/orders-store.ts#postSaleForOrder"
+    ],
+    "what": "GWY-73CCE8 ($51.20) was refused by the books and GWY-PMLA3F ($25.00) was never sent. The sale screen does not stop for a posting failure, which is right, but nothing retries it by itself.",
+    "why": "This is the entire difference in tie-out 1.",
+    "proof": "Tie-out 1, 11/1 to 12/24: 8,508 completed orders, $443,455.12; 8,506 revenue entries, $443,378.92; difference $76.20 = these two. No duplicates and no wrong amounts.",
+    "fix": [
+      "Repost both on /admin/books/unbooked-sales.",
+      "Add a daily retry of completed orders without an entry (the exception-retry job is the natural home)."
+    ],
+    "tests": [
+      "A sale whose posting failed is posted by the next daily run, once."
+    ],
+    "owner": "Books, Unbooked Sales: repost the two."
+  },
+  {
+    "id": "GW-046",
+    "severity": "LOW",
+    "chapter": "20-bank-and-cards.md",
+    "title": "The store's checking account pays a personal Visa",
+    "status": "NOT-A-BUG (owner confirmed: owner draw)",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "The owner confirmed 12/24 it is personal.",
+    "why": "It must never become a business expense.",
+    "proof": "Costco Visa ending 1268; booked to 41000.",
+    "fix": [
+      "Nothing. Keep as an owner draw."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-047",
+    "severity": "LOW",
+    "chapter": "20-bank-and-cards.md",
+    "title": "The store's checking account pays Synchrony and Capital One",
+    "status": "NOT-A-BUG (owner confirmed: owner draw)",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "The owner confirmed 12/24 they are personal.",
+    "why": "Same as GW-046.",
+    "proof": "Booked to 41000.",
+    "fix": [
+      "Nothing. Keep as owner draws."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-048",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "The business credit card is not updated by any scheduled job",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/cron"
+    ],
+    "what": "The card feed updates only when someone presses refresh.",
+    "why": "A forgotten refresh leaves a gap in the card history.",
+    "proof": "No cron route mentions it; checked all 24 on 12/25.",
+    "fix": [
+      "Add it to the daily bank job.",
+      "Show 'last updated' on the bank page and warn after 3 days."
+    ],
+    "tests": [
+      "The daily run fetches every connected account."
+    ]
+  },
+  {
+    "id": "GW-049",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Two $35,000 tax payments look like personal estimated tax",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "They were paid from the store account in 2026.",
+    "why": "An S corporation shareholder's own tax is a draw, not a store expense.",
+    "proof": "Carried from the strategy report. Not settled with the owner.",
+    "fix": [
+      "Book to 41000 once the owner confirms."
+    ],
+    "tests": [],
+    "owner": "Confirm these were your own estimated tax payments."
+  },
+  {
+    "id": "GW-050",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Building bills are paid by the store for the landholding company",
+    "status": "SETTLED (decision made; build is GW-096)",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "Question answered by the owner 12/25: PSE, Astound and Waste Management belong to the landholding company; the store pays them.",
+    "why": "See GW-096.",
+    "proof": "Owner's message 12/25.",
+    "fix": [
+      "Fix GW-096."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-051",
+    "severity": "LOW",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "Some purchases post without the owner's review",
+    "status": "ACCEPTED-RISK",
+    "anchors": [
+      "src/lib/accounting/posting-service.ts"
+    ],
+    "what": "An accepted manifest posts its bill at once.",
+    "why": "This is how the owner asked it to work; the bill comes from the state's manifest.",
+    "proof": "Read in code; 76 bills, all balanced.",
+    "fix": [
+      "Keep. Show a weekly list of bills posted without review."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-052",
+    "severity": "MODERATE",
+    "chapter": "22-taxes.md",
+    "title": "S corporation papers are missing from the system",
+    "status": "OPEN (owner)",
+    "anchors": [
+      "src/lib/accounting/s-corporation-year-core.ts"
+    ],
+    "what": "Election letter, retained earnings detail and Form 7203 for each shareholder.",
+    "why": "Basis decides whether draws are taxed.",
+    "proof": "Carried from the strategy report.",
+    "fix": [
+      "Nothing in code."
+    ],
+    "tests": [],
+    "owner": "Ask the CPA for the 2553 acceptance letter, the last 1120-S and each 7203."
+  },
+  {
+    "id": "GW-053",
+    "severity": "MODERATE",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "Accessory purchases never reach the ledger",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/sage-alignment-core.ts",
+      "src/lib/accounting/ledger-census-data.ts"
+    ],
+    "what": "Accessories are sold with a cost, but buying them does not add to the accessories inventory account.",
+    "why": "The account is negative and accessory profit is unreliable. Accessories are the one line 280E may not touch, so the cost is worth recording well.",
+    "proof": "175 lines sold at cost, the account stands at about -$1,154.00.",
+    "fix": [
+      "Use the existing vendor bill door for accessory suppliers.",
+      "Or book the card purchase to accessories inventory when the vendor is a known supplier."
+    ],
+    "tests": [
+      "Buying 10 units at $3.00 adds $30.00 and selling one removes $3.00."
+    ],
+    "owner": "Enter the accessory supplier bills since 11/1."
+  },
+  {
+    "id": "GW-054",
+    "severity": "LOW",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "About $31,000 of cost went through the wrong product group",
+    "status": "ACCEPTED-RISK",
+    "anchors": [
+      "src/lib/accounting/sale-posting-service.ts"
+    ],
+    "what": "Some lots are grouped differently when bought and when sold.",
+    "why": "Total cost of goods is right. Group margins are not.",
+    "proof": "Carried from the strategy report, 12/24. The owner has asked for category and type mismatches to be ignored.",
+    "fix": [
+      "No work now, by owner decision. The 12/31 opening count by group resets it."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-055",
+    "severity": "MODERATE",
+    "chapter": "25-jobs-and-operations.md",
+    "title": "No backup has ever been restored to prove it works",
+    "status": "OPEN",
+    "anchors": [
+      "docs/audit"
+    ],
+    "what": "Backups exist at Supabase but have not been tested.",
+    "why": "WAC 314-55-087 asks for five years of records.",
+    "proof": "Carried from the strategy report.",
+    "fix": [
+      "Restore one backup to a separate project, count the rows of 10 tables, note the time it took."
+    ],
+    "tests": [],
+    "owner": "Decide a quiet morning in January for the test."
+  },
+  {
+    "id": "GW-056",
+    "severity": "MODERATE",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "Reports did not open down to the entry behind a number",
+    "status": "PARTLY FIXED (PR #2041; #2042 waiting)",
+    "anchors": [
+      "src/app/admin/books"
+    ],
+    "what": "Statement lines now open their entries (PR #2041). Attaching receipts waits for PR #2042 and migration 0393.",
+    "why": "Every number should lead to its paper.",
+    "proof": "PR #2041 merged; PR #2042 on hold for GW-066.",
+    "fix": [
+      "Merge #2042 after the owner runs 0393 or turns off automatic deploys."
+    ],
+    "tests": [],
+    "owner": "Run migration 0393 or turn off 'Deploy to production'."
+  },
+  {
+    "id": "GW-057",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Payroll summary, payroll taxes and employer cost reports were missing",
+    "status": "FIXED (PR #2041)",
+    "anchors": [
+      "src/lib/accounting/reports/report-catalog.ts"
+    ],
+    "what": "Built in PR #2041.",
+    "why": "Sage has them.",
+    "proof": "In the report catalog; they show nothing until the first pay run.",
+    "fix": [
+      "Check them against the first run."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-058",
+    "severity": "LOW",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "The same small helpers are written more than once",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "Date and money helpers exist in several files.",
+    "why": "A fix in one place misses the others.",
+    "proof": "Carried from the strategy report.",
+    "fix": [
+      "Replace as files are touched. Do not do a big rewrite."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-059",
+    "severity": "LOW",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "Finished code that nothing uses",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/period-close-core.ts",
+      "src/lib/accounting/basis-aaa-core.ts",
+      "src/lib/accounting/cogs-position-core.ts"
+    ],
+    "what": "These have tests but no screen or job.",
+    "why": "The owner paid for a close checklist and shareholder basis that he cannot open.",
+    "proof": "No importers outside tests, checked 12/24.",
+    "fix": [
+      "Connect period-close-core to the close button (GW-119).",
+      "Give basis a screen before the first 2027 draw.",
+      "Delete cogs-position-core if the COGS screen replaced it."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-060",
+    "severity": "LOW",
+    "chapter": "25-jobs-and-operations.md",
+    "title": "A few display screens can still hide a failed read",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/reports"
+    ],
+    "what": "They show 0 or an empty list when the database read failed.",
+    "why": "A zero looks like a fact.",
+    "proof": "Carried from the strategy report. Tax pages: see GW-106.",
+    "fix": [
+      "Use the project's Loaded pattern: 'could not read' is not zero."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-061",
+    "severity": "MODERATE",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "The system description has no accounting chapters",
+    "status": "OPEN",
+    "anchors": [
+      "docs/audit/bible"
+    ],
+    "what": "The LCB expects records to be kept and explained for five years (WAC 314-55-087).",
+    "why": "An examiner may ask how a number is made.",
+    "proof": "This audit book now covers the logic; a short plain-English version is still missing.",
+    "fix": [
+      "After the fixes, write a 10-page 'How our books work' for an examiner."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-062",
+    "severity": "LOW",
+    "chapter": "22-taxes.md",
+    "title": "The merchandise company has no books here",
+    "status": "OPEN (planned after the audit)",
+    "anchors": [
+      "merch-site"
+    ],
+    "what": "Greenway Merchandising LLC takes card payments on its own website.",
+    "why": "Its sales tax and B&O are separate from the store's.",
+    "proof": "Low priority by owner decision; next after this audit.",
+    "fix": [
+      "Separate set of books using the same engine, with its own company id."
+    ],
+    "tests": [],
+    "owner": "Has it made any sales? Who files for it?"
+  },
+  {
+    "id": "GW-063",
+    "severity": "CRITICAL",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "Last year's profit was not carried to retained earnings",
+    "status": "FIXED (PR #2041)",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "Fixed in PR #2041.",
+    "why": "The 2027 balance sheet would have been out by the whole 2026 profit.",
+    "proof": "Unit tests in PR #2041.",
+    "fix": [
+      "Prove on 1/1/2027 with live numbers."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-064",
+    "severity": "CRITICAL",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "A one-month income statement printed the year to date",
+    "status": "FIXED (PR #2041)",
+    "anchors": [
+      "src/lib/accounting"
+    ],
+    "what": "Fixed in PR #2041.",
+    "why": "The number was wrong for any single month.",
+    "proof": "Unit tests in PR #2041.",
+    "fix": [
+      "None."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-065",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "There was no printable pay statement",
+    "status": "FIXED (PR #2041)",
+    "anchors": [
+      "src/lib/accounting/reports/report-catalog.ts"
+    ],
+    "what": "Built in PR #2041.",
+    "why": "WAC 296-126-040 requires one each payday.",
+    "proof": "Reviewed in PR #2041.",
+    "fix": [
+      "Compare one with a Sage stub in January."
+    ],
+    "tests": []
+  },
+  {
+    "id": "GW-066",
+    "severity": "CRITICAL",
+    "chapter": "16-database.md",
+    "title": "Supabase runs new database files by itself when code is merged",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations"
+    ],
+    "what": "The Supabase project has 'Deploy to production' turned on for the main branch. A migration file that reaches main can run on the live database without the owner pressing anything.",
+    "why": "The owner's rule is that only he runs migrations. A file merged for later review could change live tables at once.",
+    "proof": "Seen in the Supabase dashboard 12/24. On 12/25 the live migration check showed 0001 to 0392 applied and only 0393 (still in a draft pull request) missing.",
+    "fix": [
+      "Owner turns the switch off.",
+      "Until then, do not merge any pull request with a migration unless the owner has already run it. #2042 waits for this."
+    ],
+    "tests": [],
+    "owner": "Supabase, Project Settings, Integrations, GitHub: turn 'Deploy to production' off."
+  },
+  {
+    "id": "GW-067",
+    "severity": "CRITICAL",
+    "chapter": "22-taxes.md",
+    "title": "Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/orders/order-pricing-core.ts#LOCAL_CITY_SALES_TAX_BPS",
+      "src/lib/accounting/sale-journal-core.ts#SALES_TAX_BPS",
+      "src/lib/accounting/sale-journal-core.ts#CANNABIS_INCLUSIVE_BPS",
+      "src/lib/pos/receipt-tax-core.ts",
+      "src/lib/reports/tax-base-core.ts",
+      "src/lib/reports/tax.ts#getTaxSettings",
+      "src/lib/checkout/estimator-core.ts",
+      "src/lib/medical/medical-sale-core.ts",
+      "src/lib/leafly/order-cart-core.ts",
+      "src/lib/inventory/price-correction-core.ts",
+      "src/lib/accounting/refund-journal-core.ts"
+    ],
+    "what": "Kitsap County adds 0.1% on 1/1/2027, so the combined Port Orchard rate becomes 9.4%. The register, receipts, ledger, refunds, estimator, Leafly and medical code all use the constant 930 (650 + 280). The tax reports instead read the `tax_settings` row. Changing the setting alone would make the reports use 9.4% while the register and the books still use 9.3%. Neither side knows which rate applied on which date.",
+    "why": "From the first sale of 2027 every receipt would show the wrong sales tax, the sales tax liability would be short, and the DOR return would not match the ledger. The amount is small (about 0.1% of pre-tax sales, roughly $170 a month at current volume) but it is wrong on every receipt.",
+    "proof": "Rate notice: dor.wa.gov/sites/default/files/2026-11/Q127_Kitsap_County_LLEP.pdf. Constants re-read in code 12/25. Live `tax_settings` 12/24: state 650, local 280. Example, one $100.00 cannabis item: at 9.3% pre-tax $68.35, sales tax $6.36, excise $25.29; at 9.4% pre-tax $68.31, sales tax $6.42, excise $25.27.",
+    "touches": "Shelf prices are tax-included, so customers pay the same; the store keeps slightly less.",
+    "fix": [
+      "Add ONE dated rate schedule (rate, effective date, source) in a pure core. Reuse the pattern of `TAX_RATE_REGISTRY` and `rateForPeriod` in tax-rate-verification-core.ts; do not invent a second one.",
+      "Pick the rate by the sale's Pacific completion date. A refund uses the ORIGINAL sale's date. An offline sale uses the time it was rung up, not the time it synced.",
+      "Make every consumer above ask that function. Remove 930, 280, 1.463, 1.093, 14630 and 10930 as literals outside it.",
+      "The iPad bundle must carry both rates and their dates, because a register can be open and offline across midnight.",
+      "Make `tax_settings` read the same schedule, or show a warning when the row disagrees with it.",
+      "Ship before 1/1/2027. If it cannot ship in time, the owner must not change the setting alone."
+    ],
+    "tests": [
+      "12/31/2026 23:59 Pacific uses 930; 1/1/2027 00:00 Pacific uses 940, on the register, receipt, ledger and tax report.",
+      "A 1/3/2027 refund of a 12/30/2026 sale reverses exactly the original tax.",
+      "A sale rung offline 12/31 and synced 1/1 keeps 930.",
+      "A repo test fails if `930` or `1.463` appears outside the schedule file."
+    ],
+    "owner": "Nothing until the code ships. Then confirm one receipt on 1/1 shows 9.4%."
+  },
+  {
+    "id": "GW-068",
+    "severity": "CRITICAL",
+    "chapter": "24-ccrs-audit.md",
+    "title": "895 cannabis sale lines ($17,292.86) were sold but never reported to the state",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/compliance/ccrs-batch.ts#readRestockItems",
+      "src/lib/compliance/ccrs-lot-product-core.ts#LOT_PRODUCT_NOT_IN_MENU_REASON",
+      "src/lib/compliance/ccrs-ledger-core.ts",
+      "src/app/api/pos/menu/route.ts#LOTS WITH NO MENU PRODUCT",
+      "src/lib/pos/register-fix-later-core.ts",
+      "src/app/admin/inventory/fix-later/page.tsx",
+      "src/lib/compliance/ccrs-held-back-fix-core.ts"
+    ],
+    "what": "The register sells any stocked lot, even when it was never approved in Product Onboarding (the owner's rule: 'Everything must sell'). CCRS files only carry products that are on the published menu. So the lot is withheld, and every sale of it is withheld with it. The upload succeeds and the week is marked submitted. Held sales are only sent if that same week is rebuilt after the product is approved.",
+    "why": "The state's sales total is lower than the register's total and lower than the LIQ-1295, every week, and the gap is growing. Deliveries are held for the same reason.",
+    "proof": "Live tie-out 12/24, completed order lines against filed Sale rows. Held by week: 11/01 10 ($212.61); 11/08 9 ($197.07); 11/15 79 ($1,606.74); 11/22 176 ($3,487.11); 11/29 161 ($3,074.27); 12/06 217 ($4,349.11); 12/13 243 ($4,365.95). Held lots: 234, 207 still in stock, 2,031 units, $11,326.47 at cost. 216 have the reason 'no menu item has POS product key'. 196 in-stock lots had no card and no size on the published menu on 12/24.",
+    "touches": "CCRS naming rules (100 characters, no commas), the id ledger, and duplicate-name protection.",
+    "fix": [
+      "FIRST, no code: approve the unlisted lots in Product Onboarding, then rebuild the current week and every earlier week with held rows.",
+      "Then build the CCRS Product, Inventory and Sale rows from the lot's own received facts when there is no menu card. The manifest already gives name, category and weight. Read the CCRS bible before touching this.",
+      "Rebuild must resend late held sales automatically, the way held transfers already catch up.",
+      "At the register keep selling (owner rule). In the back office, show 'sold but not reportable' with dollars on the dashboard the same day."
+    ],
+    "tests": [
+      "A lot with no menu card, received with full facts, appears in Product, Inventory and Sale files.",
+      "Approving a product after its week was filed puts that week's held sales in the next upload.",
+      "Weekly tie-out: register lines = filed + accessories + returned, with zero unexplained."
+    ],
+    "owner": "Approve the in-stock lots in Product Onboarding (Inventory, Fix later). Then build and upload week 12/20 to 12/26, due Sunday 12/27, and rebuild earlier weeks."
+  },
+  {
+    "id": "GW-069",
+    "severity": "MODERATE",
+    "chapter": "24-ccrs-audit.md",
+    "title": "A CCRS week is marked clean while rows were held back",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/compliance/ccrs-week-store.ts#resolveWeek",
+      "src/lib/compliance/ccrs-batch.ts#E41_LEDGER_WITHHELD"
+    ],
+    "what": "The week's status comes from the state's error file. Rows we never sent do not appear there, so the week shows 'clean'. `total_records` also does not match the rows filed.",
+    "why": "This is why GW-068 went unnoticed for seven weeks.",
+    "proof": "Live: weeks 11/08 to 12/13 are `clean`; the first two weeks show 75 and 100 total records against 2,190 and 2,102 filed sale lines.",
+    "fix": [
+      "Store rows built, filed, held (count and dollars) and excluded with reasons on the week row.",
+      "Show the week as 'Submitted, 243 rows held' until held is zero.",
+      "Add the weekly tie-out to the CCRS page and to Books Health."
+    ],
+    "tests": [
+      "A week with one held sale is never shown as clean."
+    ]
+  },
+  {
+    "id": "GW-070",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "Federal unemployment tax (FUTA) is calculated about nine times too high",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/payroll-withholding-core.ts#computeFutaForPeriod",
+      "src/lib/payroll/payroll-withholding-core.ts#FUTA_MAX_CREDIT_MILLI_PCT",
+      "src/lib/payroll/payroll-tax-authorities.ts#IRC_3302_FUTA_CREDIT",
+      "src/lib/payroll/payroll-withholding-guidance-core.ts#Your FUTA credit under section 3302"
+    ],
+    "what": "The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.",
+    "why": "Each employee would show $392.00 a year instead of $42.00. For nine people that is $3,528.00 instead of $378.00, booked as an expense and deposited. It would not match Sage or Form 940.",
+    "proof": "26 USC 3302(b), quoted in our own file: '...if throughout the taxable year he had been subject under such State law to the highest rate applied thereunder... or to a rate of 5.4 percent, whichever rate is lower.' The code comment at that line misreads it as 'lower of the actual state rate or 5.4%'. The self-test pins the wrong answer ('net FUTA is $80.00, NOT the folklore 0.6%').",
+    "touches": "Pay run totals, payroll journal, deposit planner, employer cost report, Form 940 checks.",
+    "fix": [
+      "Set the credit to 5.4% when state tax is paid on time and there is no credit reduction. Keep the late-payment (90%) and credit-reduction branches.",
+      "The state rate must still be known for SUTA, but must not change FUTA.",
+      "Correct the wrong self-test, the guidance text and the comment. Form 940 code already uses 0.6%; make the two tie.",
+      "Ship before the first payday, 1/8/2027."
+    ],
+    "tests": [
+      "$2,000 of wages, state rate 0.40%, paid on time: FUTA $12.00.",
+      "A full year at or above $7,000 gives exactly $42.00.",
+      "Sum of pay-run FUTA equals Form 940 line 8 when nothing is late."
+    ]
+  },
+  {
+    "id": "GW-071",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "Sick leave is never earned automatically, and approved sick leave is never paid",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/sick-leave-core.ts#accrueForPeriod",
+      "src/lib/payroll/sick-leave-store.ts#decideRequest",
+      "src/lib/payroll/pay-run-store.ts",
+      "src/lib/payroll/pay-run-core.ts"
+    ],
+    "what": "`accrueForPeriod` is written and tested but nothing calls it, so no accrual rows are ever saved. Approving a request writes the time used to the sick leave ledger, but the pay run never reads it, so the hours are not on the paycheck.",
+    "why": "WAC 296-128-620(1) (opened 12/25) requires at least one hour for every 40 worked, a statement of the balance each month, and payment at the normal rate. A denied or unpaid claim is an L&I complaint.",
+    "proof": "Call search 12/25: the only occurrence of `accrueForPeriod(` outside tests is its definition. No reference to sick leave in the pay run files.",
+    "touches": "Overtime must ignore sick hours. Wages, taxes and the COGS split must include them.",
+    "fix": [
+      "When a pay run is finalized, write one accrual row per employee from that period's worked hours. Key it by run and employee so it can run twice safely.",
+      "Add approved, unpaid sick time to the pay run as its own earning line, and mark the request paid with the run id.",
+      "Undo both if the run is voided.",
+      "Load opening balances from Sage before the first run.",
+      "Print the balance on the pay statement."
+    ],
+    "tests": [
+      "80 hours worked gives 120 minutes accrued, once, even if finalized twice.",
+      "Approved 8 hours appears on the next paycheck and never on a second one."
+    ],
+    "owner": "Send the sick leave balances from Sage as of 12/31."
+  },
+  {
+    "id": "GW-072",
+    "severity": "CRITICAL",
+    "chapter": "16-database.md",
+    "title": "Any staff login can change or delete sales, inventory and other records directly in the database",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0001_slice1_foundation.sql#is_staff",
+      "db:orders_staff_all",
+      "supabase/migrations/0007_slice7_orders.sql#orders_staff_all"
+    ],
+    "what": "122 tables have a policy that lets any active staff profile read, add, change and delete rows (`for all using (is_staff())`). `is_staff()` is true for every active profile, including readonly. The app's own screens check permissions, but the public database key is in the browser, so a signed-in person can skip the screens.",
+    "why": "A cashier's login could delete an order, change its total, or edit an inventory count, with no permission check and usually no audit row. An auditor would call this a missing control over the sales records themselves.",
+    "proof": "PROVEN on the local copy of the schema: a readonly profile updated and then deleted an order. Live policy list (s2_policies) shows 122 ALL policies on is_staff and 52 on is_admin. Scan of the code (s2_userwrites): signed-in clients only need to write gl_opening_balances, inventory_audit_sessions and inventory_audit_lines. Everything else writes through the server key.",
+    "touches": "Opening balances screen, inventory audit screen, and any browser code using the anon client. Realtime subscriptions need SELECT only.",
+    "fix": [
+      "One migration, written as a loop over pg_policies: for each `for all ... is_staff()` policy, drop it and create `for select using (is_staff())` with the same name plus `_read`.",
+      "Revoke insert, update, delete, truncate on all public tables from anon and authenticated. Grant back only the three tables above, plus loyalty_signups insert for anon if it is still used.",
+      "Leave service_role as is, except for the truncate change in GW-089.",
+      "Before writing it, re-run the user-write scan: `node scripts/audit-bible/scan.cjs` and look for a session client followed by insert, update, upsert or delete.",
+      "Add a selftest that fails when a new migration creates a `for all using (is_staff())` policy."
+    ],
+    "tests": [
+      "Local Postgres: readonly and manager sessions cannot update or delete an order, a lot, or a drawer session.",
+      "The three needed writes still work.",
+      "Every page still loads (reads unchanged)."
+    ],
+    "owner": "Run the migration when it is ready. Nothing before that. Do not give logins to anyone you do not trust."
+  },
+  {
+    "id": "GW-073",
+    "severity": "CRITICAL",
+    "chapter": "16-database.md",
+    "title": "An admin can make himself owner",
+    "status": "OPEN",
+    "anchors": [
+      "db:staff_admin_write",
+      "supabase/migrations/0001_slice1_foundation.sql#staff_admin_write"
+    ],
+    "what": "The policy on staff_profiles lets an admin change any row, including the `role` on his own.",
+    "why": "It defeats the rule that financials are owner-only. Every ledger guard trusts that role.",
+    "proof": "PROVEN on the local copy: an admin session set its own role to 'owner'. Live: 1 active admin.",
+    "touches": "src/app/admin/users/actions.ts, session bootstrap (GW-086).",
+    "fix": [
+      "Replace the policy: SELECT only for sessions; role changes go through the server action, which already checks who is asking.",
+      "Add a trigger: a role may only be changed to or from 'owner' by an owner or by the service role.",
+      "Same treatment for any table that grants authority (ACH approvers, cash custodians)."
+    ],
+    "tests": [
+      "Admin sets own role to owner: refused.",
+      "Owner promotes someone in Users: works.",
+      "First-time bootstrap still works."
+    ]
+  },
+  {
+    "id": "GW-074",
+    "severity": "CRITICAL",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "Refunds have never reached the ledger",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/refund-posting-service.ts#draftRefundsForDay",
+      "src/app/admin/books/drafts/actions.ts#draftRefundsForDay",
+      "src/lib/accounting/refund-journal-core.ts",
+      "src/lib/accounting/refund-cogs-core.ts"
+    ],
+    "what": "The code that turns a day's refunds into an entry is written and tested, but the only thing that calls it is a button on the Drafts page. It has never been pressed. No scheduled job and no sale step does it.",
+    "why": "Revenue, excise and sales tax are overstated by every refund, and till cash in the books is higher than the real cash.",
+    "proof": "Live 12/24: 21 refunds since 11/1 for $622.59 (Nov 12 for $378.09, Dec 9 for $244.50), containing excise $157.46 and sales tax $39.55. Refund journals: 0. The same $622.59 shows in the till account tie-out (chapter 18).",
+    "touches": "GW-107 must use the same refund date. LIQ-1295 already subtracts refunds, so the ledger will move TOWARD the return.",
+    "fix": [
+      "Today, no code: press the button for each refund day. The list of days is in s3_returns; the page shows them.",
+      "Then post refunds at the moment they happen, the way postSaleForOrder does for sales, using the same day function so there is one path.",
+      "Cost side: a restocked item goes back to inventory at its original cost; a destroyed item does not (see GW-078).",
+      "Add a daily catch-up and a Books Health line: 'refunds without an entry'."
+    ],
+    "tests": [
+      "A register refund creates one posted entry and pressing the button afterwards adds nothing.",
+      "A refund of a December sale made in January uses December's tax rate (GW-067).",
+      "Till tie-out returns to zero."
+    ],
+    "owner": "Books, Drafts, 'Draft refunds for a day': do each day with a refund, then approve."
+  },
+  {
+    "id": "GW-075",
+    "severity": "CRITICAL",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "Seven sales that customers paid for never completed",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/orders/completion-gate.ts#expiredBlockRefusal",
+      "src/lib/orders/completion-gate.ts#runCompletionGate",
+      "src/lib/inventory/expired-stock-store.ts#readExpiredActiveLots",
+      "src/app/api/pos/menu/route.ts"
+    ],
+    "what": "The register lets the clerk sell the item and takes the money. When the sale reaches the server, the completion check refuses an expired edible and parks the sale. The money is in the drawer but there is no completed order, no ledger entry, no CCRS row and no stock reduction.",
+    "why": "Cash without a sale, unreported excise and sales tax, and a state report that is short. The check protects the state's rule against expired edibles, but it runs too late to protect anything.",
+    "proof": "Live 12/24, 7 orders for $659.25: 4AHCP6 $22.00 (12/8), ZN6X5Q $11.00 (12/10), SDW3E3 $135.90 (12/12), 7XWVH5 $117.60 (12/15), X6GHLD $44.00 (12/15), UFMTLM $136.00 (12/16), RVUMAS $192.75 (12/20). The expiry dates behind them look false: the import wrote a lab-test date as an expiry (43 lots, data fix written, not run). One more from 12/24, GW-HFBB-MT74 $39.00, is parked on a loyalty check.",
+    "touches": "Completion gate callers (register sync, pickup, back office), CCRS rows, ledger posting.",
+    "fix": [
+      "First run docs/sql false-expiry fix (dry run, then real), then finish the seven from Sync Exceptions.",
+      "Refuse BEFORE payment: the register menu already carries expired lots. Block an expired edible at scan with a manager message, online and offline.",
+      "After payment never refuse. Complete the sale, record the violation, and alert the owner, because the product already left the store. This matches 'Everything must sell. No exceptions. We will fix it all later.'",
+      "Same for loyalty checks: complete the sale and record the points problem."
+    ],
+    "tests": [
+      "Scan an expired edible: refused before tender.",
+      "An offline sale of an expired edible arrives: completed, flagged, posted, reported.",
+      "No sale event with a tender can end in a parked state without an owner alert the same hour."
+    ],
+    "owner": "Run the false-expiry data fix, then complete the seven parked sales and the 12/24 one."
+  },
+  {
+    "id": "GW-076",
+    "severity": "LOW",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "The tax on a sale is worked out two ways that can differ by up to three cents",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/sale-journal-core.ts#roundingResidualCents",
+      "src/lib/orders/order-pricing-core.ts"
+    ],
+    "what": "The register rounds tax per line. The ledger rounds the whole order. Totals always match; the split between revenue, excise and sales tax can differ by up to 3 cents.",
+    "why": "The tax accounts will never tie to the penny to the receipts. The amount is trivial and goes both ways.",
+    "proof": "3,418 of 8,506 orders differ, never by more than 3 cents, $34.92 in absolute total.",
+    "touches": "Do this together with GW-067; both touch the same function.",
+    "fix": [
+      "Post the tax amounts the receipt printed instead of recalculating them, and keep the recalculation as a check with a 3 cent limit."
+    ],
+    "tests": [
+      "Ledger excise and sales tax for a day equal the sum printed on receipts, exactly."
+    ]
+  },
+  {
+    "id": "GW-077",
+    "severity": "HARDENING",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "The completion check does not look at lab results",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/orders/completion-gate.ts#runCompletionGate",
+      "src/app/api/pos/menu/route.ts"
+    ],
+    "what": "A comment in the menu route says the completion gate stops a sale of a lot that failed testing. It does not: nothing in the gate reads lab results. If reading lab results fails while the menu is built, those lots are still offered.",
+    "why": "Selling a lot that failed testing would break WAC 314-55-102. Nothing has failed so far, so this is a missing backstop, not an event.",
+    "proof": "Live 12/25: 0 failed lots ever; 0 active in-stock lots without a lab link; 63 of 2,739 active in-stock lots have a result whose pass or fail is empty.",
+    "fix": [
+      "In the menu route, treat a failed lab read as 'unknown' and show the lot with a warning, but block a known fail.",
+      "In the gate, record (not refuse, after payment) a sale of a failed lot and alert.",
+      "Correct the comment.",
+      "List the 63 lots with an empty result for the owner to check against the certificate."
+    ],
+    "tests": [
+      "Lot with passed = false is not in the register menu.",
+      "Lab read fails: lots remain, marked unchecked."
+    ]
+  },
+  {
+    "id": "GW-078",
+    "severity": "MODERATE",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "Inventory corrections never reach the ledger",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/inventory/disposition.ts",
+      "src/lib/accounting/sage-exports.ts",
+      "src/lib/accounting/sale-posting-service.ts"
+    ],
+    "what": "Count corrections, shrink, damage, returns to stock and destruction change the shelf but post no entry.",
+    "why": "The inventory account drifts away from the shelf with every correction, and shrink is missing from cost of goods, which is the one thing 280E lets the store deduct.",
+    "proof": "Since 11/1 at cost: counts -$10,845.19 (including an Oct-30 import repair of -$16,676.14), shrink -$72.00, damage -$8.33, other +$9.00, returned stock +$237.66. Entries: 0.",
+    "fix": [
+      "Post an entry per adjustment: inventory against a shrink cost account in COGS. Reuse the category map that sale posting uses.",
+      "Import repairs belong to opening inventory (GW-038), not to shrink. Separate them by reason.",
+      "Start at 1/1/2027; do not backfill 2026 one by one. The 12/31 count replaces them."
+    ],
+    "tests": [
+      "A shrink of 2 units at $5.00 posts $10.00.",
+      "Re-running posts nothing more.",
+      "A restocked refund and its adjustment do not both add the cost (GW-074)."
+    ]
+  },
+  {
+    "id": "GW-079",
+    "severity": "CRITICAL",
+    "chapter": "18-drawers-and-cash.md",
+    "title": "The vault in the books only grows: ATM loads and bank deposits never take cash out of it",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
+      "src/lib/accounting/seal-bag-posting-service.ts#postSealForBag",
+      "src/lib/accounting/deposit-clearing-service.ts#undepositedBalanceMinor",
+      "src/lib/accounting/bank-deposit-door-service.ts"
+    ],
+    "what": "Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.",
+    "why": "The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.",
+    "proof": "Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag.",
+    "touches": "The ATM drop at the drawer (99 drops, $94,960) already moves till to vault. The load must leave the VAULT (store: debit 36000, credit 10100; ATM company: debit 10300, credit 36000), not the till, or cash is taken out twice.",
+    "fix": [
+      "Fix the deposit door (GW-080) first.",
+      "Old loads and bags: docs/sql/ba5c_draft_atm_loads.sql and ba5b_seal_and_bank_old_bags.sql are written and not run. They use the same keys as the screens. ba5c expects 91 loads for $238,540.00; there were 94 for $247,100 on 12/24, so update its expected figure first.",
+      "New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner.",
+      "Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.",
+      "Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance."
+    ],
+    "tests": [
+      "A synced ATM load produces exactly one draft; running the sync again adds none.",
+      "After seal, clear and load for a test day, vault equals the counted safe."
+    ],
+    "owner": "Run ba5b (needs the name of the person who recounted 9 bags) and ba5c when asked. Count the safe this week. Fill, seal and record a deposit bag every day."
+  },
+  {
+    "id": "GW-080",
+    "severity": "CRITICAL",
+    "chapter": "20-bank-and-cards.md",
+    "title": "The bank deposit clearing screen can never work",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/deposit-clearing-service.ts#undepositedBalanceMinor",
+      "src/lib/accounting/deposit-clearing-service.ts#UNDEPOSITED_ACCOUNT"
+    ],
+    "what": "It filters gl_journal_lines on a column called `account_code`. That column does not exist; the line stores `account_id`. The read fails, the function returns null, and the screen refuses. The read is not paged past 1,000 rows either.",
+    "why": "No bank deposit can be matched to the cash it came from.",
+    "proof": "Column list of the live table compared with the query. Same query fails on the local copy.",
+    "fix": [
+      "Add `gl_accounts!inner(code)` to the select and filter with `.eq('gl_accounts.code', UNDEPOSITED_ACCOUNT)`. bank-match-service.ts and refund-posting-service.ts already do it this way.",
+      "Also filter on the store's entity, and decide how a reversed clearing is treated (today only `posted` is read).",
+      "Read in pages with the project's existing paging helper.",
+      "Then run scripts/audit-bible/columns.cjs, which exists to find this kind of mistake."
+    ],
+    "tests": [
+      "With 1,500 lines on the account the balance is still right.",
+      "Clearing $77,060 leaves the correct remainder."
+    ],
+    "owner": "After the fix: clear 12/21 $77,060 and 11/27 $88,660. Leave 11/3 $51,900; it is October's cash."
+  },
+  {
+    "id": "GW-081",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "A salaried person is paid $0.00 with no warning",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/timesheet-core.ts#SALARY_WITH_PUNCHES",
+      "src/lib/payroll/timesheet-core.ts#computePeriodHours",
+      "src/lib/payroll/pay-run-store.ts#grossWagesCents: hours?.grossCents"
+    ],
+    "what": "The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.",
+    "why": "An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.",
+    "proof": "`tests/compliance/timesheet-core.test.ts` asserts 0 with the comment 'salary is computed elsewhere'. The only other mention of salary in the pay run files is a comment.",
+    "fix": [
+      "Add the salary per period to the pay record and use it as gross.",
+      "Until then refuse the run with a plain message naming the person."
+    ],
+    "tests": [
+      "A salaried person with no salary amount stops the run.",
+      "26 periods add up to the annual salary to the cent."
+    ],
+    "owner": "Tell us your officer salary and how often you take it."
+  },
+  {
+    "id": "GW-082",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/payroll-posting-service.ts#readAllocations",
+      "src/lib/accounting/payroll-posting-core.ts#PayrollPostingRefusal",
+      "db:gl_payroll_allocations"
+    ],
+    "what": "An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.",
+    "why": "The first payroll on 1/8 can be paid but not booked.",
+    "proof": "Live: 0 allocation rows. Code search: only the posting service, reset tools and schema lists mention the table. Eight of nine active employees have the manager role.",
+    "fix": [
+      "Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study.",
+      "Show the missing splits on the payroll checklist before the run, not after it."
+    ],
+    "tests": [
+      "A 40/60 split with a document posts and balances.",
+      "No document: refused with a link to the screen."
+    ],
+    "owner": "Write down how each manager's hours divide between receiving stock and everything else, and how you measured it."
+  },
+  {
+    "id": "GW-083",
+    "severity": "MODERATE",
+    "chapter": "15-access.md",
+    "title": "Managers and read-only logins can open financial reports the owner reserved for himself",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/auth/roles.ts#reports.view",
+      "src/app/admin/reports/benchmarks/page.tsx",
+      "src/app/admin/reports/cogs/actions.ts",
+      "src/app/admin/reports/actions.ts"
+    ],
+    "what": "The books screens are owner-only and correct (71 screens call requireBooksAccess). The older reports under /admin/reports use the permission `reports.view`, which owner, admin, manager and readonly all hold. Those pages include cost of goods, net income, taxes owed, benchmarks and AI cost.",
+    "why": "The owner decided on 2026-08-17 that financials are owner-only and that an admin may only pay vendors and employees. Two doors to the same numbers have different locks.",
+    "proof": "Read in roles.ts and in every page guard under src/app/admin/reports on 12/25. Live staff: 2 owners, 1 admin, 3 managers, 1 content editor, 1 inactive readonly.",
+    "touches": "Managers may be using sales reports daily. Do not move those.",
+    "fix": [
+      "List every page and export under /admin/reports with its guard and decide each: operational (keep reports.view) or financial (move to financials.view, owner only).",
+      "Financial at least: cogs, net income, taxes owed, B&O, benchmarks, ai-usage, accounting/Sage exports.",
+      "Change the page, its actions AND its export route together. A page guard alone leaves the CSV route open.",
+      "Hide the links in the navigation for people who cannot open them."
+    ],
+    "tests": [
+      "A manager session gets a refusal on each financial page, action and export route.",
+      "Sales-floor reports still open for managers."
+    ]
+  },
+  {
+    "id": "GW-084",
+    "severity": "MODERATE",
+    "chapter": "15-access.md",
+    "title": "Any staff login can start the scheduled jobs",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/cron/coa-trust-all/route.ts#authorize",
+      "src/app/api/cron/ach-notice-mail/route.ts#authorize",
+      "src/app/api/cron/ach-funding-8am/route.ts#authorize"
+    ],
+    "what": "Each of the 24 cron routes accepts either the cron secret or ANY active staff session. The second path was meant for a manual 'run now'. It does not check the role. POST does the same as GET.",
+    "why": "A budtender's or content editor's login can start jobs that send bank notices, sync the ATM, trust lab results or resend CCRS mail. Most are safe to repeat, but the audit trail would say 'cron'.",
+    "proof": "Read in all 24 routes 12/25: same `authorize` copied 24 times. Secret comparison is a plain `===`; `constantTimeEqual` already exists in the project.",
+    "fix": [
+      "Write ONE shared `authorizeCron(req, permission)` and use it in all 24 routes.",
+      "Staff path: require settings.manage (or books access for ACH and ATM jobs).",
+      "Use the existing constantTimeEqual.",
+      "Record who started it in the run record (GW-116)."
+    ],
+    "tests": [
+      "Each cron route returns 403 for a manager session and 200 for the secret.",
+      "A repo test fails when a cron route does not import the shared function."
+    ]
+  },
+  {
+    "id": "GW-085",
+    "severity": "MODERATE",
+    "chapter": "15-access.md",
+    "title": "Public forms have no speed limit in the code",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/orders/route.ts",
+      "src/app/api/loyalty-signup/route.ts",
+      "src/app/api/unsubscribe",
+      "src/app/api/announcer",
+      "src/app/api/estimator/route.ts",
+      "src/app/api/vitals",
+      "src/app/api/clicks",
+      "src/lib/security/pin-throttle-store.ts"
+    ],
+    "what": "Anyone on the internet can post to these routes as fast as they like. PIN entry has a proper throttle; these do not.",
+    "why": "Fake orders would hold real stock and fill the order screen. Sign-ups would fill the loyalty list. Each request costs money at Vercel and Supabase.",
+    "proof": "Searched src/app/api and src/lib for a limiter 12/25: only the PIN pad and the printer heartbeat have one. UNVERIFIED: whether Vercel Firewall rules are set in the dashboard; the audit had no login there.",
+    "fix": [
+      "Check Vercel Firewall first. A rule there may be enough and costs no code.",
+      "Otherwise reuse the pin-throttle-store pattern with a scope per IP and route.",
+      "Limit orders tightly (for example 5 in 10 minutes per phone and IP), counters loosely."
+    ],
+    "tests": [
+      "The sixth order from one IP in the window gets 429 and creates no order."
+    ],
+    "owner": "Look in Vercel, Firewall, for a rate limit rule and tell me what is there."
+  },
+  {
+    "id": "GW-086",
+    "severity": "HARDENING",
+    "chapter": "15-access.md",
+    "title": "A deactivated owner email could become owner again by itself",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/auth/session.ts#shouldBootstrap"
+    ],
+    "what": "On every page load, if the signed-in email is on the bootstrap list and its profile is missing, inactive or not owner, the session code sets it to active owner. A deliberate deactivation of that person can be undone by their next sign-in.",
+    "why": "It matters only if a bootstrap email account is lost or stolen.",
+    "proof": "Read in code 12/25. Not tried live.",
+    "fix": [
+      "Only bootstrap when NO active owner exists at all.",
+      "Never re-activate a profile someone deactivated.",
+      "Write an audit row when it happens."
+    ],
+    "tests": [
+      "Deactivated bootstrap profile signs in: stays deactivated.",
+      "Empty staff table: bootstrap still works."
+    ]
+  },
+  {
+    "id": "GW-087",
+    "severity": "MODERATE",
+    "chapter": "16-database.md",
+    "title": "Sick leave requests and the inbound email log can be read by any signed-in account",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0198_sick_leave_and_garnishments.sql#sick_leave_requests",
+      "supabase/migrations/0062_inbound_email_log.sql#inbound_email_log"
+    ],
+    "what": "Both have a read policy for `authenticated`, which means any account in the login system, not only active staff.",
+    "why": "Sick leave reasons are private employee information. The email log holds vendor and state mail.",
+    "proof": "Live policy list 12/24. If public sign-up is on in Supabase, a stranger could create such an account. UNVERIFIED: the sign-up switch.",
+    "fix": [
+      "Change both to is_manager() (or the employee's own row for sick leave).",
+      "Search every policy for `auth.role() = 'authenticated'` or `to authenticated using (true)` and list each with a reason."
+    ],
+    "tests": [
+      "A login without a staff profile reads zero rows from both."
+    ],
+    "owner": "Supabase, Authentication, Sign In / Providers: confirm 'Allow new users to sign up' is off."
+  },
+  {
+    "id": "GW-088",
+    "severity": "CRITICAL",
+    "chapter": "16-database.md",
+    "title": "A posted ledger line can be moved to another entry",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0209_factory_reset.sql#gl_guard_posted_lines"
+    ],
+    "what": "The guard on ledger lines looks only at the NEW journal number when a line is changed. If a posted line is moved to a draft entry, the new number is a draft, so the guard lets it go. The posted entry is then short a line.",
+    "why": "The one promise of the ledger is that posted entries never change. This breaks it. It needs the server key or a bug to happen, not a staff login.",
+    "proof": "PROVEN on the local copy 12/24: a line left a posted journal. Live integrity check the same day: 0 unbalanced journals, so it has not happened.",
+    "fix": [
+      "In gl_guard_posted_lines, on UPDATE and DELETE check OLD.journal_id as well as NEW.journal_id. Refuse if either is posted, reversed or in a closed period."
+    ],
+    "tests": [
+      "Move a line from posted to draft: refused.",
+      "Move a line between two drafts: allowed, and both re-balanced.",
+      "Delete a posted line: refused."
+    ]
+  },
+  {
+    "id": "GW-089",
+    "severity": "LOW",
+    "chapter": "16-database.md",
+    "title": "Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key",
+    "status": "OPEN",
+    "anchors": [
+      "db:gl_guard_posted_journal",
+      "db:line_fingerprint"
+    ],
+    "what": "The guard on posted entries protects amounts, date and status, but not source_ref, idempotency_key, assumption_note, intercompany_ref or line_fingerprint. The service role also has TRUNCATE on audit_logs, gl_journals and gl_journal_lines. Row triggers do not fire on TRUNCATE.",
+    "why": "Changing source_ref or the idempotency key would let the same sale post twice, or hide where an entry came from.",
+    "proof": "PROVEN on the local copy for the five fields. Grants read live (s2_auditpriv).",
+    "touches": "Factory reset uses DELETE or TRUNCATE on test data. Check factory-reset-core.ts and reset-upgrade-sql.ts first.",
+    "fix": [
+      "Add the five columns to the immutable list.",
+      "Revoke truncate on audit_logs, gl_journals, gl_journal_lines, gl_accounts and gl_periods from service_role; add a statement trigger that refuses TRUNCATE."
+    ],
+    "tests": [
+      "Each of the five columns: update on a posted row is refused.",
+      "TRUNCATE is refused."
+    ]
+  },
+  {
+    "id": "GW-090",
+    "severity": "MODERATE",
+    "chapter": "18-drawers-and-cash.md",
+    "title": "A drawer that closes below its starting float is never booked",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_BELOW_FLOAT"
+    ],
+    "what": "The close entry is refused when the count is under the float, and nothing tells the owner that the day has no entry.",
+    "why": "Two days are missing from the cash accounts.",
+    "proof": "Sessions 631967ef (11/1, typed 0) and bd8b349e (12/15, $147.85 under the float).",
+    "fix": [
+      "Book it: the shortage goes to over/short, the smaller float carries to the next opening.",
+      "Until then show the refusal on Books Health."
+    ],
+    "tests": [
+      "A close at $147.85 under the float posts a balanced entry with that amount in over/short."
+    ]
+  },
+  {
+    "id": "GW-091",
+    "severity": "MODERATE",
+    "chapter": "18-drawers-and-cash.md",
+    "title": "Staff tabs are booked as cash received, and paying one posts nothing",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/pos/employee-loan-store.ts#settleEmployeeLoan",
+      "src/app/admin/staffing/employee-tabs/actions.ts#settleLoanAction"
+    ],
+    "what": "A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.",
+    "why": "Till cash is overstated and there is no record in the books that the employee owes the store. A tab taken from wages would also need written permission (GW-102).",
+    "proof": "13 tabs for $508.30, 10 still open for $442.65.",
+    "touches": "Tab sales are still sales for tax and CCRS. Only the cash side changes.",
+    "fix": [
+      "Tender 'tab' debits an employee receivable account instead of the till. Check the chart for an existing one before adding any.",
+      "Settling posts: cash or payroll deduction to receivable.",
+      "Backfill the 13 as one owner-reviewed entry."
+    ],
+    "tests": [
+      "A tab sale leaves till cash unchanged.",
+      "Receivable equals the open tabs list."
+    ]
+  },
+  {
+    "id": "GW-092",
+    "severity": "LOW",
+    "chapter": "18-drawers-and-cash.md",
+    "title": "Many cash drops have no witness recorded",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/atm/atm-drop-match-core.ts#witnessPolicy"
+    ],
+    "what": "The witness is optional by policy and often left out.",
+    "why": "The witness is the main proof that a drop was really made.",
+    "proof": "Since 11/1: 78 of 99 ATM drops and 14 of 32 safe drops have no witness. Totals: ATM $94,960, safe $52,310.",
+    "fix": [
+      "Owner sets the policy to required, or accepts the risk in writing here."
+    ],
+    "tests": [],
+    "owner": "Decide: require a second person on every drop?"
+  },
+  {
+    "id": "GW-093",
+    "severity": "MODERATE",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "Seventeen returned items have waited for destruction since 11/2",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/inventory/destruction-lot-status-core.ts#OPEN_DESTRUCTION_STATUSES",
+      "src/lib/inventory/disposition.ts#pending_quarantine"
+    ],
+    "what": "Returns marked 'destroy' create a destruction record that starts in quarantine. No one has moved any of them on.",
+    "why": "Marijuana waste must be recorded and made unusable under WAC 314-55-097. Items that sit unfinished look like missing product.",
+    "proof": "21 returned lines: 4 restocked, 17 to destroy (19 units), 0 completed.",
+    "fix": [
+      "Add a count of overdue destructions to the daily owner list.",
+      "Show the exact next step on each one."
+    ],
+    "tests": [],
+    "owner": "Destroy the 19 units, record it for all 17, and keep the log."
+  },
+  {
+    "id": "GW-094",
+    "severity": "MODERATE",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "The system adds units to sell more than the shelf count",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/sale-posting-service.ts#AUTO_TOP_UP_NOTE",
+      "src/lib/accounting/sale-posting-service.ts#findTopUpLot"
+    ],
+    "what": "When a sale is larger than the lot's count, the system adds the missing units so that the sale can go through (owner decision D261). Each top-up is inventory nobody received.",
+    "why": "Cost of goods includes units with no purchase behind them. In CCRS a lot can be sold for more than it held, which the state can see (one lot: 16 sold from 15).",
+    "proof": "553 top-ups, 634 units, $5,755.19 at cost. 505 are from before the cut-over; 48 since 11/1 for $521.53.",
+    "touches": "CCRS adjustment rows for the lot.",
+    "fix": [
+      "Keep selling (owner rule). Treat each top-up as a question: open a count task for that lot the same day.",
+      "On the correction, post the cost difference to shrink, so the total cost can never exceed what was bought.",
+      "Report top-ups by vendor and by receiver. Repeats mean a receiving mistake."
+    ],
+    "tests": [
+      "Sale of 2 from a lot of 1 completes and creates one open count task."
+    ],
+    "owner": "Accepted as an operating choice. The follow-up count is what is missing."
+  },
+  {
+    "id": "GW-095",
+    "severity": "MODERATE",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "A few vendor bills do not match their invoices",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/admin/books/drafts/actions.ts"
+    ],
+    "what": "Receipts and bills agree in total, but four differ from the paper.",
+    "why": "A bill entered too high overpays the vendor; one too low is chased later.",
+    "proof": "80 deliveries, $184,333.45 = receipts $174,187.51 plus the other debits; tie-out 9 passes. Differences: Fire Bros manifest 21915419456650246 $7,529.23 against $7,449.25 (-$79.98); Harmony +$0.08; Nalley +$0.27; Translucency printed total $0.00 against $1,457.82. Bellevue credit -$299.70 is in a draft to 60900 as decided.",
+    "fix": [
+      "At receiving, make the printed total a required field and show the difference before posting."
+    ],
+    "tests": [],
+    "owner": "Fix Fire Bros by +$79.98. Read the Translucency invoice."
+  },
+  {
+    "id": "GW-096",
+    "severity": "CRITICAL",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Bills paid for the landholding company cannot be recorded at all",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/bank-expense-core.ts#ACCOUNT_BOOKS_MISMATCH",
+      "src/lib/accounting/expense-classification-core.ts#SEED_EXPENSE_RULES",
+      "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
+      "src/lib/accounting/intercompany-service.ts"
+    ],
+    "what": "The rules correctly say that power, internet, garbage, water, repairs and county tax belong to the landholding company. The bank line is on the store's account. The screen refuses any line whose company is not the account's company, so the bill cannot be entered by any path.",
+    "why": "These costs are deductible for the landholding company and trapped by 280E if they land in the store. That is the owner's stated reason for the arrangement. Today they are in neither set of books.",
+    "proof": "PSE 4 for $898.44 and Waste Management 2 for $316.66 since 11/1 refuse; Astound has no rule; Kitsap County $5,947.28 unexplained. Full 2026: PSE 24 for $5,369.79, Astound 12 for $2,433.92, Waste Management 12 for $1,811.32. The same refusal hits every seeded landholding payee (Port Orchard water, Arrow Lumber, Home Depot, Lowe's, Generac, Kitsap treasury) and the ATM account fee ($6.19).",
+    "touches": "Do not hand-code these to the store as a shortcut. It would turn a deductible cost into one 280E disallows.",
+    "fix": [
+      "When the rule's company differs from the account's company, call submitIntercompanyPair instead of refusing. Store: debit 36000, credit 10200. Landholding: debit the expense, credit 36000.",
+      "Both halves are approved together (GW-114).",
+      "Add a seed rule for Astound to landholding internet.",
+      "Add a yearly settle-up step: the landholding company repays the store, or rent is set off. Without it 36000 only grows, and an unpaid balance can be read as the store paying the owner's other company. Ask the CPA which.",
+      "Keep the bills in the landholding company's name where possible. Owner's record of the arrangement should be one written page (lease or expense agreement)."
+    ],
+    "tests": [
+      "PSE line on 6048: two balanced entries, 36000 equal and opposite.",
+      "Tie-out 18 is zero.",
+      "Reversing one reverses both."
+    ],
+    "owner": "Hold these bills until the fix. Tell me what the Kitsap County $5,947.28 is."
+  },
+  {
+    "id": "GW-097",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Personal charges on the business card have no rule",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/expense-classification-core.ts#SEED_EXPENSE_RULES"
+    ],
+    "what": "The owner confirmed that two payees on the business MasterCard are personal. They must go to owner draws (41000). One charge can be sent to draws by hand today (codeOneBankLine). There is no way to say 'always personal', so each new one waits.",
+    "why": "Personal costs in business expenses are one of the first things an examiner looks for.",
+    "proof": "6 charges for $1,140.00 and one for $46.70 on the MasterCard since 11/1. The payees are not named here on purpose; they are in the feed.",
+    "fix": [
+      "Let the owner save a rule 'always personal' from the line itself, stored in the database, not in code.",
+      "Personal rules show as 'Personal (owner draw)' without the payee's name on shared reports."
+    ],
+    "tests": [
+      "A saved personal rule sends the next charge to 41000 as a draft."
+    ],
+    "owner": "Use the personal card for personal costs from now on."
+  },
+  {
+    "id": "GW-098",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Card refunds have nowhere to go",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/bank-expense-core.ts#NOT_AN_OUTFLOW"
+    ],
+    "what": "The expense door accepts only money going out. A refund on the card is refused.",
+    "why": "Expenses stay too high and the card can never reconcile.",
+    "proof": "5 refunds, $410.90 since 11/1.",
+    "fix": [
+      "Accept a credit when the payee has a rule: debit the card, credit the same expense account.",
+      "If the original charge is found, link the two."
+    ],
+    "tests": [
+      "A $50.00 refund from a payee with a rule reduces that expense by $50.00."
+    ]
+  },
+  {
+    "id": "GW-099",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Paper checks cannot be matched to the bills they pay",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/vendor-payment-service.ts#draftVendorPayment",
+      "src/lib/accounting/vendor-payment-service.ts#listVendorPaymentsForBooks"
+    ],
+    "what": "The vendor payment door books payments made in the app. The store pays most vendors by check from Sage, so there is no payment record. The door also dates a payment by when it was typed, not by the check date.",
+    "why": "Unpaid bills in the books will show about $178,000 as still owed, most of it already paid.",
+    "proof": "115 checks for $289,950.34 since 11/1 with no link. Unpaid bills in the ledger: $177,970.32 across 76 bills. Vendor payments recorded: 0.",
+    "fix": [
+      "Add 'this check paid these bills' to the bank line: pick the vendor, tick the bills, post to accounts payable. Checks for bills before 11/1 go to the opening payables balance.",
+      "Date the entry by the check date, or the clearing date if unknown. Never by created_at.",
+      "Import the Sage check register once to fill the payee for the 115."
+    ],
+    "tests": [
+      "One check pays two bills: both closed, payables down by the check.",
+      "A check typed 1/3 with date 12/30 posts in December."
+    ],
+    "owner": "Export the Sage check register for 11/1 to 12/31 before closing Sage."
+  },
+  {
+    "id": "GW-100",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The WA Cares exemption is ignored",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-core.ts#employeeClaimsWaCaresExemption",
+      "src/lib/payroll/pay-run-core.ts#waCaresExemptionApprovalDocumentId"
+    ],
+    "what": "The pay run always passes 'no exemption', even if one is recorded on the employee.",
+    "why": "0.58% would be taken from someone the state has exempted, and must be paid back.",
+    "proof": "Both values are literals (`null` and `false`) in the pay-run input. Read 12/25.",
+    "fix": [
+      "Read the exemption and its approval document from the employee record and pass them in. The engine already handles them."
+    ],
+    "tests": [
+      "Exempt employee with an approval on file: $0.00."
+    ],
+    "owner": "Tell us if anyone has an ESD exemption letter."
+  },
+  {
+    "id": "GW-101",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Corporate officers may not be covered by state unemployment, and there is no setting for it",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/payroll-withholding-core.ts#computeFutaForPeriod",
+      "src/lib/payroll/pay-run-core.ts"
+    ],
+    "what": "RCW 50.04.165 says officer services are not covered employment unless the company elects to cover all officers under RCW 50.24.160. The app always charges SUTA.",
+    "why": "The company could pay and report state unemployment tax for officers who are not covered, or owe a written notice it never gave.",
+    "proof": "Both statutes opened 12/25. If the employer does not elect coverage it must tell the officers in writing.",
+    "fix": [
+      "Add an officer flag and an 'elected coverage' setting with a document.",
+      "If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages need checking first (UNVERIFIED)."
+    ],
+    "tests": [
+      "Officer without election: SUTA $0.00."
+    ],
+    "owner": "Ask ESD whether the company elected officer coverage."
+  },
+  {
+    "id": "GW-102",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-core.ts#PayRunEmployeeInput",
+      "src/lib/payroll/pay-run-store.ts"
+    ],
+    "what": "Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.",
+    "why": "A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.",
+    "proof": "Read of the pay-run inputs. Sage and QuickBooks both support these.",
+    "fix": [
+      "Add typed earning and deduction lines (taxable or not, in overtime or not).",
+      "Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer)."
+    ],
+    "tests": [
+      "A $100 bonus is taxed and appears in W-2 box 1, 3 and 5."
+    ]
+  },
+  {
+    "id": "GW-103",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The W-2 Social Security check only works for 2026",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/form-w2-core.ts#box4CeilingCentsFor",
+      "src/lib/payroll/ytd-core.ts"
+    ],
+    "what": "`box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.",
+    "why": "The first W-2s this system makes will be for 2027, without that safety check.",
+    "proof": "Read in code: `if (taxYear !== 2026) return null`. The 2027 base ($192,300) is already in the rates file.",
+    "fix": [
+      "Derive the limit from the rates registry for the year asked for.",
+      "Remove the 2026 default in ytd-core. Make the year required."
+    ],
+    "tests": [
+      "2027 returns 6.2% of $192,300 = $11,922.60."
+    ]
+  },
+  {
+    "id": "GW-104",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The first payroll cannot run yet: setup data is missing",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-store.ts",
+      "src/lib/payroll/rate-notice-core.ts"
+    ],
+    "what": "Bank details, W-2 names, and the 2027 L&I, ESD and paid family leave rate notices are not entered.",
+    "why": "Pay date is 1/8/2027.",
+    "proof": "Live 12/24: 9 active employees, 9 missing bank details, 9 missing the W-2 legal name, 0 rate notices, 0 pay runs. Four of the eight hourly rates are below the 2027 minimum wage of $17.73.",
+    "fix": [
+      "No fix to the engine: it refuses correctly. Show one 'ready for payday' checklist with these items and links."
+    ],
+    "tests": [],
+    "owner": "Before 1/8: enter bank details and legal names, upload the 2027 rate letters, raise four wages to at least $17.73 from 1/1."
+  },
+  {
+    "id": "GW-105",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Long shifts show almost no meal breaks, and some punches are clearly wrong",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/timesheet-core.ts#computePeriodHours"
+    ],
+    "what": "Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.",
+    "why": "WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.",
+    "proof": "Live 11/1 to 12/24: 257 shifts, 207 longer than five hours, about 12 with a break punch. Longest punches: 32.25 h (11/7), two of 15.25 h (11/1), breaks of 16.3 h and 16.5 h. Manager edits: 31.",
+    "fix": [
+      "Warn the employee and manager at 4.5 hours.",
+      "Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer.",
+      "Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it."
+    ],
+    "tests": [
+      "A 6-hour shift with no break cannot be clocked out without an answer."
+    ],
+    "owner": "Fix the four long punches. Remind staff to clock meals."
+  },
+  {
+    "id": "GW-106",
+    "severity": "MODERATE",
+    "chapter": "22-taxes.md",
+    "title": "An LIQ-1295 can be produced from sales that failed to load",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/compliance/excise-return.ts#computeExciseReturnForMonth",
+      "src/lib/compliance/excise-return.ts#logExciseReturnBatch",
+      "src/lib/reports/tax.ts#getTaxSettings"
+    ],
+    "what": "If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.",
+    "why": "A zero or short return looks finished. The warning is text the owner can miss.",
+    "proof": "Read in code 12/25: the `.catch` pushes `Could not load orders` and returns null, then the code continues. `wa-tax.ts` does it correctly: it throws.",
+    "fix": [
+      "If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts.",
+      "Disable the export and sign-off buttons while there is a read failure.",
+      "Surface the failed insert in `logExciseReturnBatch`.",
+      "Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`."
+    ],
+    "tests": [
+      "Orders read fails: no XLSX is produced.",
+      "Batch insert fails: the owner sees it."
+    ]
+  },
+  {
+    "id": "GW-107",
+    "severity": "MODERATE",
+    "chapter": "22-taxes.md",
+    "title": "The DOR figures do not subtract refunds, but the LIQ-1295 does",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/reports/wa-tax.ts",
+      "src/lib/compliance/excise-return.ts#computeExciseReturnForMonth",
+      "src/lib/compliance/taxes-owed-core.ts#buildTaxMonths"
+    ],
+    "what": "The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.",
+    "why": "The store overpays sales tax and B&O by a little each month, and the two returns do not agree with each other or with a ledger that books refunds.",
+    "proof": "Refunds since 11/1: 21 for $622.59, containing $39.55 of sales tax. WAC 458-20-278 (opened 12/25) allows the deduction when the full selling price is refunded, and for sales tax only when the tax was refunded to the buyer. This was UNVERIFIED before; it is now settled.",
+    "fix": [
+      "Subtract refunds in wa-tax.ts using the same reader the excise return uses. Do not write a second one.",
+      "Date basis must match GW-074 (refund day).",
+      "Show returns as their own deduction line, because the DOR return asks for deductions separately.",
+      "A partial refund is NOT automatically deductible under WAC 458-20-278. Flag it for review."
+    ],
+    "tests": [
+      "A month with one full refund gives equal net sales on both returns.",
+      "A partial refund is flagged, not deducted silently."
+    ]
+  },
+  {
+    "id": "GW-108",
+    "severity": "MODERATE",
+    "chapter": "22-taxes.md",
+    "title": "No tax payment has ever been booked, so the tax liability only grows",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/excise-remit-service.ts",
+      "src/lib/accounting/wa-dor-service.ts#fileDorPayment",
+      "src/lib/accounting/wa-dor-service.ts#accrueBo"
+    ],
+    "what": "The doors to book the LIQ-1295 payment, the DOR payment and the B&O accrual exist and are correct, but none has been used. The November LIQ-1295 has no payment confirmation number, and the door waits for one.",
+    "why": "The balance sheet shows every dollar of excise and sales tax since 11/1 as still owed, even after it is paid.",
+    "proof": "Live 12/24: account 32000 credit $111,602.39 and 32100 credit $28,227.86; no `excise-remit:`, `bo-accrual:` or `dor-remit:` journals. November LIQ-1295 paid $61,282.55 against ledger excise $61,371.44, an $88.89 difference (refunds of $95.62 are not in the ledger, GW-074).",
+    "fix": [
+      "No code change needed to use the doors. Enter the confirmation numbers and book them.",
+      "Add a Books Health line: 'a filed return has no payment entry' after 5 days."
+    ],
+    "tests": [],
+    "owner": "Enter the check number on the November LIQ-1295. Record the DOR payment when it clears."
+  },
+  {
+    "id": "GW-109",
+    "severity": "CRITICAL",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "After an entry is reversed, the correct version cannot be posted",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0174_gl_posting_service.sql#idempotency",
+      "db:gl_reverse_journal",
+      "db:gl_submit_journal"
+    ],
+    "what": "Each automatic entry has a key that stops it from posting twice. Reversing an entry leaves its key in use. If the corrected version has the same amounts, the system answers 'already recorded' and returns the reversed entry. If the amounts are different, it refuses with GL_POST_CONFLICT and tells you to reverse the original, which you already did.",
+    "why": "The normal way to fix a mistake, reverse and post again, leaves the sale or bill out of the books, silently when the amounts are the same.",
+    "proof": "PROVEN on the local copy 12/24. Live: 0 automatic entries reversed so far.",
+    "touches": "GW-115 (bank lines), GW-119.",
+    "fix": [
+      "In gl_submit_journal, when the found journal is reversed, allow a new one with the key plus `#r2`, `#r3` and so on, and link it to the reversed one. Do not clear the key from the reversed entry.",
+      "Every service that looks up an entry by source_ref must take the one that is not reversed. Check: alreadyExplained, sale posting, refund posting, purchase bills, payroll.",
+      "Report 'reversed and not replaced' on Books Health."
+    ],
+    "tests": [
+      "Post, reverse, post again: two entries plus the reversal, net equal to the correct amount.",
+      "Posting a third time returns the second entry and adds nothing."
+    ],
+    "owner": "Do not reverse an automatic entry until this is fixed. Ask first."
+  },
+  {
+    "id": "GW-110",
+    "severity": "MODERATE",
+    "chapter": "24-ccrs-audit.md",
+    "title": "Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/compliance/ccrs-week-store.ts#on_time",
+      "src/lib/compliance/ccrs-late-weeks-core.ts"
+    ],
+    "what": "`on_time` is worked out from the day the owner pressed the button in our system, not the day the Sale file was uploaded. Two weeks that were on time are recorded as late.",
+    "why": "The record you would show an inspector is wrong in both directions.",
+    "proof": "Sale upload times (Pacific): weeks 11/01 and 11/08 on 11/17 and 11/18 (late); 11/15 on 11/22 (on time); 11/22 on 11/29 14:22 (on time, recorded late 12/6); 11/29 on 12/06 23:37 (on time, recorded late 12/7 00:06); 12/06 on 12/15 (late, due 12/13); 12/13 on 12/21 (one day late).",
+    "fix": [
+      "Use the upload time of the last required file for that week.",
+      "Backfill the flag from stored upload times with a dry-run script in docs/sql.",
+      "Remind on Saturday night and Sunday noon while the week is not uploaded."
+    ],
+    "tests": [
+      "Uploaded Sunday 23:37 and recorded Monday 00:06 counts as on time."
+    ],
+    "owner": "Upload every Sunday. Set a phone reminder until the automatic one exists."
+  },
+  {
+    "id": "GW-111",
+    "severity": "LOW",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "The website price estimator shows medical prices when its settings cannot be read",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/estimator/route.ts#endorsed: true"
+    ],
+    "what": "If the settings read fails, the fallback says the store IS medically endorsed and the excise exemption is active. The normal path says the opposite, correctly.",
+    "why": "The store is not endorsed. A customer could be shown a price without excise that the store cannot give.",
+    "proof": "Read in code 12/25, line 74 against line 63.",
+    "fix": [
+      "Set both fallback values to false."
+    ],
+    "tests": [
+      "Settings read throws: context.medical.endorsed is false."
+    ]
+  },
+  {
+    "id": "GW-112",
+    "severity": "HARDENING",
+    "chapter": "17-sales-to-ledger.md",
+    "title": "The duplicate check for offline voids looks at a column that does not exist",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/pos/offline-reversal-store.ts#after->>clientUuid"
+    ],
+    "what": "It searches `audit_logs.after`, but the column is `after_json`. The error is ignored, so the check never finds anything.",
+    "why": "A void that is sent twice is still stopped, because processVoidSale re-checks whether the sale can be voided. The second one is refused or flagged, not refunded twice. The safety net is just missing.",
+    "proof": "Column names compared with the live schema 12/25. No void sales since 11/1.",
+    "fix": [
+      "Use `after_json->>clientUuid` and read the error.",
+      "Search for other `.eq(\"after->>` uses."
+    ],
+    "tests": [
+      "Same offline void sent twice: second returns 'already done'."
+    ]
+  },
+  {
+    "id": "GW-113",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "Bank matching has a fixed start date and leaves out the credit card",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0189_bank_matching.sql#v_cutover",
+      "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
+    ],
+    "what": "The database function has 2026-01-01 written in it, and it only accepts four cash accounts (10200, 10300, 10400, 10900). The Citi card account 33000 is not among them.",
+    "why": "The card can never be reconciled, although it holds many of the expenses.",
+    "proof": "Read in the migration 12/25, lines 556, 636 and 835.",
+    "fix": [
+      "Read the date from gl_cutover_date().",
+      "Accept 33000 with the sign turned around, because a card is money owed.",
+      "Same change in bank-match-core.ts, tested against the same cases."
+    ],
+    "tests": [
+      "A card statement with charges, a payment, a refund and interest reconciles to $0.00."
+    ]
+  },
+  {
+    "id": "GW-114",
+    "severity": "LOW",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "One half of an entry between two companies can be approved without the other",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
+      "db:gl_submit_intercompany_pair",
+      "src/app/admin/books/drafts/actions.ts#postDraftAction",
+      "src/app/admin/books/drafts/actions.ts#bulkPostDraftsAction"
+    ],
+    "what": "Creating the pair is safe: the database writes both drafts in one transaction. But the Drafts screen approves each entry by itself, and gl_post_journal does not look for the partner. If the second approval is refused or forgotten, one company has the entry and the other does not.",
+    "why": "The companies would then disagree about what they owe each other (tie-out 18).",
+    "proof": "Read in code and in the database functions 12/25. An earlier note said the CREATION could be half done; that was wrong and is corrected here. No intercompany entries exist yet.",
+    "touches": "Needed before GW-096.",
+    "fix": [
+      "Approving one half approves both, in one database transaction. Discarding already works this way (0391); copy it.",
+      "Reversing one half reverses both.",
+      "Books Health: list any intercompany_ref whose halves have different statuses."
+    ],
+    "tests": [
+      "Second half is in a closed period: neither posts.",
+      "Approve one: both are posted."
+    ]
+  },
+  {
+    "id": "GW-115",
+    "severity": "MODERATE",
+    "chapter": "20-bank-and-cards.md",
+    "title": "The known unbooked bank lines since 11/1",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/bank-expense-service.ts#recordBankExpenseLines",
+      "src/lib/accounting/bank-expense-service.ts#alreadyExplained"
+    ],
+    "what": "Not a code fault: a worklist, so nothing is forgotten when the doors open.",
+    "why": "Each of these is a real transaction missing from the books.",
+    "proof": "Main 6048: ATM to store transfers 18 for $255,787.30; DOR 11/27 $16,693.69; IRS 7 for $11,418.64 plus $1,636.71 on 12/24; health insurance $6,282.48; Citi payments $16,507.66; cash withdrawals $14,630.00; DSHS $304.25; ESD $247.38; bank analysis fee $763.54 (76040); personal $1,279.52, $6,000.00 and $1,000.00. Card 7977: NinjaTech 3 for $7,100.00 (73010); Amazon 10 for $3,955.72 (76010); 34 unknown for $3,244.21; interest $119.35 and late fee $30.00. Already booked correctly: 11/12 $10,000.00 to 33000 and $6,507.66 to 41000.",
+    "fix": [
+      "Work through the list with the owner after the fixes.",
+      "`alreadyExplained` ignores whether the linked entry was reversed. After a reversal the line looks explained forever. Add the reversed filter its payroll twin already has."
+    ],
+    "tests": [
+      "Reverse a bank expense: the line becomes open again."
+    ],
+    "owner": "Explain the $14,630 of cash withdrawals from the main account. Set the card to autopay to stop late fees."
+  },
+  {
+    "id": "GW-116",
+    "severity": "MODERATE",
+    "chapter": "25-jobs-and-operations.md",
+    "title": "Nobody is told when a scheduled job stops running",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/cron/platform-health/route.ts",
+      "src/lib/platform/platform-health-store.ts"
+    ],
+    "what": "24 jobs run daily or more often. None writes 'I ran'. The health email does not list them, and if the health job itself stops, no email looks like good news.",
+    "why": "ATM sync, CCRS mail, expired stock and bank notices could stop for weeks.",
+    "proof": "Read all 24 routes 12/24. All have a schedule and a time limit.",
+    "fix": [
+      "One table cron_runs (job, started, finished, ok, detail), written by the shared function from GW-084.",
+      "The daily health email lists each job's last good run and marks late ones.",
+      "Use an outside monitor (a free 'expect a ping' service) for the health email itself."
+    ],
+    "tests": [
+      "A job silent for twice its interval appears in the email."
+    ]
+  },
+  {
+    "id": "GW-117",
+    "severity": "LOW",
+    "chapter": "21-payroll-audit.md",
+    "title": "The Social Security wage limit defaults to 2026 when the year is not passed",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/ytd-core.ts#OASDI_WAGE_BASE_2026_CENTS"
+    ],
+    "what": "The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.",
+    "why": "A forgotten argument in January gives last year's limit with no error.",
+    "proof": "Read in code. Pay-run callers do pass the pay-date year today.",
+    "fix": [
+      "Make the year a required argument."
+    ],
+    "tests": [
+      "The project does not compile when the year is missing."
+    ]
+  },
+  {
+    "id": "GW-118",
+    "severity": "LOW",
+    "chapter": "24-ccrs-audit.md",
+    "title": "One cannabis sale line is in no file and in no held list",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/compliance/ccrs-batch.ts"
+    ],
+    "what": "One $40.00 line in the week of 11/08 has no lot on it, was not filed, and was not recorded as held.",
+    "why": "A dropped row should always leave a reason.",
+    "proof": "Live tie-out 12/24. All other unfiled lines are accessories (not reportable) or 18 lines correctly removed after returns.",
+    "fix": [
+      "Every sale line that is not written to a file must create a held row with a reason, including 'no lot'."
+    ],
+    "tests": [
+      "A cannabis line with no lot creates a held row."
+    ]
+  },
+  {
+    "id": "GW-119",
+    "severity": "LOW",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "Smaller ledger points",
+    "status": "OPEN",
+    "anchors": [
+      "db:gl_reverse_journal",
+      "supabase/migrations/0172_gl_foundation.sql#locked",
+      "db:gl_close_period"
+    ],
+    "what": "(a) A second press of Reverse can leave a stray draft. (b) gl_reverse_journal has 2026-01-01 written in it instead of the cut-over date. (c) Periods can be 'closed' but the stronger 'locked' state is never set by anything. (d) Closing a period checks only for drafts, not for unposted sales, unreconciled banks or missing refunds.",
+    "why": "Month-end close is weaker than Sage's: it does not prove the month is complete.",
+    "proof": "(a) and (b) seen on the local copy; (c) and (d) read in 0172 on 12/25.",
+    "fix": [
+      "(a) Return the existing reversal.",
+      "(b) Use gl_cutover_date().",
+      "(c) Set 'locked' after the tax return is filed; owner only; no reopening.",
+      "(d) Connect the finished but unused period-close-core.ts checklist (GW-059) to the close button."
+    ],
+    "tests": [
+      "Reversing twice returns one reversal.",
+      "A locked month refuses every write."
+    ]
+  },
+  {
+    "id": "GW-120",
+    "severity": "LOW",
+    "chapter": "23-ledger-and-reports.md",
+    "title": "The books status page is out of date",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/accounting/ledger-census-data.ts",
+      "src/lib/accounting/ledger-census-core.ts"
+    ],
+    "what": "The census lists which money flows reach the ledger, written by hand. Several entries say PARTIAL or MISSING for things now built, or describe doors that never ran.",
+    "why": "The owner would read it as today's truth.",
+    "proof": "Entries around lines 883 to 956 compared with the code 12/25.",
+    "fix": [
+      "Update the entries from chapters 17 to 23.",
+      "Better: show the live count of entries per flow next to each one, so a door that has never been used says so."
+    ],
+    "tests": [
+      "A flow with zero journals is shown as 'never used'."
+    ]
+  },
+  {
+    "id": "GW-121",
+    "severity": "LOW",
+    "chapter": "25-jobs-and-operations.md",
+    "title": "Crypto prices are never saved",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/crypto/crypto-store.ts#price_asof"
+    ],
+    "what": "The update writes a column that crypto_balances does not have. The error is skipped, so the dollar value is not saved either.",
+    "why": "The crypto page shows no or old values. Not part of the store's books.",
+    "proof": "Column exists only on crypto_transactions, checked live 12/25.",
+    "fix": [
+      "Add the column by migration, or stop writing it.",
+      "Do not skip the error."
+    ],
+    "tests": [
+      "A price refresh changes usd_value_cents."
+    ]
+  },
+  {
+    "id": "GW-122",
+    "severity": "HARDENING",
+    "chapter": "25-jobs-and-operations.md",
+    "title": "Some database calls cannot be checked by the scripts",
+    "status": "OPEN",
+    "anchors": [
+      "scripts/audit-bible/columns.cjs",
+      "scripts/audit-bible/rpcs.cjs"
+    ],
+    "what": "Where a table or column name is built while the program runs, the checker cannot read it.",
+    "why": "GW-080, GW-112 and GW-121 were all wrong column names. More could hide in these places.",
+    "proof": "Checked: 20,578 names and 127 functions, none missing except the three findings. Not checked: about 86 selects, 437 writes, 40 tables and 27 functions.",
+    "fix": [
+      "Work through the list the scripts print.",
+      "Run both scripts in the test suite, so a wrong name fails the build."
+    ],
+    "tests": [
+      "A made-up column name in a select fails the test."
+    ]
+  },
+  {
+    "id": "GW-123",
+    "severity": "CRITICAL",
+    "chapter": "16-database.md",
+    "title": "Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads",
+    "status": "OPEN",
+    "anchors": [
+      "db:coa_bucket_staff_write",
+      "db:intake_docs_staff_write",
+      "db:pos_raw_staff_write",
+      "db:sage_imports_staff_write",
+      "db:medforms_bucket_staff_write"
+    ],
+    "what": "File storage has its own rules, separate from the tables. Seven private or public folders let every active staff login, including read-only, add, change and delete files: lab certificates (coa), delivery paperwork (intake-docs), old register data (pos-raw), Sage uploads (sage-imports), medical forms, media and announcer sounds. The Sage folder should be owner only.",
+    "why": "Lab certificates and delivery paperwork are records the state can ask for, for five years. One bad or stolen login could erase them. The Sage folder holds the owner's own accounting files, which staff must not see.",
+    "proof": "Live storage rules read 12/25 (`cov_storpol`): `is_staff()` on SELECT and ALL. Files at risk: 7,486 certificates, 586 intake documents, 20,098 register files, 20 Sage files. PROVEN on the local copy: a read-only profile listed a Sage file, renamed a certificate, and deleted both. The bank authorization folder (ach-docs) held: the same login could not see or delete it.",
+    "touches": "A migration on storage.objects. Browser uploads that use a signed link do not need these rules; check each `.storage` call first (`atlas/`, search `storage:`).",
+    "fix": [
+      "In one migration, drop the staff write rule on every folder. The server key does the writing.",
+      "Change `sage-imports` reads to `is_owner()`.",
+      "Keep staff read on coa and intake-docs only if a screen reads them with the person's own login. Otherwise drop it too.",
+      "Ship it with GW-072; it is the same mistake in a second place."
+    ],
+    "tests": [
+      "As readonly, on the local copy: delete from coa affects 0 rows.",
+      "As manager: select from sage-imports returns 0 rows.",
+      "As admin: uploading a certificate from the screen still works."
+    ],
+    "owner": "Run the migration when it is ready. Until then, only give logins to people you trust."
+  },
+  {
+    "id": "GW-124",
+    "severity": "HARDENING",
+    "chapter": "15-access.md",
+    "title": "A crafted sign-in link can send a person to another website",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/auth/callback/route.ts#safeNext",
+      "src/app/api/admin/preview/disable/route.ts#safePath",
+      "src/app/api/admin/preview/enable/route.ts#safePath"
+    ],
+    "what": "After sign-in the system goes to the address in `next`. The check refuses addresses that begin with two slashes, but browsers treat slash-backslash and slash-tab-slash the same way, and those get through.",
+    "why": "Someone could send staff a real-looking link that ends on a copy of the login page.",
+    "proof": "Run in Node 12/25: `new URL('/\\\\evil.example', site)` gives `https://evil.example/`, and the check passes it. The redirect only happens after a valid code or token, or from the preview switch, so the risk is small. Not tried on the live site.",
+    "fix": [
+      "Write one shared helper: build the URL against our own origin, and refuse it when the origin changes.",
+      "Use it in the three routes. `link-target-core.ts` already refuses backslashes; reuse that rule."
+    ],
+    "tests": [
+      "`/\\\\evil.example`, `/\\t/evil.example` and `//evil.example` all return the default page.",
+      "`/admin/books` still works."
+    ]
+  },
+  {
+    "id": "GW-125",
+    "severity": "LOW",
+    "chapter": "15-access.md",
+    "title": "The Leafly webhook key is stored without encryption",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/integrations/integration-credentials-store.ts#SECRET_COLUMNS"
+    ],
+    "what": "The other integration keys are encrypted in the database. `leafly_hmac_key` was added later (migration 0225) and was never added to the list of secret columns.",
+    "why": "That key proves an online order really came from Leafly. Anyone who can read the row could forge orders. An admin login can read the row.",
+    "proof": "Read live 12/25, first letters only: the menu key begins with the encryption mark, the webhook key does not. The list in code has five columns and leaves this one out.",
+    "fix": [
+      "Add `leafly_hmac_key` to `SECRET_COLUMNS`. Reading already accepts both forms.",
+      "Save the integrations page once so the stored value is encrypted.",
+      "Add a test that every key column in the row type is either in the list or named as not secret."
+    ],
+    "tests": [
+      "Saving a webhook key writes a value that begins with `encv1:`.",
+      "Webhook checking still accepts a correctly signed order."
+    ],
+    "owner": "After the fix: Integrations, press Save once."
+  },
+  {
+    "id": "GW-126",
+    "severity": "MODERATE",
+    "chapter": "16-database.md",
+    "title": "Every staff login can read customer birthdays, patient numbers and the Sage upload summaries",
+    "status": "OPEN",
+    "anchors": [
+      "db:medical_exempt_sales",
+      "db:patient_auth_staff_all",
+      "db:sage_import_uploads_staff_read",
+      "db:sage_chat_messages_staff_read"
+    ],
+    "what": "The read rule on 193 tables is 'any active staff', which includes the content editor and read-only roles. Most are shop data. These are not: `customers` and `orders` (birthdays), `loyalty_signups` (birthdays and unsubscribe tokens), `patient_authorizations` and `medical_exempt_sales` (patient numbers), `sage_import_uploads` and `sage_chat_messages` (the owner's accounting files and questions).",
+    "why": "Private customer and medical data should be seen only by people who need it. Accounting is owner only by your decision.",
+    "proof": "Live rules and columns read 12/25 (`cov_tables`, `cov_cols`). The GW-072 fix as first written would keep this read access, so it needs its own step.",
+    "fix": [
+      "In the GW-072 migration, give these tables narrower read rules: owner for the two Sage tables, manager for customers and medical.",
+      "Check that no browser code reads them with the person's own login before narrowing.",
+      "Review the full list of 193 in the same slice, using `coverage.csv` pass 1."
+    ],
+    "tests": [
+      "As content editor on the local copy: 0 rows from patient_authorizations, customers and sage_import_uploads.",
+      "The register can still find a member by phone."
+    ]
+  },
+  {
+    "id": "GW-127",
+    "severity": "MODERATE",
+    "chapter": "16-database.md",
+    "title": "The security migration 0392 is live, but its file is not on the main branch",
+    "status": "OPEN",
+    "anchors": [
+      "supabase/migrations/0391_discard_draft.sql",
+      "docs/MIGRATIONS_TO_RUN.md"
+    ],
+    "what": "Migration 0392 was run by the owner and is working. Its file exists only on the `attachments-1` branch, inside pull request #2042, which is on hold. The main branch stops at 0391.",
+    "why": "A database rebuilt from main, or a test copy made from it, would be missing the lockdown of employee data. The next person would also reuse the number 0392.",
+    "proof": "Read 12/25: `git ls-tree` on main ends at 0391; the file was found in commit a68c8e0 on `attachments-1`. Live functions and rules match the 0392 text.",
+    "fix": [
+      "Bring the 0392 file, its check script and its row in MIGRATIONS_TO_RUN.md to main in their own pull request, without 0393.",
+      "It is written to be safe to run twice, so the automatic deploy (GW-066) would do no harm. Still, turn that switch off first."
+    ],
+    "tests": [
+      "`ls supabase/migrations` on main shows 0392.",
+      "A local copy built from main matches the live rules."
+    ],
+    "owner": "Turn off 'Deploy to production' first (GW-066)."
+  }
+]

@@ -62,6 +62,8 @@ Finding statuses: `OPEN` → `FIX-PLANNED` → `FIXED (PR #n, main <sha>)` or `A
 4. Docs live in the repo and merge through the same PR discipline as code.
 
 ### For a future AI session picking this up
+- **Start at `bible/00-START-HERE.md`.** It has the fix order, tie-outs, gaps and every finding from the December 2026 audit.
+- Edit findings GW-037 and later only in `bible/findings.json`, then run `node scripts/audit-bible/findings.cjs`.
 - Read this README, then `FINDINGS.md` (state of known issues), then the Bible chapter for
   whatever area you're touching. `../pos_build_tracking.md` (OUTSIDE the repo, in the
   workspace) has session-by-session history.
@@ -100,3 +102,14 @@ Finding statuses: `OPEN` → `FIX-PLANNED` → `FIXED (PR #n, main <sha>)` or `A
 | Website / checkout / orders → POS pickup | `bible/12-website-orders.md` | 1,2,3,4,5 (first pass) | DRAFTED |
 | Payroll & banking (S-10 walls) | `bible/13-payroll.md` | 1,2,3,4,5 (first pass) | DRAFTED |
 | Auth & admin permissions | `bible/14-auth-permissions.md` | 1,2,3,4,5 (first pass) | DRAFTED |
+| December 2026 audit: Access | `bible/15-access.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Database locks and files | `bible/16-database.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Sales to the ledger | `bible/17-sales-to-ledger.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Drawers and cash | `bible/18-drawers-and-cash.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Inventory and cost of goods | `bible/19-inventory-and-cogs.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Bank and cards | `bible/20-bank-and-cards.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Payroll | `bible/21-payroll-audit.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Taxes | `bible/22-taxes.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Ledger and reports | `bible/23-ledger-and-reports.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: CCRS | `bible/24-ccrs-audit.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
+| December 2026 audit: Jobs and operations | `bible/25-jobs-and-operations.md` | 1,2,3,4 | AUDITED, with gaps listed in its section 6 |
