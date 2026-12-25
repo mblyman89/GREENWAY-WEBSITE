@@ -20,7 +20,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll, pagedAllChecked } from "@/lib/supabase/chunked-in";
-import { getTaxSettings, getCannabisCategorySet, isCannabisCategory, applyBps } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory, applyBps } from "@/lib/reports/tax";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
 import {
@@ -284,8 +285,7 @@ export async function buildSageReceiptsExport(fromISO: string, toISO: string): P
 
   const admin = createSupabaseAdminClient();
   // PERF P3: the category lookup waits for the sold lines and reads only their keys.
-  const [tax, cannabisSet, categoryMap, costLookup] = await Promise.all([
-    getTaxSettings(),
+  const [cannabisSet, categoryMap, costLookup] = await Promise.all([
     getCannabisCategorySet(),
     getSageCategoryMap(),
     buildCostLookup(admin),
@@ -356,13 +356,13 @@ export async function buildSageReceiptsExport(fromISO: string, toISO: string): P
     // GW-010: stored prices are tax-inclusive (migration 0007 /
     // order-pricing-core.ts) — receipts rows book the PRE-TAX base and taxes
     // computed ON that base.
-    const combinedBps = tax.stateSalesRateBps + tax.localSalesRateBps;
+    const rates = salesTaxRatesOn(ymd); // GW-067: the sale day's own rates
     const base = preTaxLineBaseMinor({
       unitPriceMinorUnits: soldUnit,
       quantity: qty,
       isCannabis,
-      combinedSalesRateBps: combinedBps,
-      exciseRateBps: tax.exciseRateBps,
+      combinedSalesRateBps: rates.combinedBps,
+      exciseRateBps: rates.exciseBps,
     });
     if (base <= 0) continue;
     // Discount in pre-tax terms (regular pre-tax − sold pre-tax).
@@ -370,13 +370,13 @@ export async function buildSageReceiptsExport(fromISO: string, toISO: string): P
       unitPriceMinorUnits: regular,
       quantity: qty,
       isCannabis,
-      combinedSalesRateBps: combinedBps,
-      exciseRateBps: tax.exciseRateBps,
+      combinedSalesRateBps: rates.combinedBps,
+      exciseRateBps: rates.exciseBps,
     });
     const discount = Math.max(0, regularBase - base);
-    const excise = isCannabis ? applyBps(base, tax.exciseRateBps) : 0;
-    const stateTax = applyBps(base, tax.stateSalesRateBps);
-    const localTax = applyBps(base, tax.localSalesRateBps);
+    const excise = isCannabis ? applyBps(base, rates.exciseBps) : 0;
+    const stateTax = applyBps(base, rates.stateBps);
+    const localTax = applyBps(base, rates.localBps);
     const unitCost = l.product_id ? costLookup.get(l.product_id) ?? 0 : 0;
 
     const key = `${ymd}|${bucket}`;

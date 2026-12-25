@@ -32,7 +32,8 @@ import {
   type ExciseReturnBoxes,
 } from "@/lib/compliance/excise-return-core";
 import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { getTaxSettings, getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 import { buildCategoryLookup } from "@/lib/reports/wa-tax";
 
 const TEMPLATE_PATH = path.join(
@@ -193,13 +194,9 @@ export async function computeExciseReturnForMonth(
       orderCount = orders.length;
       const orderIds = orders.map((o) => o.id);
 
-      const [taxSettings, cannabisSet] = await Promise.all([
-        getTaxSettings().catch(() => null),
-        getCannabisCategorySet(),
-      ]);
-      const exciseRateBps = taxSettings?.exciseRateBps ?? 3700;
-      const combinedSalesRateBps =
-        (taxSettings?.stateSalesRateBps ?? 650) + (taxSettings?.localSalesRateBps ?? 280);
+      const cannabisSet = await getCannabisCategorySet();
+      // GW-067: each line is backed out at the rate of the day it was sold.
+      const saleDayByOrder = new Map(orders.map((o) => [o.id, saleTaxDay(o.completed_at ?? o.placed_at)]));
 
       // Per-line WAC 314-55-090(2) exemptions — they change the back-out rate
       // (an exempted tax was never inside the stored price). Same
@@ -278,9 +275,10 @@ export async function computeExciseReturnForMonth(
             isCannabis: isCannabisCategory(category, cannabisSet),
             salesExempt: exempt?.salesExempt === true,
             exciseExempt: exempt?.exciseExempt === true,
+            saleDay: saleDayByOrder.get(l.order_id) as string, // lines are read by these order ids only
           };
         });
-        const agg = aggregateBox1Lines(box1Lines, { combinedSalesRateBps, exciseRateBps });
+        const agg = aggregateBox1Lines(box1Lines);
         cannabisSalesMinor = agg.cannabisSalesMinor;
         nonCannabisExcludedMinor = agg.nonCannabisSalesMinor;
         if (agg.nonCannabisSalesMinor > 0) {
@@ -294,11 +292,11 @@ export async function computeExciseReturnForMonth(
     // counted by the day the cash went back (created_at in the month), not
     // the day of the sale: a sale in a filed month is not reopened.
     {
-      type ReturnRow = { refund_minor_units: number | null; excise_minor: number | null; sale_type: string | null };
+      type ReturnRow = { refund_minor_units: number | null; excise_minor: number | null; sale_type: string | null; sale_date: string | null; created_at: string };
       const returnRows = await pagedAll<ReturnRow>(async (from, to) => {
         const { data, error } = await admin
           .from("customer_returns")
-          .select("id, refund_minor_units, excise_minor, sale_type, created_at")
+          .select("id, refund_minor_units, excise_minor, sale_type, sale_date, created_at")
           .gte("created_at", fromISO)
           .lt("created_at", toISO)
           .order("id", { ascending: true })
@@ -312,16 +310,14 @@ export async function computeExciseReturnForMonth(
         return null;
       });
       if (returnRows) {
-        const taxSettings = await getTaxSettings().catch(() => null);
         const rows: Box1ReturnRow[] = returnRows.map((r) => ({
           refundMinor: Number(r.refund_minor_units) || 0,
           exciseMinor: r.excise_minor === null ? null : Number(r.excise_minor) || 0,
           saleType: r.sale_type,
+          // The original sale's day; a legacy row without one uses the day it came back.
+          saleDay: saleTaxDay(r.sale_date ?? r.created_at),
         }));
-        const agg = aggregateBox1Returns(rows, {
-          combinedSalesRateBps: (taxSettings?.stateSalesRateBps ?? 650) + (taxSettings?.localSalesRateBps ?? 280),
-          exciseRateBps: taxSettings?.exciseRateBps ?? 3700,
-        });
+        const agg = aggregateBox1Returns(rows);
         returnsMinor = agg.returnsMinor;
         returnCount = agg.returnCount;
         if (agg.returnCount > 0) {

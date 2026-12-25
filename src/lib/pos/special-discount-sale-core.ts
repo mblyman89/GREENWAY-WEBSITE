@@ -286,6 +286,7 @@ export function checkSpecialDiscountAtRegister(args: {
 // ---------------------------------------------------------------------------
 
 export function __runSpecialDiscountSaleTests(): void {
+  const D = "2026-12-31"; // 9.3% (GW-067: the rate follows the sale day)
   const ok = (cond: boolean, what: string) => {
     if (!cond) throw new Error(`special-discount-sale-core: ${what}`);
   };
@@ -352,6 +353,7 @@ export function __runSpecialDiscountSaleTests(): void {
       { variantId: "v2", productId: "p2", category: "flower", quantity: 1, unitPriceMinor: 500, regularPriceMinor: 500 },
     ],
     { v1: 350 },
+    D,
   );
   ok(
     reapplied.lines[0].unitPriceMinor === 650 && reapplied.lines[0].specialDiscountMinor === 350,
@@ -366,6 +368,7 @@ export function __runSpecialDiscountSaleTests(): void {
   const clampedMap = applySpecialDiscountToPricedLines(
     [{ variantId: "v1", productId: "p1", category: "flower", quantity: 1, unitPriceMinor: 100, regularPriceMinor: 100 }],
     { v1: 5000 },
+    D,
   );
   ok(
     clampedMap.lines[0].unitPriceMinor === 1 && clampedMap.appliedMinor === 99,

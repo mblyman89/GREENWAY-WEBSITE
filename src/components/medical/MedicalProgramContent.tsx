@@ -118,7 +118,7 @@ export function MedicalProgramContent() {
 
         <SectionCard eyebrowKey="medical.cbd.eyebrow" titleKey="medical.cbd.title">
           <p className="mt-5 text-sm leading-7 text-zinc-200 md:text-base md:leading-8">
-            Washington waives the 9.3% sales tax on qualifying high-CBD compliant products
+            Washington waives the sales tax on qualifying high-CBD compliant products
             (chapter 246-70 WAC — very low THC with a high CBD ratio) for{" "}
             <span className="font-black text-white">any adult customer</span> — no card required. Look for high-CBD items on our{" "}
             <Link href="/menu?strains=cbd" className="font-black text-[var(--greenway)] underline-offset-2 hover:underline">

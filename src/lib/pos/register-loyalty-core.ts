@@ -212,6 +212,7 @@ export function looksLikeLoyaltyCode(code: string): boolean {
 // ---------------------------------------------------------------------------
 
 export function __runRegisterLoyaltyCoreTests(): void {
+  const D = "2026-12-31"; // 9.3% (GW-067: the rate follows the sale day)
   let pass = 0;
   let fail = 0;
   const ok = (cond: boolean, msg: string) => {
@@ -257,7 +258,7 @@ export function __runRegisterLoyaltyCoreTests(): void {
   const applied = applyLoyaltyToPricedLines([mk("v1", 1000, 2), mk("v2", 2000)], {
     v1: 100,
     v2: 300,
-  });
+  }, D);
   ok(applied.lines[0].unitPriceMinor === 900, "v1 reduced 1000→900");
   ok(applied.lines[0].loyaltyDiscountMinor === 100, "v1 carries its per-unit reduction");
   ok(applied.lines[1].unitPriceMinor === 1700, "v2 reduced 2000→1700");
@@ -267,11 +268,11 @@ export function __runRegisterLoyaltyCoreTests(): void {
       computeOrderTotals([
         { category: "flower", quantity: 2, unitPriceMinorUnits: 900, regularPriceMinorUnits: 1000 },
         { category: "flower", quantity: 1, unitPriceMinorUnits: 1700, regularPriceMinorUnits: 2000 },
-      ]).totalMinorUnits,
+      ], D).totalMinorUnits,
     "totals recomputed with the shared computeOrderTotals",
   );
 
-  const untouched = applyLoyaltyToPricedLines([mk("v1", 1000)], { v9: 100 });
+  const untouched = applyLoyaltyToPricedLines([mk("v1", 1000)], { v9: 100 }, D);
   ok(
     untouched.lines[0].unitPriceMinor === 1000 && untouched.appliedMinor === 0,
     "unmatched variants are untouched",
@@ -282,13 +283,13 @@ export function __runRegisterLoyaltyCoreTests(): void {
     "untouched lines never carry a loyaltyDiscountMinor",
   );
 
-  const clamped = applyLoyaltyToPricedLines([mk("v1", 100)], { v1: 500 });
+  const clamped = applyLoyaltyToPricedLines([mk("v1", 100)], { v1: 500 }, D);
   ok(
     clamped.lines[0].unitPriceMinor === 1 && clamped.lines[0].loyaltyDiscountMinor === 99,
     "reduction clamps at the 1-cent statutory floor (defense in depth)",
   );
 
-  const zeroOff = applyLoyaltyToPricedLines([mk("v1", 1000)], { v1: 0 });
+  const zeroOff = applyLoyaltyToPricedLines([mk("v1", 1000)], { v1: 0 }, D);
   ok(zeroOff.appliedMinor === 0, "zero/absent reductions apply nothing");
 
   // ── code normalization + shape ───────────────────────────────────────────

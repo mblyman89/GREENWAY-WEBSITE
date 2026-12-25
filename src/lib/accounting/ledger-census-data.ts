@@ -185,7 +185,7 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
       exists: {
         status: "PRESENT",
         evidence:
-          "sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / 14630), " +
+          "sale-journal-core.ts extractTaxes: excise = round(paid x 3700 / (10000 + 3700 + the sale day's sales tax)), " +
           "sales tax on the excise-exclusive base; credits 32000 and 32100 separately.",
       },
       reachable: {

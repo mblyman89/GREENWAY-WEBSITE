@@ -5,6 +5,7 @@
  * non-zero on any failure. Run with:  npx tsx scripts/compliance/run-pure-selftests.ts
  */
 import { __runOrderPricingTests } from "../../src/lib/orders/order-pricing-core";
+import { __pinSaleDayForTests, __runSalesTaxScheduleCoreTests } from "../../src/lib/tax/sales-tax-schedule-core";
 import { __runTaxBaseCoreTests } from "../../src/lib/reports/tax-base-core";
 import { __runExciseReturnTests } from "../../src/lib/compliance/excise-return-core";
 import { __runRefundJournalCoreTests } from "../../src/lib/accounting/refund-journal-core";
@@ -1564,6 +1565,10 @@ function assertRan(
 
 async function main() {
   __runOrderPricingTests();
+  // GW-067: "today" is held on 12/31/2026 (9.3%) so these results never depend on
+  // the date they run. SALE_DAY=2027-01-01 runs them on another day.
+  __pinSaleDayForTests(process.env.SALE_DAY || "2026-12-31");
+  __runSalesTaxScheduleCoreTests();
   __runTaxBaseCoreTests();
   // T1 + C1 run BEFORE the engine's own suite: the engine now depends on
   // both, so if either is broken there is no point reading the engine's

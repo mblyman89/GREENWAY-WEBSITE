@@ -28,6 +28,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["./tests/compliance/setup-sale-day.ts"],
     include: ["tests/compliance/**/*.test.ts", "tests/compliance/**/*.test.tsx"],
     // Golden-file comparisons are byte-exact; keep default isolation.
   },

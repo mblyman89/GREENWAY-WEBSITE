@@ -160,7 +160,7 @@ export default async function MedicalReportPage({
         <StatCard
           label="Sales tax exempted (est.)"
           value={formatMinorCurrency(r.salesTaxExemptedMinor)}
-          hint="9.3% on exempt sales"
+          hint="At each sale day's rate"
           accent="green"
         />
         <StatCard
@@ -226,7 +226,7 @@ export default async function MedicalReportPage({
 
       <p className="text-xs text-white/40">
         Records retained five years per WAC 314-55-090(2). Full per-sale records (UPID, card dates, SKU, price)
-        are on the Medical page. Sales-tax figures are estimated at 9.3% of exempt sales; excise exemptions use the
+        are on the Medical page. Sales-tax figures are estimated at the sales tax rate of the day of each exempt sale; excise exemptions use the
         recorded exempt amount.
       </p>
     </div>

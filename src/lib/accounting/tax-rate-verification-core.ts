@@ -190,6 +190,13 @@ export function expectedRate(record: TaxRateRecord, dayIso: string): RateStep {
 
 const SETTINGS_LINK = "/admin/settings/tax";
 
+/**
+ * GW-067: excise and sales tax follow this schedule by themselves (the register
+ * reads it by the day of the sale), so a coming change needs no action. B&O is
+ * typed by the owner.
+ */
+const AUTOMATIC: ReadonlySet<TaxRateKey> = new Set(["excise", "state_sales", "local_sales"]);
+
 export function checkTaxRates(stored: StoredRates, todayIso: string): TaxRateReport {
   const checks: RateCheck[] = TAX_RATE_REGISTRY.map((r) => {
     const exp = expectedRate(r, todayIso);
@@ -202,6 +209,24 @@ export function checkTaxRates(stored: StoredRates, todayIso: string): TaxRateRep
       : null;
     const base = { key: r.key, label: r.label, stored: storedVal, expected: exp.value, storedText, expectedText, source: exp.source, next, note: r.note };
 
+    if (AUTOMATIC.has(r.key)) {
+      if (storedVal === exp.value) {
+        return {
+          ...base,
+          level: "ok" as const,
+          message: next
+            ? `${r.label} is ${storedText}. It becomes ${next.valueText} on ${next.effectiveFrom} by itself; there is nothing to change.`
+            : `${r.label} ${storedText} matches the verified rate.`,
+          steps: [],
+        };
+      }
+      return {
+        ...base,
+        level: "critical" as const,
+        message: `${r.label} in use is ${storedText}; the verified rate for today is ${expectedText}.`,
+        steps: ["This rate is set by the program, not by a setting. Tell the developer today.", `Check the source: ${exp.source.label} — ${exp.source.url}`],
+      };
+    }
     if (storedVal !== exp.value) {
       const changed = r.schedule.indexOf(exp) > 0;
       return {

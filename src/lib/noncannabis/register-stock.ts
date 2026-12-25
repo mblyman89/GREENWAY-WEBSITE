@@ -16,6 +16,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { dbErrorForStaff, isMissingDbFunctionError, isUniqueViolation } from "@/lib/db/rpc-fallback-core";
 import { splitNcLines, summarizeNcSales, type NcCatalogRow, type NcItemSales, type NcSoldLine } from "@/lib/noncannabis/pos-catalog-core";
+import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -229,16 +230,20 @@ export async function loadNcSalesReport(
   for (let i = 0; i < ids.length; i += 200) {
     const { data: ol, error: e2 } = await admin
       .from("order_lines")
-      .select("id, product_id, product_name, quantity, price_minor_units")
+      .select("id, product_id, product_name, quantity, price_minor_units, orders!inner(placed_at, completed_at)")
       .in("id", ids.slice(i, i + 200));
     if (e2) return { ok: false, error: e2.message };
-    for (const l of (ol as { id: string; product_id: string | null; product_name: string; quantity: number; price_minor_units: number }[] | null) ?? []) {
+    type SoldRow = { id: string; product_id: string | null; product_name: string; quantity: number; price_minor_units: number; orders: SoldOrder | SoldOrder[] };
+    type SoldOrder = { placed_at: string; completed_at: string | null };
+    for (const l of (ol as unknown as SoldRow[] | null) ?? []) {
+      const o = Array.isArray(l.orders) ? l.orders[0] : l.orders;
       lines.push({
         productId: l.product_id,
         productName: l.product_name,
         quantity: Number(l.quantity) || 0,
         priceMinorUnits: Number(l.price_minor_units) || 0,
         costMinorUnits: costByLine.get(l.id) ?? null,
+        saleDay: saleTaxDay(o.completed_at ?? o.placed_at),
       });
     }
   }

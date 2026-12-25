@@ -220,6 +220,7 @@ export function applyPriceOverrides(
 // ---------------------------------------------------------------------------
 
 export function __runPriceOverrideCoreTests(): void {
+  const D = "2026-12-31"; // 9.3% (GW-067: the rate follows the sale day)
   let pass = 0;
   let fail = 0;
   const ok = (cond: boolean, msg: string) => {
@@ -305,7 +306,7 @@ export function __runPriceOverrideCoreTests(): void {
     approvedByName: "Mgr M.",
   };
 
-  const applied = applyPriceOverrides([pricedLine], { "var-flower-35": goodOverride });
+  const applied = applyPriceOverrides([pricedLine], { "var-flower-35": goodOverride }, D);
   ok(applied.lines[0].unitPriceMinor === 3000, "override replaces the charged unit price");
   ok(applied.lines[0].override?.originalUnitPriceMinor === 3500, "payload block records the engine price");
   ok(applied.lines[0].override?.approvedByEmployeeId === U1, "payload block records the approver id");
@@ -316,7 +317,7 @@ export function __runPriceOverrideCoreTests(): void {
 
   // Stale: the engine repriced the line since approval (promo tier moved).
   const repriced = { ...pricedLine, unitPriceMinor: 2800 };
-  const stale = applyPriceOverrides([repriced], { "var-flower-35": goodOverride });
+  const stale = applyPriceOverrides([repriced], { "var-flower-35": goodOverride }, D);
   ok(stale.lines[0].unitPriceMinor === 2800, "stale override never applies to a repriced line");
   ok(stale.lines[0].override === undefined, "stale override leaves no payload block");
   ok(stale.staleVariantIds.includes("var-flower-35"), "stale override is reported for UI cleanup");
@@ -324,11 +325,11 @@ export function __runPriceOverrideCoreTests(): void {
   // Incoherent: an override at/above the engine price is dropped, not applied.
   const notLower = applyPriceOverrides([pricedLine], {
     "var-flower-35": { ...goodOverride, unitPriceMinor: 3500, originalUnitPriceMinor: 3500 },
-  });
+  }, D);
   ok(notLower.lines[0].override === undefined && notLower.staleVariantIds.length === 1, "non-markdown override dropped");
 
   // No override for the line = untouched.
-  const untouched = applyPriceOverrides([pricedLine], {});
+  const untouched = applyPriceOverrides([pricedLine], {}, D);
   ok(untouched.lines[0].unitPriceMinor === 3500 && untouched.staleVariantIds.length === 0, "lines without overrides pass through");
 
   if (fail > 0) throw new Error(`price-override-core self-tests: ${fail} FAILED (${pass} passed)`);

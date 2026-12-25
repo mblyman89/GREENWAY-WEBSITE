@@ -66,6 +66,7 @@ const input: PosReceiptInput = {
 
 // Compute the money exactly the way the register does, from the same core.
 import { computeOrderTotals } from "../src/lib/orders/order-pricing-core";
+import { currentSaleDay } from "../src/lib/tax/sales-tax-schedule-core";
 const totals = computeOrderTotals(
   input.lines.map((l) => ({
     category: l.category ?? null,
@@ -73,6 +74,7 @@ const totals = computeOrderTotals(
     unitPriceMinorUnits: l.unitPriceMinor,
     regularPriceMinorUnits: l.regularPriceMinor,
   })),
+  currentSaleDay(),
 );
 input.subtotalMinor = totals.subtotalMinorUnits;
 input.taxMinor = totals.estimatedTaxMinorUnits;

@@ -243,6 +243,7 @@ export function splitReceiptTax(
 // ---------------------------------------------------------------------------
 
 export function __runReceiptTaxCoreTests(): void {
+  const D = "2026-12-31"; // 9.3% (GW-067: the rate follows the sale day)
   let pass = 0;
   let fail = 0;
   const ok = (cond: boolean, msg: string) => {
@@ -255,12 +256,12 @@ export function __runReceiptTaxCoreTests(): void {
 
   // -- labels derive from the constants, never from typed-in prose ----------
   ok(exciseTaxLabel() === "WA Cannabis Excise (37%)", "excise label reads 37%");
-  ok(salesTaxLabel() === "State & Local Sales Tax (9.3%)", "sales label reads 9.3%");
+  ok(salesTaxLabel(D) === "State & Local Sales Tax (9.3%)", "sales label reads 9.3%");
   ok(formatBpsPercent(3700) === "37", "3700 bps prints as 37, not 37.00");
   ok(formatBpsPercent(930) === "9.3", "930 bps prints as 9.3");
   ok(formatBpsPercent(650) === "6.5", "650 bps prints as 6.5");
   ok(
-    salesTaxCompositionNote() === "Includes WA state 6.5% + local 2.8%",
+    salesTaxCompositionNote(D) === "Includes WA state 6.5% + local 2.8%",
     "composition note names both halves of the sales tax",
   );
 
@@ -270,7 +271,7 @@ export function __runReceiptTaxCoreTests(): void {
     { quantity: 1, unitPriceMinor: 4630, category: "flower" },
   ];
   const authTax = 4630 - Math.round(4630 / 1.463);
-  const split = splitReceiptTax(cannabisLines, authTax);
+  const split = splitReceiptTax(cannabisLines, authTax, D);
   ok(split !== null, "a plain cannabis line splits");
   if (split) {
     ok(split.exciseMinor + split.salesMinor === authTax, "parts sum to the tax charged");
@@ -285,13 +286,13 @@ export function __runReceiptTaxCoreTests(): void {
   for (const cat of ["merch", "accessories", "accessory", "paraphernalia"]) {
     const total = 1093;
     const auth = total - Math.round(total / 1.093);
-    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: total, category: cat }], auth);
+    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: total, category: cat }], auth, D);
     ok(s !== null && s.exciseMinor === 0, `${cat} is never charged cannabis excise`);
     ok(s !== null && s.salesMinor === auth, `${cat} sales tax is the whole tax`);
     ok(s !== null && s.anyExcise === false, `${cat} reports no excise present`);
   }
   // Case-insensitivity comes from isNonCannabisCategory; prove we inherit it.
-  const upper = splitReceiptTax([{ quantity: 1, unitPriceMinor: 1093, category: "MERCH" }], 93);
+  const upper = splitReceiptTax([{ quantity: 1, unitPriceMinor: 1093, category: "MERCH" }], 93, D);
   ok(upper !== null && upper.exciseMinor === 0, "category matching is case-insensitive");
 
   // -- mixed basket: flower + a lighter -------------------------------------
@@ -301,7 +302,7 @@ export function __runReceiptTaxCoreTests(): void {
   ];
   const mixedAuth =
     4000 + 500 - (Math.round(4000 / 1.463 + 500 / 1.093));
-  const mixedSplit = splitReceiptTax(mixed, mixedAuth);
+  const mixedSplit = splitReceiptTax(mixed, mixedAuth, D);
   ok(mixedSplit !== null, "a mixed basket splits");
   if (mixedSplit) {
     ok(
@@ -312,7 +313,8 @@ export function __runReceiptTaxCoreTests(): void {
     const flowerOnly = splitReceiptTax(
       [{ quantity: 2, unitPriceMinor: 2000, category: "flower" }],
       4000 - Math.round(4000 / 1.463),
-    );
+    D,
+  );
     // The accessory must add NO excise. The two figures can still differ by a
     // single cent, because the mixed basket carries a rounding residual that
     // gets absorbed into the larger component (see the honesty rule above).
@@ -336,6 +338,7 @@ export function __runReceiptTaxCoreTests(): void {
   const fullyExempt = splitReceiptTax(
     [{ quantity: 1, unitPriceMinor: 3165, category: "flower", salesExempt: true, exciseExempt: true }],
     0,
+    D,
   );
   ok(fullyExempt !== null, "a fully exempt medical line is a known state");
   ok(
@@ -348,6 +351,7 @@ export function __runReceiptTaxCoreTests(): void {
   const exciseOff = splitReceiptTax(
     [{ quantity: 1, unitPriceMinor: 1093, category: "flower", exciseExempt: true }],
     1093 - Math.round(1093 / 1.093),
+    D,
   );
   ok(exciseOff !== null && exciseOff.exciseMinor === 0, "excise-exempt line charges no excise");
   ok(exciseOff !== null && exciseOff.salesMinor > 0, "excise-exempt line still charges sales tax");
@@ -356,42 +360,43 @@ export function __runReceiptTaxCoreTests(): void {
   const salesOff = splitReceiptTax(
     [{ quantity: 1, unitPriceMinor: 1370, category: "flower", salesExempt: true }],
     1370 - Math.round(1370 / 1.37),
+    D,
   );
   ok(salesOff !== null && salesOff.salesMinor === 0, "sales-exempt line charges no sales tax");
   ok(salesOff !== null && salesOff.exciseMinor > 0, "sales-exempt line still charges excise");
 
   // A naive 1.463 divisor would have invented excise on the exempt line; prove
   // the exempt path really differs from the non-exempt one.
-  const naive = splitReceiptTax([{ quantity: 1, unitPriceMinor: 1093, category: "flower" }], 345);
+  const naive = splitReceiptTax([{ quantity: 1, unitPriceMinor: 1093, category: "flower" }], 345, D);
   ok(
     naive !== null && exciseOff !== null && naive.exciseMinor !== exciseOff.exciseMinor,
     "exemption flags genuinely change the arithmetic",
   );
 
   // -- REFUSALS: the split degrades instead of lying ------------------------
-  ok(splitReceiptTax([], 100) === null, "no lines => refuse");
+  ok(splitReceiptTax([], 100, D) === null, "no lines => refuse");
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630 }], 1465) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630 }], 1465, D) === null,
     "a historical line with NO category => refuse (never assume cannabis)",
   );
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "   " }], 1465) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "   " }], 1465, D) === null,
     "a blank category => refuse",
   );
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], 9999) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], 9999, D) === null,
     "a tax figure the lines cannot explain => refuse",
   );
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], -5) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], -5, D) === null,
     "a negative tax => refuse",
   );
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], Number.NaN) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], Number.NaN, D) === null,
     "a non-finite tax => refuse",
   );
   ok(
-    splitReceiptTax([{ quantity: 1, unitPriceMinor: Number.NaN, category: "flower" }], 100) === null,
+    splitReceiptTax([{ quantity: 1, unitPriceMinor: Number.NaN, category: "flower" }], 100, D) === null,
     "a non-finite unit price => refuse",
   );
 
@@ -399,7 +404,7 @@ export function __runReceiptTaxCoreTests(): void {
   let reconciled = 0;
   for (let cents = 100; cents <= 20000; cents += 137) {
     const auth = cents - Math.round(cents / 1.463);
-    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: cents, category: "flower" }], auth);
+    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: cents, category: "flower" }], auth, D);
     if (s && s.exciseMinor + s.salesMinor === auth && s.exciseMinor >= 0 && s.salesMinor >= 0) {
       reconciled += 1;
     }
@@ -407,8 +412,8 @@ export function __runReceiptTaxCoreTests(): void {
   ok(reconciled === 146, `every swept price reconciles exactly (got ${reconciled})`);
 
   // Quantity handling: 3 x $10 must equal 1 x $30.
-  const q3 = splitReceiptTax([{ quantity: 3, unitPriceMinor: 1000, category: "flower" }], 3000 - Math.round(3000 / 1.463));
-  const q1 = splitReceiptTax([{ quantity: 1, unitPriceMinor: 3000, category: "flower" }], 3000 - Math.round(3000 / 1.463));
+  const q3 = splitReceiptTax([{ quantity: 3, unitPriceMinor: 1000, category: "flower" }], 3000 - Math.round(3000 / 1.463), D);
+  const q1 = splitReceiptTax([{ quantity: 1, unitPriceMinor: 3000, category: "flower" }], 3000 - Math.round(3000 / 1.463), D);
   ok(
     q3 !== null && q1 !== null && q3.exciseMinor === q1.exciseMinor && q3.salesMinor === q1.salesMinor,
     "quantity multiplies rather than re-rounding",
@@ -422,6 +427,7 @@ export function __runReceiptTaxCoreTests(): void {
       { quantity: 1, unitPriceMinor: 0, category: "merch" },
     ],
     4630 - Math.round(4630 / 1.463),
+    D,
   );
   ok(withZero !== null, "zero-quantity and zero-price lines are ignored, not fatal");
 

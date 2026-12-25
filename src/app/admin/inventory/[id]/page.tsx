@@ -113,6 +113,7 @@ import {
   receivedOnSourceLabel,
 } from "@/lib/inventory/received-date-core";
 import { pacificToday } from "@/lib/reports/timezone";
+import { salesTaxPercentText, salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 import { migrationLotCallout, lotManifestHref } from "@/lib/inventory/migration-lot-fix-core";
 // R50 S3d: the one difference a migrated lot shows - a "Received via Cultivera" flag.
 import { CULTIVERA_FLAG_TITLE, isReceivedViaCultivera, manifestPayloadKind } from "@/lib/inventory/cultivera-received-flag-core";
@@ -386,6 +387,8 @@ export default async function LotDetailPage({
   const offMenuFloorMinor = offMenuBox
     ? computePriceFloorMinor(lot.unit_cost_minor_units, (await getPricingSettings()).min_markup_multiple, priceCategory)
     : null;
+  const saleRates = salesTaxRatesToday();
+  const salesTaxText = salesTaxPercentText(saleRates.combinedBps);
   const priceFormula = priceFormulaLabel(currentAfterTaxMinor, priceCategory);
   const priceFloorMinor = afterTaxFloorMinor(lot.unit_cost_minor_units, priceCategory);
   const currentBaseMinor =
@@ -1163,8 +1166,8 @@ export default async function LotDetailPage({
             Enter the <strong>after-tax, out-the-door</strong> price the customer
             pays at the register. We fold in{" "}
             {priceCategory && ["merch", "accessories", "accessory", "paraphernalia"].includes(priceCategory)
-              ? "9.3% sales tax"
-              : "37% excise + 9.3% sales tax"}{" "}
+              ? `${salesTaxText} sales tax`
+              : `37% excise + ${salesTaxText} sales tax`}{" "}
             and show the pre-tax base, so the math is always clear. Saving updates{" "}
             <strong>this product only</strong> — everywhere it appears (the live
             menu and the register) — and never changes any other product it may
@@ -1220,8 +1223,8 @@ export default async function LotDetailPage({
                 <p className="text-[11px] text-[var(--admin-text-faint)]">
                   Reverse math: the price you type is divided by{" "}
                   {priceCategory && ["merch", "accessories", "accessory", "paraphernalia"].includes(priceCategory)
-                    ? "1.093"
-                    : "1.463"}{" "}
+                    ? String(saleRates.nonCannabisInclusiveBps / 10_000)
+                    : String(saleRates.cannabisInclusiveBps / 10_000)}{" "}
                   to get the pre-tax base. Example — {priceFormula}. The new base
                   updates automatically from whatever you enter.
                 </p>

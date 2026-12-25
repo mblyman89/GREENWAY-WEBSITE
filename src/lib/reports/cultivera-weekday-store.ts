@@ -14,7 +14,7 @@ import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
-import { getCannabisCategorySet, getTaxSettings, isCannabisCategory } from "@/lib/reports/tax";
+import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
 import { parseJsonlRows } from "@/lib/reports/cultivera-archive-core";
 import { sha256Hex } from "@/lib/reports/cultivera-archive-client";
 import { downloadArchiveFile, listArchivedFiles, listArchivedRuns } from "@/lib/reports/cultivera-benchmark-store";
@@ -27,25 +27,19 @@ import {
   type DayFacts,
   type OurWeekdayLine,
 } from "@/lib/reports/cultivera-weekday-core";
-import type { OurRates } from "@/lib/reports/cultivera-benchmark-report-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 const fail = (what: string, e: { message?: string } | null | undefined): never => {
   throw new Error(`Could not read ${what}: ${e?.message ?? "unknown error"}`);
 };
 
-async function rates(): Promise<OurRates> {
-  const s = await getTaxSettings();
-  return { combinedSalesRateBps: s.stateSalesRateBps + s.localSalesRateBps, exciseRateBps: s.exciseRateBps };
-}
-
 const SALES_LINES_RE = /^sales_lines\.p\d{4}\.jsonl\.gz$/;
 
 const foldRun = unstable_cache(
-  async (runId: string, r: OurRates) => {
+  async (runId: string) => {
     const parts = (await listArchivedFiles(runId)).filter((f) => SALES_LINES_RE.test(f.name)).sort((a, b) => (a.name < b.name ? -1 : 1));
     if (!parts.length) throw new Error("The archived Cultivera run has no sales_lines files.");
-    const fold = new CultiveraLineFold(r);
+    const fold = new CultiveraLineFold();
     let bad = 0;
     for (const f of parts) {
       const b = await downloadArchiveFile(runId, f.name);
@@ -56,7 +50,7 @@ const foldRun = unstable_cache(
     }
     return { packed: packDays(fold.result()), files: parts.length, rows: fold.rows, skipped: fold.skipped + bad };
   },
-  ["cvb-weekday-cultivera-v1"],
+  ["cvb-weekday-cultivera-v2"],
   { revalidate: 7 * 86400 },
 );
 
@@ -64,14 +58,14 @@ export type CultiveraDays = { runId: string; days: DayFacts[]; files: number; ro
 export async function cultiveraDays(): Promise<CultiveraDays | null> {
   const [run] = await listArchivedRuns(1);
   if (!run) return null;
-  const r = await foldRun(run.runId, await rates());
+  const r = await foldRun(run.runId);
   return { runId: run.runId, days: unpackDays(r.packed), files: r.files, rows: r.rows, skipped: r.skipped };
 }
 
 export async function ourDays(from: string, to: string, admin: Admin = createSupabaseAdminClient()): Promise<DayFacts[]> {
   const fromISO = pacificWallTimeToUtcISO(from, "start");
   const toISO = pacificWallTimeToUtcISO(to, "end");
-  const [r, cannabisSet] = await Promise.all([rates(), getCannabisCategorySet()]);
+  const cannabisSet = await getCannabisCategorySet();
   const cann = (c: string | null) => isCannabisCategory(c ?? "", cannabisSet);
 
   type OrderRow = { id: string; placed_at: string; completed_at: string | null };
@@ -199,7 +193,7 @@ export async function ourDays(from: string, to: string, admin: Admin = createSup
     costLines.push({ day: dayOf.get(orderId) as string, slug, cents: amt });
   }
 
-  const days = foldOurDays({ orders, lines, costByOrder, rates: r });
+  const days = foldOurDays({ orders, lines, costByOrder });
   addOurGroupCost(days, costLines, (s) => cann(s));
   return days;
 }
