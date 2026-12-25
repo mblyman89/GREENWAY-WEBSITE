@@ -233,7 +233,17 @@ export default async function PayRunPage({
         ? null
         : "This payroll cannot be recorded yet. What is standing in the way is set out below.";
 
-  const postRefusals = plan !== null && plan.kind === "refuse" ? plan.refusals : [];
+  // GW-082. The 280E engine's own reasons are part of the answer. They used to
+  // be promised ("listed with this run") and never shown.
+  const postRefusals =
+    plan !== null && plan.kind === "refuse"
+      ? [
+          ...plan.refusals,
+          ...(plan.verdict?.findings ?? [])
+            .filter((f) => f.severity === "block")
+            .map((f) => ({ code: f.code, message: f.concern, whatToDo: f.fix })),
+        ]
+      : [];
   const postAcknowledgements =
     plan !== null && plan.kind === "post" ? plan.acknowledgements : [];
   const action = nextAction(load);
@@ -289,6 +299,14 @@ export default async function PayRunPage({
               refusals={postRefusals}
               acknowledgements={postAcknowledgements}
             />
+            {postRefusals.some((r) => /SPLIT|ALLOCATION|ACQUISITION/.test(r.code)) ? (
+              <Link
+                href="/admin/books/labor-splits"
+                className="mt-4 inline-block rounded-[var(--admin-radius-sm)] bg-[var(--admin-accent)] px-4 py-2 text-sm font-semibold text-black"
+              >
+                Open Time Splits
+              </Link>
+            ) : null}
           </Card>
 
           {/* ══ 2) THE THREE COUNTS ═════════════════════════════════════════

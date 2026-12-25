@@ -638,6 +638,7 @@ import { __runMenuRestageQueueCoreTests } from "../../src/lib/pos/menu-restage-q
 import { __runMergeBrandAbsorbCoreTests } from "../../src/lib/vendors/merge-brand-absorb-core";
 import { __runPdfGeminiReadCoreTests } from "../../src/lib/pos/pdf-gemini-read-core";
 import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-core";
+import { __runLaborSplitCoreTests } from "../../src/lib/accounting/labor-split-core"; // GW-082
 import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary-core"; // GW-081
 import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
 import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
@@ -3211,6 +3212,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("cultivera-missing-lines-core", __runCultiveraMissingLinesCoreTests(), 72); // CV-ML: add the WCIA document lines Cultivera left out of a rebuilt manifest (filed CCRS ids, no new ids, guarded rollback)
   assertRan("competitions-core", __runCompetitionsCoreTests(), 52); // COMP C5 +3 composite doc example; COMP C3 +17 fair scoring (composite index, busy-day factors, per hour, per customer)
   // COMP C1: vendor/brand sales competitions - OR within / AND across dimensions, returns netted, ties share rank, goal + minimum
+  assertRan("labor-split-core", __runLaborSplitCoreTests(), 11); // GW-082: documented time splits
   assertRan("pay-run-salary-core", __runPayRunSalaryCoreTests(), 10); // GW-081: salaried pay per payday
   assertRan("wa-cares-exemption-core", __runWaCaresExemptionCoreTests(), 7); // GW-100: exemption letters
   assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)

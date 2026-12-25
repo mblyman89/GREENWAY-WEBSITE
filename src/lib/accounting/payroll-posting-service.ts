@@ -124,6 +124,11 @@ type AllocationRow = {
   share_milli_pct: number;
   document_ref: string | null;
   basis_note: string | null;
+  days_of_records: number;
+  contemporaneous: boolean;
+  task_level_detail: boolean;
+  tied_to_manifests: boolean;
+  approved_by: string | null;
 };
 
 type PayRow = {
@@ -147,7 +152,9 @@ async function readAllocations(
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin
     .from("gl_payroll_allocations")
-    .select("employee_id, labor_role_code, share_milli_pct, document_ref, basis_note")
+    .select(
+      "employee_id, labor_role_code, share_milli_pct, document_ref, basis_note, days_of_records, contemporaneous, task_level_detail, tied_to_manifests, approved_by",
+    )
     .eq("active", true)
     .lte("effective_from", payDateIso)
     .or(`effective_to.is.null,effective_to.gte.${payDateIso}`);
@@ -160,6 +167,11 @@ async function readAllocations(
     shareMilliPct: r.share_milli_pct,
     documentRef: r.document_ref,
     basisNote: r.basis_note,
+    daysOfRecords: r.days_of_records,
+    contemporaneous: r.contemporaneous,
+    taskLevelDetail: r.task_level_detail,
+    tiedToManifests: r.tied_to_manifests,
+    approvedBy: r.approved_by,
   }));
   return { rows, error: null };
 }
