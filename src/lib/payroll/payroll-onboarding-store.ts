@@ -886,9 +886,15 @@ export function foldW4Rows(rows: readonly W4Row[]): {
  */
 export async function loadPayFrequencies(employeeIds: readonly string[]): Promise<{
   readonly byEmployeeId: ReadonlyMap<string, PayFrequency>;
+  /** GW-081. Yearly salary, for people whose current pay basis is salary. */
+  readonly salariesByEmployeeId: ReadonlyMap<string, number | null>;
   readonly readFailed: string | null;
 }> {
-  const empty = { byEmployeeId: new Map<string, PayFrequency>(), readFailed: null };
+  const empty = {
+    byEmployeeId: new Map<string, PayFrequency>(),
+    salariesByEmployeeId: new Map<string, number | null>(),
+    readFailed: null,
+  };
   // Same ordering as loadCurrentW4s above, and for the same reason: zero
   // employees has a correct answer that needs no database.
   if (employeeIds.length === 0) return empty;
@@ -907,17 +913,40 @@ export async function loadPayFrequencies(employeeIds: readonly string[]): Promis
     return { ...empty, readFailed: `Could not read the pay records: ${error.message}` };
   }
 
+  const rows = (data ?? []) as unknown as PayFrequencyRow[];
   return {
-    byEmployeeId: foldPayFrequencyRows((data ?? []) as unknown as PayFrequencyRow[]),
+    byEmployeeId: foldPayFrequencyRows(rows),
+    salariesByEmployeeId: foldSalaryRows(rows),
     readFailed: null,
   };
 }
 
-/** Exactly the two columns `loadPayFrequencies` selects. */
+/** The columns `loadPayFrequencies` selects. */
 export type PayFrequencyRow = {
   readonly employee_id: string;
   readonly pay_frequency: string | null;
+  readonly basis?: string | null;
+  readonly annual_salary_cents?: number | string | null;
 };
+
+/**
+ * GW-081. Everyone on a salary, with the yearly amount or null when the record
+ * has no usable amount. Null is kept so the pay run can stop and name them.
+ */
+export function foldSalaryRows(
+  rows: readonly PayFrequencyRow[],
+): ReadonlyMap<string, number | null> {
+  const out = new Map<string, number | null>();
+  for (const row of rows) {
+    if (row.basis !== "salary") continue;
+    const cents =
+      row.annual_salary_cents === null || row.annual_salary_cents === undefined
+        ? NaN
+        : Number(row.annual_salary_cents);
+    out.set(row.employee_id, Number.isSafeInteger(cents) && cents > 0 ? cents : null);
+  }
+  return out;
+}
 
 /**
  * The columns `loadPayFrequencies` asks for, as a named constant.
@@ -930,7 +959,7 @@ export type PayFrequencyRow = {
  * symptom three layers away from the deleted word. Naming it gives the test
  * something it can actually check.
  */
-export const PAY_FREQUENCY_COLUMNS = "employee_id, pay_frequency";
+export const PAY_FREQUENCY_COLUMNS = "employee_id, pay_frequency, basis, annual_salary_cents";
 
 /**
  * Pay-frequency rows into a map, dropping any cadence the engine cannot compute.

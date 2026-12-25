@@ -62,6 +62,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
+import { decideWaCares } from "@/lib/payroll/wa-cares-exemption-core";
+import { loadWaCaresFacts } from "@/lib/payroll/pay-run-store";
 import {
   buildEamsCsv,
   type EamsCsvResult,
@@ -339,6 +341,17 @@ export async function buildEsdUpload(
     };
   }
 
+  // GW-100. The same letters the pay run reads, so check and filing agree.
+  const waCares = await loadWaCaresFacts([...buckets.keys()]);
+  if (waCares.readFailed !== null) {
+    return {
+      ok: false,
+      code: "READ_FAILED",
+      message: `Could not read the WA Cares exemption letters: ${waCares.readFailed}.`,
+      blockers: [],
+    };
+  }
+
   const employees = new Map<string, EmployeeRow>();
   for (const e of (empData ?? []) as unknown as EmployeeRow[]) {
     employees.set(e.id, e);
@@ -441,6 +454,31 @@ export async function buildEsdUpload(
             "a person, and WA Cares uses it to decide eligibility.",
         });
       }
+      const caresOn = (onDay: string) =>
+        decideWaCares({
+          employeeName: e.full_name ?? "This employee",
+          onDay,
+          letter: waCares.lettersByEmployeeId.get(e.id) ?? null,
+          flagOnRecord: e.wa_cares_exempt === true,
+        });
+      const cares = caresOn(range.end);
+      if (cares.kind === "refuse") {
+        blockers.push({
+          subject: e.full_name ?? "This employee",
+          missing: "a dated WA Cares exemption letter",
+          whatToDo: cares.whatToDo,
+        });
+      } else if (cares.kind !== caresOn(range.start).kind) {
+        // The file holds one yes or no for the whole quarter. An exemption that
+        // started here part way through would be wrong either way.
+        blockers.push({
+          subject: e.full_name ?? "This employee",
+          missing: "one WA Cares answer for the whole quarter",
+          whatToDo:
+            "Their exemption started part way through this quarter, so some checks had the " +
+            "premium taken and some did not. Ask ESD how to report this quarter before filing.",
+        });
+      }
       paidLeaveRows.push({
         ssn,
         lastName,
@@ -458,12 +496,10 @@ export async function buildEsdUpload(
          * FALSE MEANS "GREENWAY HOLDS NO EXEMPTION LETTER", WHICH IS A CLAIM.
          *
          * The sibling module's docblock is explicit that entering "N" asserts
-         * something only Michael knows. The column defaults to false, and false
-         * is the ordinary truth for every Greenway employee today. When somebody
-         * obtains an exemption the flag must be set on their record — it is a
-         * stored fact, not an inference made here.
+         * something only Michael knows. GW-100: the answer comes from the
+         * approval letter in the employee's documents, the one the pay run uses.
          */
-        waCaresExempt: e.wa_cares_exempt === true,
+        waCaresExempt: cares.kind === "exempt",
         dateOfBirth: dob,
       });
     }

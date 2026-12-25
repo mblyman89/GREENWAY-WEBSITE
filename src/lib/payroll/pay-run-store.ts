@@ -66,6 +66,7 @@ import {
   yearOfDayKey,
   type PayRunContext,
   type PayRunEmployeeInput,
+  type PayRunRefusal,
   type PayRunResult,
 } from "@/lib/payroll/pay-run-core";
 import {
@@ -75,7 +76,13 @@ import {
 import { toWageOrder, type WageOrderRow } from "@/lib/payroll/garnishment-store";
 import { payRunRatesOn, type MissingRate } from "@/lib/payroll/net-pay-ui-core";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
-import { computeTimesheetForPeriod, loadPayPeriod } from "@/lib/payroll/timesheet-store";
+import {
+  WA_CARES_EXEMPTION_DOC_KEY,
+  decideWaCares,
+  type WaCaresLetter,
+} from "@/lib/payroll/wa-cares-exemption-core";
+import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
+import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadYtdBeforePayDate } from "@/lib/payroll/ytd-store";
 import { emptyAccumulator } from "@/lib/payroll/ytd-core";
 import type { WageOrder } from "@/lib/payroll/garnishment-core";
@@ -246,10 +253,11 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders] = await Promise.all([
+  const [w4s, frequencies, orders, waCares] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(employeeIds),
+    loadWaCaresFacts(employeeIds),
   ]);
 
   /*
@@ -265,6 +273,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["W-4 records", w4s.readFailed],
     ["pay records", frequencies.readFailed],
     ["wage orders", orders.readFailed],
+    ["WA Cares exemption letters", waCares.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -289,6 +298,20 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
    * early and under-withhold every high earner.
    */
   const taxYear = yearOfDayKey(payDateIso);
+
+  // GW-081. Only a salaried person needs the year's calendar.
+  let payDatesInYear: readonly string[] = [];
+  if (timesheet.sheets.some((s) => s.employee.basis === "salary")) {
+    const cal = await loadPayPeriods(taxYear);
+    if (!cal.ok) {
+      return fail(
+        "READ_FAILED",
+        `The ${taxYear} pay calendar could not be read, so no salary can be worked out: ${cal.message}`,
+        "This is a database problem rather than a payroll one. Nothing has been calculated or saved.",
+      );
+    }
+    payDatesInYear = cal.periods.map((p) => p.pay_date);
+  }
   const ytdRes = await loadYtdBeforePayDate(employeeIds, payDateIso);
   if (!ytdRes.ok) {
     return fail(
@@ -317,11 +340,64 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
      * over the weeks they actually worked.
      */
     const workweeks = hours === null ? null : workweeksFromBuckets(hours.weeks.length);
+    const payFrequency = frequencies.byEmployeeId.get(id) ?? null;
+    const inputRefusals: PayRunRefusal[] = [];
+    const inputNotes: string[] = [];
+
+    /*
+     * GW-081. A salaried person's gross comes from their yearly salary, never
+     * from the clock. With no frequency on file the engine's own
+     * NO_PAY_FREQUENCY refusal speaks, so nothing is worked out here.
+     */
+    let grossWagesCents = hours?.grossCents ?? null;
+    if (sheet.employee.basis === "salary" && hours !== null && payFrequency !== null) {
+      const salary = salaryForPayday({
+        employeeName: sheet.employee.fullName,
+        annualSalaryCents: frequencies.salariesByEmployeeId.get(id) ?? null,
+        payFrequency,
+        calendarFrequency: period.pay_frequency,
+        payDateIso,
+        payDatesInYear,
+        hiredOn: waCares.hiredOnByEmployeeId.get(id) ?? null,
+        periodStart: period.start_date,
+      });
+      if (salary.ok) {
+        grossWagesCents = salary.grossCents;
+        if (salary.note !== null) inputNotes.push(salary.note);
+        if (salary.grossCents > 0) {
+          // GW-131. WAC 296-17-31021(2): salaried hours are reported as actual
+          // hours or an assumed 160 a month. Neither is chosen yet.
+          inputNotes.push(
+            `No hours are recorded for ${sheet.employee.fullName}'s salary, so no L&I premium is ` +
+              `worked out on this check. If they are covered by L&I, their hours still have to be ` +
+              `reported (WAC 296-17-31021).`,
+          );
+        }
+      } else {
+        grossWagesCents = null;
+        inputRefusals.push({ code: "NO_GROSS", message: salary.message, whatToDo: salary.whatToDo });
+      }
+    }
+
+    // GW-100. The letter on file decides the WA Cares premium.
+    const cares = decideWaCares({
+      employeeName: sheet.employee.fullName,
+      onDay: payDateIso,
+      letter: waCares.lettersByEmployeeId.get(id) ?? null,
+      flagOnRecord: waCares.flaggedEmployeeIds.has(id),
+    });
+    if (cares.kind === "refuse") {
+      inputRefusals.push({
+        code: "ENGINE_REFUSED",
+        message: cares.message,
+        whatToDo: cares.whatToDo,
+      });
+    }
 
     return {
       employeeId: id,
       employeeName: sheet.employee.fullName,
-      grossWagesCents: hours?.grossCents ?? null,
+      grossWagesCents,
       hundredthHours: hours?.totalHundredthHours ?? null,
       // Carried through verbatim. The timesheet engine already explained itself
       // in Michael's language; rewording it here would produce two different
@@ -345,7 +421,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
        * NO_PAY_FREQUENCY refusal, so the type system now forbids the shortcut
        * rather than requiring it.
        */
-      payFrequency: frequencies.byEmployeeId.get(id) ?? null,
+      payFrequency,
       ytd: ytd.wages,
       orders: orders.byEmployeeId.get(id) ?? [],
       /*
@@ -360,6 +436,9 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       voluntaryDeductions: [],
       // Refused below by the engine when null, via the NO_HOURS path.
       workweeksInPeriod: workweeks ?? 0,
+      inputRefusals,
+      inputNotes,
+      waCaresExemptionDocumentId: cares.kind === "exempt" ? cares.documentId : null,
     };
   });
 
@@ -440,3 +519,56 @@ async function loadActiveOrdersByEmployee(employeeIds: readonly string[]): Promi
 }
 
 export type { PayRunContext, PayRunResult };
+
+/**
+ * GW-100. WA Cares approval letters, the old exempt mark, and hire dates.
+ *
+ * Shared with the ESD wage file so the check and the filing cannot disagree
+ * about who is exempt.
+ */
+export async function loadWaCaresFacts(employeeIds: readonly string[]): Promise<{
+  readonly lettersByEmployeeId: ReadonlyMap<string, WaCaresLetter>;
+  readonly flaggedEmployeeIds: ReadonlySet<string>;
+  readonly hiredOnByEmployeeId: ReadonlyMap<string, string>;
+  readonly readFailed: string | null;
+}> {
+  const lettersByEmployeeId = new Map<string, WaCaresLetter>();
+  const flaggedEmployeeIds = new Set<string>();
+  const hiredOnByEmployeeId = new Map<string, string>();
+  const out = { lettersByEmployeeId, flaggedEmployeeIds, hiredOnByEmployeeId, readFailed: null };
+  if (employeeIds.length === 0) return out;
+
+  const admin = createSupabaseAdminClient();
+  const [docs, people] = await Promise.all([
+    admin
+      .from("employee_documents")
+      .select("id, employee_id, status, received_on")
+      .in("employee_id", employeeIds)
+      .eq("doc_key", WA_CARES_EXEMPTION_DOC_KEY),
+    admin.from("employees").select("id, wa_cares_exempt, hire_date").in("id", employeeIds),
+  ]);
+  const error = docs.error ?? people.error;
+  if (error) return { ...out, readFailed: error.message };
+
+  for (const d of (docs.data ?? []) as {
+    id: string;
+    employee_id: string;
+    status: string;
+    received_on: string | null;
+  }[]) {
+    lettersByEmployeeId.set(d.employee_id, {
+      documentId: d.id,
+      status: d.status,
+      startsOn: d.received_on,
+    });
+  }
+  for (const p of (people.data ?? []) as {
+    id: string;
+    wa_cares_exempt: boolean | null;
+    hire_date: string | null;
+  }[]) {
+    if (p.wa_cares_exempt === true) flaggedEmployeeIds.add(p.id);
+    if (p.hire_date) hiredOnByEmployeeId.set(p.id, p.hire_date);
+  }
+  return out;
+}

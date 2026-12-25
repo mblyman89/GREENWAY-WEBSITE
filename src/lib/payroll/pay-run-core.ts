@@ -223,6 +223,15 @@ export type PayRunEmployeeInput = {
 
   /** Workweeks the period spans. Garnishment ceilings are per workweek. */
   readonly workweeksInPeriod: number;
+
+  /**
+   * GW-081. Facts the store worked out for a salaried person or a WA Cares
+   * letter. `inputRefusals` stop this check; `inputNotes` are shown on it.
+   */
+  readonly inputRefusals?: readonly PayRunRefusal[];
+  readonly inputNotes?: readonly string[];
+  /** GW-100. The approval letter's row id when this person is exempt. */
+  readonly waCaresExemptionDocumentId?: string | null;
 };
 
 /** The company-wide facts every line in the run shares. */
@@ -433,6 +442,8 @@ export function computePayRunLine(args: {
     attentionNotes.push(describeW4Provenance(provenance));
   }
 
+  attentionNotes.push(...(input.inputNotes ?? []));
+
   const blocked = (
     partial: readonly PayRunRefusal[],
     notes: readonly string[] = [],
@@ -465,6 +476,9 @@ export function computePayRunLine(args: {
     });
     return blocked(refusals);
   }
+
+  // GW-081 / GW-100. Problems already explained in full by the store.
+  if ((input.inputRefusals ?? []).length > 0) return blocked(input.inputRefusals!);
 
   if (input.grossWagesCents === null || input.hundredthHours === null) {
     refusals.push({
@@ -583,8 +597,9 @@ export function computePayRunLine(args: {
     pfmlEmployerSharePctMilliPct: context.pfmlEmployerSharePctMilliPct!,
     employerHasFewerThan50WaEmployees: context.employerHasFewerThan50WaEmployees,
     waCaresRateMilliPct: context.waCaresRateMilliPct!,
-    waCaresExemptionApprovalDocumentId: null,
-    employeeClaimsWaCaresExemption: false,
+    // GW-100: the letter on file decides, not a fixed "nobody is exempt".
+    waCaresExemptionApprovalDocumentId: input.waCaresExemptionDocumentId ?? null,
+    employeeClaimsWaCaresExemption: (input.waCaresExemptionDocumentId ?? null) !== null,
     lniEmployeeRateMilliCentsPerHour: context.lniEmployeeRateMilliCentsPerHour,
     lniEmployerRateMilliCentsPerHour: context.lniEmployerRateMilliCentsPerHour,
     lniRiskClassCode: context.lniRiskClassCode,
