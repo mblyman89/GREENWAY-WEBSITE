@@ -1427,7 +1427,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck",
-    "status": "PARTLY FIXED (PR #2047)",
+    "status": "PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open",
     "anchors": [
       "src/lib/payroll/pay-run-core.ts#PayRunEmployeeInput",
       "src/lib/payroll/pay-run-store.ts"
@@ -1438,7 +1438,9 @@
     "fix": [
       "Add typed earning and deduction lines (taxable or not, in overtime or not).",
       "Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).",
-      "Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open."
+      "Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check.",
+      "Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)).",
+      "Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period."
     ],
     "tests": [
       "A $100 bonus is taxed and appears in W-2 box 1, 3 and 5."

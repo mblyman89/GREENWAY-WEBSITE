@@ -128,6 +128,7 @@ export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] =
   { file: "scripts/recon/write-locks-0394-pg-check.sql", mustPrint: "WRITE LOCKS 0394 CHECK PASSED" }, // GW-072 073 087 088 089 123 126
   { file: "scripts/recon/security-lockdown-0392-pg-check.sql", mustPrint: "SECURITY LOCKDOWN 0392 CHECK PASSED" }, // staff-readable employee data closed
   { file: "scripts/recon/discard-draft-0391-pg-check.sql", mustPrint: "DISCARD DRAFT 0391 CHECK PASSED" }, // BA-15 owner discards a draft (reason, full copy in the audit trail, posted refused)
+  { file: "scripts/recon/pay-extra-lines-0397-pg-check.sql", mustPrint: "PAY EXTRA LINES 0397 CHECK PASSED" }, // GW-102 bonuses and holiday pay (service role only, never edited)
   { file: "scripts/recon/payroll-rate-notices-0390-pg-check.sql", mustPrint: "RATE NOTICES 0390 CHECK PASSED" }, // BA-13 ESD and L&I rate notices (service role only, never edited)
   { file: "scripts/recon/pos-scan-events-0387-pg-check.sql", mustPrint: "POS SCAN EVENTS 0387 CHECK PASSED" }, // register-scan-fixes A register scan log (append-only, service role, 180-day prune)
   { file: "scripts/recon/vendor-brand-dedupe-0375-pg-check.sql", mustPrint: "DEDUPE 0375 CHECK PASSED" }, // DEDUPE V1 merge_brands + vendorless deliveries + live duplicates combined

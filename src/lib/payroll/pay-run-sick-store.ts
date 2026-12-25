@@ -17,6 +17,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { loadHolidayMinutes } from "./pay-run-extra-store";
 import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { minutesEarned, type SickPayForPerson, type UsageRow } from "./pay-run-sick-core";
@@ -182,7 +183,7 @@ export async function saveSickLeaveEarned(input: {
 }
 
 /**
- * Paid sick minutes per person for the paydays in a date range. ESD counts them
+ * Paid sick and paid holiday (GW-102) minutes per person for the paydays in a date range. ESD counts them
  * as hours; L&I does not.
  */
 export async function loadPaidSickMinutes(range: {
@@ -206,6 +207,8 @@ export async function loadPaidSickMinutes(range: {
       .range(from, to),
   );
   if (!read.ok) return read;
-  for (const r of read.value) minutesByEmployee.set(r.employee_id, (minutesByEmployee.get(r.employee_id) ?? 0) + Math.abs(r.minutes));
+  const holiday = await loadHolidayMinutes(ids);
+  if (!holiday.ok) return holiday;
+  for (const r of [...read.value, ...holiday.rows]) minutesByEmployee.set(r.employee_id, (minutesByEmployee.get(r.employee_id) ?? 0) + Math.abs(r.minutes));
   return { ok: true, minutesByEmployee };
 }

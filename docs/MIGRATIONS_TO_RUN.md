@@ -4524,3 +4524,14 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last thing it prints is a list of 5 rows; every one says `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0396_pairs_and_card_matching.rollback.sql` puts the changed lines back.
+
+## GW-102 — 0397 — Bonuses and holiday pay
+
+**Why:** a bonus or holiday pay had nowhere to go, so it would have been missing from taxes and the W-2. This table keeps each one.
+
+1. Run `supabase/migrations/0397_pay_extra_lines.sql`.
+2. Open Accounting → Pay Run, pick the pay period and use **Bonus or holiday pay**.
+
+**Verify:** `select count(*) as lines, 'ready' as state from public.pay_extra_lines;` answers a number (0 at first), not an error.
+
+**Rollback:** `supabase/rollbacks/0397_pay_extra_lines.rollback.sql` (only if no line was ever paid).

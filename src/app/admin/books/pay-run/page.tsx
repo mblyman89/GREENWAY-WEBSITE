@@ -52,7 +52,9 @@
  *
  * `loadPayRun` reads and computes. It does not save, approve, or move money.
  *
- * ONE THING ON THIS PAGE NOW WRITES (books-86, closing D-38). The payroll can
+ * TWO THINGS ON THIS PAGE NOW WRITE. Bonus and holiday pay lines (GW-102) are
+ * one: they are saved and then flow through the same calculation. The other is
+ * posting (books-86, closing D-38). The payroll can
  * be posted to the general ledger, which records the wages, the tax withheld,
  * the employer's own payroll taxes and any garnishment — each line carrying its
  * §280E label. It lands as a DRAFT and is approved separately, because payroll
@@ -73,6 +75,8 @@ import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadPayRun } from "@/lib/payroll/pay-run-store";
+import { EXTRA_PAY_MIGRATION_MISSING } from "@/lib/payroll/pay-run-extra-store";
+import { ExtraPayCard } from "./ExtraPayCard";
 import { PAY_RUN_RECOVERIES } from "@/lib/payroll/pay-run-mentor";
 import { previewPayrollPosting } from "@/lib/accounting/payroll-posting-service";
 import { PostPayrollButton } from "./PostPayrollButton";
@@ -393,6 +397,20 @@ export default async function PayRunPage({
                 </li>
               ))}
             </ol>
+          </Card>
+
+          {/* GW-102: bonuses and holiday pay, before the people they change. */}
+          <Card>
+            <CardHeader
+              title="Bonus or holiday pay"
+              subtitle="Anything extra on this paycheck. It is taxed like other pay and goes on the W-2."
+            />
+            <ExtraPayCard
+              periodId={selectedId}
+              people={load.result.lines.map((l) => ({ id: l.employeeId, name: l.employeeName }))}
+              lines={[...load.extra.linesByEmployeeId.values()].flat()}
+              notReady={load.extra.migrationApplied ? null : EXTRA_PAY_MIGRATION_MISSING}
+            />
           </Card>
 
           {/* ══ 5) THE PEOPLE ═══════════════════════════════════════════════

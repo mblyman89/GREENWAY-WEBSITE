@@ -1,7 +1,8 @@
 /**
  * src/app/admin/books/pay-run/actions.ts   (slice books-86)
  *
- * The one write this screen can perform: send a computed payroll to the ledger.
+ * The writes this screen can perform: send a computed payroll to the ledger, and
+ * add or take back a bonus or holiday pay line (GW-102).
  *
  * Thin on purpose. Every decision lives in payroll-posting-core.ts (pure,
  * tested) and every database call in payroll-posting-service.ts. A server
@@ -17,6 +18,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import { requireBooksAccess } from "@/lib/accounting/books-access";
+import { recordAudit } from "@/lib/auth/audit";
+import { checkExtraEntry } from "@/lib/payroll/pay-run-extra-core";
+import { addExtraPay, takeBackExtraPay } from "@/lib/payroll/pay-run-extra-store";
 import { postPayrollRun, type PayrollPostOutcome } from "@/lib/accounting/payroll-posting-service";
 
 export async function postPayrollAction(periodId: string): Promise<PayrollPostOutcome> {
@@ -32,4 +37,58 @@ export async function postPayrollAction(periodId: string): Promise<PayrollPostOu
   }
 
   return result;
+}
+
+/* GW-102. Bonuses and holiday pay. The rules are in pay-run-extra-core.ts. */
+
+export type ExtraPayActionResult = { readonly ok: boolean; readonly message: string };
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function refreshPayScreens() {
+  revalidatePath("/admin/books/pay-run");
+  revalidatePath("/admin/payroll-center/pay-preview");
+}
+
+export async function addExtraPayAction(periodId: string, form: FormData): Promise<ExtraPayActionResult> {
+  const session = await requireBooksAccess();
+  const employeeId = String(form.get("employeeId") ?? "");
+  if (!UUID.test(periodId) || !UUID.test(employeeId)) return { ok: false, message: "Pick a person first." };
+  const entry = checkExtraEntry({
+    kind: String(form.get("kind") ?? ""),
+    amount: String(form.get("amount") ?? ""),
+    hours: String(form.get("hours") ?? ""),
+    note: String(form.get("note") ?? ""),
+    thisPeriodOnly: form.get("thisPeriodOnly") === "on",
+  });
+  if (!entry.ok) return entry;
+  const saved = await addExtraPay({ periodId, employeeId, kind: entry.kind, amountCents: entry.amountCents, minutes: entry.minutes, note: entry.note, actorId: session.profile.id });
+  if (!saved.ok) return saved;
+  await recordAudit({
+    actorId: session.profile.id,
+    action: "payroll.extra_pay.add",
+    entityType: "pay_period",
+    entityId: periodId,
+    after: { employeeId, kind: entry.kind, amountCents: entry.amountCents, minutes: entry.minutes, note: entry.note },
+  }).catch(() => {});
+  refreshPayScreens();
+  return { ok: true, message: "Added. The paycheck below now includes it, with taxes taken out." };
+}
+
+export async function takeBackExtraPayAction(periodId: string, lineId: string, reason: string): Promise<ExtraPayActionResult> {
+  const session = await requireBooksAccess();
+  const why = String(reason ?? "").trim().slice(0, 300);
+  if (!UUID.test(periodId) || !UUID.test(lineId)) return { ok: false, message: "That line was not found. Reload the page." };
+  if (why.length < 3) return { ok: false, message: "Write a short reason for taking it back." };
+  const saved = await takeBackExtraPay({ periodId, lineId, reason: why, actorId: session.profile.id });
+  if (!saved.ok) return saved;
+  await recordAudit({
+    actorId: session.profile.id,
+    action: "payroll.extra_pay.take_back",
+    entityType: "pay_period",
+    entityId: periodId,
+    after: { lineId, reason: why },
+  }).catch(() => {});
+  refreshPayScreens();
+  return { ok: true, message: "Taken back. The paycheck below no longer includes it." };
 }

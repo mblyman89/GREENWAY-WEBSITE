@@ -1384,7 +1384,8 @@ describe("D-65 — the connections survive the reset", () => {
     // D-LIST-2 S5: +3 KEEP shop_duties, shop_duty_completions, shop_supply_requests (0389; FK only within the three).
     // BA-13: +1 KEEP payroll_rate_notices (0390; no FKs).
     // GAPS-1 C: +1 KEEP gl_entry_attachments (0393; receipts, no FK to wiped data).
-    expect(plan.keep.length).toBe(244);
+    // GW-102: +1 KEEP pay_extra_lines (0397; bonuses and holiday pay, no FK to wiped data).
+    expect(plan.keep.length).toBe(245);
     expect(plan.wipe.length).toBe(139);
   });
 

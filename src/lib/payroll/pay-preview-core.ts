@@ -24,6 +24,7 @@
  */
 
 import type { SickStatement } from "./pay-run-sick-core";
+import type { ExtraPayPart } from "./pay-run-extra-core";
 
 /* ═════════════════════════════════════════════════════════════════════════ *
  * INPUT SHAPES - the minimum of PayRunLine this file reads (structural, so the
@@ -79,6 +80,8 @@ export type PreviewHours = {
   /** Null when more than one rate was used, or on salary. */
   readonly sickRateMilliCents?: number | null;
   readonly sickStatement?: SickStatement | null;
+  /** GW-102. Bonuses and holiday pay, already inside the engine's gross. */
+  readonly extraPay?: readonly ExtraPayPart[];
   readonly tipsCents: number | null;
 };
 
@@ -129,6 +132,8 @@ export type PreviewRow = {
   readonly sickRateMilliCents?: number | null;
   /** Earned, used and available, for the pay statement. */
   readonly sickStatement?: SickStatement | null;
+  /** GW-102. Bonuses and holiday pay, already IN gross. */
+  readonly extraPay?: readonly ExtraPayPart[];
   readonly tipsCents: number | null;
   /** The hourly rate the hours were paid at, in thousandths of a cent. Printed on the pay statement. */
   readonly hourlyRateMilliCents?: number | null;
@@ -162,6 +167,8 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
   a.overtimeHours = h?.overtimeHundredthHours ?? null;
   const sickH = Math.round(((h?.sickMinutes ?? 0) * 100) / 60);
   const sickPay = h?.sickPayCents ?? 0;
+  const extraPay = h?.extraPay ?? [];
+  const extraCents = extraPay.reduce((s, p) => s + p.cents, 0);
   const notes: string[] = [...line.attentionNotes];
 
   const t = line.taxes;
@@ -188,8 +195,8 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     const stOnOt = totalH > 0 ? Math.round((h.straightTimeCents * h.overtimeHundredthHours) / totalH) : 0;
     a.regularPay = h.straightTimeCents - stOnOt;
     a.overtimePay = stOnOt + h.overtimePremiumCents;
-    if (a.regularPay + a.overtimePay + sickPay !== t.grossWagesCents) {
-      notes.push("Regular, OT and sick pay do not re-add to the engine's gross; the engine's gross is the one used.");
+    if (a.regularPay + a.overtimePay + sickPay + extraCents !== t.grossWagesCents) {
+      notes.push("Regular, OT, sick, bonus and holiday pay do not re-add to the engine's gross; the engine's gross is the one used.");
     }
   }
   a.gross = t.grossWagesCents;
@@ -234,6 +241,7 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     name: line.employeeName,
     status: line.status,
     amounts: a,
+    extraPay,
     sickHundredthHours: sickH,
     sickPayCents: sickPay,
     tipsCents: h?.tipsCents ?? null,
