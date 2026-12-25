@@ -47,10 +47,8 @@
  */
 import {
   CANNABIS_EXCISE_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
   MIN_CANNABIS_UNIT_PRICE_MINOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
-  TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
 import type { DohCategory } from "@/lib/medical/medical-sale-core";
@@ -74,6 +72,7 @@ import {
   snapshotToEngineRule,
   type PublishedRuleSnapshot,
 } from "@/lib/promotions/published-rules-core";
+import { currentSaleDay, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 // ---------------------------------------------------------------------------
 // Shared context shape (served by POST /api/estimator, consumed by the panel)
@@ -220,13 +219,10 @@ function applyBps(amountMinor: number, bps: number): number {
  * Pre-tax base for a line — mirrors lineBaseMinor in medical-sale-core.ts:
  * inclusive line total backed out with the category divisor, rounded once.
  */
-export function estimatorLineBaseMinor(line: Pick<EstimatorLine, "category" | "quantity" | "unitPriceMinorUnits">): number {
+export function estimatorLineBaseMinor(line: Pick<EstimatorLine, "category" | "quantity" | "unitPriceMinorUnits">, saleDay: string = currentSaleDay()): number {
   const qty = Math.max(0, Math.round(line.quantity));
   const inclusive = Math.max(0, Math.round(line.unitPriceMinorUnits)) * qty;
-  const divisor = isNonCannabisCategory(line.category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
-  return Math.round(inclusive / divisor);
+  return Math.round(inclusive / taxInclusiveDivisor(line.category, saleDay));
 }
 
 export type MedicalEstimate = {
@@ -263,6 +259,7 @@ export function estimateMedicalSavings(
   lines: EstimatorLine[],
   registry: Record<string, DohCategory>,
   cfg: EstimatorMedicalConfig,
+  saleDay: string = currentSaleDay(),
 ): MedicalEstimate {
   const highThcNames: string[] = [];
   let verifiedMinor = 0;
@@ -275,10 +272,10 @@ export function estimateMedicalSavings(
     const doh = line.productId ? registry[line.productId] : undefined;
     if (doh === "high_thc") highThcNames.push(line.productName);
     if (!cfg.endorsed) continue;
-    const base = estimatorLineBaseMinor(line);
+    const base = estimatorLineBaseMinor(line, saleDay);
     if (base <= 0) continue;
     const excise = cfg.exciseActive ? applyBps(base, CANNABIS_EXCISE_TAX_BPS) : 0;
-    const sales = applyBps(base, COMBINED_SALES_TAX_BPS);
+    const sales = applyBps(base, salesTaxRatesOn(saleDay).combinedBps);
     const saving = excise + sales;
     if (saving <= 0) continue;
     if (doh) {

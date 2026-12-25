@@ -19,6 +19,7 @@
  */
 import { priceCart, type PosMenuBundle, type PosMenuProduct } from "@/lib/pos/sale-flow-core";
 import { resolveScan, scanPickPrompt, type ScanPickReason } from "@/lib/pos/scan-to-cart-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 /** Price lookup closes itself after this long with no touch or scan. */
 export const PRICE_LOOKUP_IDLE_MS = 90_000;
@@ -43,7 +44,7 @@ export function lookupPrice(product: PosMenuProduct, rules: PosMenuBundle["rules
   const regular = Math.max(0, Math.round(product.regularPriceMinor || 0));
   let priced: ReturnType<typeof priceCart>;
   try {
-    priced = priceCart([{ product, quantity: 1 }], rules ?? []);
+    priced = priceCart([{ product, quantity: 1 }], rules ?? [], currentSaleDay());
   } catch {
     return { regularMinor: regular, todayMinor: regular, dealLabel: null, savingsMinor: 0, problem: null };
   }

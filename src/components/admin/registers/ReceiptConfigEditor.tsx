@@ -34,6 +34,7 @@ import {
 } from "@/lib/pos/receipt-discount-core";
 import { computeOrderTotals } from "@/lib/orders/order-pricing-core";
 import { buildTestPrintBody } from "@/lib/printing/receipt-escpos-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 /**
  * Sample lines that exercise every discount explanation: a percent deal the
@@ -86,6 +87,7 @@ const SAMPLE_TOTALS = computeOrderTotals(
     unitPriceMinorUnits: l.unitPriceMinor,
     regularPriceMinorUnits: l.regularPriceMinor,
   })),
+  currentSaleDay(),
 );
 
 /** Representative sample sale so every toggle is visible in the preview. */

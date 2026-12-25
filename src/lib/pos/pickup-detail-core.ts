@@ -26,6 +26,7 @@
 import { splitReceiptTax, type ReceiptTaxSplit } from "@/lib/pos/receipt-tax-core";
 import { formatWebsiteCategory } from "@/lib/pos/category-taxonomy";
 import { stripLicenseSuffix } from "@/lib/inventory/vendor-resolve-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 // ---------------------------------------------------------------------------
 // Inputs
@@ -132,7 +133,8 @@ export function buildPickupDetailBreakdown(
   lines: readonly PickupLineInput[],
   menu: ReadonlyMap<string, PickupMenuFacts>,
   authoritativeTaxMinor: number,
-  opts: { splitTax?: boolean } = {},
+  /** saleDay: the Pacific day whose tax rate split this order (default today). */
+  opts: { splitTax?: boolean; saleDay?: string } = {},
 ): PickupDetailBreakdown {
   const out: PickupDetailLine[] = [];
   let regularTotal = 0;
@@ -183,6 +185,7 @@ export function buildPickupDetailBreakdown(
       : splitReceiptTax(
           out.map((l) => ({ quantity: 1, unitPriceMinor: l.lineTotalMinor, category: l.categorySlug })),
           authoritativeTaxMinor,
+          opts.saleDay ?? currentSaleDay(),
         );
 
   return {

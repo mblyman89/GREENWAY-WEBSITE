@@ -66,6 +66,8 @@ import { readExpiredActiveLots } from "@/lib/inventory/expired-stock-store";
 import { lotKeyFromVariantId } from "@/lib/pos/variant-lot-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
+import { saleTaxDay, salesTaxPercentText, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
+import { replayCompletedAtIso } from "@/lib/pos/exception-retry-core";
 
 export type CompletionGateOptions = {
   orderId: string;
@@ -189,7 +191,12 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
   }
 
   // ── S-2b: money recompute gate ───────────────────────────────────────────────
-  const check = await verifyStoredOrderForCompletion(order);
+  // GW-067: the rate of the day the sale HAPPENS (a register sale's own time,
+  // now for a back-office completion), never of the day it synced.
+  const saleDay = saleTaxDay(
+    replayCompletedAtIso(new Date(opts.hoursAt ?? Date.now()).toISOString(), Date.now()),
+  );
+  const check = await verifyStoredOrderForCompletion(order, saleDay);
   if (!check.ok) {
     return `Money check failed — fix the order first. ${check.problems.join(" ")}`;
   }
@@ -245,8 +252,8 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
     registry,
     cardedValid,
     endorsed: medSettings.medicallyEndorsed,
-    // GW-009: the exemption plan's sale date is the store's PACIFIC day.
-    saleDate: pacificToday(),
+    // GW-009 / GW-067: the store's PACIFIC day of the sale itself.
+    saleDate: saleDay,
     exciseExemptionUntil: endorsement?.exciseExemptionUntil ?? "2029-06-30",
   });
 
@@ -297,6 +304,32 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
     if (!written.ok) {
       return `Sale blocked — the WAC 314-55-090(2) exempt-sale records could not be written (${written.error}). Without these records the exemption is presumed invalid and the store owes the tax, so completion is refused.`;
     }
+  }
+  // GW-067: the order was split at another day's rate. The price stands; the
+  // pre-tax / tax split must be the sale day's before the books read it.
+  if (check.restate) {
+    if (!isSupabaseServiceConfigured) return "Sale blocked: the order's tax split could not be updated (no database).";
+    const admin = createSupabaseAdminClient();
+    const rate = salesTaxPercentText(salesTaxRatesOn(saleDay).combinedBps);
+    const { data: fixed, error: fixErr } = await admin
+      .from("orders")
+      .update({
+        subtotal_minor_units: check.restate.subtotalMinorUnits,
+        estimated_tax_minor_units: check.restate.estimatedTaxMinorUnits,
+      })
+      .eq("id", opts.orderId)
+      .neq("status", "completed")
+      .select("id");
+    if (fixErr || !fixed || fixed.length !== 1) {
+      return `Sale blocked: the sales tax rate changed since this order was placed and its tax split could not be updated (${fixErr?.message ?? "the order changed"}). Try again.`;
+    }
+    const { error: noteErr } = await admin.from("order_events").insert({
+      order_id: opts.orderId,
+      event_type: "note",
+      note: `Sales tax rate changed after this order was placed. Tax included in the price restated at ${rate} for ${saleDay}: ${(order.estimated_tax_minor_units / 100).toFixed(2)} -> ${(check.restate.estimatedTaxMinorUnits / 100).toFixed(2)}. The price did not change.`,
+      actor_label: "system · sales tax",
+    });
+    if (noteErr) console.error("[completion-gate] could not record the tax restatement note:", noteErr.message);
   }
   // Fix Phase 1.6b (G-24): every check passed. A sale of expired (warning
   // kind) stock is recorded on the order, with how it was acknowledged.

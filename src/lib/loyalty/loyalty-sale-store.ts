@@ -51,6 +51,7 @@ import {
 } from "@/lib/loyalty/loyalty-store";
 import { listNeverDiscountKeys } from "@/lib/promotions/promotions-store";
 import type { OrderLineRow, OrderRow } from "@/lib/orders/types";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 const OPEN_STATUSES = new Set(["new", "acknowledged", "preparing", "ready"]);
 
@@ -121,6 +122,9 @@ async function recomputeHeaderTotals(lines: LoyaltyLineRow[]): Promise<{
       unitPriceMinorUnits: l.price_minor_units,
       regularPriceMinorUnits: l.regular_price_minor_units ?? l.price_minor_units,
     })),
+    // The order is open; the completion gate restates the split if the rate
+    // changes before it is sold.
+    currentSaleDay(),
   );
   return {
     subtotal_minor_units: totals.subtotalMinorUnits,

@@ -166,6 +166,7 @@ export type LoyaltyApplication<T extends LoyaltyPricedLine> = {
 export function applyLoyaltyToPricedLines<T extends LoyaltyPricedLine>(
   lines: T[],
   perVariant: Record<string, number>,
+  saleDay: string,
 ): LoyaltyApplication<T> {
   let applied = 0;
   const out = lines.map((l) => {
@@ -184,6 +185,7 @@ export function applyLoyaltyToPricedLines<T extends LoyaltyPricedLine>(
       unitPriceMinorUnits: l.unitPriceMinor,
       regularPriceMinorUnits: l.regularPriceMinor,
     })),
+    saleDay,
   );
   return { lines: out, totals, appliedMinor: applied };
 }

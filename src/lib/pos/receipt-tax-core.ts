@@ -25,10 +25,10 @@
  *
  * THE RATES ARE NOT RESTATED HERE
  * -------------------------------
- * Every rate is imported from orders/order-pricing-core, which the file's own
- * header calls the "SINGLE SOURCE OF TRUTH for the statutory tax rates" after
- * an earlier slice found two hardcoded twins that had drifted. Re-typing 37%
- * or 9.3% into this file would recreate exactly that bug, so it is not done.
+ * The excise comes from orders/order-pricing-core and the sales tax from the
+ * dated schedule (tax/sales-tax-schedule-core), looked up by the sale's own
+ * day. Re-typing a rate into this file would recreate the drift bug an earlier
+ * slice found, so it is not done.
  *
  * WHY A SPLIT CANNOT SIMPLY BE lineTotal / 1.463
  * ----------------------------------------------
@@ -62,13 +62,10 @@
  */
 import {
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
   CANNABIS_EXCISE_TAX_BPS,
-  STATE_SALES_TAX_BPS,
-  LOCAL_CITY_SALES_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 /**
  * One line as far as the tax split is concerned.
@@ -115,18 +112,17 @@ export function exciseTaxLabel(): string {
   return `WA Cannabis Excise (${formatBpsPercent(CANNABIS_EXCISE_TAX_BPS)}%)`;
 }
 
-export function salesTaxLabel(): string {
-  return `State & Local Sales Tax (${formatBpsPercent(COMBINED_SALES_TAX_BPS)}%)`;
+export function salesTaxLabel(saleDay: string): string {
+  return `State & Local Sales Tax (${formatBpsPercent(salesTaxRatesOn(saleDay).combinedBps)}%)`;
 }
 
 /**
- * Detail line for the curious customer: how the 9.3% is actually composed.
- * Derived from the constants so a rate change can never leave stale prose.
+ * Detail line for the curious customer: how the sales tax is actually composed.
+ * Uses the rates of the SALE'S day, so a reprint never shows a later rate.
  */
-export function salesTaxCompositionNote(): string {
-  return `Includes WA state ${formatBpsPercent(STATE_SALES_TAX_BPS)}% + local ${formatBpsPercent(
-    LOCAL_CITY_SALES_TAX_BPS,
-  )}%`;
+export function salesTaxCompositionNote(saleDay: string): string {
+  const r = salesTaxRatesOn(saleDay);
+  return `Includes WA state ${formatBpsPercent(r.stateBps)}% + local ${formatBpsPercent(r.localBps)}%`;
 }
 
 /** 3700 -> "37", 930 -> "9.3", 650 -> "6.5". No trailing ".0". */
@@ -153,7 +149,10 @@ export function formatBpsPercent(bps: number): string {
 export function splitReceiptTax(
   lines: readonly ReceiptTaxLine[],
   authoritativeTaxMinor: number,
+  /** Pacific day of the sale: a reprint splits at the rate it was sold at. */
+  saleDay: string,
 ): ReceiptTaxSplit | null {
+  const daySalesRate = salesTaxRatesOn(saleDay).combinedBps / 10_000;
   if (!Array.isArray(lines) || lines.length === 0) return null;
   if (!Number.isFinite(authoritativeTaxMinor)) return null;
 
@@ -194,7 +193,7 @@ export function splitReceiptTax(
     const salesApplies = line.salesExempt !== true;
 
     const exciseRate = exciseApplies ? CANNABIS_EXCISE_TAX_RATE : 0;
-    const salesRate = salesApplies ? LOCAL_SALES_TAX_RATE : 0;
+    const salesRate = salesApplies ? daySalesRate : 0;
 
     // The line's own divisor: only the taxes THIS line actually carries are
     // backed out of THIS line's inclusive price.

@@ -493,7 +493,7 @@ export type PriceCartResult = {
  * Mirrors repriceOrderLines: best promo per line, then
  * unit = max(statutoryClamp, min(costFloor, regular)) with regular > 0.
  */
-export function priceCart(cart: PosCartEntry[], rules: EngineRule[]): PriceCartResult {
+export function priceCart(cart: PosCartEntry[], rules: EngineRule[], saleDay: string): PriceCartResult {
   const engineLines: EngineCartLine[] = cart.map((e) => ({
     lineId: e.product.variantId,
     regularPriceMinorUnits: e.product.regularPriceMinor,
@@ -570,6 +570,7 @@ export function priceCart(cart: PosCartEntry[], rules: EngineRule[]): PriceCartR
       unitPriceMinorUnits: l.unitPriceMinor,
       regularPriceMinorUnits: l.regularPriceMinor,
     })),
+    saleDay,
   );
   return { lines, totals, problems };
 }

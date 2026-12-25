@@ -71,17 +71,17 @@
  */
 
 // Rates and divisors are imported, never restated (rule 11). Note that
-// COMBINED_SALES_TAX_BPS is deliberately NOT imported: sales tax here is
+// The sales tax rate is deliberately NOT read: sales tax here is
 // derived as the RESIDUAL of the inclusive total minus pre-tax minus excise, so
 // that `preTax + excise + sales` reconciles to the penny. Importing the rate
 // would invite someone to compute it independently, which is exactly how a
 // penny goes missing.
 import {
   CANNABIS_EXCISE_TAX_BPS,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 /* ------------------------------------------------------------------------- *
  * 1. Vocabulary
@@ -267,14 +267,11 @@ function intOrNull(v: unknown): number | null {
  * Back out the pre-tax amount from a tax-inclusive total.
  *
  * Uses the divisors owned by `order-pricing-core.ts` rather than restating the
- * rates, per rule 11. If Port Orchard's local rate ever changes, it changes in
- * one place and this module follows.
+ * rates, per rule 11. The sales tax rate comes from the dated schedule (GW-067)
+ * for the day given, today unless said otherwise.
  */
-export function preTaxFromInclusive(inclusiveMinor: number, category: string | null): number {
-  const divisor = isNonCannabisCategory(category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
-  return Math.round(inclusiveMinor / divisor);
+export function preTaxFromInclusive(inclusiveMinor: number, category: string | null, saleDay: string = currentSaleDay()): number {
+  return Math.round(inclusiveMinor / taxInclusiveDivisor(category, saleDay));
 }
 
 /**
@@ -288,8 +285,9 @@ export function preTaxFromInclusive(inclusiveMinor: number, category: string | n
 export function splitInclusiveTax(
   inclusiveMinor: number,
   category: string | null,
+  saleDay: string = currentSaleDay(),
 ): { preTaxMinor: number; exciseMinor: number; salesMinor: number } {
-  const preTaxMinor = preTaxFromInclusive(inclusiveMinor, category);
+  const preTaxMinor = preTaxFromInclusive(inclusiveMinor, category, saleDay);
   const totalTax = inclusiveMinor - preTaxMinor;
   if (isNonCannabisCategory(category)) {
     // No excise on merch/accessories. All of the tax is sales tax.

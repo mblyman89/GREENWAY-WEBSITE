@@ -176,6 +176,7 @@ export type ApplyOverridesResult = {
 export function applyPriceOverrides(
   lines: PricedSaleLine[],
   overrides: Record<string, PosLineOverride>,
+  saleDay: string,
 ): ApplyOverridesResult {
   const staleVariantIds: string[] = [];
   const out: PricedSaleLine[] = lines.map((line) => {
@@ -209,6 +210,7 @@ export function applyPriceOverrides(
       unitPriceMinorUnits: l.unitPriceMinor,
       regularPriceMinorUnits: l.regularPriceMinor,
     })),
+    saleDay,
   );
   return { lines: out, totals, staleVariantIds };
 }

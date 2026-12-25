@@ -45,6 +45,7 @@ import {
   type DiscountDisplayConfig,
   type DiscountLineInput,
 } from "@/lib/pos/receipt-discount-core";
+import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 
 export type PosReceiptLine = {
   productName: string;
@@ -453,6 +454,7 @@ export function buildPosReceiptHtml(input: PosReceiptInput): string {
   // for instance — splitReceiptTax returns null and we fall back to the
   // single combined line. A less detailed TRUE receipt beats a confident
   // wrong number on a tax record.
+  const saleDay = saleTaxDay(input.soldAtIso);
   const taxSplit = onByDefault(input.showTaxBreakdown)
     ? splitReceiptTax(
         input.lines.map(
@@ -465,6 +467,7 @@ export function buildPosReceiptHtml(input: PosReceiptInput): string {
           }),
         ),
         input.taxMinor,
+        saleDay,
       )
     : null;
 
@@ -476,10 +479,10 @@ export function buildPosReceiptHtml(input: PosReceiptInput): string {
     }
     if (taxSplit.anySales) {
       totals.push(
-        `<tr><td class="n">${escapeReceiptHtml(salesTaxLabel())}</td><td class="a">${formatMoneyMinor(taxSplit.salesMinor)}</td></tr>`,
+        `<tr><td class="n">${escapeReceiptHtml(salesTaxLabel(saleDay))}</td><td class="a">${formatMoneyMinor(taxSplit.salesMinor)}</td></tr>`,
       );
       totals.push(
-        `<tr><td class="d" colspan="2">${escapeReceiptHtml(salesTaxCompositionNote())}</td></tr>`,
+        `<tr><td class="d" colspan="2">${escapeReceiptHtml(salesTaxCompositionNote(saleDay))}</td></tr>`,
       );
     }
     totals.push(
