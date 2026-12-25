@@ -1285,7 +1285,7 @@
 - **What:** Migration 0392 was run by the owner and is working. Its file exists only on the `attachments-1` branch, inside pull request #2042, which is on hold. The main branch stops at 0391.
 - **Why it matters:** A database rebuilt from main, or a test copy made from it, would be missing the lockdown of employee data. The next person would also reuse the number 0392.
 - **Recommendation:** Bring the 0392 file, its check script and its row in MIGRATIONS_TO_RUN.md to main in their own pull request, without 0393. It is written to be safe to run twice, so the automatic deploy (GW-066) would do no harm. Still, turn that switch off first.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); its file reaches main with that PR
 
 ### GW-128 — Loans and equipment for the ATM or landholding company are booked to the store's bank account
 - **Where:** `src/lib/accounting/loan-journal-core.ts`; `src/lib/accounting/fixed-asset-journal-core.ts`; `src/app/admin/books/loans/page.tsx`; `src/app/admin/books/fixed-assets/page.tsx`. Fix card: `bible/20-bank-and-cards.md`.

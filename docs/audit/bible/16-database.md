@@ -269,7 +269,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-127: The security migration 0392 is live, but its file is not on the main branch
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); its file reaches main with that PR
 
 **Anchors**
 
