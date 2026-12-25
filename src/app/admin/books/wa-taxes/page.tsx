@@ -83,7 +83,9 @@ export default async function WaTaxesPage({
             <div className="mt-3 grid gap-3 sm:grid-cols-3 text-sm text-white/75">
               <p>Retailing B&amp;O (Greenway): <span className="font-mono text-white">{formatCents(preview.retailingTaxCents)}</span></p>
               <p>Service B&amp;O (ATM surcharge): <span className="font-mono text-white">{formatCents(preview.serviceTaxCents)}</span></p>
-              <p>Sales tax collected (POS): <span className="font-mono text-white">{formatCents(preview.salesTaxCollectedCents)}</span></p>
+              <p>Sales before returns: <span className="font-mono text-white">{formatCents(preview.grossSalesCents)}</span></p>
+              <p>Returns to deduct (before tax): <span className="font-mono text-white">{formatCents(preview.returnsCents)}</span> and <span className="font-mono text-white">{formatCents(preview.returnsSalesTaxCents)}</span> of sales tax</p>
+              <p>Sales tax to pay (after returns): <span className="font-mono text-white">{formatCents(preview.salesTaxCollectedCents)}</span></p>
             </div>
             {preview.problems.map((p) => (
               <p key={p} className="mt-2 text-xs text-[var(--admin-gold)]">{p}</p>

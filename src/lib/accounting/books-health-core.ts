@@ -68,6 +68,8 @@ export type BooksHealthFacts = {
   drafts: { kind: string; count: number; oldest: string }[] | Unread;
   /** Bank-feed lines since the cut-over with no ledger match, by account role. */
   unmatchedBank: { role: string; count: number; oldest: string | null }[] | Unread;
+  /** GW-074: finished days that handed money back with no refund entry. */
+  refundDaysMissing: { days: string[]; totalCents: number } | Unread;
   refusedSales: { count: number; totalCents: number } | Unread;
   unbilledManifests: { count: number; examples: string[] } | Unread;
   /** ATM transfers out of the ATM account with no entry (draft or posted) yet. */
@@ -135,6 +137,7 @@ function shortList(names: readonly string[], max = 4): string {
 }
 
 const LINK = {
+  refunds: { label: "Waiting to Post → Draft refunds", href: "/admin/books/drafts?tab=refunds" },
   drafts: { label: "Waiting to Post", href: "/admin/books/drafts" },
   draftsPurchase: { label: "Waiting to Post → purchases", href: "/admin/books/drafts?kind=purchase" },
   draftsBank: { label: "Waiting to Post → bank", href: "/admin/books/drafts?kind=bank" },
@@ -407,6 +410,25 @@ function checkBank(f: BooksHealthFacts): BooksHealthCheck {
       "Charges and card purchases: Bank → Bank charges, pick the account and record them (each becomes a draft; approve it, then Auto-match again).",
     ],
     links: [LINK.draftsBank, LINK.bank, LINK.intercompany, LINK.bankDeposits, LINK.bankCharges],
+  };
+}
+
+function checkRefunds(f: BooksHealthFacts): BooksHealthCheck {
+  const title = "Every refund is in the books";
+  if (isUnread(f.refundDaysMissing)) return unknownCheck("refunds", title, f.refundDaysMissing, [LINK.refunds]);
+  const { days, totalCents } = f.refundDaysMissing;
+  if (days.length === 0) return { key: "refunds", title, level: "ok", summary: "Every finished day with a refund has its entry.", steps: [], links: [LINK.refunds] };
+  return {
+    key: "refunds",
+    title,
+    level: "warning",
+    summary: `${days.length} day${days.length === 1 ? " has" : "s have"} refunds with no entry (${money(totalCents)}): ${days.slice(0, 5).join(", ")}${days.length > 5 ? " and more" : ""}. Sales and tax look higher than they are.`,
+    steps: [
+      "Nothing to do on the first morning: the daily job drafts these by itself.",
+      "Still here the next day? Open Draft refunds, pick the day and press the button. The message says what is missing (usually where the cash came from).",
+      "Then approve the draft on Waiting to Post.",
+    ],
+    links: [LINK.refunds],
   };
 }
 
@@ -714,6 +736,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkBooksVsShelf(f),
     checkBank(f),
     checkSales(f),
+    checkRefunds(f),
     checkManifests(f),
     checkIntercompany(f),
     checkTaxRates(f),
@@ -751,7 +774,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "drawers", "manifests", "unclassified", "intercompany"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

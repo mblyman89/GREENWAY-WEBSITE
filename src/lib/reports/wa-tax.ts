@@ -44,6 +44,8 @@ import {
   applyBps,
   type TaxSettings,
 } from "@/lib/reports/tax";
+import { readReturnsForTax } from "@/lib/tax/return-deductions";
+import { NO_RETURNS, returnDeductionsByMonth, sumReturnDeductions, type ReturnDeductions } from "@/lib/tax/return-deductions-core";
 import { preTaxLineBaseMinor } from "@/lib/reports/tax-base-core";
 
 // ---------------------------------------------------------------------------
@@ -64,6 +66,8 @@ export type WaTaxMonthRow = {
   exciseTaxMinor: number;
   totalTaxMinor: number;
   orders: number;
+  /** GW-107: returns by the day the cash went back. The figures above are before returns. */
+  returns: ReturnDeductions;
 };
 
 export type WaTaxCategoryRow = {
@@ -118,6 +122,8 @@ export type WaTaxReport = {
   medicalExemptLines: number;
   /** Exempt records in range that could not be matched to a sold line. */
   medicalExemptUnmatchedRecords: number;
+  /** GW-107: what to take off the figures above on a tax return. */
+  returns: ReturnDeductions;
   // Breakdowns
   byMonth: WaTaxMonthRow[];
   byCategory: WaTaxCategoryRow[];
@@ -191,6 +197,23 @@ export async function buildCategoryLookup(
   return lookup;
 }
 
+function emptyMonth(month: string, returns: ReturnDeductions = NO_RETURNS): WaTaxMonthRow {
+  return {
+    month,
+    label: monthLabel(month),
+    cannabisBaseMinor: 0,
+    nonCannabisBaseMinor: 0,
+    totalBaseMinor: 0,
+    stateSalesTaxMinor: 0,
+    localSalesTaxMinor: 0,
+    salesTaxMinor: 0,
+    exciseTaxMinor: 0,
+    totalTaxMinor: 0,
+    orders: 0,
+    returns,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -230,6 +253,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
     medicalExemptSalesTaxMinor: 0,
     medicalExemptLines: 0,
     medicalExemptUnmatchedRecords: 0,
+    returns: NO_RETURNS,
     byMonth: [],
     byCategory: [],
     byType: [],
@@ -282,7 +306,11 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
   // Base query already filters to completed orders (canonical period basis).
   const valid = orders;
-  if (valid.length === 0) return empty;
+  // GW-107: cash handed back in this range, whatever month the sale was in.
+  const returnRows = await readReturnsForTax(admin, fromISO, new Date(Date.parse(toISO) + 1).toISOString());
+  const returns = sumReturnDeductions(returnRows);
+  const returnsByMonth = returnDeductionsByMonth(returnRows);
+  if (valid.length === 0 && returnRows.length === 0) return empty;
 
   // Month bucketing follows the same canonical basis: completed_at.
   const placedById = new Map(valid.map((o) => [o.id, o.completed_at ?? o.placed_at]));
@@ -440,19 +468,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
       const mk = monthKey(placed);
       let mr = monthMap.get(mk);
       if (!mr) {
-        mr = {
-          month: mk,
-          label: monthLabel(mk),
-          cannabisBaseMinor: 0,
-          nonCannabisBaseMinor: 0,
-          totalBaseMinor: 0,
-          stateSalesTaxMinor: 0,
-          localSalesTaxMinor: 0,
-          salesTaxMinor: 0,
-          exciseTaxMinor: 0,
-          totalTaxMinor: 0,
-          orders: 0,
-        };
+        mr = emptyMonth(mk, returnsByMonth.get(mk));
         monthMap.set(mk, mr);
         monthOrderSeen.set(mk, new Set());
       }
@@ -507,6 +523,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
     if (!v.matched) medicalExemptUnmatchedRecords += 1;
   }
 
+  for (const [mk, d] of returnsByMonth) if (!monthMap.has(mk)) monthMap.set(mk, emptyMonth(mk, d));
   const byMonth = [...monthMap.values()].sort((a, b) => a.month.localeCompare(b.month));
   const byCategory = [...catMap.values()].sort((a, b) => b.baseMinor - a.baseMinor);
   const byType = [...typeMap.values()].sort((a, b) => b.baseMinor - a.baseMinor);
@@ -532,6 +549,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
     medicalExemptSalesTaxMinor: medicalExemptSalesTax,
     medicalExemptLines,
     medicalExemptUnmatchedRecords,
+    returns,
     byMonth,
     byCategory,
     byType,

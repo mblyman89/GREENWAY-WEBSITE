@@ -61,6 +61,7 @@ import {
   expiredBlockRefusal,
   expiredWarningRefusal,
   expiredWarningNote,
+  expiredSoldNote,
 } from "@/lib/inventory/expired-stock-core";
 import { readExpiredActiveLots } from "@/lib/inventory/expired-stock-store";
 import { lotKeyFromVariantId } from "@/lib/pos/variant-lot-core";
@@ -101,6 +102,8 @@ export type CompletionGateOptions = {
    */
   expiredWarningMode?: "require_ack" | "record";
   expiredWarningAcknowledged?: boolean;
+  /** GW-075: a paid sale is recorded even when it holds stock that must not be sold. Told what to alert the owner about. */
+  onPaidProblem?: (problem: string) => void;
 };
 
 /**
@@ -158,10 +161,13 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
   {
     const today = pacificToday();
     const read = await readExpiredActiveLots(today);
-    if (!read.ok) {
+    if (!read.ok && opts.onPaidProblem) {
+      expiredNote = "The expiry dates could not be read when this paid sale was recorded. Check its products.";
+      opts.onPaidProblem(expiredNote);
+    } else if (!read.ok) {
       return "Sale blocked: the expiry dates of this order's products could not be verified (inventory read failed). Try again; if it persists, contact the administrator.";
     }
-    if (read.lots.length > 0) {
+    if (read.ok && read.lots.length > 0) {
       const index = buildExpiredKeyIndex(
         read.lots,
         today,
@@ -177,7 +183,7 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
         index,
       );
       const blocked = expiredBlockRefusal(verdict);
-      if (blocked) return blocked;
+      if (blocked && !opts.onPaidProblem) return blocked;
       const mode = opts.expiredWarningMode ?? "require_ack";
       const acked = opts.expiredWarningAcknowledged === true;
       if (mode === "require_ack") {
@@ -186,6 +192,11 @@ export async function runCompletionGate(opts: CompletionGateOptions): Promise<st
         expiredNote = expiredWarningNote(verdict, "back_office");
       } else {
         expiredNote = expiredWarningNote(verdict, acked ? "register" : "not_acknowledged");
+        const sold = opts.onPaidProblem ? expiredSoldNote(verdict) : null;
+        if (sold) {
+          opts.onPaidProblem?.(sold);
+          expiredNote = [sold, expiredNote].filter(Boolean).join(" ");
+        }
       }
     }
   }

@@ -33,6 +33,8 @@ import { verifyPin } from "@/lib/security/pin-hash";
 import { isOwnerEmployeeId } from "@/lib/staffing/store";
 import { recordAudit } from "@/lib/auth/audit";
 import { runCompletionGate } from "@/lib/orders/completion-gate";
+import { alertOwnerOnce } from "@/lib/compliance/ccrs-auto-upload-store";
+import { publicSiteOrigin } from "@/lib/site/site-domain-core";
 import { setOrderStatus, getOrder } from "@/lib/orders/orders-store";
 import { registerPickedUpNote } from "@/lib/pos/pickup-progress-core";
 import { shouldWriteDeviceHeartbeat } from "@/lib/pos/device-heartbeat-core";
@@ -108,6 +110,7 @@ import {
   AUTO_RETRY_BATCH_LIMIT,
   lineLoyaltyMinor,
   lineUnitGrams,
+  canFinishExpiredSale,
   replayCompletedAtIso,
   retryDecision,
   specialRateVerdict,
@@ -527,6 +530,28 @@ async function markProcessed(
     .eq("id", ledgerId);
 }
 
+/**
+ * GW-075: a sale the customer already paid for is not in the books while it
+ * is parked, so the owner hears about it straight away, once per sale.
+ * Best-effort: a failed alert never changes what happened to the sale.
+ */
+async function alertParkedPaidSale(admin: ReturnType<typeof createSupabaseAdminClient>, ledgerId: string, clientUuid: string, reason: string): Promise<void> {
+  try {
+    const { data, error } = await admin.from("pos_sale_events").select("event_type").eq("id", ledgerId).maybeSingle();
+    if (error || (data as { event_type?: string } | null)?.event_type !== "sale") return;
+    await alertOwnerOnce(
+      admin,
+      `pos-parked:${clientUuid}`,
+      "A paid register sale did not finish",
+      `A sale rung on a register is waiting on the Exceptions page and is not in your sales, taxes or books yet. Why: ${reason}`,
+      `${publicSiteOrigin(process.env)}/admin/registers/exceptions`,
+      "Open the Exceptions page",
+    );
+  } catch {
+    /* the parked sale still shows on the Exceptions page */
+  }
+}
+
 async function markException(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   ledgerId: string,
@@ -538,6 +563,7 @@ async function markException(
     .from("pos_sale_events")
     .update({ status: "exception", exception_reason: reason.slice(0, 1000), ...patch })
     .eq("id", ledgerId);
+  await alertParkedPaidSale(admin, ledgerId, clientUuid, reason);
   return { clientUuid, status: "exception", reason, ...(patch.order_id ? { orderId: patch.order_id } : {}) };
 }
 
@@ -714,6 +740,9 @@ async function processSale(
   // customer's points. When the sale is ALSO medical, the recognition card's
   // customer is authoritative; a mismatch is an exception because points
   // would otherwise land on the wrong person.
+  // GW-075: the customer has paid and left. A points problem is written on the
+  // sale and the owner is told; it never stops the sale from being recorded.
+  const paidProblems: string[] = [];
   let loyaltyCustomerId: string | null = null;
   if (sale.loyalty) {
     const { data: customer } = await admin
@@ -721,23 +750,13 @@ async function processSale(
       .select("id")
       .eq("id", sale.loyalty.customerId)
       .maybeSingle<{ id: string }>();
+    const otherPerson = Boolean(customer && medicalAuth && medicalAuth.customer_id !== customer.id);
     if (!customer) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty sale: customer ${sale.loyalty.customerId} ("${sale.loyalty.memberLabel}") no longer exists — the profile was deleted or merged after the register attached it. Re-ring the sale with the correct member, then resolve this exception.`,
-      );
+      paidProblems.push(`The member "${sale.loyalty.memberLabel}" was deleted or merged after the register attached them, so this sale earned no points.`);
+    } else if (otherPerson) {
+      paidProblems.push(`The member "${sale.loyalty.memberLabel}" is not the person on the recognition card, so no points were given to them.`);
     }
-    if (medicalAuth && medicalAuth.customer_id !== customer.id) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty sale: the attached member ("${sale.loyalty.memberLabel}") is a different customer than the recognition-card holder — points would land on the wrong person. Re-ring with the card holder's own profile, then resolve this exception.`,
-      );
-    }
-    loyaltyCustomerId = customer.id;
+    if (customer && !otherPerson) loyaltyCustomerId = customer.id;
   }
 
   // Task AM-B — loyalty redemption applied at the register: resolve the
@@ -749,6 +768,8 @@ async function processSale(
   // per-line reductions sum to appliedMinor).
   let redemptionRow: { id: string; code: string; account_id: string; value_minor: number } | null = null;
   if (sale.loyaltyRedemption) {
+    const off = `$${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)}`;
+    let problem: string | null = null;
     // D170 O15b — a reward the register minted OFFLINE from its saved member
     // book has no row yet: issue it now with the device's exact id + code,
     // but ONLY if the member's LIVE balance still covers it (the same rule
@@ -761,60 +782,28 @@ async function processSale(
         points: sale.loyaltyRedemption.offlineIssued.rewardPoints,
         actorId: null,
       });
-      if (!minted.ok) {
-        return markException(
-          admin,
-          ledgerId,
-          envelope.clientUuid,
-          `Offline loyalty reward ${sale.loyaltyRedemption.code} could not be honored at sync: ${minted.error} The customer got $${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} off while the register was offline — review, then resolve this exception.`,
-        );
-      }
+      if (!minted.ok) problem = `Offline reward ${sale.loyaltyRedemption.code} could not be taken from the member's points: ${minted.error}`;
     }
     const { data: row } = await admin
       .from("loyalty_redemptions")
       .select("id, code, status, value_minor, account_id, points")
       .eq("id", sale.loyaltyRedemption.redemptionId)
       .maybeSingle<{ id: string; code: string; status: string; value_minor: number; account_id: string; points: number }>();
-    if (!row) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty redemption ${sale.loyaltyRedemption.redemptionId} does not exist — the discount cannot be honored. Re-ring the sale, then resolve this exception.`,
-      );
+    if (problem === null) {
+      if (!row) problem = `Loyalty code ${sale.loyaltyRedemption.code} does not exist.`;
+      else if (row.code !== sale.loyaltyRedemption.code) problem = `Loyalty code mismatch: the register saw ${sale.loyaltyRedemption.code}, the record holds ${row.code}.`;
+      else if (row.status !== "issued") problem = `Loyalty code ${row.code} is ${row.status}: it was used, cancelled or expired after the register applied it.`;
     }
-    if (row.code !== sale.loyaltyRedemption.code) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty redemption code mismatch (device saw ${sale.loyaltyRedemption.code}, row holds ${row.code}) — refused.`,
-      );
+    if (problem === null && row) {
+      // D137: a reward row (150 / 300 pts) is a PERCENT, so the ceiling is the
+      // percent of the regular prices; the old fixed-value check stays only for
+      // a code from the retired $0.10-per-point program.
+      const rowReward = redemptionReward({ points: row.points });
+      const ceiling = rowReward ? maxRewardOffMinor(sale.lines, rowReward) : row.value_minor;
+      if (sale.loyaltyRedemption.appliedMinor > ceiling) problem = `Loyalty code ${row.code}${rowReward ? ` (${rewardShortLabel(rowReward)})` : ""} allows at most $${(ceiling / 100).toFixed(2)} off this sale.`;
+      else redemptionRow = { id: row.id, code: row.code, account_id: row.account_id, value_minor: row.value_minor };
     }
-    if (row.status !== "issued") {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty code ${row.code} is ${row.status} — it was used, cancelled, or expired after the register applied it. Re-ring the sale, then resolve this exception.`,
-      );
-    }
-    // D137: a reward row (150 / 300 pts) is a PERCENT, so the ceiling is the
-    // percent of the regular prices; the old fixed-value check stays only for
-    // a code from the retired $0.10-per-point program.
-    const rowReward = redemptionReward({ points: row.points });
-    const ceiling = rowReward ? maxRewardOffMinor(sale.lines, rowReward) : row.value_minor;
-    if (sale.loyaltyRedemption.appliedMinor > ceiling) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        rowReward
-          ? `Loyalty reward ${row.code} (${rewardShortLabel(rowReward)}) can take at most $${(ceiling / 100).toFixed(2)} off this sale but the register applied $${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} — refused.`
-          : `Loyalty code ${row.code} is worth $${(row.value_minor / 100).toFixed(2)} but the register applied $${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} — refused.`,
-      );
-    }
-    redemptionRow = { id: row.id, code: row.code, account_id: row.account_id, value_minor: row.value_minor };
+    if (problem) paidProblems.push(`${problem} The customer already got ${off} off, so the sale is recorded at what they paid and no points were taken.`);
   }
 
   // SLICE 28 — special discount (employee/industry/veteran) applied at the
@@ -1244,47 +1233,41 @@ async function processSale(
       .eq("id", redemptionRow.id)
       .eq("status", "issued")
       .select("id");
+    let points: string | null = null;
     if (!claimed || claimed.length === 0) {
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty code ${redemptionRow.code} was just used elsewhere — it can only be redeemed once. Re-ring the sale, then resolve this exception.`,
-        { order_id: order.id },
-      );
+      points = `Loyalty code ${redemptionRow.code} was used on another sale at the same moment, so it was not taken again.`;
+    } else {
+      const { error: loyaltyHeaderError } = await admin
+        .from("orders")
+        .update({
+          loyalty_kind: "code",
+          loyalty_redemption_id: redemptionRow.id,
+          loyalty_code: redemptionRow.code,
+          loyalty_discount_minor_units: sale.loyaltyRedemption.appliedMinor,
+        })
+        .eq("id", order.id);
+      if (loyaltyHeaderError) {
+        // Give the code back: never strand a used code on a sale that can't show it.
+        await admin
+          .from("loyalty_redemptions")
+          .update({ status: "issued", redeemed_at: null, redeemed_order_id: null })
+          .eq("id", redemptionRow.id)
+          .eq("status", "redeemed")
+          .eq("redeemed_order_id", order.id);
+        points = `Loyalty code ${redemptionRow.code} could not be written on the order (${loyaltyHeaderError.message}).`;
+      }
     }
-    const { error: loyaltyHeaderError } = await admin
-      .from("orders")
-      .update({
-        loyalty_kind: "code",
-        loyalty_redemption_id: redemptionRow.id,
-        loyalty_code: redemptionRow.code,
-        loyalty_discount_minor_units: sale.loyaltyRedemption.appliedMinor,
-      })
-      .eq("id", order.id);
-    if (loyaltyHeaderError) {
-      // Release the claim we just took — never strand a consumed code on an
-      // order that can't record it (pre-0116 databases land here).
-      await admin
-        .from("loyalty_redemptions")
-        .update({ status: "issued", redeemed_at: null, redeemed_order_id: null })
-        .eq("id", redemptionRow.id)
-        .eq("status", "redeemed")
-        .eq("redeemed_order_id", order.id);
-      return markException(
-        admin,
-        ledgerId,
-        envelope.clientUuid,
-        `Loyalty redemption could not be recorded on the order (${loyaltyHeaderError.message}) — apply migration 0116, then resolve this exception.`,
-        { order_id: order.id },
-      );
+    if (points) {
+      paidProblems.push(`${points} The customer already got $${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} off, so the sale is recorded at what they paid.`);
+      await admin.from("order_lines").update({ loyalty_discount_minor_units: 0 }).eq("order_id", order.id);
+    } else {
+      await admin.from("order_events").insert({
+        order_id: order.id,
+        event_type: "note",
+        note: `Loyalty code ${redemptionRow.code} applied at the register ($${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} off).`,
+        actor_label: `POS · ${employeeName}`,
+      });
     }
-    await admin.from("order_events").insert({
-      order_id: order.id,
-      event_type: "note",
-      note: `Loyalty code ${redemptionRow.code} applied at the register ($${(sale.loyaltyRedemption.appliedMinor / 100).toFixed(2)} off).`,
-      actor_label: `POS · ${employeeName}`,
-    });
   }
 
   // ── The compliance gate (B1): the IDENTICAL 8-step sequence the back
@@ -1303,9 +1286,11 @@ async function processSale(
     hoursAt: envelope.occurredAt,
     // Fix Phase 1.6b (G-24, D36): the register asked the budtender to
     // acknowledge any expired (non-edible) item; the gate records it on the
-    // order. Expired edibles, tinctures, capsules and RSO are still refused.
+    // order. GW-075: expired edibles, tinctures, capsules and RSO are kept off
+    // the register menu; one already paid for is recorded and the owner is told.
     expiredWarningMode: "record",
     expiredWarningAcknowledged: sale.expiredWarningAck === true,
+    onPaidProblem: (p) => paidProblems.push(p),
   });
   if (refusal) {
     await recordAudit({
@@ -1341,6 +1326,34 @@ async function processSale(
       `Order passed the gate but the status write failed${completed.refusal ? `: ${completed.refusal}` : "."}`,
       { order_id: order.id },
     );
+  }
+
+  // GW-075: the sale is in the books. Anything a rule would have refused
+  // before payment is written on the order and sent to the owner now.
+  if (paidProblems.length > 0) {
+    const text = paidProblems.join(" ");
+    const { error: noteError } = await admin.from("order_events").insert({
+      order_id: order.id,
+      event_type: "note",
+      note: `Needs the owner's eyes: ${text}`.slice(0, 2000),
+      actor_label: `POS · ${employeeName}`,
+    });
+    await recordAudit({
+      actorId: null,
+      actorEmail: `pos-device:${device.id}`,
+      action: "pos.paid_sale_problem",
+      entityType: "order",
+      entityId: order.id,
+      after: { problems: paidProblems, clientUuid: envelope.clientUuid, ...(noteError ? { noteError: noteError.message } : {}) },
+    });
+    await alertOwnerOnce(
+      admin,
+      `pos-paid-problem:${envelope.clientUuid}`,
+      "A finished sale needs your eyes",
+      `The customer paid, so the sale is recorded. ${text}`,
+      `${publicSiteOrigin(process.env)}/admin/orders`,
+      "Open Orders",
+    ).catch(() => "error");
   }
 
   // Register S5 — employee pay-later: open the product loan (idempotent by
@@ -2457,6 +2470,84 @@ export async function retryPosException(
     .eq("id", id)
     .then(() => {}, () => {});
   return { ok: true, status: "processed", orderId: ack.orderId ?? null };
+}
+
+/**
+ * GW-075: finish a paid sale that was parked because it held expired stock.
+ * The order is already built, so nothing is rung twice: the same gate runs
+ * (recalls, hours, limits and medical rules still refuse), the order completes
+ * on the day the money moved, and the expired note stays on the order.
+ */
+export async function finishExpiredParkedSale(id: string, by: { actorId: string; actorLabel: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not configured." };
+  const admin = createSupabaseAdminClient();
+  const { data: raw, error } = await admin
+    .from("pos_sale_events")
+    .select("id, event_type, order_id, status, exception_reason, client_uuid, register_id, employee_id, occurred_at, payload")
+    .eq("id", id)
+    .maybeSingle<{ id: string; event_type: string; order_id: string | null; status: string; exception_reason: string | null; client_uuid: string; register_id: string; employee_id: string; occurred_at: string; payload: unknown }>();
+  if (error) return { ok: false, error: error.message };
+  if (!raw?.order_id || !canFinishExpiredSale({ status: raw.status, eventType: raw.event_type, orderId: raw.order_id, exceptionReason: raw.exception_reason })) {
+    return { ok: false, error: "This one can't be finished here. Reload the page and read its reason." };
+  }
+  const order = await getOrder(raw.order_id);
+  if (!order) return { ok: false, error: "The order for this sale could not be read. Try again in a minute." };
+  if (order.status === "cancelled" || order.status === "no_show") return { ok: false, error: "The order was cancelled, so there is nothing to finish." };
+  const problems: string[] = [];
+  if (order.status !== "completed") {
+    const refusal = await runCompletionGate({
+      orderId: order.id,
+      actorId: by.actorId,
+      overridePermitted: false,
+      overrideReason: null,
+      hoursAt: raw.occurred_at,
+      expiredWarningMode: "record",
+      expiredWarningAcknowledged: true,
+      onPaidProblem: (p) => problems.push(p),
+    });
+    if (refusal) return { ok: false, error: refusal };
+    const done = await setOrderStatus(order.id, "completed", {
+      actorId: by.actorId,
+      actorLabel: by.actorLabel,
+      note: `Paid register sale finished from Exceptions by ${by.actorLabel}. ${problems.join(" ")}`.trim().slice(0, 1500),
+      completedAtIso: replayCompletedAtIso(raw.occurred_at, Date.now()),
+    });
+    if (!done.ok) return { ok: false, error: done.refusal ?? "The order could not be completed. Try again in a minute." };
+  }
+  const sale = raw.payload as PosSalePayload;
+  if (sale?.specialDiscount) {
+    const sd = sale.specialDiscount;
+    const recorded = await recordSpecialDiscountUse({
+      kind: sd.kind,
+      cashierEmployeeId: raw.employee_id,
+      registerId: raw.register_id,
+      beneficiaryEmployeeId: sd.beneficiaryEmployeeId ?? null,
+      approvedByEmployeeId: sd.approvedByEmployeeId ?? null,
+      companyName: sd.companyName ?? null,
+      militaryIdChecked: sd.militaryIdChecked === true,
+      customerId: sd.customerId ?? null,
+      subtotalMinor: sale.subtotalMinor,
+      discountMinor: sd.appliedMinor,
+      clientUuid: raw.client_uuid,
+      orderId: order.id,
+    });
+    if (!recorded.ok) problems.push("The special discount could not be added to its log.");
+  }
+  await markProcessed(admin, id, { order_id: order.id });
+  const { error: noteError } = await admin
+    .from("pos_sale_events")
+    .update({ resolved_by: by.actorId, resolved_at: new Date().toISOString(), resolution_note: `Paid sale finished by ${by.actorLabel}. Earlier reason: ${raw.exception_reason ?? "(none)"}`.slice(0, 1000) })
+    .eq("id", id);
+  await recordAudit({
+    actorId: by.actorId,
+    actorEmail: null,
+    action: "pos.paid_sale_finished",
+    entityType: "order",
+    entityId: order.id,
+    before: { status: order.status, reason: raw.exception_reason },
+    after: { problems, clientUuid: raw.client_uuid, ...(noteError ? { noteError: noteError.message } : {}) },
+  });
+  return { ok: true };
 }
 
 export type AutoRetryResult = {

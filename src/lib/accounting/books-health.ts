@@ -13,6 +13,7 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pacificToday } from "@/lib/reports/timezone";
+import { readRefundDaysWithoutEntry } from "@/lib/accounting/refund-catch-up-service";
 import { readUnbooked } from "@/lib/accounting/unbooked-sales-store";
 import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
 import { listTransferProposals } from "@/lib/accounting/intercompany-service";
@@ -289,7 +290,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, refundGaps] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -297,6 +298,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readPayrollRates(db, todayIso)),
     safe(() => readPayrollMoney(db, todayIso)),
     safe(() => readOpenMonths(since, todayIso)),
+    safe(() => readRefundDaysWithoutEntry(db, todayIso)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -305,6 +307,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     chartFlags,
     drafts,
     unmatchedBank,
+    refundDaysMissing: "error" in refundGaps ? refundGaps : { days: refundGaps.map((g) => g.day), totalCents: refundGaps.reduce((s, g) => s + g.refundCents, 0) },
     refusedSales: "error" in refused ? refused : { count: refused.length, totalCents: refused.reduce((s, r) => s + r.totalCents, 0) },
     unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },
     intercompanyOpen,

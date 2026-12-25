@@ -4,6 +4,8 @@
  * Runs the embedded self-tests of the PURE compliance/money modules. Exits
  * non-zero on any failure. Run with:  npx tsx scripts/compliance/run-pure-selftests.ts
  */
+import { __runReturnDeductionTests } from "@/lib/tax/return-deductions-core";
+import { __runRefundCatchUpTests } from "@/lib/accounting/refund-catch-up-core";
 import { __runOrderPricingTests } from "../../src/lib/orders/order-pricing-core";
 import { __pinSaleDayForTests, __runSalesTaxScheduleCoreTests } from "../../src/lib/tax/sales-tax-schedule-core";
 import { __runTaxBaseCoreTests } from "../../src/lib/reports/tax-base-core";
@@ -1646,7 +1648,9 @@ __runLiquidVolumeTests();
   // THREW THE RESULT AWAY: a suite reporting failures would have been read as
   // a pass. Getting this wrong ships an invalid menu to Leafly, Leafly rejects
   // the batch, and the store's Leafly menu goes dark with nobody told.
-  assertRan("leafly-payload-core", __runLeaflyPayloadTests(), 215);
+
+assertRan("return-deductions", __runReturnDeductionTests(), 12);
+assertRan("refund-catch-up", __runRefundCatchUpTests(), 5);  assertRan("leafly-payload-core", __runLeaflyPayloadTests(), 215);
   assertRan("leafly-payload-validate-core", __runLeaflyPayloadValidateTests(), 124);
   assertRan("leafly-orderability-core", __runLeaflyOrderabilityTests(), 50);
   // Raised from 82 to 95 in SLICE L-19: the scope-aware reconciliation added

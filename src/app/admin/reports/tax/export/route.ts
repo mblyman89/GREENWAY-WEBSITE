@@ -56,6 +56,9 @@ const MONTH_COLUMNS: TableColumn[] = [
   { key: "exciseTax", header: "Excise tax", type: "currency" },
   { key: "totalTax", header: "Total tax", type: "currency" },
   { key: "orders", header: "Orders", type: "integer" },
+  { key: "returnsBase", header: "Returns to deduct (sales)", type: "currency" },
+  { key: "returnsSalesTax", header: "Returns to deduct (sales tax)", type: "currency" },
+  { key: "returnsExcise", header: "Returns to deduct (excise)", type: "currency" },
 ];
 
 export async function GET(request: Request) {
@@ -75,14 +78,14 @@ export async function GET(request: Request) {
 
   let spec: WorkbookSpec;
   if (view === "bo") {
-    const bo = await getBoTaxReport({ retailBaseCents: report.totalBaseMinor, fromDate: range.fromDate, toDate: range.toDate });
+    const bo = await getBoTaxReport({ retailBaseCents: Math.max(0, report.totalBaseMinor - report.returns.baseMinor), fromDate: range.fromDate, toDate: range.toDate });
     if (bo.problems.length > 0) {
       // A filing export is never built on a partial read.
       return new Response(`B&O export refused: ${bo.problems.join(" ")}`, { status: 409 });
     }
     const rows: TableRow[] = bo.lines.map((l) => ({
       classification: l.label,
-      source: l.classification === "retailing" ? "In-store sales (pre-tax, cannabis + non-cannabis)" : "ATM surcharge income",
+      source: l.classification === "retailing" ? "In-store sales (pre-tax, cannabis + non-cannabis, after returns)" : "ATM surcharge income",
       gross: l.grossCents,
       rate: (l.rate / 1_000_000).toFixed(6),
       tax: l.taxCents,
@@ -153,6 +156,9 @@ export async function GET(request: Request) {
       exciseTax: r.exciseTaxMinor,
       totalTax: r.totalTaxMinor,
       orders: r.orders,
+      returnsBase: r.returns.baseMinor,
+      returnsSalesTax: r.returns.salesTaxMinor,
+      returnsExcise: r.returns.exciseTaxMinor,
     }));
     const totals: TableRow = {
       month: "TOTAL",
@@ -164,6 +170,9 @@ export async function GET(request: Request) {
       exciseTax: report.exciseTaxMinor,
       totalTax: report.totalTaxMinor,
       orders: report.orders,
+      returnsBase: report.returns.baseMinor,
+      returnsSalesTax: report.returns.salesTaxMinor,
+      returnsExcise: report.returns.exciseTaxMinor,
     };
     spec = {
       filename: `greenway_wa_tax_by_month_${stamp}`,

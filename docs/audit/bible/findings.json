@@ -160,7 +160,7 @@
     "severity": "LOW",
     "chapter": "17-sales-to-ledger.md",
     "title": "Two completed sales have no ledger entry ($76.20)",
-    "status": "OPEN",
+    "status": "FIXED (PR #2052)",
     "anchors": [
       "src/lib/accounting/sale-posting-service.ts",
       "src/lib/orders/orders-store.ts#postSaleForOrder"
@@ -762,7 +762,7 @@
     "severity": "CRITICAL",
     "chapter": "17-sales-to-ledger.md",
     "title": "Refunds have never reached the ledger",
-    "status": "OPEN",
+    "status": "FIXED (PR #2052); drafts are made the next morning, the owner approves them",
     "anchors": [
       "src/lib/accounting/refund-posting-service.ts#draftRefundsForDay",
       "src/app/admin/books/drafts/actions.ts#draftRefundsForDay",
@@ -791,7 +791,7 @@
     "severity": "CRITICAL",
     "chapter": "17-sales-to-ledger.md",
     "title": "Seven sales that customers paid for never completed",
-    "status": "OPEN",
+    "status": "FIXED (PR #2052)",
     "anchors": [
       "src/lib/orders/completion-gate.ts#expiredBlockRefusal",
       "src/lib/orders/completion-gate.ts#runCompletionGate",
@@ -1531,7 +1531,7 @@
     "severity": "MODERATE",
     "chapter": "22-taxes.md",
     "title": "The DOR figures do not subtract refunds, but the LIQ-1295 does",
-    "status": "OPEN",
+    "status": "FIXED (PR #2052)",
     "anchors": [
       "src/lib/reports/wa-tax.ts",
       "src/lib/compliance/excise-return.ts#computeExciseReturnForMonth",

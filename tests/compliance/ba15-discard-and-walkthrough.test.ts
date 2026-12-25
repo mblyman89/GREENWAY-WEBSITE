@@ -23,7 +23,7 @@ const ID = "631967ef-1c7b-41b7-b69a-888a57f927b3";
 function green(over: Partial<BooksHealthFacts> = {}): BooksHealthFacts {
   return {
     todayIso: "2027-01-20", trialBalance: [], chartFlags: [], drafts: [], unmatchedBank: [],
-    refusedSales: { count: 0, totalCents: 0 }, unbilledManifests: { count: 0, examples: [] }, intercompanyOpen: { count: 0, oldest: null },
+    refundDaysMissing: { days: [], totalCents: 0 }, refusedSales: { count: 0, totalCents: 0 }, unbilledManifests: { count: 0, examples: [] }, intercompanyOpen: { count: 0, oldest: null },
     shelf: { shelfCents: 0, openingPosted: true }, taxRates: { level: "ok", problems: [] },
     cutover: { cutoverDate: "2026-11-01", parallelEnd: "2026-12-31", greenwayOpeningPosted: true },
     drawers: { noEntry: [], notReconciled: [] }, payeesToSetUp: [],

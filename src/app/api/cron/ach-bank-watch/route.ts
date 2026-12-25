@@ -44,6 +44,7 @@ import { resolveNotifyContacts } from "@/lib/payments/ach-authorization-core";
 import { resendOpsMailer } from "@/lib/payments/ach-ops-store";
 import { opsSiteUrl } from "@/lib/payments/ach-ops-ui-core";
 import { escapeHtml } from "@/lib/pos/cutover-watch-core";
+import { catchUpBooks } from "@/lib/accounting/refund-catch-up-service";
 import { recordApprovedPayees } from "@/lib/accounting/bank-expense-service";
 import { pacificDayKey } from "@/lib/reports/timezone";
 
@@ -109,6 +110,9 @@ export async function GET(req: NextRequest) {
     errors: [e instanceof Error ? e.message : "filing failed"],
   }));
 
+  // GW-074 / GW-045: refund days and sales the books never got.
+  const books = await catchUpBooks();
+
   // 2. build the watch
   const load = await loadBankWatch(day);
   const report = buildBankWatch(load.input);
@@ -128,8 +132,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const summary = { ok: true, day, synced, counts: report.counts, problems: load.problems.length, vendorRules };
-  if (!planned) return NextResponse.json({ ...summary, emailed: false }, { status: vendorRules.ok ? 200 : 500 });
+  const summary = { ok: true, day, synced, counts: report.counts, problems: load.problems.length, vendorRules, books };
+  if (!planned) return NextResponse.json({ ...summary, emailed: false }, { status: vendorRules.ok && books.ok ? 200 : 500 });
 
   const to = resolveNotifyContacts(process.env).contacts.michael.email;
   const db = createSupabaseAdminClient();
@@ -152,7 +156,7 @@ export async function GET(req: NextRequest) {
       await db.from("compliance_reminder_log").delete().eq("dedupe_key", planned.dedupeKey);
     }
   }
-  return NextResponse.json({ ...summary, emailed, emailError }, { status: emailError === null && vendorRules.ok ? 200 : 500 });
+  return NextResponse.json({ ...summary, emailed, emailError }, { status: emailError === null && vendorRules.ok && books.ok ? 200 : 500 });
 }
 
 // Vercel Cron uses GET. POST runs the same path.

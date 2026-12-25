@@ -216,14 +216,14 @@
 - **What:** The code that turns a day's refunds into an entry is written and tested, but the only thing that calls it is a button on the Drafts page. It has never been pressed. No scheduled job and no sale step does it.
 - **Why it matters:** Revenue, excise and sales tax are overstated by every refund, and till cash in the books is higher than the real cash.
 - **Recommendation:** Today, no code: press the button for each refund day. The list of days is in s3_returns; the page shows them. Then post refunds at the moment they happen, the way postSaleForOrder does for sales, using the same day function so there is one path. Cost side: a restocked item goes back to inventory at its original cost; a destroyed item does not (see GW-078). Add a daily catch-up and a Books Health line: 'refunds without an entry'.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2052); drafts are made the next morning, the owner approves them
 
 ### GW-075 — Seven sales that customers paid for never completed
-- **Where:** `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`; `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`; `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`; `src/lib/orders/completion-gate.ts:113` · `runCompletionGate`; `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** The register lets the clerk sell the item and takes the money. When the sale reaches the server, the completion check refuses an expired edible and parks the sale. The money is in the drawer but there is no completed order, no ledger entry, no CCRS row and no stock reduction.
 - **Why it matters:** Cash without a sale, unreported excise and sales tax, and a state report that is short. The check protects the state's rule against expired edibles, but it runs too late to protect anything.
 - **Recommendation:** First run docs/sql false-expiry fix (dry run, then real), then finish the seven from Sync Exceptions. Refuse BEFORE payment: the register menu already carries expired lots. Block an expired edible at scan with a manager message, online and offline. After payment never refuse. Complete the sale, record the violation, and alert the owner, because the product already left the store. This matches 'Everything must sell. No exceptions. We will fix it all later.' Same for loyalty checks: complete the sale and record the points problem.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2052)
 
 ### GW-079 — The vault in the books only grows: ATM loads and bank deposits never take cash out of it
 - **Where:** `src/lib/accounting/cash-moves-service.ts:48` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:171` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
@@ -1225,21 +1225,21 @@
 - **Status:** OPEN
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
-- **Where:** `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:438` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:278` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:425` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:278` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
 - **What:** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
 - **Why it matters:** A zero or short return looks finished. The warning is text the owner can miss.
 - **Recommendation:** If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts. Disable the export and sign-off buttons while there is a read failure. Surface the failed insert in `logExciseReturnBatch`. Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`.
 - **Status:** OPEN
 
 ### GW-107 — The DOR figures do not subtract refunds, but the LIQ-1295 does
-- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:98` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:100` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
 - **What:** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.
 - **Why it matters:** The store overpays sales tax and B&O by a little each month, and the two returns do not agree with each other or with a ledger that books refunds.
 - **Recommendation:** Subtract refunds in wa-tax.ts using the same reader the excise return uses. Do not write a second one. Date basis must match GW-074 (refund day). Show returns as their own deduction line, because the DOR return asks for deductions separately. A partial refund is NOT automatically deductible under WAC 458-20-278. Flag it for review.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2052)
 
 ### GW-108 — No tax payment has ever been booked, so the tax liability only grows
-- **Where:** `src/lib/accounting/excise-remit-service.ts`; `src/lib/accounting/wa-dor-service.ts:73` · `fileDorPayment`; `src/lib/accounting/wa-dor-service.ts:51` · `accrueBo`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/accounting/excise-remit-service.ts`; `src/lib/accounting/wa-dor-service.ts:82` · `fileDorPayment`; `src/lib/accounting/wa-dor-service.ts:60` · `accrueBo`. Fix card: `bible/22-taxes.md`.
 - **What:** The doors to book the LIQ-1295 payment, the DOR payment and the B&O accrual exist and are correct, but none has been used. The November LIQ-1295 has no payment confirmation number, and the door waits for one.
 - **Why it matters:** The balance sheet shows every dollar of excise and sales tax since 11/1 as still owed, even after it is paid.
 - **Recommendation:** No code change needed to use the doors. Enter the confirmation numbers and book them. Add a Books Health line: 'a filed return has no payment entry' after 5 days.
@@ -1651,7 +1651,7 @@
 - **What:** GWY-73CCE8 ($51.20) was refused by the books and GWY-PMLA3F ($25.00) was never sent. The sale screen does not stop for a posting failure, which is right, but nothing retries it by itself.
 - **Why it matters:** This is the entire difference in tie-out 1.
 - **Recommendation:** Repost both on /admin/books/unbooked-sales. Add a daily retry of completed orders without an entry (the exception-retry job is the natural home).
-- **Status:** OPEN
+- **Status:** FIXED (PR #2052)
 
 ### GW-046 — The store's checking account pays a personal Visa
 - **Where:** `src/lib/accounting`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1979,7 +1979,7 @@
 <!-- AUDIT-2026-12:START HARDENING, generated: edit bible/findings.json -->
 
 ### GW-077 — The completion check does not look at lab results
-- **Where:** `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/orders/completion-gate.ts:113` · `runCompletionGate`; `src/app/api/pos/menu/route.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** A comment in the menu route says the completion gate stops a sale of a lot that failed testing. It does not: nothing in the gate reads lab results. If reading lab results fails while the menu is built, those lots are still offered.
 - **Why it matters:** Selling a lot that failed testing would break WAC 314-55-102. Nothing has failed so far, so this is a missing backstop, not an event.
 - **Recommendation:** In the menu route, treat a failed lab read as 'unknown' and show the lot with a warning, but block a known fail. In the gate, record (not refuse, after payment) a sale of a failed lot and alert. Correct the comment. List the 63 lots with an empty result for the owner to check against the certificate.

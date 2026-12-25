@@ -187,8 +187,8 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 **Anchors**
 
-- `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`
-- `src/lib/compliance/excise-return.ts:438` · `logExciseReturnBatch`
+- `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`
+- `src/lib/compliance/excise-return.ts:425` · `logExciseReturnBatch`
 - `src/lib/reports/tax.ts:278` · `getTaxSettings`
 
 **What happens.** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
@@ -213,13 +213,13 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 ### 🟠 GW-107: The DOR figures do not subtract refunds, but the LIQ-1295 does
 
-**Status:** OPEN
+**Status:** FIXED (PR #2052)
 
 **Anchors**
 
 - `src/lib/reports/wa-tax.ts`
-- `src/lib/compliance/excise-return.ts:130` · `computeExciseReturnForMonth`
-- `src/lib/compliance/taxes-owed-core.ts:98` · `buildTaxMonths`
+- `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`
+- `src/lib/compliance/taxes-owed-core.ts:100` · `buildTaxMonths`
 
 **What happens.** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.
 
@@ -248,8 +248,8 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 **Anchors**
 
 - `src/lib/accounting/excise-remit-service.ts`
-- `src/lib/accounting/wa-dor-service.ts:73` · `fileDorPayment`
-- `src/lib/accounting/wa-dor-service.ts:51` · `accrueBo`
+- `src/lib/accounting/wa-dor-service.ts:82` · `fileDorPayment`
+- `src/lib/accounting/wa-dor-service.ts:60` · `accrueBo`
 
 **What happens.** The doors to book the LIQ-1295 payment, the DOR payment and the B&O accrual exist and are correct, but none has been used. The November LIQ-1295 has no payment confirmation number, and the door waits for one.
 
