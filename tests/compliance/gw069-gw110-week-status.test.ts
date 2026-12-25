@@ -65,7 +65,7 @@ describe("GW-069 a held week is not clean", () => {
   it("Books Health is red while a sale is unreported, and unknown when it cannot be read", () => {
     const facts = (ccrs: BooksHealthFacts["ccrs"]) =>
       ({
-        todayIso: "2027-01-05", trialBalance: [], chartFlags: [], drafts: [], unmatchedBank: [],
+        todayIso: "2027-01-05", trialBalance: [], chartFlags: [], drafts: [], unmatchedBank: [], reversedOpen: { error: "x" },
         refusedSales: { error: "x" }, unbilledManifests: { error: "x" }, intercompanyOpen: { error: "x" }, staffTabs: { error: "x" },
         shelf: { error: "x" }, taxRates: { error: "x" }, cutover: { error: "x" }, drawers: { error: "x" }, payeesToSetUp: { error: "x" },
         payrollSetup: { error: "x" }, payrollRates: { error: "x" }, payRuns: { error: "x" }, payrollPayments: { error: "x" }, openMonths: { error: "x" }, ccrs,

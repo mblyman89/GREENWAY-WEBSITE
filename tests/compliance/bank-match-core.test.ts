@@ -861,9 +861,10 @@ describe("date handling", () => {
   });
 
   it("enforces the line in the sand", () => {
-    expect(LINE_IN_THE_SAND).toBe("2026-01-01");
-    expect(isOnOrAfterCutover("2026-01-01")).toBe(true);
-    expect(isOnOrAfterCutover("2025-12-31")).toBe(false);
+    // GW-113: the books began 11/1/2026; January to October belongs to Sage.
+    expect(LINE_IN_THE_SAND).toBe("2026-11-01");
+    expect(isOnOrAfterCutover("2026-11-01")).toBe(true);
+    expect(isOnOrAfterCutover("2026-10-31")).toBe(false);
   });
 
   it("uses no Date object anywhere in the executable code", () => {
@@ -1047,12 +1048,14 @@ describe("source-level drift guards", () => {
     expect(CODE_ONLY).not.toMatch(/process\.env/);
   });
 
-  it("has exactly one import, and it is a type-only import", () => {
+  it("imports only a type and the cut-over date", () => {
     // Purity is easiest to prove at the boundary. A value import would let a
     // side effect in through the front door.
     const imports = CODE_ONLY.match(/^import .*$/gm) ?? [];
-    expect(imports).toHaveLength(1);
-    expect(imports[0]).toMatch(/^import type /);
+    expect(imports).toEqual([
+      'import { CUTOVER_DATE } from "./cutover-core";',
+      'import type { CostClass, EntityCode } from "./ledger-core";',
+    ]);
   });
 
   it("uses no floating-point money helpers", () => {
@@ -1123,8 +1126,9 @@ describe("parity with migration 0189", () => {
   });
 
   it("the cut-over date agrees across both layers", () => {
-    expect(LINE_IN_THE_SAND).toBe("2026-01-01");
-    expect(MIGRATION).toContain("2026-01-01");
+    expect(LINE_IN_THE_SAND).toBe("2026-11-01");
+    const m0396 = readFileSync("supabase/migrations/0396_pairs_and_card_matching.sql", "utf8");
+    expect(m0396).toContain("date := public.gl_cutover_date()");
   });
 });
 

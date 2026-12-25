@@ -81,7 +81,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-072: Any staff login can change or delete sales, inventory and other records directly in the database
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -117,7 +117,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-073: An admin can make himself owner
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -148,7 +148,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-088: A posted ledger line can be moved to another entry
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -174,7 +174,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-123: Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -211,7 +211,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-087: Sick leave requests and the inbound email log can be read by any signed-in account
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -239,7 +239,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-126: Every staff login can read customer birthdays, patient numbers and the Sage upload summaries
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -298,7 +298,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟡 GW-089: Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 

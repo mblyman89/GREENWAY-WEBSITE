@@ -124,7 +124,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🔴 GW-109: After an entry is reversed, the correct version cannot be posted
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -265,13 +265,13 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🟡 GW-114: One half of an entry between two companies can be approved without the other
 
-**Status:** OPEN
+**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
 - `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`
 - `gl_submit_intercompany_pair` (database)
-- `src/app/admin/books/drafts/actions.ts:78` · `postDraftAction`
+- `src/app/admin/books/drafts/actions.ts:80` · `postDraftAction`
 - `src/app/admin/books/drafts/actions.ts:39` · `bulkPostDraftsAction`
 
 **What happens.** Creating the pair is safe: the database writes both drafts in one transaction. But the Drafts screen approves each entry by itself, and gl_post_journal does not look for the partner. If the second approval is refused or forgotten, one company has the entry and the other does not.
@@ -297,7 +297,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🟡 GW-119: Smaller ledger points
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet
 
 **Anchors**
 

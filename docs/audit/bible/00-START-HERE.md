@@ -170,18 +170,18 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🔴 | GW-070 | Federal unemployment tax (FUTA) is calculated about nine times too high | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
-| 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | OPEN |
-| 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | OPEN |
+| 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | OPEN |
 | 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | OPEN |
 | 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | OPEN |
 | 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | OPEN |
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-082 | The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | OPEN |
+| 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | OPEN |
-| 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | OPEN |
-| 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | OPEN |
+| 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
 | 🟠 | GW-043 | 79 draft entries have waited since November | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-044 | Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days | [18](18-drawers-and-cash.md) | OPEN |
@@ -199,7 +199,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | OPEN |
 | 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | OPEN |
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
-| 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | OPEN |
+| 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | OPEN |
 | 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #2047) |
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
@@ -218,10 +218,10 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
-| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | OPEN |
+| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet |
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
-| 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | OPEN |
+| 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | OPEN |
 | 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | FIXED (PR #2045) |
@@ -238,13 +238,13 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-060 | A few display screens can still hide a failed read | [25](25-jobs-and-operations.md) | OPEN |
 | 🟡 | GW-062 | The merchandise company has no books here | [22](22-taxes.md) | OPEN (planned after the audit) |
 | 🟡 | GW-076 | The tax on a sale is worked out two ways that can differ by up to three cents | [17](17-sales-to-ledger.md) | OPEN |
-| 🟡 | GW-089 | Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key | [16](16-database.md) | OPEN |
+| 🟡 | GW-089 | Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟡 | GW-092 | Many cash drops have no witness recorded | [18](18-drawers-and-cash.md) | OPEN |
 | 🟡 | GW-111 | The website price estimator shows medical prices when its settings cannot be read | [17](17-sales-to-ledger.md) | OPEN |
-| 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | OPEN |
+| 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🟡 | GW-117 | The Social Security wage limit defaults to 2026 when the year is not passed | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
-| 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | OPEN |
+| 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet |
 | 🟡 | GW-120 | The books status page is out of date | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-121 | Crypto prices are never saved | [25](25-jobs-and-operations.md) | OPEN |
 | 🟡 | GW-125 | The Leafly webhook key is stored without encryption | [15](15-access.md) | OPEN |

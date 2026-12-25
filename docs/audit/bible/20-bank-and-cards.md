@@ -66,7 +66,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 **Anchors**
 
 - `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`
-- `src/lib/accounting/bank-match-core.ts:397` · `LINE_IN_THE_SAND`
+- `src/lib/accounting/bank-match-core.ts:398` · `LINE_IN_THE_SAND`
 
 **What happens.** Every feed line since 11/1 is unmatched, no rules exist, no opening balance is entered and no reconciliation has been started.
 
@@ -306,12 +306,12 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-113: Bank matching has a fixed start date and leaves out the credit card
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet
 
 **Anchors**
 
 - `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`
-- `src/lib/accounting/bank-match-core.ts:397` · `LINE_IN_THE_SAND`
+- `src/lib/accounting/bank-match-core.ts:398` · `LINE_IN_THE_SAND`
 
 **What happens.** The database function has 2026-01-01 written in it, and it only accepts four cash accounts (10200, 10300, 10400, 10900). The Citi card account 33000 is not among them.
 
