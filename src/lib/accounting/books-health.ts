@@ -31,7 +31,7 @@ import { KIND_SPEC, PAYROLL_STARTS, openObligations, type Obligation } from "@/l
 import { loadPayrollOwing } from "@/lib/payroll/payroll-payment-store";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { tillCloseSourceRef } from "@/lib/registers/drawer-posting-service";
-import { chunkedIn } from "@/lib/supabase/chunked-in";
+import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import {
   buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS,
   type BooksHealthFacts, type BooksHealthReport, type CashOnHand, type DrawerRef, type PaymentDue, type TbRow, type Unread,
@@ -86,6 +86,16 @@ async function readTrialBalance(db: Admin): Promise<TbRow[]> {
 /** How long card-network money can take to reach the bank. */
 const ATM_TRANSIT_DAYS = 5;
 
+type BagRow = { business_day: string; status: string; morning_count_minor: number | null; night_count_minor: number | null };
+
+/** Every row, page by page; a failed page throws instead of reading as "none". */
+const allRows = <T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) =>
+  pagedAll<T>(async (from, to) => {
+    const { data, error } = await page(from, to);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as T[];
+  });
+
 /** GW-079: the vault and the ATM in the books, against the counts and readings. */
 async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string): Promise<CashOnHand> {
   if ("error" in tb) throw new Error(tb.error);
@@ -93,23 +103,22 @@ async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string)
   const transitFrom = new Date(Date.parse(`${todayIso}T00:00:00Z`) - ATM_TRANSIT_DAYS * 86_400_000).toISOString().slice(0, 10);
   const [safeCount, bags, machine, banks, settled] = await Promise.all([
     db.from("safe_counts").select("total_minor").order("counted_at", { ascending: false }).limit(1),
-    db.from("deposit_bags").select("business_day, status, morning_count_minor, night_count_minor").is("sealed_at", null).order("business_day").limit(1000),
+    allRows<BagRow>((from, to) => db.from("deposit_bags").select("id, business_day, status, morning_count_minor, night_count_minor").is("sealed_at", null).order("business_day").order("id").range(from, to)),
     db.from("atm_terminal_status").select("balance_cents").order("captured_at", { ascending: false }).limit(1),
     db.from("plaid_accounts").select("current_balance_cents").eq("role", "atm").eq("active", true),
-    db.from("atm_settlements").select("settlement_total_cents").gte("settlement_date", transitFrom).limit(1000),
+    allRows<{ settlement_total_cents: number }>((from, to) => db.from("atm_settlements").select("id, settlement_total_cents").gte("settlement_date", transitFrom).order("id").range(from, to)),
   ]);
-  for (const r of [safeCount, bags, machine, banks, settled]) if (r.error) throw new Error(r.error.message);
+  for (const r of [safeCount, machine, banks]) if (r.error) throw new Error(r.error.message);
   const count = (safeCount.data ?? [])[0] as { total_minor: number } | undefined;
   if (!count) throw new Error("the safe has never been counted");
-  const open = (bags.data ?? []) as { business_day: string; status: string; morning_count_minor: number | null; night_count_minor: number | null }[];
-  const ready = open.filter((b) => b.status === "counted");
+  const ready = bags.filter((b) => b.status === "counted");
   const machineCents = ((machine.data ?? [])[0] as { balance_cents: number | null } | undefined)?.balance_cents ?? null;
   const bankRows = (banks.data ?? []) as { current_balance_cents: number | null }[];
   const banksKnown = bankRows.length > 0 && bankRows.every((b) => b.current_balance_cents !== null);
   return {
     vaultCents: books("greenway", "10100"),
     safeCountCents: Number(count.total_minor),
-    unsealedBagCents: open.reduce((s, b) => s + Number(b.morning_count_minor ?? b.night_count_minor ?? 0), 0),
+    unsealedBagCents: bags.reduce((s, b) => s + Number(b.morning_count_minor ?? b.night_count_minor ?? 0), 0),
     bagsToSeal: ready.length,
     oldestBag: ready[0]?.business_day ?? null,
     atm:
@@ -119,7 +128,7 @@ async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string)
             booksCents: books("atm", "10300"),
             machineCents: Number(machineCents),
             bankCents: bankRows.reduce((s, b) => s + Number(b.current_balance_cents), 0),
-            inTransitCents: ((settled.data ?? []) as { settlement_total_cents: number }[]).reduce((s, r) => s + Number(r.settlement_total_cents), 0),
+            inTransitCents: settled.reduce((s, r) => s + Number(r.settlement_total_cents), 0),
           },
   };
 }
