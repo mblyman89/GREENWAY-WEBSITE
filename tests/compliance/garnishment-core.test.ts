@@ -692,6 +692,70 @@ describe("many orders on one cheque", () => {
     expect(r.value.totalWithheldCents).toBeLessThanOrEqual(r.value.disposable.disposableCents);
   });
 
+  // GW-129. The limits are on the total, 29 CFR 870.11(b)(2) and RCW 6.27.360(3).
+  describe("the limits apply to the total taken, not to each order", () => {
+    const wages = { federalMilliCentsPerHour: MW_FED_MODERN, stateMilliCentsPerHour: MW_WA_2026 };
+    const twoThousand = pay({ grossCents: 200_000, requiredByLawWithheldCents: 0, workweeksInPeriod: 2 });
+    const cs = (id: string, amountCents: number, second = true) =>
+      order({
+        id,
+        orderKind: "child_support",
+        caseNumber: id,
+        amountCents,
+        supportsSecondFamily: second,
+        arrearsOverTwelveWeeks: false,
+        priority: id === "CS-2" ? 2 : 1,
+      });
+    const run = (orders: ReturnType<typeof order>[]) => {
+      const r = computeAllOrders({ orders, pay: twoThousand, wages });
+      if (!r.ok) throw new Error(JSON.stringify(r.refusals));
+      return r.value;
+    };
+
+    it("two creditors on $2,000.00 take $500.00 together, and the earlier one is first", () => {
+      const v = run([
+        order({ id: "late", caseNumber: "late", amountCents: 90_000, priority: 2 }),
+        order({ id: "early", caseNumber: "early", amountCents: 90_000, priority: 1 }),
+      ]);
+      expect(v.totalWithheldCents).toBe(50_000);
+      expect(v.lines.map((l) => [l.caseNumber, l.withheldCents])).toEqual([["early", 50_000], ["late", 0]]);
+    });
+
+    it("support at 50% leaves nothing for a creditor", () => {
+      const v = run([cs("CS-1", 100_000), order({ id: "c", caseNumber: "c", amountCents: 90_000 })]);
+      expect(v.lines.map((l) => l.withheldCents)).toEqual([100_000, 0]);
+    });
+
+    it("support at 10% leaves the creditor the other 15%", () => {
+      const v = run([cs("CS-1", 20_000), order({ id: "c", caseNumber: "c", amountCents: 90_000 })]);
+      expect(v.lines.map((l) => l.withheldCents)).toEqual([20_000, 30_000]);
+    });
+
+    it("two support orders never pass 50%, and he is told to call the agency", () => {
+      const v = run([cs("CS-1", 80_000, false), cs("CS-2", 80_000, false)]);
+      expect(v.lines.map((l) => l.withheldCents)).toEqual([80_000, 20_000]);
+      expect(v.notes.join(" ")).toMatch(/Division of Child Support/);
+    });
+
+    it("a levy is not capped, but it counts toward the creditor behind it", () => {
+      const v = run([
+        order({ id: "irs", caseNumber: "irs", orderKind: "federal_tax_levy", amountCents: 140_000 }),
+        order({ id: "c", caseNumber: "c", amountCents: 90_000 }),
+      ]);
+      expect(v.lines.map((l) => l.withheldCents)).toEqual([140_000, 0]);
+    });
+
+    it("maintenance orders that all fit are paid in full, not cut to an equal share", () => {
+      const m = (id: string, amountCents: number, priority: number) =>
+        order({ id, caseNumber: id, orderKind: "spousal_support", amountCents, supportsSecondFamily: true, arrearsOverTwelveWeeks: false, priority });
+      expect(run([m("a", 70_000, 1), m("b", 10_000, 2)]).lines.map((l) => l.withheldCents)).toEqual([70_000, 10_000]);
+      // Child support first, then the rest of the 50% is shared.
+      expect(run([cs("CS-1", 60_000), m("a", 70_000, 1), m("b", 10_000, 2)]).lines.map((l) => l.withheldCents)).toEqual([
+        60_000, 30_000, 10_000,
+      ]);
+    });
+  });
+
   it("refuses without a workweek count rather than assuming one week", () => {
     const r = computeAllOrders({
       orders: [order()],
