@@ -89,7 +89,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 - A synced ATM load produces exactly one draft; running the sync again adds none.
 - After seal, clear and load for a test day, vault equals the counted safe.
 
-**Owner does.** Run ba5b (needs the name of the person who recounted 9 bags) and ba5c when asked. Count the safe this week. Fill, seal and record a deposit bag every day.
+**Owner does.** Run ba5b (paste the whole file; nothing to fill in). Say who recounted bags 0017 to 0024, if anyone did, and recount DG62640576 on the screen. Run ba5c when asked. Count the safe this week. Fill, seal and record a deposit bag every day.
 
 ---
 
