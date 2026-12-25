@@ -73,7 +73,6 @@ describe("cultivera-benchmark-report-core", () => {
       lines: [],
       costByOrder: new Map([["a", 500]]),
       returnDays: [],
-      rates,
     });
     const p = ourPeriodTotals(days, "2026-11-01", "2026-11-01", measureIdentities([theirRow("2025-11-01")]));
     expect(p.totals.cost).toBeNull();
@@ -95,7 +94,6 @@ describe("cultivera-benchmark-report-core", () => {
       lines: [{ orderId: "a", quantity: 1000, priceMinor: 1463, regularPriceMinor: null, isCannabis: true, salesExempt: false, exciseExempt: false }],
       costByOrder: new Map([["a", 300000]]),
       returnDays: [],
-      rates,
     });
     const theirs = [theirRow("2025-11-01")];
     const ours = ourPeriodTotals(ourDays, "2026-11-01", "2026-11-01", measureIdentities(theirs));
