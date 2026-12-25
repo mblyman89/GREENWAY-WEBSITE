@@ -53,6 +53,8 @@ export type SaleBookEntry = {
   memberLabel: string | null;
   hasMember: boolean;
   lines: SaleBookLine[];
+  /** GW-091: rung on a staff tab, so no cash came in and none goes back. */
+  tab?: true;
   voided?: true;
 };
 
@@ -91,7 +93,7 @@ export function entryFromSalePayload(clientUuid: string, atIso: string, payload:
   if (lines.length === 0) return null;
   const loyalty = payload.loyalty && typeof payload.loyalty === "object" ? (payload.loyalty as Record<string, unknown>) : null;
   const memberLabel = loyalty && typeof loyalty.memberLabel === "string" ? loyalty.memberLabel.slice(0, 80) : null;
-  return { id: clientUuid, at: atIso, totalMinor: total, memberLabel, hasMember: !!(loyalty && typeof loyalty.customerId === "string"), lines };
+  return { id: clientUuid, at: atIso, totalMinor: total, memberLabel, hasMember: !!(loyalty && typeof loyalty.customerId === "string"), lines, ...(payload.paymentMethod === "employee_tab" ? { tab: true as const } : {}) };
 }
 
 /** Add a sale; drop sales older than the return look-back; dedupe; bound. */
@@ -121,7 +123,7 @@ export function parseSaleBook(raw: string | null | undefined): SaleBook | null {
       if (!s || typeof s !== "object") continue;
       const e = s as Record<string, unknown>;
       if (typeof e.id !== "string" || typeof e.at !== "string" || !Array.isArray(e.lines)) continue;
-      const rebuilt = entryFromSalePayload(e.id, e.at, { totalMinor: e.totalMinor, lines: e.lines, loyalty: e.hasMember ? { customerId: "x", memberLabel: e.memberLabel ?? undefined } : undefined });
+      const rebuilt = entryFromSalePayload(e.id, e.at, { totalMinor: e.totalMinor, lines: e.lines, paymentMethod: e.tab === true ? "employee_tab" : undefined, loyalty: e.hasMember ? { customerId: "x", memberLabel: e.memberLabel ?? undefined } : undefined });
       if (!rebuilt) continue;
       rebuilt.memberLabel = typeof e.memberLabel === "string" ? e.memberLabel : null;
       (e.lines as Record<string, unknown>[]).forEach((l, i) => {
@@ -167,6 +169,7 @@ export function offlineReturnCheck(
 ): { ok: true; daysRemaining: number } | { ok: false; errors: string[] } {
   const errors: string[] = [];
   if (sale.voided) errors.push("This sale was voided, so there is nothing to return.");
+  if (sale.tab) errors.push("This sale is on a staff tab, so this iPad cannot tell whether it was paid. Wait for the connection, then try again.");
   if (policy.loyaltyRequired && !sale.hasMember) {
     errors.push("This sale has no loyalty member on it, and our store policy only allows returns on loyalty purchases. Please politely refuse the return.");
   }
@@ -174,6 +177,11 @@ export function offlineReturnCheck(
   if (!w.ok) errors.push(w.error);
   if (errors.length) return { ok: false, errors };
   return { ok: true, daysRemaining: (w as { daysRemaining: number }).daysRemaining };
+}
+
+/** GW-091: cash an offline void hands back. A staff tab brought none in. */
+export function offlineVoidRefundMinor(sale: SaleBookEntry): number {
+  return sale.tab ? 0 : sale.totalMinor;
 }
 
 /** Why one line cannot come back, or null (product type, nothing left). */
@@ -288,7 +296,7 @@ export function matchOrderLine<T extends { id: string; product_id: string | null
 /** The plain message the manager reads on any reversal exception. */
 export function reversalExceptionReason(p: PosReversalPayload, why: string): string {
   const what = p.kind === "void" ? "void" : "return";
-  return `Offline ${what} of receipt ${bookReceipt(p.saleClientUuid)}: ${why} The cash ($${(p.refundMinor / 100).toFixed(2)}) was already handed back at the counter, approved by ${p.approver.fullName}. Review it.`;
+  return `Offline ${what} of receipt ${bookReceipt(p.saleClientUuid)}: ${why} ${p.refundMinor === 0 ? "No cash was handed back at the counter" : `The cash ($${(p.refundMinor / 100).toFixed(2)}) was already handed back at the counter`}, approved by ${p.approver.fullName}. Review it.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -319,6 +327,10 @@ export function __runOfflineReversalCoreTests(): { passed: number; failed: numbe
   };
   const e = entryFromSalePayload(sid, at, pay)!;
   ok(!!e && e.lines.length === 2 && e.hasMember && e.memberLabel === "Sam K.", "entry from a sale payload");
+  const tabE = entryFromSalePayload(sid, at, { ...pay, paymentMethod: "employee_tab" })!;
+  ok(tabE.tab === true && offlineVoidRefundMinor(tabE) === 0 && offlineVoidRefundMinor(e) === 3000, "GW-091: a staff tab void hands back no cash");
+  ok(!offlineReturnCheck(tabE, policy, at).ok, "GW-091: a staff tab return waits for the connection");
+  ok(parseSaleBook(JSON.stringify(addSaleToBook(null, "r1", tabE, policy, now)))?.sales[0].tab === true, "GW-091: the tab mark survives a restart");
   ok(entryFromSalePayload(sid, at, { totalMinor: 1, lines: [] }) === null, "no lines is unusable");
   ok(bookReceipt(sid) === "66667777", "receipt is the last 8");
   let book = addSaleToBook(null, "r1", e, policy, now);

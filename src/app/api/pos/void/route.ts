@@ -69,6 +69,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
         receiptNumber: s.receiptNumber,
         orderNumber: s.orderNumber,
         totalMinor: s.totalMinor,
+        unpaidTab: s.unpaidTab,
         lines: s.lines.map((l) => ({ productName: l.productName, quantity: l.quantity })),
       },
     });
@@ -107,6 +108,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
 
   return NextResponse.json({
     refundMinor: result.refundMinor,
+    tabMinor: result.tabMinor,
     pointsClawed: result.pointsClawed,
     rewardPointsReturned: result.rewardPointsReturned,
     slipHtml: result.slipHtml,

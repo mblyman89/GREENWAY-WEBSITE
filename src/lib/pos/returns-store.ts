@@ -36,6 +36,8 @@
  */
 import "server-only";
 
+import { FORGIVEN_TAB_RETURN_ERROR, UNPAID_TAB_RETURN_ERROR, tabRefundRule } from "@/lib/pos/employee-loan-core";
+import { readSaleTab } from "@/lib/pos/employee-loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import {
@@ -227,6 +229,15 @@ async function finishLookup(
   if (!verdict.ok) return { ok: false, errors: verdict.errors };
   if (memberCustomerId !== null && !memberOwnsSale(order.customer_id, memberCustomerId)) {
     return { ok: false, errors: [NOT_MEMBERS_SALE_ERROR] };
+  }
+
+  // GW-091: a pay-later staff sale that was never paid has no cash to give back.
+  try {
+    const tab = await readSaleTab(admin, order.id);
+    const rule = tab.isTab ? tabRefundRule(tab.loan) : "cash";
+    if (rule !== "cash") return { ok: false, errors: [rule === "blocked" ? FORGIVEN_TAB_RETURN_ERROR : UNPAID_TAB_RETURN_ERROR] };
+  } catch (err) {
+    return { ok: false, errors: [`${err instanceof Error ? err.message : String(err)} Try again in a minute.`] };
   }
 
   // Member label (privacy-lean, same shape the register shows). Since Fix

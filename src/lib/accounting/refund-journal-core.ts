@@ -28,6 +28,8 @@
  *   DR 32100 Sales tax payable   the sales tax inside the refund, at the rate of the day it was SOLD
  *   CR 10110 Tills               refunds paid out of a drawer
  *   CR 10100 Vault               refunds paid out of the store safe
+ *   CR 12100 Employee Advances   GW-091: a voided staff tab. No cash moved; the
+ *                                person simply no longer owes it.
  *
  * The taxes are pulled out of the refund with the SAME extractTaxes the sale
  * entry used, per category, so a full refund reverses exactly what the sale
@@ -65,6 +67,7 @@ import { INVENTORY_CATEGORIES } from "./coa-core";
 import { LINE_IN_THE_SAND } from "./ledger-core";
 import type { JournalDraft, JournalLineDraft } from "./ledger-core";
 import {
+  EMPLOYEE_TAB_ACCOUNT,
   EXCISE_PAYABLE_ACCOUNT,
   SALES_TAX_PAYABLE_ACCOUNT,
   TILL_ACCOUNT,
@@ -105,7 +108,7 @@ export type RefundInput = {
   /** Cash handed back, tax-inclusive cents. */
   readonly refundCents: number;
   /** Where the cash came from. null = nobody has said yet. */
-  readonly paidFrom: "drawer" | "safe" | null;
+  readonly paidFrom: "drawer" | "safe" | "tab" | null;
   /**
    * The lines the refund belongs to. A return has one line (paidCents =
    * refundCents). A void has every line of the order, and they must add up to
@@ -140,6 +143,8 @@ export type RefundDayTotals = {
   readonly salesTaxCents: number;
   readonly fromDrawerCents: number;
   readonly fromSafeCents: number;
+  /** GW-091: staff tabs cancelled by a void (no cash). */
+  readonly fromTabCents: number;
   readonly returnCount: number;
   readonly voidCount: number;
 };
@@ -229,6 +234,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
   let salesTax = 0;
   let fromDrawer = 0;
   let fromSafe = 0;
+  let fromTab = 0;
   let returnCount = 0;
   let voidCount = 0;
   const rateDays = new Set<string>();
@@ -244,7 +250,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
     else voidCount += 1;
     if (r.refundCents === 0) continue; // nothing went back (an exchange); nothing to book
 
-    if (r.paidFrom !== "drawer" && r.paidFrom !== "safe") {
+    if (r.paidFrom !== "drawer" && r.paidFrom !== "safe" && r.paidFrom !== "tab") {
       return refuse(
         "REFUND_UNTIED",
         `${r.label} paid ${fmt(r.refundCents)} back on ${day} but nobody has said whether that cash came from a drawer or the store safe. ` +
@@ -292,10 +298,11 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
     excise += s.exciseCents;
     salesTax += s.salesTaxCents;
     if (r.paidFrom === "drawer") fromDrawer += r.refundCents;
+    else if (r.paidFrom === "tab") fromTab += r.refundCents;
     else fromSafe += r.refundCents;
   }
 
-  const total = fromDrawer + fromSafe;
+  const total = fromDrawer + fromSafe + fromTab;
   if (total === 0) {
     return refuse("REFUND_NONE", `The returns on ${day} handed back no cash, so there is nothing to draft.`);
   }
@@ -310,6 +317,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
   if (salesTax > 0) push(SALES_TAX_PAYABLE_ACCOUNT, salesTax, `${[...rateDays].sort().join(" and ")} sales tax handed back to customers - no longer owed`);
   if (fromDrawer > 0) push(TILL_ACCOUNT, -fromDrawer, "Refund cash paid out of drawers");
   if (fromSafe > 0) push(VAULT_ACCOUNT, -fromSafe, "Refund cash paid out of the store safe");
+  if (fromTab > 0) push(EMPLOYEE_TAB_ACCOUNT, -fromTab, "Staff tabs cancelled by a void - no cash moved");
 
   const count = returnCount + voidCount;
   const journal: JournalDraft = {
@@ -334,13 +342,14 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
       salesTaxCents: salesTax,
       fromDrawerCents: fromDrawer,
       fromSafeCents: fromSafe,
+      fromTabCents: fromTab,
       returnCount,
       voidCount,
     },
     explanation:
-      `${count} refund${count === 1 ? "" : "s"} on ${day} handed back ${fmt(total)}: ` +
+      `${count} refund${count === 1 ? "" : "s"} on ${day} ${fromTab > 0 ? "reversed" : "handed back"} ${fmt(total)}: ` +
       `${fmt(revenue)} of sales reversed into Returns & Refunds, ${fmt(excise)} excise and ${fmt(salesTax)} sales tax no longer owed, ` +
-      `${fmt(fromDrawer)} out of drawers and ${fmt(fromSafe)} out of the safe.`,
+      `${fmt(fromDrawer)} out of drawers and ${fmt(fromSafe)} out of the safe${fromTab > 0 ? `, and ${fmt(fromTab)} of staff tabs cancelled with no cash moving` : ""}.`,
   };
 }
 
@@ -385,6 +394,14 @@ export function __runRefundJournalCoreTests(): { passed: number; failed: number 
   });
   ok(b.kind === "journal" && !b.journal.lines.some((l) => l.accountCode === "32000"), "no excise for accessories");
   ok(b.kind === "journal" && b.journal.lines.some((l) => l.accountCode === "10100" && l.amountCents === -1093), "safe -> CR 10100");
+
+  const tabbed = buildRefundDayJournal({ businessDay: "2026-10-01", refunds: [ret({ source: "void", paidFrom: "tab" })] });
+  ok(
+    tabbed.kind === "journal" && sum(tabbed.journal) === 0 && tabbed.totals.fromTabCents === 1463 &&
+      tabbed.journal.lines.some((l) => l.accountCode === "12100" && l.amountCents === -1463) &&
+      !tabbed.journal.lines.some((l) => l.accountCode === "10110" || l.accountCode === "10100"),
+    "GW-091: a voided staff tab clears 12100 and touches no cash",
+  );
 
   ok(buildRefundDayJournal({ businessDay: "2026-10-01", refunds: [ret({ paidFrom: null })] }).kind === "refused", "untied refused");
   const untied = buildRefundDayJournal({ businessDay: "2026-10-01", refunds: [ret({ paidFrom: null })] });

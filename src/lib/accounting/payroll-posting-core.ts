@@ -44,7 +44,8 @@
  *                  NO term for voluntary deductions. net-pay-core.ts:414
  *                  meanwhile computes
  *                    net = gross − requiredByLaw.totalCents − garnished − voluntary
- *                  The two agree ONLY while voluntary deductions are empty.
+ *                  The two agree while every voluntary deduction is a staff tab,
+ *                  which travels as the advance (GW-091).
  *
  *   WITHHOLDING.   requiredByLaw.totalCents is taxes.totalEmployeeWithheldCents
  *                  (net-pay-core.ts:217) — what was ACTUALLY withheld, not what
@@ -69,16 +70,12 @@
  *    says what actually occurred rather than surfacing GL_TOO_FEW_LINES, which
  *    would send Michael looking for a missing line that was never owed.
  *
- * 2. A VOLUNTARY DEDUCTION.  PayrollEmployeeInput has no field for one. Today
- *    pay-run-store.ts:352 hard-codes `voluntaryDeductions: []` with a comment
- *    calling it "a real gap, not a choice". So today this refusal is
- *    unreachable in production — and it is written anyway, because the day a
- *    health premium is set up, the alternative is a journal that silently
- *    credits the employee's net pay short by the premium and balances
- *    perfectly. An unreachable guard that becomes reachable the moment a table
- *    is added is not decoration (standing rule 43); it is the difference
- *    between a refusal and a wrong tax return. It is provable today by handing
- *    this pure function a line that carries one.
+ * 2. A VOLUNTARY DEDUCTION WITH NO ACCOUNT. A staff tab taken out of pay
+ *    (GW-091) has one: it pays back what the person owes the store, so it goes
+ *    in as the advance repayment and credits 12100. Anything else -- a health
+ *    premium, a retirement contribution -- is owed to somebody else and has no
+ *    account yet, so it is refused. Without that, net pay would be credited
+ *    short and the entry would still balance.
  *
  * 3. AN AMBIGUOUS ROLE SPLIT.  employee_pay carries `labor_role_code` AND
  *    `cogs_split_basis_points`, and the form labels the latter "Share of hours
@@ -188,6 +185,8 @@ export type PaycheckFacts = {
    * see refusal 2 in the header for why it is carried rather than ignored.
    */
   readonly voluntaryDeductionCents: number;
+  /** GW-091. The part of the above that pays back staff tabs (credits 12100). */
+  readonly tabRepaymentCents?: number;
   readonly netPayCents: number | null;
   /** Hours in HUNDREDTHS, as the payroll engine carries them. */
   readonly hundredthHours: number | null;
@@ -464,12 +463,13 @@ export function mapPaycheck(
   }
 
   // THE UNMAPPED DEDUCTION. See refusal 2 in the header.
-  if (line.voluntaryDeductionCents !== 0) {
+  const unmapped = line.voluntaryDeductionCents - (line.tabRepaymentCents ?? 0);
+  if (unmapped !== 0) {
     return {
       refusal: {
         code: "PAYROLL_VOLUNTARY_DEDUCTION_UNMAPPED",
         message:
-          `${line.employeeName} has a voluntary deduction of ${formatPlainCents(line.voluntaryDeductionCents)} ` +
+          `${line.employeeName} has a voluntary deduction of ${formatPlainCents(unmapped)} ` +
           `on this cheque, and the payroll journal has nowhere to put it yet.`,
         whatToDo:
           "This is a gap in the books, not a mistake you made. A voluntary deduction — a health " +
@@ -490,6 +490,7 @@ export function mapPaycheck(
       employeeWithholdingCents: line.employeeWithholdingCents,
       employerTaxCents: line.employerTaxCents,
       garnishmentCents: line.garnishmentCents,
+      advanceRepaymentCents: line.tabRepaymentCents ?? 0,
       netPayCents: line.netPayCents,
       allocations,
       // Hours arrive in HUNDREDTHS from the payroll engine and the 280E engine
@@ -893,6 +894,29 @@ export function __runPayrollPostingCoreTests(): void {
     "a voluntary deduction is refused rather than dropped",
     voluntary.kind === "refuse" &&
       voluntary.refusals[0].code === "PAYROLL_VOLUNTARY_DEDUCTION_UNMAPPED",
+  );
+
+  // -- GW-091: a staff tab is a deduction with a home -----------------------
+  const tabRun = (over: Partial<PaycheckFacts>) =>
+    planPayrollPosting(
+      { ...FIXTURE_RUN, lines: [{ ...FIXTURE_LINE, voluntaryDeductionCents: 5_000, netPayCents: 155_000, tabRepaymentCents: 5_000, ...over }] },
+      [],
+      [FIXTURE_ROLE],
+      ACTIVITIES,
+      true,
+      1_666,
+    );
+  const tab = tabRun({});
+  ok(
+    "a staff tab taken out of pay credits 12100 and the entry balances",
+    tab.kind === "post" &&
+      tab.lines.some((l) => l.account_code === "12100" && l.amount_cents === -5_000) &&
+      tab.lines.reduce((s, l) => s + l.amount_cents, 0) === 0,
+  );
+  const mixed = tabRun({ voluntaryDeductionCents: 6_000, netPayCents: 154_000 });
+  ok(
+    "a tab does not wave another deduction through",
+    mixed.kind === "refuse" && mixed.refusals[0].code === "PAYROLL_VOLUNTARY_DEDUCTION_UNMAPPED",
   );
 
   // ── the ambiguous split ───────────────────────────────────────────────

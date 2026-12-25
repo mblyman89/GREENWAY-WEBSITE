@@ -641,6 +641,8 @@ import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-co
 import { __runLaborSplitCoreTests } from "../../src/lib/accounting/labor-split-core"; // GW-082
 import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary-core"; // GW-081
 import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
+import { __runPayRunTabsTests } from "../../src/lib/payroll/pay-run-tabs-core";
+import { __runStaffTabJournalTests } from "../../src/lib/accounting/staff-tab-journal-core";
 import { __runPayRunSickCoreTests } from "../../src/lib/payroll/pay-run-sick-core"; // GW-071
 import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
 import { __runDraftDiscardCoreTests } from "../../src/lib/accounting/draft-discard-core"; // BA-15
@@ -3226,6 +3228,8 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("vendor-1099-core", __runVendor1099Tests(), 17); // GAPS-1: who needs a 1099, and every paid dollar accounted for
   assertRan("cogs-both-ways-core", __runCogsBothWaysTests(), 12); // GAPS-1: cost of goods sold, our way and the conservative way
   assertRan("payroll-reports-core", __runPayrollReportsTests(), 17); // GAPS-1: gross to net, tax liability, employer cost
+  assertRan("staff-tab-journal-core", __runStaffTabJournalTests(), 15); // GW-091: a staff tab is money owed, never till cash
+  assertRan("pay-run-tabs-core", __runPayRunTabsTests(), 10); // GW-091: which tabs come out of a check
   assertRan("books-home-core", __runBooksHomeCoreTests(), 9); // CLEAN-POLISH-1: Accounting home - every deadline once, late first, unread amounts never zero
   console.log("ALL PURE SELF-TESTS PASSED");
 }

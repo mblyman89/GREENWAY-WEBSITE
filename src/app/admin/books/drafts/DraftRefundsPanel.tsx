@@ -86,6 +86,7 @@ export function DraftRefundsPanel({ defaultDay }: { defaultDay: string }) {
               <li>Sales tax back (32100): {money(outcome.totals.salesTaxCents)}</li>
               <li>From the drawer (10110): {money(outcome.totals.fromDrawerCents)}</li>
               <li>From the safe (10100): {money(outcome.totals.fromSafeCents)}</li>
+              {outcome.totals.fromTabCents > 0 ? <li>Staff tabs cancelled, no cash (12100): {money(outcome.totals.fromTabCents)}</li> : null}
               <li>
                 {outcome.totals.returnCount} return(s), {outcome.totals.voidCount} void(s)
               </li>

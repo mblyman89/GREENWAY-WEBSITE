@@ -138,6 +138,7 @@ function loaded(over: Partial<Extract<PayRunLoadResult, { ok: true }>> = {}) {
         verificationRequired: false,
       },
     },
+    tabs: { takenByEmployeeId: new Map() },
     ...over,
   };
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
 import { LOAN_STATUSES, parseDeductDays, type LoanStatus } from "@/lib/pos/employee-loan-core";
+import { describeTabPost, postTab } from "@/lib/accounting/staff-tab-posting-service";
 import { getLoanDeductDays, setLoanDeductDays, settleEmployeeLoan } from "@/lib/pos/employee-loan-store";
 
 const ROOT = "/admin/staffing/employee-tabs";
@@ -31,7 +32,7 @@ export async function saveLoanPolicyAction(formData: FormData): Promise<void> {
   back("msg", `Saved: unpaid tabs are deducted from pay after ${days} days.`);
 }
 
-/** Owner/admin: mark an open tab paid (cash), deducted (payroll) or forgiven. */
+/** Owner/admin: mark an open tab paid (cash in the safe) or forgiven. */
 export async function settleLoanAction(formData: FormData): Promise<void> {
   const session = await requirePermission("settings.manage");
   const id = String(formData.get("id") ?? "");
@@ -39,6 +40,9 @@ export async function settleLoanAction(formData: FormData): Promise<void> {
   const note = String(formData.get("note") ?? "").trim().slice(0, 300) || null;
   if (!(LOAN_STATUSES as readonly string[]).includes(to) || to === "open") back("error", "Unknown status.");
   if (to === "forgiven" && !note) back("error", "Forgiving a tab needs a short reason.");
+  // GW-091. Only the pay run takes a tab out of pay: marked by hand, the money
+  // owed would stay in the books with nothing to clear it.
+  if (to === "deducted") back("error", "The pay run takes tabs out of pay by itself. Leave the tab open and it comes out on payday.");
   const res = await settleEmployeeLoan(id, to, session.profile.id, note);
   if (!res.ok) back("error", res.error);
   if (res.ok) {
@@ -52,6 +56,25 @@ export async function settleLoanAction(formData: FormData): Promise<void> {
       after: { status: to, note },
     });
   }
+  const posted = await postTab(id);
   revalidatePath(ROOT);
-  back("msg", "Tab updated.");
+  if (posted.kind === "failed") back("error", describeTabPost(posted));
+  back("msg", `Tab saved. ${describeTabPost(posted)}`);
+}
+
+/** GW-091. Put a tab (or how it was settled) in the books, or try again after a failure. */
+export async function postTabAction(formData: FormData): Promise<void> {
+  const session = await requirePermission("settings.manage");
+  const id = String(formData.get("id") ?? "");
+  const posted = await postTab(id);
+  await recordAudit({
+    actorId: session.profile.id,
+    actorEmail: session.email,
+    action: "employee_tab.post_to_books",
+    entityType: "employee_product_loan",
+    entityId: id,
+    after: { outcome: posted.kind, message: posted.message },
+  });
+  revalidatePath(ROOT);
+  back(posted.kind === "failed" ? "error" : "msg", describeTabPost(posted));
 }

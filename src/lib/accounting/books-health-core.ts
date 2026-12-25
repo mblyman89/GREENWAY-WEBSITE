@@ -16,6 +16,8 @@
  */
 
 import type { HealthLevel } from "@/lib/compliance/compliance-health-core";
+import { EMPLOYEE_TAB_ACCOUNT } from "./sale-journal-core";
+import { tieStaffTabs } from "./staff-tab-journal-core";
 
 export type { HealthLevel };
 
@@ -72,6 +74,8 @@ export type BooksHealthFacts = {
   unbilledManifests: { count: number; examples: string[] } | Unread;
   /** ATM transfers out of the ATM account with no entry (draft or posted) yet. */
   intercompanyOpen: { count: number; oldest: string | null } | Unread;
+  /** GW-091. Open staff tabs since the cut-over, and supply-run cash still out. Both live in 12100. */
+  staffTabs: { openTabCents: number; openTabCount: number; openAdvanceCents: number } | Unread;
   /** Shelf value (opening-inventory preview total) vs inventory accounts. */
   shelf: { shelfCents: number; openingPosted: boolean } | Unread;
   taxRates: { level: "ok" | "warning" | "critical"; problems: string[]; waitUntil?: string } | Unread;
@@ -151,6 +155,7 @@ const LINK = {
   receiving: { label: "Receiving", href: "/admin/inventory/intake" },
   unbooked: { label: "Sales not in the books", href: "/admin/books/unbooked-sales" },
   intercompany: { label: "Intercompany transfers", href: "/admin/books/intercompany" },
+  employeeTabs: { label: "Employee Tabs", href: "/admin/staffing/employee-tabs" },
   openingInventory: { label: "Opening inventory", href: "/admin/books/conversion#opening-inventory" },
   checklist: { label: "Sage cut-over checklist", href: "/admin/books/conversion#sage-checklist" },
   taxSettings: { label: "Settings → Tax", href: "/admin/settings/tax" },
@@ -288,6 +293,32 @@ function checkInTransit(f: BooksHealthFacts): BooksHealthCheck {
       "Reload: 20800 returns to $0 once every receipt has its bill.",
     ],
     links: [LINK.draftsPurchase, LINK.purchases, LINK.ledger("greenway", IN_TRANSIT_CODE)],
+  };
+}
+
+/** GW-091. "Receivable equals the open tabs list." */
+function checkStaffTabs(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "staff_tabs";
+  const title = "Staff tabs owed match the books (12100)";
+  const links = [LINK.employeeTabs, LINK.drafts, LINK.ledger("greenway", EMPLOYEE_TAB_ACCOUNT)];
+  if (isUnread(f.staffTabs)) return unknownCheck(key, title, f.staffTabs, links);
+  if (isUnread(f.trialBalance)) return unknownCheck(key, title, f.trialBalance, links);
+  const booksCents = f.trialBalance.filter((r) => r.entity === "greenway" && r.code === EMPLOYEE_TAB_ACCOUNT).reduce((s, r) => s + r.balanceCents, 0);
+  const tie = tieStaffTabs({ ...f.staffTabs, booksCents });
+  if (tie.gapCents === 0) {
+    return { key, title, level: "ok", summary: `Staff owe ${money(tie.owedCents)} and the books agree.`, steps: [], links };
+  }
+  return {
+    key,
+    title,
+    level: "critical",
+    summary: `The books say staff owe ${money(tie.booksCents)}. The lists say ${money(tie.owedCents)} (${f.staffTabs.openTabCount} open tabs and ${money(f.staffTabs.openAdvanceCents)} of supply-run cash). The gap is ${money(Math.abs(tie.gapCents))}.`,
+    steps: [
+      "Open Employee Tabs. For every tab marked Not in the books, press Post to the books.",
+      "Open Waiting to Post and approve the staff tab and payroll entries. A draft does not count until it is approved.",
+      "Reload this page. If a gap is left, open General Ledger 12100: each open tab should have one line there.",
+    ],
+    links,
   };
 }
 
@@ -709,6 +740,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkChartSetup(f),
     checkDrafts(f),
     checkInTransit(f),
+    checkStaffTabs(f),
     checkUnclassified(f),
     checkNegativeInventory(f),
     checkBooksVsShelf(f),
@@ -751,7 +783,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

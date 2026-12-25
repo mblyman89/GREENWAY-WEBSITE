@@ -48,6 +48,8 @@ export type FigureRefund = {
   /** void: the order id; return: customer_returns.id */
   sourceId: string;
   refundMinor: number;
+  /** GW-091: a void that cancelled an unpaid staff tab: no cash, this much less owed. */
+  tabMinor?: number;
   /** "drawer" | "safe" | null (null = not tied to anything yet). */
   paidFrom: "drawer" | "safe" | null;
   drawerSessionId: string | null;
@@ -181,6 +183,8 @@ export function buildDrawerFigure(input: DrawerFigureInput): DrawerFigure {
     if (r.paidFrom === "drawer" && r.drawerSessionId === input.sessionId) {
       out.refundsPaid.push(r);
       out.refundsPaidMinor += Math.max(0, int(r.refundMinor));
+    } else if (int(r.refundMinor) <= 0) {
+      continue; // no cash moved (an exchange, or a voided staff tab), so there is no drawer to name
     } else if (r.paidFrom === null || (r.paidFrom === "drawer" && !r.drawerSessionId)) {
       out.unattributed.push(r);
     }

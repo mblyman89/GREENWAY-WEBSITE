@@ -218,6 +218,7 @@ import {
   markVoided,
   offlineLineBlock,
   offlineReturnCheck,
+  offlineVoidRefundMinor,
   offlineVoidCheck,
   parseSaleBook,
   validateReversalPayload,
@@ -1164,6 +1165,7 @@ export function RegisterShell({
               approvedByName: appr.approver.fullName,
               processedByName: full.processedByName,
               refundMinor: full.refundMinor,
+              ...(sale.tab ? { tabMinor: sale.totalMinor } : {}),
               lines: sale.lines.map((l) => ({ productName: l.productName, quantity: l.quantity })),
               headerText: rc?.headerText ?? null,
               addressLines: rc ? receiptAddressLines(rc) : [],
@@ -5193,6 +5195,8 @@ function VoidSaleModal({
     receiptNumber: string;
     orderNumber: string;
     totalMinor: number;
+    /** GW-091: an unpaid staff tab: the void cancels it, no cash goes back. */
+    unpaidTab?: boolean;
     lines: { productName: string; quantity: number }[];
   } | null>(null);
   const [preset, setPreset] = useState<string | null>(null);
@@ -5227,6 +5231,7 @@ function VoidSaleModal({
       receiptNumber: receiptNumber(entry.id),
       orderNumber: "offline",
       totalMinor: entry.totalMinor,
+      unpaidTab: entry.tab === true,
       lines: entry.lines.map((l) => ({ productName: l.productName, quantity: l.quantity })),
     });
   };
@@ -5279,7 +5284,7 @@ function VoidSaleModal({
     const r = await offline.submit(
       pin,
       why,
-      { kind: "void", saleClientUuid: entry.id, processedByName: employeeName, refundMinor: entry.totalMinor, reason },
+      { kind: "void", saleClientUuid: entry.id, processedByName: employeeName, refundMinor: offlineVoidRefundMinor(entry), reason },
       entry,
     );
     if (!r.ok) {
@@ -5289,7 +5294,7 @@ function VoidSaleModal({
     }
     onVoided(
       r.html,
-      `Sale ${receiptNumber(entry.id)} voided OFFLINE \u2014 hand back ${formatCents(entry.totalMinor)} cash. Stock and points are reversed when the internet is back.`,
+      `Sale ${receiptNumber(entry.id)} voided OFFLINE \u2014 ${entry.tab ? "staff tab cancelled, give NO cash back" : `hand back ${formatCents(entry.totalMinor)} cash`}. Stock and points are reversed when the internet is back.`,
     );
   };
 
@@ -5328,7 +5333,7 @@ function VoidSaleModal({
       const points = Number(json.pointsClawed ?? 0);
       onVoided(
         String(json.slipHtml),
-        `Sale ${sale.receiptNumber} voided — hand back $${(refund / 100).toFixed(2)} cash${points > 0 ? `; ${points} points reversed` : ""}.`,
+        `Sale ${sale.receiptNumber} voided — ${Number(json.tabMinor ?? 0) > 0 ? "staff tab cancelled, give NO cash back" : `hand back $${(refund / 100).toFixed(2)} cash`}${points > 0 ? `; ${points} points reversed` : ""}.`,
       );
     } catch {
       const entry = offline.find(sale.receiptNumber);
@@ -5353,7 +5358,7 @@ function VoidSaleModal({
         </div>
         <p className="mt-2 text-xs text-[var(--pos-text-muted)]">
           Same-day mistakes only — the whole sale reverses: stock goes back, points come back off, and the
-          customer gets their cash. Older sales belong at the returns desk (back office).
+          customer gets their cash (a staff tab is cancelled instead). Older sales belong at the returns desk (back office).
         </p>
 
         <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-[var(--pos-text-muted)]">
@@ -5394,7 +5399,7 @@ function VoidSaleModal({
             ) : null}
             <div className="mt-4 rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface-2)] p-4">
               <p className="text-sm font-semibold">
-                Order {sale.orderNumber} · {formatCents(sale.totalMinor)} cash back
+                Order {sale.orderNumber} · {formatCents(sale.totalMinor)} {sale.unpaidTab ? "on a staff tab: NO cash back" : "cash back"}
               </p>
               <ul className="mt-2 space-y-1 text-xs text-[var(--pos-text-muted)]">
                 {sale.lines.map((l, i) => (
@@ -5463,7 +5468,7 @@ function VoidSaleModal({
             disabled={!reasonOk || pin.length < 4 || busy}
             className="mt-5 w-full rounded-xl bg-[var(--pos-danger-solid)] py-3 text-base font-semibold text-white disabled:opacity-40"
           >
-            {busy ? "Voiding…" : `Void sale & return ${formatCents(sale.totalMinor)}`}
+            {busy ? "Voiding…" : sale.unpaidTab ? "Void sale & cancel the tab (no cash)" : `Void sale & return ${formatCents(sale.totalMinor)}`}
           </button>
         ) : null}
       </div>

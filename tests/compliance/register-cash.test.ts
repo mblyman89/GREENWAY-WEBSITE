@@ -479,7 +479,8 @@ describe("books-93 · Q4 one entry per sale", () => {
 
   it("sale-journal-core really does debit the till, once, per sale", () => {
     const src = stripComments(read("src/lib/accounting/sale-journal-core.ts"));
-    expect(src).toContain("accountCode: TILL_ACCOUNT");
+    // GW-091: a staff tab debits what the employee owes; every other sale debits the till.
+    expect(src).toContain('accountCode: input.tender === "employee_tab" ? EMPLOYEE_TAB_ACCOUNT : TILL_ACCOUNT');
   });
 
   it("the comment stripper actually strips, so the check above cannot pass on prose", () => {

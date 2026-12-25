@@ -376,7 +376,9 @@ export async function draftRefundsForDay(businessDay: string, client?: Admin): P
   const refunds: RefundInput[] = [];
   const costItems: RefundCostItem[] = [];
   for (const r of read.refunds) {
-    const got = await linesForRefund(admin, r.source, r.sourceId, r.refundMinor, day);
+    // GW-091: a voided staff tab moved no cash; what it reverses is the tab.
+    const bookedCents = r.tabMinor ?? r.refundMinor;
+    const got = await linesForRefund(admin, r.source, r.sourceId, bookedCents, day);
     if (!got.ok) return { kind: "failed", businessDay: day, code: "REFUND_READ_FAILED", message: `${got.message}. Nothing was drafted.` };
     costItems.push({
       source: r.source,
@@ -391,8 +393,8 @@ export async function draftRefundsForDay(businessDay: string, client?: Admin): P
       sourceId: r.sourceId,
       label: r.label ?? (r.source === "void" ? "Void" : "Counter return"),
       saleDay: got.saleDay,
-      refundCents: r.refundMinor,
-      paidFrom: r.paidFrom,
+      refundCents: bookedCents,
+      paidFrom: r.tabMinor ? "tab" : r.paidFrom,
       lines: got.lines,
     });
   }
