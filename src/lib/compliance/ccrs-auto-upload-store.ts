@@ -30,14 +30,12 @@ import { recordAudit } from "@/lib/auth/audit";
 import { can } from "@/lib/auth/roles";
 import type { StaffRole } from "@/lib/supabase/types";
 import { publicSiteOrigin } from "@/lib/site/site-domain-core";
-import { sendPushToAll, isPushConfigured } from "@/lib/notifications/push";
-import { sendStaffAlertEmail } from "@/lib/orders/staff-alert-email";
+import { alertOwnerOnce } from "@/lib/notifications/alert-owner-once";
 import { listCcrsFilesLite, markUploaded, readStoredFile } from "./ccrs-ledger-store";
 import type { LedgerEnv } from "./ccrs-ledger-core";
 import { listOpenCcrsMail, type StoredCcrsMail } from "./ccrs-mail-store";
 import { mailConfigFromEnv } from "./ccrs-mail-core";
 import { applyOneStoredMail } from "./ccrs-mail-apply";
-import { MAIL_CLAIM_PENDING } from "./ccrs-mail-notify";
 import {
   AUTO_APPLY_EVERY_MS,
   AUTO_UPLOAD_GROUPS,
@@ -72,7 +70,6 @@ import {
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
-export const AUTO_UPLOAD_ALERT_STAGE = "ccrs_auto_upload";
 const ALL_TYPES = Object.keys(AUTO_UPLOAD_GROUPS);
 const RUN_COLS =
   "id, env, state, ccrs_username, gap_minutes, accepted_file_ids, started_by, started_by_email, started_at, ended_at, ended_reason, last_decision, last_decision_at, last_mail_check_at";
@@ -333,52 +330,6 @@ async function runActor(admin: Admin, run: UploadRun): Promise<{ profile: { id: 
 /* ------------------------------------------------------------------ *
  * Alerts (send once: compliance_reminder_log claim, the S-18b pattern)
  * ------------------------------------------------------------------ */
-
-const staffEmails = () => (process.env.ORDER_STAFF_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-
-export async function alertOwnerOnce(admin: Admin, dedupeKey: string, subject: string, body: string, anchorUrl: string, linkLabel = "Open the CCRS hub"): Promise<"sent" | "taken" | "no-channel" | "error"> {
-  const emailOn = Boolean(process.env.RESEND_API_KEY && process.env.ORDER_EMAIL_FROM && staffEmails().length > 0);
-  const pushOn = isPushConfigured();
-  if (!emailOn && !pushOn) return "no-channel";
-  try {
-    const { error } = await admin.from("compliance_reminder_log").insert({ dedupe_key: dedupeKey, stage: AUTO_UPLOAD_ALERT_STAGE, week_key: null, channel: "email", subject: clip(subject, 300), recipients: MAIL_CLAIM_PENDING });
-    if (error) return error.code === "23505" ? "taken" : "error";
-  } catch {
-    return "error";
-  }
-  const channels: string[] = [];
-  const recipients: string[] = [];
-  if (emailOn) {
-    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const r = await sendStaffAlertEmail({
-      apiKey: process.env.RESEND_API_KEY ?? "",
-      from: process.env.ORDER_EMAIL_FROM ?? "",
-      to: staffEmails(),
-      subject,
-      html: `<p>${esc(body)}</p><p><a href="${esc(anchorUrl)}">${esc(linkLabel)}</a></p>`,
-    }).catch(() => ({ ok: false }));
-    if (r.ok) {
-      channels.push("email");
-      recipients.push(...staffEmails());
-    }
-  }
-  if (pushOn) {
-    const n = await sendPushToAll({ title: subject, body: clip(body, 180), url: anchorUrl, tag: dedupeKey }).catch(() => 0);
-    if (n > 0) {
-      channels.push("push");
-      recipients.push(`push:${n}`);
-    }
-  }
-  try {
-    await admin
-      .from("compliance_reminder_log")
-      .update({ channel: channels.length === 2 ? "email+push" : channels[0] ?? "email", recipients: recipients.length ? recipients.join(", ") : "UNDELIVERED" })
-      .eq("dedupe_key", dedupeKey);
-  } catch {
-    /* the claim already prevents a repeat */
-  }
-  return "sent";
-}
 
 const hubUrl = (env: LedgerEnv) => `${publicSiteOrigin(process.env)}/admin/compliance/ccrs${env === "preprod" ? "?env=preprod" : ""}#ccrs-auto-upload`;
 
