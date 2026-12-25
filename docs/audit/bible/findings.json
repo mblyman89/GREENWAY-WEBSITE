@@ -708,7 +708,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can change or delete sales, inventory and other records directly in the database",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0001_slice1_foundation.sql#is_staff",
       "db:orders_staff_all",
@@ -737,7 +737,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "An admin can make himself owner",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:staff_admin_write",
       "supabase/migrations/0001_slice1_foundation.sql#staff_admin_write"
@@ -1095,7 +1095,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Sick leave requests and the inbound email log can be read by any signed-in account",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0198_sick_leave_and_garnishments.sql#sick_leave_requests",
       "supabase/migrations/0062_inbound_email_log.sql#inbound_email_log"
@@ -1117,7 +1117,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "A posted ledger line can be moved to another entry",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0209_factory_reset.sql#gl_guard_posted_lines"
     ],
@@ -1138,7 +1138,7 @@
     "severity": "LOW",
     "chapter": "16-database.md",
     "title": "Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:gl_guard_posted_journal",
       "db:line_fingerprint"
@@ -1582,7 +1582,7 @@
     "severity": "CRITICAL",
     "chapter": "23-ledger-and-reports.md",
     "title": "After an entry is reversed, the correct version cannot be posted",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0174_gl_posting_service.sql#idempotency",
       "db:gl_reverse_journal",
@@ -1670,7 +1670,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Bank matching has a fixed start date and leaves out the credit card",
-    "status": "OPEN",
+    "status": "PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet",
     "anchors": [
       "supabase/migrations/0189_bank_matching.sql#v_cutover",
       "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
@@ -1692,7 +1692,7 @@
     "severity": "LOW",
     "chapter": "23-ledger-and-reports.md",
     "title": "One half of an entry between two companies can be approved without the other",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
       "db:gl_submit_intercompany_pair",
@@ -1800,7 +1800,7 @@
     "severity": "LOW",
     "chapter": "23-ledger-and-reports.md",
     "title": "Smaller ledger points",
-    "status": "OPEN",
+    "status": "PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet",
     "anchors": [
       "db:gl_reverse_journal",
       "supabase/migrations/0172_gl_foundation.sql#locked",
@@ -1887,7 +1887,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:coa_bucket_staff_write",
       "db:intake_docs_staff_write",
@@ -1963,7 +1963,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Every staff login can read customer birthdays, patient numbers and the Sage upload summaries",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:medical_exempt_sales",
       "db:patient_auth_staff_all",
@@ -1988,7 +1988,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "The security migration 0392 is live, but its file is not on the main branch",
-    "status": "OPEN",
+    "status": "FIXED (PR #2050); its file reaches main with that PR",
     "anchors": [
       "supabase/migrations/0391_discard_draft.sql",
       "docs/MIGRATIONS_TO_RUN.md"

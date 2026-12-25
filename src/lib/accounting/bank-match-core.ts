@@ -202,6 +202,7 @@
  * TIME RULE  (standing): Pacific (America/Los_Angeles) is the business clock.
  */
 
+import { CUTOVER_DATE } from "./cutover-core";
 import type { CostClass, EntityCode } from "./ledger-core";
 
 // ===========================================================================
@@ -394,7 +395,7 @@ export const MATCH_WINDOW_DAYS = 5;
 export const MATCH_WINDOW_HARD_DAYS = 30;
 
 /** The line in the sand (standing rule 10), enforced in the schema too. */
-export const LINE_IN_THE_SAND = "2026-01-01";
+export const LINE_IN_THE_SAND: string = CUTOVER_DATE; // GW-113: the same day as gl_cutover_date()
 
 // ===========================================================================
 // §5b  THE AUTHORITIES AS DATA — the same quotations §1 sets out in prose
@@ -724,7 +725,7 @@ export function daysApart(isoA: string, isoB: string): number | null {
   return Math.abs(a - b);
 }
 
-/** True when the date is on or after the line in the sand (2026-01-01). */
+/** True when the date is on or after the line in the sand (the cut-over date). */
 export function isOnOrAfterCutover(iso: string): boolean {
   const d = isoToDayNumber(iso);
   const line = isoToDayNumber(LINE_IN_THE_SAND);
@@ -1818,8 +1819,8 @@ export function __runBankMatchCoreTests(): void {
   eq(isoToDayNumber("2100-02-29"), null, "2100 is NOT a leap year");
   eq(isoToDayNumber("bad"), null, "garbage is rejected");
   eq(isoToDayNumber("2026-13-01"), null, "month 13 is rejected");
-  ok(isOnOrAfterCutover("2026-01-01"), "the line itself is inclusive");
-  ok(!isOnOrAfterCutover("2025-12-31"), "the day before is out");
+  ok(isOnOrAfterCutover(CUTOVER_DATE), "the line itself is inclusive");
+  ok(!isOnOrAfterCutover("2026-10-31"), "the day before is out");
 
   // --- §11 formatting ------------------------------------------------------
   eq(formatCents(0), "$0.00", "zero formats");

@@ -121,7 +121,7 @@
 - **Status:** OPEN
 
 ### GW-039 — No bank or card account has been reconciled
-- **Where:** `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`; `src/lib/accounting/bank-match-core.ts:397` · `LINE_IN_THE_SAND`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`; `src/lib/accounting/bank-match-core.ts:398` · `LINE_IN_THE_SAND`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** Every feed line since 11/1 is unmatched, no rules exist, no opening balance is entered and no reconciliation has been started.
 - **Why it matters:** Until the bank agrees to the books, nothing else in the books is proven.
 - **Recommendation:** Fix the doors in order: GW-080, GW-096, GW-097, GW-098, GW-099, then GW-113. Then the owner enters opening balances and reconciles month by month, 12/31/2026 first.
@@ -202,14 +202,14 @@
 - **What:** 122 tables have a policy that lets any active staff profile read, add, change and delete rows (`for all using (is_staff())`). `is_staff()` is true for every active profile, including readonly. The app's own screens check permissions, but the public database key is in the browser, so a signed-in person can skip the screens.
 - **Why it matters:** A cashier's login could delete an order, change its total, or edit an inventory count, with no permission check and usually no audit row. An auditor would call this a missing control over the sales records themselves.
 - **Recommendation:** One migration, written as a loop over pg_policies: for each `for all ... is_staff()` policy, drop it and create `for select using (is_staff())` with the same name plus `_read`. Revoke insert, update, delete, truncate on all public tables from anon and authenticated. Grant back only the three tables above, plus loyalty_signups insert for anon if it is still used. Leave service_role as is, except for the truncate change in GW-089. Before writing it, re-run the user-write scan: `node scripts/audit-bible/scan.cjs` and look for a session client followed by insert, update, upsert or delete. Add a selftest that fails when a new migration creates a `for all using (is_staff())` policy.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-073 — An admin can make himself owner
 - **Where:** `staff_admin_write` (database); `supabase/migrations/0001_slice1_foundation.sql:175` · `staff_admin_write`. Fix card: `bible/16-database.md`.
 - **What:** The policy on staff_profiles lets an admin change any row, including the `role` on his own.
 - **Why it matters:** It defeats the rule that financials are owner-only. Every ledger guard trusts that role.
 - **Recommendation:** Replace the policy: SELECT only for sessions; role changes go through the server action, which already checks who is asking. Add a trigger: a role may only be changed to or from 'owner' by an owner or by the service role. Same treatment for any table that grants authority (ACH approvers, cash custodians).
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-074 — Refunds have never reached the ledger
 - **Where:** `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
@@ -258,7 +258,7 @@
 - **What:** The guard on ledger lines looks only at the NEW journal number when a line is changed. If a posted line is moved to a draft entry, the new number is a draft, so the guard lets it go. The posted entry is then short a line.
 - **Why it matters:** The one promise of the ledger is that posted entries never change. This breaks it. It needs the server key or a bug to happen, not a staff login.
 - **Recommendation:** In gl_guard_posted_lines, on UPDATE and DELETE check OLD.journal_id as well as NEW.journal_id. Refuse if either is posted, reversed or in a closed period.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-096 — Bills paid for the landholding company cannot be recorded at all
 - **Where:** `src/lib/accounting/bank-expense-core.ts:168` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
@@ -272,14 +272,14 @@
 - **What:** Each automatic entry has a key that stops it from posting twice. Reversing an entry leaves its key in use. If the corrected version has the same amounts, the system answers 'already recorded' and returns the reversed entry. If the amounts are different, it refuses with GL_POST_CONFLICT and tells you to reverse the original, which you already did.
 - **Why it matters:** The normal way to fix a mistake, reverse and post again, leaves the sale or bill out of the books, silently when the amounts are the same.
 - **Recommendation:** In gl_submit_journal, when the found journal is reversed, allow a new one with the key plus `#r2`, `#r3` and so on, and link it to the reversed one. Do not clear the key from the reversed entry. Every service that looks up an entry by source_ref must take the one that is not reversed. Check: alreadyExplained, sale posting, refund posting, purchase bills, payroll. Report 'reversed and not replaced' on Books Health.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-123 — Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads
 - **Where:** `coa_bucket_staff_write` (database); `intake_docs_staff_write` (database); `pos_raw_staff_write` (database); `sage_imports_staff_write` (database); `medforms_bucket_staff_write` (database). Fix card: `bible/16-database.md`.
 - **What:** File storage has its own rules, separate from the tables. Seven private or public folders let every active staff login, including read-only, add, change and delete files: lab certificates (coa), delivery paperwork (intake-docs), old register data (pos-raw), Sage uploads (sage-imports), medical forms, media and announcer sounds. The Sage folder should be owner only.
 - **Why it matters:** Lab certificates and delivery paperwork are records the state can ask for, for five years. One bad or stolen login could erase them. The Sage folder holds the owner's own accounting files, which staff must not see.
 - **Recommendation:** In one migration, drop the staff write rule on every folder. The server key does the writing. Change `sage-imports` reads to `is_owner()`. Keep staff read on coa and intake-docs only if a screen reads them with the person's own login. Otherwise drop it too. Ship it with GW-072; it is the same mistake in a second place.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1124,7 +1124,7 @@
 - **What:** Both have a read policy for `authenticated`, which means any account in the login system, not only active staff.
 - **Why it matters:** Sick leave reasons are private employee information. The email log holds vendor and state mail.
 - **Recommendation:** Change both to is_manager() (or the employee's own row for sick leave). Search every policy for `auth.role() = 'authenticated'` or `to authenticated using (true)` and list each with a reason.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-090 — A drawer that closes below its starting float is never booked
 - **Where:** `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`. Fix card: `bible/18-drawers-and-cash.md`.
@@ -1253,11 +1253,11 @@
 - **Status:** FIXED (PR #2048)
 
 ### GW-113 — Bank matching has a fixed start date and leaves out the credit card
-- **Where:** `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`; `src/lib/accounting/bank-match-core.ts:397` · `LINE_IN_THE_SAND`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`; `src/lib/accounting/bank-match-core.ts:398` · `LINE_IN_THE_SAND`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The database function has 2026-01-01 written in it, and it only accepts four cash accounts (10200, 10300, 10400, 10900). The Citi card account 33000 is not among them.
 - **Why it matters:** The card can never be reconciled, although it holds many of the expenses.
 - **Recommendation:** Read the date from gl_cutover_date(). Accept 33000 with the sign turned around, because a card is money owed. Same change in bank-match-core.ts, tested against the same cases.
-- **Status:** OPEN
+- **Status:** PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet
 
 ### GW-115 — The known unbooked bank lines since 11/1
 - **Where:** `src/lib/accounting/bank-expense-service.ts:169` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:399` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1278,7 +1278,7 @@
 - **What:** The read rule on 193 tables is 'any active staff', which includes the content editor and read-only roles. Most are shop data. These are not: `customers` and `orders` (birthdays), `loyalty_signups` (birthdays and unsubscribe tokens), `patient_authorizations` and `medical_exempt_sales` (patient numbers), `sage_import_uploads` and `sage_chat_messages` (the owner's accounting files and questions).
 - **Why it matters:** Private customer and medical data should be seen only by people who need it. Accounting is owner only by your decision.
 - **Recommendation:** In the GW-072 migration, give these tables narrower read rules: owner for the two Sage tables, manager for customers and medical. Check that no browser code reads them with the person's own login before narrowing. Review the full list of 193 in the same slice, using `coverage.csv` pass 1.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-127 — The security migration 0392 is live, but its file is not on the main branch
 - **Where:** `supabase/migrations/0391_discard_draft.sql`; `docs/MIGRATIONS_TO_RUN.md`. Fix card: `bible/16-database.md`.
@@ -1721,7 +1721,7 @@
 - **What:** The guard on posted entries protects amounts, date and status, but not source_ref, idempotency_key, assumption_note, intercompany_ref or line_fingerprint. The service role also has TRUNCATE on audit_logs, gl_journals and gl_journal_lines. Row triggers do not fire on TRUNCATE.
 - **Why it matters:** Changing source_ref or the idempotency key would let the same sale post twice, or hide where an entry came from.
 - **Recommendation:** Add the five columns to the immutable list. Revoke truncate on audit_logs, gl_journals, gl_journal_lines, gl_accounts and gl_periods from service_role; add a statement trigger that refuses TRUNCATE.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-092 — Many cash drops have no witness recorded
 - **Where:** `src/lib/atm/atm-drop-match-core.ts:85` · `witnessPolicy`. Fix card: `bible/18-drawers-and-cash.md`.
@@ -1738,11 +1738,11 @@
 - **Status:** OPEN
 
 ### GW-114 — One half of an entry between two companies can be approved without the other
-- **Where:** `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `gl_submit_intercompany_pair` (database); `src/app/admin/books/drafts/actions.ts:78` · `postDraftAction`; `src/app/admin/books/drafts/actions.ts:39` · `bulkPostDraftsAction`. Fix card: `bible/23-ledger-and-reports.md`.
+- **Where:** `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `gl_submit_intercompany_pair` (database); `src/app/admin/books/drafts/actions.ts:80` · `postDraftAction`; `src/app/admin/books/drafts/actions.ts:39` · `bulkPostDraftsAction`. Fix card: `bible/23-ledger-and-reports.md`.
 - **What:** Creating the pair is safe: the database writes both drafts in one transaction. But the Drafts screen approves each entry by itself, and gl_post_journal does not look for the partner. If the second approval is refused or forgotten, one company has the entry and the other does not.
 - **Why it matters:** The companies would then disagree about what they owe each other (tie-out 18).
 - **Recommendation:** Approving one half approves both, in one database transaction. Discarding already works this way (0391); copy it. Reversing one half reverses both. Books Health: list any intercompany_ref whose halves have different statuses.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
 
 ### GW-117 — The Social Security wage limit defaults to 2026 when the year is not passed
 - **Where:** `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1763,7 +1763,7 @@
 - **What:** (a) A second press of Reverse can leave a stray draft. (b) gl_reverse_journal has 2026-01-01 written in it instead of the cut-over date. (c) Periods can be 'closed' but the stronger 'locked' state is never set by anything. (d) Closing a period checks only for drafts, not for unposted sales, unreconciled banks or missing refunds.
 - **Why it matters:** Month-end close is weaker than Sage's: it does not prove the month is complete.
 - **Recommendation:** (a) Return the existing reversal. (b) Use gl_cutover_date(). (c) Set 'locked' after the tax return is filed; owner only; no reopening. (d) Connect the finished but unused period-close-core.ts checklist (GW-059) to the close button.
-- **Status:** OPEN
+- **Status:** PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet
 
 ### GW-120 — The books status page is out of date
 - **Where:** `src/lib/accounting/ledger-census-data.ts`; `src/lib/accounting/ledger-census-core.ts`. Fix card: `bible/23-ledger-and-reports.md`.

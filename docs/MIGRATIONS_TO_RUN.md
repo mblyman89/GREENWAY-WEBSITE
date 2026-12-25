@@ -4514,3 +4514,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last thing it prints is a list of 5 rows; every one says `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0395_correct_after_reversal.rollback.sql` puts the old functions back. Corrected entries already made stay as they are.
+
+## GWPAIRS — 0396 — Transfers move as one, and the credit card can be reconciled
+
+**Why:** one half of a transfer between companies could be approved, reversed or thrown away without the other (GW-114). Bank matching also had an old start date typed into it and refused the credit card (GW-113). A card payment can now be matched once on the bank statement and once on the card statement, and an entry that was reversed no longer upsets the reconciliation.
+
+1. Run 0395 first, then `supabase/migrations/0396_pairs_and_card_matching.sql`.
+
+**Verify:** the last thing it prints is a list of 5 rows; every one says `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0396_pairs_and_card_matching.rollback.sql` puts the changed lines back.

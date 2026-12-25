@@ -48,7 +48,9 @@ export async function bulkPostDraftsAction(rawIds: unknown): Promise<{
   for (const id of ids) {
     try {
       const r = await approveAndPostJournal(id, "bulk approve (Waiting to Post)");
-      items.push({ journalId: id, ok: r.ok, code: r.code, message: r.message });
+      // Its other half, earlier in this list, already posted it (GW-114).
+      const withPartner = !r.ok && r.code === "GL_ALREADY_POSTED" && items.some((i) => i.ok);
+      items.push({ journalId: id, ok: r.ok || withPartner, code: r.code, message: r.message });
     } catch (err) {
       items.push({ journalId: id, ok: false, code: "POST_FAILED", message: err instanceof Error ? err.message : String(err) });
     }
