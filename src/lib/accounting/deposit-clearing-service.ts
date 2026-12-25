@@ -81,6 +81,7 @@ import "server-only";
  * measurement, and `deposit-fifo-core.ts` says so at its head.
  */
 
+import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
@@ -174,23 +175,30 @@ export async function undepositedBalanceMinor(
   if (!client && !isSupabaseServiceConfigured) return null;
   const admin = client ?? createSupabaseAdminClient();
 
-  const { data, error } = await admin
-    .from("gl_journal_lines")
-    .select("amount_cents, description, gl_journals!inner(status, journal_date, source_ref)")
-    .eq("account_code", UNDEPOSITED_ACCOUNT)
-    .eq("gl_journals.status", "posted");
-
-  if (error || !data) return null;
-
-  const rows = data as unknown as Array<{
+  type PoolRow = {
     amount_cents: number | string;
     description: string | null;
-    gl_journals: {
-      status: string;
-      journal_date: string;
-      source_ref: string | null;
-    } | null;
-  }>;
+    gl_journals: { status: string; journal_date: string; source_ref: string | null } | null;
+  };
+
+  // The account CODE lives on gl_accounts; a journal line only carries the
+  // account's id (GW-080). A reversed entry and its reversal cancel out, and
+  // the reversal's line does not name its day, so both are left out.
+  const { rows, verdict } = await pagedAllChecked<PoolRow>(async (from, to) => {
+    const { data, error } = await admin
+      .from("gl_journal_lines")
+      .select(
+        "id, amount_cents, description, gl_accounts!inner(code), " +
+          "gl_journals!inner(status, journal_date, source_ref, reverses_journal_id)",
+      )
+      .eq("gl_accounts.code", UNDEPOSITED_ACCOUNT)
+      .eq("gl_journals.status", "posted")
+      .is("gl_journals.reverses_journal_id", null)
+      .order("id", { ascending: true })
+      .range(from, to);
+    return { rows: (data ?? []) as unknown as PoolRow[], ok: !error && Boolean(data) };
+  });
+  if (!verdict.complete) return null;
 
   const lines: { date: string; amountMinor: number; sourceRef: string }[] = [];
 
