@@ -13,6 +13,12 @@
 -- followed by ROLLBACK is the all-clear.
 begin;
 
+-- 0394 took direct writes away from every login. They are put back inside this
+-- rolled-back transaction only, so the row rules underneath stay proven too.
+grant insert, update on public.ach_authorizations, public.ach_authorization_accounts, public.ach_authorization_documents,
+  public.ach_authorization_events, public.ach_verifications, public.ach_return_notices, public.payee_contacts to authenticated;
+
+
 create or replace function pg_temp.must_fail(sql text, expect text) returns void
 language plpgsql as $$
 begin

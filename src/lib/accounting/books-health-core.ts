@@ -76,6 +76,8 @@ export type BooksHealthFacts = {
   intercompanyOpen: { count: number; oldest: string | null } | Unread;
   /** GW-091. Open staff tabs since the cut-over, and supply-run cash still out. Both live in 12100. */
   staffTabs: { openTabCents: number; openTabCount: number; openAdvanceCents: number } | Unread;
+  /** GW-109. Automatic entries that were reversed with no corrected entry since. */
+  reversedOpen: { examples: string[]; count: number } | Unread;
   /** GW-069. Sales the register took that CCRS does not have, and weeks past their Sunday with no upload recorded. */
   ccrs: { heldLines: number; heldCents: number; heldWeeks: number; overdueWeeks: string[] } | Unread;
   /** Shelf value (opening-inventory preview total) vs inventory accounts. */
@@ -322,6 +324,27 @@ function checkCcrs(f: BooksHealthFacts): BooksHealthCheck {
       "Open the CCRS weekly report. Under Held back, fix what each row asks for (a product id, a strain, a type).",
       "Build this week and upload every file. Held sales from earlier weeks go out in the same files.",
       "Record the week, then reload this page. The count drops as the state accepts the rows.",
+    ],
+    links,
+  };
+}
+
+/** GW-109. Something real happened, its entry was taken out, and nothing replaced it. */
+function checkReversed(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "reversed_open";
+  const title = "Every reversed entry was corrected";
+  const links = [LINK.periods, LINK.drafts];
+  if (isUnread(f.reversedOpen)) return unknownCheck(key, title, f.reversedOpen, links);
+  const { count, examples } = f.reversedOpen;
+  if (count === 0) return { key, title, level: "ok", summary: "No automatic entry was reversed and left without a corrected one.", steps: [], links };
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `${count} automatic entr${count === 1 ? "y was" : "ies were"} reversed and nothing has replaced ${count === 1 ? "it" : "them"}: ${shortList(examples)}.`,
+    steps: [
+      "For each one ask: did it really happen? If it did, open the screen that made it and post it again. The corrected entry waits in Waiting to Post and says which one it replaces.",
+      "If it never happened (a duplicate, for example), nothing more is needed; the reason you wrote is kept on the reversal.",
     ],
     links,
   };
@@ -773,6 +796,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkInTransit(f),
     checkStaffTabs(f),
     checkCcrs(f),
+    checkReversed(f),
     checkUnclassified(f),
     checkNegativeInventory(f),
     checkBooksVsShelf(f),
@@ -815,7 +839,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

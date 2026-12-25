@@ -123,6 +123,8 @@ export function explainRelationError(message: string): string | null {
  */
 export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] = [
   { file: "scripts/recon/entry-attachments-0393-pg-check.sql", mustPrint: "ENTRY ATTACHMENTS 0393 CHECK PASSED" }, // GAPS-1 C receipts on entries (service role only, never deleted, private bucket)
+  { file: "scripts/recon/correct-after-reversal-0395-pg-check.sql", mustPrint: "CORRECT AFTER REVERSAL 0395 CHECK PASSED" }, // GW-109 GW-119
+  { file: "scripts/recon/write-locks-0394-pg-check.sql", mustPrint: "WRITE LOCKS 0394 CHECK PASSED" }, // GW-072 073 087 088 089 123 126
   { file: "scripts/recon/security-lockdown-0392-pg-check.sql", mustPrint: "SECURITY LOCKDOWN 0392 CHECK PASSED" }, // staff-readable employee data closed
   { file: "scripts/recon/discard-draft-0391-pg-check.sql", mustPrint: "DISCARD DRAFT 0391 CHECK PASSED" }, // BA-15 owner discards a draft (reason, full copy in the audit trail, posted refused)
   { file: "scripts/recon/payroll-rate-notices-0390-pg-check.sql", mustPrint: "RATE NOTICES 0390 CHECK PASSED" }, // BA-13 ESD and L&I rate notices (service role only, never edited)

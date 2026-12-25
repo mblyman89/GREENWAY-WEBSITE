@@ -405,6 +405,8 @@ export async function alreadyExplained(db: Admin, transactionIds: readonly strin
         .select("source_ref")
         .eq("source_kind", BANK_SOURCE_KIND)
         .in("source_ref", chunk)
+        // GW-109: a reversed entry explains nothing, so its line can be coded again.
+        .neq("status", "reversed")
         .order("id")
         .range(from, to);
       if (error) throw new Error(`the entries already filed: ${error.message}`);

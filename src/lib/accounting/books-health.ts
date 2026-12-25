@@ -296,6 +296,23 @@ async function readOpenMonths(since: string, todayIso: string) {
   return out.sort((a, b) => a.month.localeCompare(b.month) || b.books.localeCompare(a.books));
 }
 
+/** GW-109. A replacement carries the same reference, so a reference with only reversed entries is unanswered. */
+async function readReversedOpen(db: Admin): Promise<{ examples: string[]; count: number }> {
+  type Row = { source_ref: string; journal_no: number | null; memo: string };
+  const gone = await allRows<Row>((a, b) =>
+    db.from("gl_journals").select("source_ref, journal_no, memo").eq("status", "reversed").not("source_kind", "in", "(manual,reversal)").not("source_ref", "is", null).order("id").range(a, b),
+  );
+  const refs = [...new Set(gone.map((r) => r.source_ref))];
+  const alive = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) => {
+    const { data, error } = await db.from("gl_journals").select("source_ref").in("source_ref", chunk).in("status", ["draft", "posted"]).neq("source_kind", "reversal").order("id").range(from, to);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { source_ref: string }[];
+  });
+  const have = new Set(alive.map((r) => r.source_ref));
+  const open = new Map(gone.filter((r) => !have.has(r.source_ref)).map((r) => [r.source_ref, r]));
+  return { count: open.size, examples: [...open.values()].slice(0, 3).map((r) => `#${r.journal_no ?? "?"} ${r.memo}`.slice(0, 70)) };
+}
+
 export async function getBooksHealth(): Promise<BooksHealthReport> {
   const db = createSupabaseAdminClient();
   const todayIso = pacificToday();
@@ -313,7 +330,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -323,6 +340,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readOpenMonths(since, todayIso)),
     safe(() => readStaffTabs(db, since)),
     safe(() => readCcrs()),
+    safe(() => readReversedOpen(db)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -336,6 +354,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     intercompanyOpen,
     staffTabs,
     ccrs,
+    reversedOpen,
     shelf:
       "error" in preview
         ? preview
