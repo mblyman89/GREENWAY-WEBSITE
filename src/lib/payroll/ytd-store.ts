@@ -648,8 +648,8 @@ export type YtdBoardLine = {
   readonly employeeId: string;
   readonly employeeName: string;
   readonly row: YtdAccumulatorRow;
-  /** Remaining room under the Social Security wage base, in cents. */
-  readonly oasdiRoomCents: number;
+  /** Room left under the Social Security wage base. Null when that year's base is not on file. */
+  readonly oasdiRoomCents: number | null;
   readonly oasdiCeilingReached: boolean;
   /**
    * True when this employee has no stored row for the year at all, as opposed
@@ -753,21 +753,21 @@ export async function loadYtdBoard(
   }
 
   // The base in force for the year on screen, from the same rate file the pay
-  // run uses. Only when that year is not on file does the board fall back to
-  // 2026, and then it says so.
+  // run uses. When that year is not on file the column is left blank and the
+  // page says why. It never borrows another year's limit (GW-117).
   const base = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", `${taxYear}-01-01`, "cents");
 
   const lines: YtdBoardLine[] = staff.map((e) => {
     const stored = byEmployee.get(e.id);
     const row = stored ?? emptyAccumulator(e.id, taxYear);
-    const room = base.ok ? oasdiRoomRemaining(row, base.value) : oasdiRoomRemaining(row);
+    const room = base.ok ? oasdiRoomRemaining(row, base.value) : null;
     return {
       employeeId: e.id,
       // A missing name is reported as missing, not blanked or guessed at.
       employeeName: e.full_name ?? `(employee ${e.id} has no name on file)`,
       row,
-      oasdiRoomCents: room.roomCents,
-      oasdiCeilingReached: room.ceilingReached,
+      oasdiRoomCents: room?.roomCents ?? null,
+      oasdiCeilingReached: room?.ceilingReached ?? false,
       neverPaidThisYear: stored === undefined,
     };
   });
@@ -781,10 +781,8 @@ export async function loadYtdBoard(
       wageBaseCaveat:
         base.ok
           ? null
-          : `The Social Security wage base used on this page is the 2026 figure, but you are ` +
-            `looking at ${taxYear}. The base is indexed and moves most years, so the "room remaining" ` +
-            `column is indicative only until the ${taxYear} figure is loaded from the Social Security ` +
-            `Administration's announcement. Every other number on this page is exact.`,
+          : `The Social Security wage limit for ${taxYear} is not on file yet, so the "room remaining" ` +
+            `column is blank. Every other number on this page is exact.`,
     },
   };
 }

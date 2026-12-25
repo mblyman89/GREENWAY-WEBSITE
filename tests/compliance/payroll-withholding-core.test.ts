@@ -85,6 +85,7 @@ import {
   type WithholdingBracket,
   type YtdWageAccumulators,
 } from "@/lib/payroll/payroll-withholding-core";
+import { FUTA_NET_RATE_MILLI_PCT, form940Worksheet } from "@/lib/payroll/form-940-core";
 import {
   PAY_PERIODS_PER_YEAR,
   PUB15T_TABLE_3_PERIODS,
@@ -1391,7 +1392,7 @@ describe("FICA", () => {
 // ===========================================================================
 
 describe("FUTA", () => {
-  it("imposes the statutory 6%, not the folklore 0.6%", () => {
+  it("charges 6% gross and 0.6% net whatever our own state rate is (GW-070)", () => {
     expect(FUTA_GROSS_RATE_MILLI_PCT).toBe(6_000);
     expect(FUTA_WAGE_BASE_CENTS).toBe(700_000);
     expect(FUTA_MAX_CREDIT_MILLI_PCT).toBe(5_400);
@@ -1403,11 +1404,52 @@ describe("FUTA", () => {
       creditReductionMilliPct: 0,
     });
     expect(r.grossFutaCents).toBe(42_000); // 6% of $7,000 = $420
-    expect(r.creditCents).toBe(0);
-    expect(r.netFutaCents).toBe(42_000);
+    expect(r.creditCents).toBe(37_800);
+    expect(r.netFutaCents).toBe(4_200);
+    // The owner's real rate, 0.40%, on a $2,000 check.
+    const real = computeFutaForPeriod({
+      ytd: ZERO_YTD,
+      periodWagesCents: 200_000,
+      stateUnemploymentRateMilliPct: 400,
+      stateContributionsPaidTimely: true,
+      creditReductionMilliPct: 0,
+    });
+    expect(real.netFutaCents).toBe(1_200);
   });
 
-  it("produces the familiar $42.00 a year only when the full credit is earned", () => {
+  it("a year of pay-run FUTA equals Form 940 line 8 (GW-070)", () => {
+    let ytd = ZERO_YTD;
+    let net = 0;
+    let taxable = 0;
+    for (let i = 0; i < 26; i += 1) {
+      const r = computeFutaForPeriod({
+        ytd, periodWagesCents: 143_317, stateUnemploymentRateMilliPct: 400,
+        stateContributionsPaidTimely: true, creditReductionMilliPct: 0,
+      });
+      net += r.netFutaCents;
+      taxable += r.futaTaxableCents;
+      ytd = advanceYtd(ytd, 143_317, 8_000);
+    }
+    expect(taxable).toBe(700_000);
+    expect(net).toBe(applyMilliPct(taxable, FUTA_NET_RATE_MILLI_PCT));
+  });
+
+  it("paid late: only the part paid to the state is cut, as Form 940's worksheet does", () => {
+    const r = computeFutaForPeriod({
+      ytd: ZERO_YTD, periodWagesCents: 700_000, stateUnemploymentRateMilliPct: 410,
+      stateContributionsPaidTimely: false, creditReductionMilliPct: 0,
+    });
+    const w = form940Worksheet({
+      taxableFutaWagesCents: 700_000,
+      taxableStateWagesCents: 700_000,
+      experienceRateBps: 41,
+      paidOnTimeCents: 0,
+      paidLateCents: applyMilliPct(700_000, 410),
+    });
+    expect(r.creditCents).toBe(w.line6FutaCreditCents);
+  });
+
+  it("produces the familiar $42.00 a year", () => {
     const r = computeFutaForPeriod({
       ytd: ZERO_YTD,
       periodWagesCents: 700_000,
@@ -2277,15 +2319,14 @@ describe("a whole paycheck", () => {
     expect(c.netPayCents + c.totalEmployeeWithheldCents).toBe(c.grossWagesCents);
   });
 
-  it("accrues FUTA conservatively when the state rate is unknown, and says so", () => {
+  it("a missing state notice does not change FUTA (GW-070)", () => {
     const c = computePaycheckTaxes({
       ...baseCheckArgs(),
       stateUnemploymentRateMilliPct: null,
       sutaRateNoticeDocumentId: null,
     });
-    expect(c.futa.effectiveCreditMilliPct).toBe(0);
-    expect(c.futa.netFutaCents).toBe(c.futa.grossFutaCents);
-    expect(c.notes.join(" ")).toMatch(/Do not send this figure to the IRS as-is/);
+    expect(c.futa.effectiveCreditMilliPct).toBe(5_400);
+    expect(c.futa.netFutaCents).toBe(applyMilliPct(c.futa.futaTaxableCents, FUTA_NET_RATE_MILLI_PCT));
   });
 
   it("runs a full year without drift", () => {

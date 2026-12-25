@@ -1296,7 +1296,7 @@ export function computeFicaForPeriod(args: {
 }
 
 // ===========================================================================
-// 6) FUTA - AND WHY 0.6% IS A LIE WORTH BLOCKING
+// 6) FUTA - 6.0% LESS A CREDIT THAT DOES NOT DEPEND ON OUR OWN STATE RATE
 // ===========================================================================
 
 export type FutaResult = {
@@ -1312,29 +1312,39 @@ export type FutaResult = {
 /**
  * FUTA for one pay period.
  *
- * EVERYBODY "KNOWS" FUTA IS 0.6%. It is not. Section 3301 imposes SIX PERCENT.
- * The 0.6% figure is what is left after a credit under section 3302 that is
- * CONDITIONAL, and the conditions are the whole point:
+ * Section 3301 imposes six percent. Section 3302 then gives two credits:
  *
- *  - Section 3302(b): the credit is the lower of your actual state
- *    unemployment rate or 5.4%.
- *  - Section 3302(a)(3): state contributions paid AFTER the Form 940 due date
- *    earn only 90% of the credit they would otherwise have earned. Paying
- *    Washington late therefore costs Michael twice - once in state penalty and
- *    again in lost federal credit. He will never see that connection on a
- *    notice; the system has to tell him.
- *  - Section 3302(c)(2): in a "credit reduction state" (one that has not repaid
- *    its federal loans) the credit is cut further, 0.3% per year outstanding.
+ *  - 3302(a): the state contributions actually paid.
+ *  - 3302(b): "the amount, if any, by which the contributions required to be
+ *    paid by him ... were less than the contributions such taxpayer would have
+ *    been required to pay if ... he had been subject under such State law to
+ *    the highest rate applied thereunder ... or to a rate of 5.4 percent,
+ *    whichever rate is lower."
  *
- * Hardcoding 0.6% would silently understate the liability in exactly the years
- * it matters. So we compute it, and `creditReductionMilliPct` must be supplied
- * from the IRS's annual Schedule A determination - never assumed.
+ * Added together they come to 5.4% however low the employer's own state rate
+ * is. A good (low) Washington rate does NOT raise the federal tax. GW-070: this
+ * function used to read 3302(b) as "the lower of your actual state rate or
+ * 5.4%", which charged $392.00 a year per person instead of $42.00.
+ *
+ * What does lower the credit:
+ *
+ *  - 3302(a)(3): contributions paid AFTER the Form 940 due date earn 90% of
+ *    what they would have earned. Only the paid part (a) is cut. The
+ *    additional credit (b) turns on what was REQUIRED, not on when it was
+ *    paid; Form 940's own worksheet does the same (line 3 is never cut, line
+ *    5d takes 90% of the late amount).
+ *  - 3302(c)(2): in a "credit reduction state" the credit is cut further. The
+ *    figure comes from the IRS's annual Schedule A, never assumed.
+ *
+ * `stateUnemploymentRateMilliPct` is therefore used ONLY when the state was
+ * paid late. Null (no notice on file) is allowed: on-time payment needs no
+ * rate, and late payment then assumes the largest cut, 10% of the full 5.4%.
  */
 export function computeFutaForPeriod(args: {
   ytd: YtdWageAccumulators;
   periodWagesCents: number;
-  /** The employer's actual state unemployment rate, milli-percent. */
-  stateUnemploymentRateMilliPct: number;
+  /** The employer's own state rate, milli-percent. Used only when paid late. */
+  stateUnemploymentRateMilliPct: number | null;
   /** Were state contributions paid by the Form 940 due date? */
   stateContributionsPaidTimely: boolean;
   /** IRS Schedule A credit reduction for the state and year. 0 in a normal year. */
@@ -1351,7 +1361,10 @@ export function computeFutaForPeriod(args: {
   if (!Number.isInteger(periodWagesCents) || periodWagesCents < 0) {
     throw new Error("computeFutaForPeriod: periodWagesCents must be a non-negative integer");
   }
-  if (!Number.isInteger(stateUnemploymentRateMilliPct) || stateUnemploymentRateMilliPct < 0) {
+  if (
+    stateUnemploymentRateMilliPct !== null &&
+    (!Number.isInteger(stateUnemploymentRateMilliPct) || stateUnemploymentRateMilliPct < 0)
+  ) {
     throw new Error("computeFutaForPeriod: state rate must be a non-negative integer milli-percent");
   }
   if (!Number.isInteger(creditReductionMilliPct) || creditReductionMilliPct < 0) {
@@ -1376,18 +1389,22 @@ export function computeFutaForPeriod(args: {
     FUTA_GROSS_RATE_MILLI_PCT,
   );
 
-  // 3302(b): lower of the actual state rate or 5.4%.
-  let creditRate = Math.min(stateUnemploymentRateMilliPct, FUTA_MAX_CREDIT_MILLI_PCT);
+  // 3302(a) + 3302(b): what we pay the state, topped up to 5.4%.
+  let creditRate = FUTA_MAX_CREDIT_MILLI_PCT;
 
-  // 3302(a)(3): 90% of the credit if the state money went in late.
+  // 3302(a)(3): the part paid late earns 90%. The top-up is not cut.
   if (!stateContributionsPaidTimely) {
-    creditRate = divideRoundHalfUp(
-      creditRate * FUTA_LATE_PAYMENT_CREDIT_MILLI_PCT,
-      ONE_HUNDRED_PERCENT_MILLI,
+    const paidPart = Math.min(
+      stateUnemploymentRateMilliPct ?? FUTA_MAX_CREDIT_MILLI_PCT,
+      FUTA_MAX_CREDIT_MILLI_PCT,
     );
+    creditRate =
+      FUTA_MAX_CREDIT_MILLI_PCT -
+      paidPart +
+      divideRoundHalfUp(paidPart * FUTA_LATE_PAYMENT_CREDIT_MILLI_PCT, ONE_HUNDRED_PERCENT_MILLI);
     notes.push(
       "Your Washington unemployment contributions were not paid by the Form 940 deadline, so " +
-        "federal law cuts your FUTA credit to 90% of what it would have been. That is the part " +
+        "federal law gives only 90% credit for what you paid the state. That is the part " +
         "people miss: paying the state late does not just cost a state penalty, it raises your " +
         "FEDERAL bill for the same money. The same lateness gets billed twice.",
     );
@@ -2140,14 +2157,12 @@ export function computePaycheckTaxes(args: {
     oasdiWageBaseCents: args.oasdiWageBaseCents,
   });
 
-  // FUTA's credit depends on the state rate. When the state rate is unknown we
-  // must NOT silently credit 5.4% - that would understate the federal tax. Use
-  // a zero credit, which is the conservative direction (it overstates the
-  // liability rather than understating it), and say so.
+  // FUTA does not depend on our own state rate when the state is paid on time
+  // (3302(b)), so a missing rate notice does not hold FUTA up. GW-070.
   const futa = computeFutaForPeriod({
     ytd: args.ytd,
     periodWagesCents: gross,
-    stateUnemploymentRateMilliPct: args.stateUnemploymentRateMilliPct ?? 0,
+    stateUnemploymentRateMilliPct: args.stateUnemploymentRateMilliPct,
     stateContributionsPaidTimely: args.stateContributionsPaidTimely,
     creditReductionMilliPct: args.creditReductionMilliPct,
   });
@@ -2199,15 +2214,6 @@ export function computePaycheckTaxes(args: {
     ...(suta.ok ? suta.value.notes : []),
     ...(lni.ok ? lni.value.notes : []),
   ];
-
-  if (args.stateUnemploymentRateMilliPct === null) {
-    notes.push(
-      "Because I do not have your Washington unemployment rate yet, I calculated federal " +
-        "unemployment tax with NO state credit at all - the full 6%. That is deliberately the " +
-        "cautious direction: the real number will be lower once your rate notice is loaded, never " +
-        "higher. Do not send this figure to the IRS as-is.",
-    );
-  }
 
   const employeeLni = lni.ok ? lni.value.employeeCents : 0;
 
@@ -2781,8 +2787,8 @@ export function __runPayrollWithholdingCoreTests(): { passed: number; failed: nu
   });
   eq(futaNormal.futaTaxableCents, 200_000, "the whole check is under the $7,000 FUTA base");
   eq(futaNormal.grossFutaCents, 12_000, "gross FUTA is 6% = $120.00");
-  eq(futaNormal.effectiveCreditMilliPct, 2_000, "a 2% state rate credits 2%, not 5.4%");
-  eq(futaNormal.netFutaCents, 8_000, "so net FUTA is $80.00, NOT the folklore 0.6%");
+  eq(futaNormal.effectiveCreditMilliPct, 5_400, "a 2% state rate still credits 5.4% (3302(b) tops it up)");
+  eq(futaNormal.netFutaCents, 1_200, "so net FUTA is 0.6% = $12.00");
 
   const futaFullCredit = computeFutaForPeriod({
     ytd: ZERO_YTD,
@@ -2792,7 +2798,7 @@ export function __runPayrollWithholdingCoreTests(): { passed: number; failed: nu
     creditReductionMilliPct: 0,
   });
   eq(futaFullCredit.effectiveCreditMilliPct, 5_400, "a 9% state rate is capped at the 5.4% credit");
-  eq(futaFullCredit.netFutaCents, 1_200, "which finally does produce the familiar 0.6% = $12.00");
+  eq(futaFullCredit.netFutaCents, 1_200, "which is also 0.6% = $12.00");
 
   const futaLate = computeFutaForPeriod({
     ytd: ZERO_YTD,
@@ -2802,6 +2808,14 @@ export function __runPayrollWithholdingCoreTests(): { passed: number; failed: nu
     creditReductionMilliPct: 0,
   });
   eq(futaLate.effectiveCreditMilliPct, 4_860, "paying the state late cuts the 5.4% credit to 90% of it");
+  const futaLateLow = computeFutaForPeriod({
+    ytd: ZERO_YTD,
+    periodWagesCents: 200_000,
+    stateUnemploymentRateMilliPct: 400,
+    stateContributionsPaidTimely: false,
+    creditReductionMilliPct: 0,
+  });
+  eq(futaLateLow.effectiveCreditMilliPct, 5_360, "a 0.40% rate paid late loses 10% of the 0.40% only");
   ok(futaLate.netFutaCents > futaFullCredit.netFutaCents, "so the federal bill goes UP for paying the STATE late");
   ok(futaLate.notes.some((n) => n.includes("billed twice")), "and the system says so in plain English");
 
@@ -3132,12 +3146,8 @@ export function __runPayrollWithholdingCoreTests(): { passed: number; failed: nu
   });
   ok(checkNoEvidence.hasRefusals, "missing evidence produces refusals");
   eq(checkNoEvidence.refusals.length, 2, "one for WA unemployment and one for L&I");
-  eq(checkNoEvidence.futa.effectiveCreditMilliPct, 0, "with no state rate we credit NOTHING against FUTA");
-  eq(checkNoEvidence.futa.netFutaCents, 12_000, "so the full 6% is accrued - the cautious direction");
-  ok(
-    checkNoEvidence.notes.some((n) => n.includes("Do not send this figure to the IRS as-is")),
-    "and Michael is told the FUTA figure is provisional",
-  );
+  eq(checkNoEvidence.futa.effectiveCreditMilliPct, 5_400, "a missing state notice does not change FUTA");
+  eq(checkNoEvidence.futa.netFutaCents, 1_200, "so FUTA is still 0.6%");
 
   // --- no floats anywhere --------------------------------------------------
   const allNumbers = [

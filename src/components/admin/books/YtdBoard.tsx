@@ -184,7 +184,7 @@ export function YtdBoard({ board }: YtdBoardProps) {
                         {l.oasdiCeilingReached ? (
                           <span className="text-[var(--admin-accent)]">Ceiling reached</span>
                         ) : (
-                          money(l.oasdiRoomCents)
+                          l.oasdiRoomCents === null ? "—" : money(l.oasdiRoomCents)
                         )}
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">

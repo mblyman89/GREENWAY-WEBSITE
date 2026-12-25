@@ -88,7 +88,7 @@ describe("0 the comment-stripping helper actually strips", () => {
 
 describe("1 the Social Security ceiling can actually be reached", () => {
   it("an employee below the base has room, and is not flagged", () => {
-    const r = oasdiRoomRemaining(rowWithOasdi(1_000_000));
+    const r = oasdiRoomRemaining(rowWithOasdi(1_000_000), OASDI_WAGE_BASE_2026_CENTS);
     expect(r.ceilingReached).toBe(false);
     expect(r.roomCents).toBe(OASDI_WAGE_BASE_2026_CENTS - 1_000_000);
   });
@@ -96,13 +96,13 @@ describe("1 the Social Security ceiling can actually be reached", () => {
   it("an employee exactly AT the base has reached it", () => {
     // The boundary is the whole point. `>=` versus `>` here is the difference
     // between withholding one extra period of Social Security and not.
-    const r = oasdiRoomRemaining(rowWithOasdi(OASDI_WAGE_BASE_2026_CENTS));
+    const r = oasdiRoomRemaining(rowWithOasdi(OASDI_WAGE_BASE_2026_CENTS), OASDI_WAGE_BASE_2026_CENTS);
     expect(r.ceilingReached).toBe(true);
     expect(r.roomCents).toBe(0);
   });
 
   it("room never goes negative, because negative room is not a thing", () => {
-    const r = oasdiRoomRemaining(rowWithOasdi(OASDI_WAGE_BASE_2026_CENTS + 500_000));
+    const r = oasdiRoomRemaining(rowWithOasdi(OASDI_WAGE_BASE_2026_CENTS + 500_000), OASDI_WAGE_BASE_2026_CENTS);
     expect(r.ceilingReached).toBe(true);
     expect(r.roomCents).toBe(0);
   });

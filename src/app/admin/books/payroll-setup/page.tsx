@@ -52,6 +52,7 @@ import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePay
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
 import { rateRowsWithNotices } from "@/lib/payroll/rate-notice-core";
+import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
 import { pacificToday } from "@/lib/reports/timezone";
 import { loadRateNotices } from "@/lib/payroll/rate-notice-store";
 import {
@@ -73,7 +74,6 @@ import {
 import {
   MEDICARE_RATE_MILLI_PCT,
   OASDI_RATE_MILLI_PCT,
-  OASDI_WAGE_BASE_2026_CENTS,
   formatCentsPlain,
 } from "@/lib/payroll/payroll-withholding-core";
 
@@ -137,6 +137,7 @@ export default async function PayrollSetupPage({
     ? roster.find((r) => r.employeeId === params.employee)
     : undefined;
   const todayYmd = pacificToday();
+  const oasdiBase = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", todayYmd, "cents");
   // The worked paycheck uses the ESD and L&I notices on file (BA-13).
   const rateNotices = await loadRateNotices();
 
@@ -405,7 +406,7 @@ export default async function PayrollSetupPage({
               <li>
                 <strong className="text-[var(--admin-text)]">Social Security</strong> —{" "}
                 {pct(OASDI_RATE_MILLI_PCT)} of wages up to{" "}
-                {formatCentsPlain(OASDI_WAGE_BASE_2026_CENTS)} for the year. Statutory.
+                {oasdiBase.ok ? `${formatCentsPlain(oasdiBase.value)} for ${todayYmd.slice(0, 4)}` : "the yearly limit"}. Statutory.
               </li>
               <li>
                 <strong className="text-[var(--admin-text)]">Medicare</strong> —{" "}

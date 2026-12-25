@@ -50,7 +50,6 @@ import {
   type YtdWageAccumulators,
   ZERO_YTD,
   computeFicaForPeriod,
-  OASDI_WAGE_BASE_2026_CENTS,
 } from "@/lib/payroll/payroll-withholding-core";
 
 /**
@@ -333,14 +332,12 @@ export function ytdForWithholding(row: YtdAccumulatorRow): YtdWageAccumulators {
  * the boolean is returned alongside rather than left to be inferred.
  *
  * THE WAGE BASE IS PASSED IN, NOT ASSUMED. It is indexed and moves most years.
- * The 2026 figure is offered as a default because that is the year the
- * authorities in ytd-authorities.ts were verified against, and using a
- * different year's base silently would be exactly the kind of invisible drift
- * this codebase refuses to ship.
+ * It is a required argument (GW-117): a default year would silently give last
+ * January's limit to whoever forgot to pass one.
  */
 export function oasdiRoomRemaining(
   row: YtdAccumulatorRow,
-  wageBaseCents: number = OASDI_WAGE_BASE_2026_CENTS,
+  wageBaseCents: number,
 ): { roomCents: number; ceilingReached: boolean } {
   const room = wageBaseCents - row.wages.oasdiWagesCents;
   return {
@@ -358,10 +355,13 @@ export function oasdiRoomRemaining(
 export function computePeriodWithYtd(args: {
   row: YtdAccumulatorRow;
   periodWagesCents: number;
+  /** Social Security base for the pay-date year. Required (GW-117). */
+  oasdiWageBaseCents: number;
 }): ReturnType<typeof computeFicaForPeriod> {
   return computeFicaForPeriod({
     ytd: ytdForWithholding(args.row),
     periodWagesCents: args.periodWagesCents,
+    oasdiWageBaseCents: args.oasdiWageBaseCents,
   });
 }
 

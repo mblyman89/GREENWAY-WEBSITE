@@ -224,8 +224,12 @@ describe("§1 the arithmetic the IRS published", () => {
   it("refuses to invent a ceiling for a year whose wage base it does not hold", () => {
     // Extrapolating would be worse than declining: a ceiling guessed from the
     // wrong base would REFUSE correct W-2s, which is the expensive direction.
-    expect(box4CeilingCentsFor(2027)).toBeNull();
+    expect(box4CeilingCentsFor(2028)).toBeNull();
     expect(box4CeilingCentsFor(2025)).toBeNull();
+  });
+
+  it("2027: 6.2% of $192,300 = $11,922.60, the maximum SSA states (GW-103)", () => {
+    expect(box4CeilingCentsFor(2027)).toBe(1_192_260);
   });
 
   it('formats a box 12 entry as "D 5300.00" — the IRS\'s own example', () => {
@@ -1077,7 +1081,7 @@ describe("§7 the gates pass, and can be shown capable of failing", () => {
     const body = fn.slice(0, fn.indexOf("\n}"));
 
     // It must reach the shared wage-base registry and the shared rate.
-    expect(body).toContain("wageBaseSpec(\"oasdi\")");
+    expect(body).toContain("fica_oasdi_wage_base");
     expect(body).toContain("OASDI_RATE_MILLI_PCT");
     expect(body).toContain("applyMilliPct");
     // And it must NOT contain the answer as a literal, in either spelling.
