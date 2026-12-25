@@ -330,6 +330,10 @@ export const SEED_EXPENSE_RULES: readonly ExpenseRule[] = [
   { matchValue: "WASTE MANAGEMENT", matchKind: "merchant_exact", account: "70060", entity: "landholding", priority: 10 },
   { matchValue: "WAVE CABLE", matchKind: "merchant_exact", account: "70020", entity: "landholding", priority: 10 },
 
+  // GW-096: Wave Cable renamed itself Astound; same service, same bank text ("INTERNET ... TEL").
+  // The owner, 12/25/2026: "The PSE and ASTOUND/WASTE MANAGEMENT are for the landholding business."
+  { matchValue: "ASTOUND", matchKind: "merchant_contains", account: "70020", entity: "landholding", priority: 50 },
+
   // ---- landholding: repairs & maintenance (81002-LYMAN) -> 70030 -------
   { matchValue: "ARROW LUMBER", matchKind: "merchant_exact", account: "70030", entity: "landholding", priority: 10 },
   { matchValue: "BLACK LOTUS", matchKind: "merchant_exact", account: "70030", entity: "landholding", priority: 10 },

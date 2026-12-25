@@ -67,7 +67,7 @@ describe("BK13 depreciation", () => {
 describe("BK13 wiring", () => {
   it("is gated, audited, drafts only, in the nav", () => {
     const svc = read("src/lib/accounting/fixed-asset-service.ts");
-    expect(svc).toContain("submitJournal(");
+    expect(svc).toContain("submitCompanyPlan(");
     expect(svc).not.toMatch(/autoPost/);
     const act = read("src/app/admin/books/fixed-assets/actions.ts");
     expect(act.match(/requireBooksAccess\(\)/g)?.length).toBe(2);

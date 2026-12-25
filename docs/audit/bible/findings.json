@@ -1285,7 +1285,7 @@
     "severity": "CRITICAL",
     "chapter": "20-bank-and-cards.md",
     "title": "Bills paid for the landholding company cannot be recorded at all",
-    "status": "OPEN",
+    "status": "FIXED (PR #2051); the yearly settle-up is a question for the CPA",
     "anchors": [
       "src/lib/accounting/bank-expense-core.ts#ACCOUNT_BOOKS_MISMATCH",
       "src/lib/accounting/expense-classification-core.ts#SEED_EXPENSE_RULES",
@@ -2006,7 +2006,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Loans and equipment for the ATM or landholding company are booked to the store's bank account",
-    "status": "OPEN",
+    "status": "FIXED (PR #2051)",
     "anchors": [
       "src/lib/accounting/loan-journal-core.ts",
       "src/lib/accounting/fixed-asset-journal-core.ts",

@@ -19,6 +19,7 @@
  * nondeductible_280e, the ATM / landholding entities' separate_business.
  */
 
+import { bankAccountFor } from "@/lib/accounting/related-company-core";
 import {
   accountCodeForClass,
   depreciationForYearCents,
@@ -30,7 +31,6 @@ import {
 import type { EntityCode } from "@/lib/accounting/posting-core";
 
 export const DEPRECIATION_EXPENSE = "78010";
-export const BANK_OPERATING = "10200";
 export const ACCOUNTS_PAYABLE = "30000";
 
 type Line = { accountCode: string; amountCents: number; description: string; costClass: string };
@@ -75,7 +75,7 @@ export function planAssetAcquisition(input: {
   if (!Number.isSafeInteger(input.costCents) || input.costCents <= 0) return { ok: false, code: "BAD_AMOUNT", message: "The cost must be more than zero." };
   if (!isIsoDate(input.acquiredOn)) return { ok: false, code: "NO_DATE", message: "Enter the date the asset was bought." };
   const account = accountCodeForClass(input.propertyClass);
-  const credit = input.paidFrom === "payable" ? ACCOUNTS_PAYABLE : BANK_OPERATING;
+  const credit = input.paidFrom === "payable" ? ACCOUNTS_PAYABLE : bankAccountFor(input.entityCode);
   const desc = (input.description ?? "").trim() || tag;
   return {
     ok: true,
@@ -90,7 +90,7 @@ export function planAssetAcquisition(input: {
         {
           accountCode: credit,
           amountCents: -input.costCents,
-          description: credit === BANK_OPERATING ? `Paid ${fmt(input.costCents)} from the bank for ${tag}.` : `Owed to the seller for ${tag}.`,
+          description: credit !== ACCOUNTS_PAYABLE ? `Paid ${fmt(input.costCents)} from the bank for ${tag}.` : `Owed to the seller for ${tag}.`,
           costClass: "none",
         },
       ],

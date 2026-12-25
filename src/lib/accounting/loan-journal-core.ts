@@ -22,13 +22,13 @@
  * 36000 (books-76, loanControlAccountFor) and is booked by the intercompany doors.
  */
 
+import { bankAccountFor } from "@/lib/accounting/related-company-core";
 import type { EntityCode } from "@/lib/accounting/posting-core";
 import { costClassForEntity } from "@/lib/accounting/fixed-asset-journal-core";
 
 export const NOTES_PAYABLE = "34000";
 export const INTEREST_EXPENSE = "85010";
 export const PREPAID = "12200";
-export const BANK = "10200";
 export const BOOKS_CUTOVER = "2026-11-01";
 
 type Line = { accountCode: string; amountCents: number; description: string; costClass: string };
@@ -63,7 +63,7 @@ export function planLoanPayment(input: {
   const interest = nn(p.interestCents) + nn(p.feesCents);
   if (interest > 0) lines.push({ accountCode: INTEREST_EXPENSE, amountCents: interest, description: `Interest${nn(p.feesCents) ? " and fees" : ""} on ${input.loanName}.`, costClass: cc });
   if (nn(p.escrowCents) > 0) lines.push({ accountCode: PREPAID, amountCents: nn(p.escrowCents), description: `Escrow held by the lender for ${input.loanName} (taxes / insurance).`, costClass: "none" });
-  lines.push({ accountCode: BANK, amountCents: -p.amountCents, description: `Loan payment to ${input.loanName}.`, costClass: "none" });
+  lines.push({ accountCode: bankAccountFor(input.entityCode), amountCents: -p.amountCents, description: `Loan payment to ${input.loanName}.`, costClass: "none" });
   return {
     ok: true,
     plan: { entityCode: input.entityCode, journalDate: p.paidDate, sourceKind: "loan", sourceRef: `loan-pay:${p.id}`, memo: `Loan payment — ${input.loanName} ${p.paidDate}`, lines },
@@ -85,7 +85,7 @@ export function planLoanDraw(input: { entityCode: EntityCode; loanId: string; lo
       sourceRef: `loan-draw:${input.loanId}`,
       memo: `Loan received — ${input.loanName}`,
       lines: [
-        { accountCode: BANK, amountCents: input.amountCents, description: `Loan proceeds from ${input.loanName}.`, costClass: "none" },
+        { accountCode: bankAccountFor(input.entityCode), amountCents: input.amountCents, description: `Loan proceeds from ${input.loanName}.`, costClass: "none" },
         { accountCode: NOTES_PAYABLE, amountCents: -input.amountCents, description: `Owed on ${input.loanName}.`, costClass: "none" },
       ],
     },

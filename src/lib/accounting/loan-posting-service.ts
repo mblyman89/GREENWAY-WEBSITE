@@ -6,7 +6,7 @@ import "server-only";
  * loan-journal-core plan as a DRAFT (rule 3). Idempotent by sourceRef.
  */
 
-import { submitJournal } from "@/lib/accounting/posting-service";
+import { submitCompanyPlan } from "@/lib/accounting/related-company-service";
 import { planLoanDraw, planLoanPayment, type LoanPlanResult } from "@/lib/accounting/loan-journal-core";
 import { getLoan, listLoanPayments } from "@/lib/loans/loan-store";
 import type { EntityCode } from "@/lib/accounting/posting-core";
@@ -15,10 +15,7 @@ export type LoanPostResult = { ok: boolean; message: string };
 
 async function submit(planned: LoanPlanResult): Promise<LoanPostResult> {
   if (!planned.ok) return { ok: false, message: planned.message };
-  const p = planned.plan;
-  const r = await submitJournal({ entityCode: p.entityCode, journalDate: p.journalDate, sourceKind: p.sourceKind, sourceRef: p.sourceRef, memo: p.memo, lines: p.lines });
-  if (!r.ok) return { ok: false, message: r.message };
-  return { ok: true, message: `${p.memo}: ${r.outcome === "duplicate" ? "already in the books" : "drafted"}.` };
+  return submitCompanyPlan(planned.plan);
 }
 
 export async function draftLoanPayment(loanId: string, paymentId: string, entityCode: EntityCode): Promise<LoanPostResult> {

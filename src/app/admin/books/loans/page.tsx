@@ -43,7 +43,7 @@ export default async function BooksLoansPage({ searchParams }: { searchParams: P
         <h1 className="text-xl font-black text-white">Loans → books</h1>
         <p className="mt-1 max-w-3xl text-xs text-white/60">
           Loans and payments are kept on the Loans page. Here each payment since {BOOKS_CUTOVER} becomes a draft: Dr 34000
-          principal, Dr 85010 interest, Dr 12200 escrow, Cr 10200 bank. Enter the split from the lender&apos;s statement on the
+          principal, Dr 85010 interest, Dr 12200 escrow, credit the bank that paid (the store&apos;s 10200, or 10300 for the ATM business; for landholding the store pays and is owed it back on 36000). Enter the split from the lender&apos;s statement on the
           Loans page first; nothing is estimated. Loans that existed before {BOOKS_CUTOVER} come in through the opening balance.
           The ATM cash loan is not here (it is booked between your businesses through 36000).
         </p>

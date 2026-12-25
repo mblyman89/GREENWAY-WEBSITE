@@ -261,11 +261,11 @@
 - **Status:** OPEN
 
 ### GW-096 — Bills paid for the landholding company cannot be recorded at all
-- **Where:** `src/lib/accounting/bank-expense-core.ts:168` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-core.ts:173` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The rules correctly say that power, internet, garbage, water, repairs and county tax belong to the landholding company. The bank line is on the store's account. The screen refuses any line whose company is not the account's company, so the bill cannot be entered by any path.
 - **Why it matters:** These costs are deductible for the landholding company and trapped by 280E if they land in the store. That is the owner's stated reason for the arrangement. Today they are in neither set of books.
 - **Recommendation:** When the rule's company differs from the account's company, call submitIntercompanyPair instead of refusing. Store: debit 36000, credit 10200. Landholding: debit the expense, credit 36000. Both halves are approved together (GW-114). Add a seed rule for Astound to landholding internet. Add a yearly settle-up step: the landholding company repays the store, or rent is set off. Without it 36000 only grows, and an unpaid balance can be read as the store paying the owner's other company. Ask the CPA which. Keep the bills in the landholding company's name where possible. Owner's record of the arrangement should be one written page (lease or expense agreement).
-- **Status:** OPEN
+- **Status:** FIXED (PR #2051); the yearly settle-up is a question for the CPA
 
 ### GW-109 — After an entry is reversed, the correct version cannot be posted
 - **Where:** `supabase/migrations/0174_gl_posting_service.sql:19` · `idempotency`; `gl_reverse_journal` (database); `gl_submit_journal` (database). Fix card: `bible/23-ledger-and-reports.md`.
@@ -1169,7 +1169,7 @@
 - **Status:** OPEN
 
 ### GW-098 — Card refunds have nowhere to go
-- **Where:** `src/lib/accounting/bank-expense-core.ts:133` · `NOT_AN_OUTFLOW`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-core.ts:138` · `NOT_AN_OUTFLOW`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The expense door accepts only money going out. A refund on the card is refused.
 - **Why it matters:** Expenses stay too high and the card can never reconcile.
 - **Recommendation:** Accept a credit when the payee has a rule: debit the card, credit the same expense account. If the original charge is found, link the two.
@@ -1260,7 +1260,7 @@
 - **Status:** OPEN
 
 ### GW-115 — The known unbooked bank lines since 11/1
-- **Where:** `src/lib/accounting/bank-expense-service.ts:169` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:399` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-service.ts:171` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:428` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 - **Why it matters:** Each of these is a real transaction missing from the books.
 - **Recommendation:** Work through the list with the owner after the fixes. `alreadyExplained` ignores whether the linked entry was reversed. After a reversal the line looks explained forever. Add the reversed filter its payroll twin already has.
@@ -1292,7 +1292,7 @@
 - **What:** The loan and fixed-asset screens let the owner pick any of the three companies, but the bank side is always account 10200 (the store's operating bank). A loan payment or purchase for the ATM business never touches its own bank, 10300. One for the landholding company credits a bank account that company does not have, and no 36000 entry shows that the store paid.
 - **Why it matters:** The landholding company would show negative cash, the store's bank would not reconcile to the real one, and the amount owed between the companies would be missing. The building and its loan are where this matters most, because the landholding company's costs are the ones kept outside 280E.
 - **Recommendation:** Choose the bank by company: greenway 10200, atm 10300. For landholding, draft two linked entries: store Dr 36000 / Cr 10200, and landholding Dr the loan, interest or asset / Cr 36000. Reuse the builder made for GW-096. Loan money received for landholding is the mirror image. Change the label 'From the bank (10200)' on the fixed-asset screen to name the account that will be used.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2051)
 
 ### GW-129 — Two garnishments on one paycheck can take more than the legal limit
 - **Where:** `src/lib/payroll/garnishment-core.ts`; `src/lib/payroll/net-pay-core.ts`; `src/lib/payroll/garnishment-store.ts`. Fix card: `bible/21-payroll-audit.md`.

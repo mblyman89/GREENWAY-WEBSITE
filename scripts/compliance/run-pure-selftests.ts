@@ -651,6 +651,7 @@ import { __runCheckPrintTests } from "../../src/lib/payments/check-print-core";
 import { __runVendor1099Tests } from "../../src/lib/accounting/reports/vendor-1099-core";
 import { __runCogsBothWaysTests } from "../../src/lib/accounting/reports/cogs-both-ways-core";
 import { __runPayrollReportsTests } from "../../src/lib/payroll/payroll-reports-core";
+import { __runRelatedCompanyTests } from "../../src/lib/accounting/related-company-core"; // GW-096
 import { __runBooksHomeCoreTests } from "../../src/lib/accounting/books-home-core"; // CLEAN-POLISH-1
 import { __runTimeCardCoreTests } from "../../src/lib/payroll/time-card-core";
 import { __runPayPreviewCoreTests } from "../../src/lib/payroll/pay-preview-core";
@@ -3226,6 +3227,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("vendor-1099-core", __runVendor1099Tests(), 17); // GAPS-1: who needs a 1099, and every paid dollar accounted for
   assertRan("cogs-both-ways-core", __runCogsBothWaysTests(), 12); // GAPS-1: cost of goods sold, our way and the conservative way
   assertRan("payroll-reports-core", __runPayrollReportsTests(), 17); // GAPS-1: gross to net, tax liability, employer cost
+  assertRan("related-company-core", __runRelatedCompanyTests(), 15); // GW-096: the store paying for a company with no bank
   assertRan("books-home-core", __runBooksHomeCoreTests(), 9); // CLEAN-POLISH-1: Accounting home - every deadline once, late first, unread amounts never zero
   console.log("ALL PURE SELF-TESTS PASSED");
 }

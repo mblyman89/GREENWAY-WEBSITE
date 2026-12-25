@@ -203,13 +203,13 @@ export async function unmatchBankLineAction(fd: FormData) {
 // ---------------------------------------------------------------------------
 
 /** One line the system could not place. The owner picked the account. */
-export async function codeBankLineAction(input: { transactionId: string; account: string }): Promise<Wrote> {
+export async function codeBankLineAction(input: { transactionId: string; account: string; company?: string }): Promise<Wrote> {
   const session = await requireBooksAccess();
   const txn = input.transactionId?.trim() ?? "";
   const account = input.account?.trim() ?? "";
   if (txn === "" || account === "") return { ok: false, message: "Choose an account first. Nothing was filed." };
-  const r = await codeOneBankLine(txn, account);
-  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_line.coded", entityType: "plaid_transaction", entityId: txn, after: { account, ok: r.ok, message: r.message } });
+  const r = await codeOneBankLine(txn, account, input.company);
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.bank_line.coded", entityType: "plaid_transaction", entityId: txn, after: { account, company: input.company ?? null, ok: r.ok, message: r.message } });
   if (r.ok) {
     revalidatePath("/admin/books/drafts");
     revalidatePath("/admin/books/bank");
