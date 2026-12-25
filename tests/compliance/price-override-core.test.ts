@@ -91,7 +91,7 @@ describe("override request validation (before the PIN is spent)", () => {
 
 describe("override application (stale-safe)", () => {
   it("applies a coherent override, recomputes totals, stamps the payload block", () => {
-    const r = applyPriceOverrides([LINE], { "var-flower-35": OVERRIDE });
+    const r = applyPriceOverrides([LINE], { "var-flower-35": OVERRIDE }, "2026-12-31");
     expect(r.lines[0].unitPriceMinor).toBe(3000);
     expect(r.lines[0].override).toEqual({
       originalUnitPriceMinor: 3500,
@@ -102,13 +102,13 @@ describe("override application (stale-safe)", () => {
     expect(r.staleVariantIds).toEqual([]);
   });
   it("drops a stale override when the engine repriced the line", () => {
-    const r = applyPriceOverrides([{ ...LINE, unitPriceMinor: 2800 }], { "var-flower-35": OVERRIDE });
+    const r = applyPriceOverrides([{ ...LINE, unitPriceMinor: 2800 }], { "var-flower-35": OVERRIDE }, "2026-12-31");
     expect(r.lines[0].unitPriceMinor).toBe(2800);
     expect(r.lines[0].override).toBeUndefined();
     expect(r.staleVariantIds).toEqual(["var-flower-35"]);
   });
   it("leaves lines without overrides untouched", () => {
-    const r = applyPriceOverrides([LINE], {});
+    const r = applyPriceOverrides([LINE], {}, "2026-12-31");
     expect(r.lines[0].unitPriceMinor).toBe(3500);
     expect(r.staleVariantIds).toEqual([]);
   });

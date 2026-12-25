@@ -400,3 +400,9 @@ we never invent a CCRS value.
 - Fixed: stored ids pass through (trim only); exports read only the assigned id
   and withhold an unassigned lot (`E3_EXTERNAL_ID_UNASSIGNED`); migration 0246
   restores the dotted ids 0034 rewrote. See `docs/ccrs-bible/04-current-state-and-gap-matrix.md` §A.3.
+
+#### D2: 2026-12-25 (GW-067): sales tax on Sale.csv follows the day of the sale
+- `buildCcrsSaleCsv` used one stored rate for the whole file. It now asks the dated
+  schedule for each order's own Pacific day, so a week that crosses 1/1/2027 carries
+  9.3% and 9.4% on the right rows. Excise and the 37% identity are unchanged.
+  See `docs/ccrs-bible/04-current-state-and-gap-matrix.md` A.29.

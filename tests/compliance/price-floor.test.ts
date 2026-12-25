@@ -9,9 +9,7 @@ import { describe, it, expect } from "vitest";
 import {
   MIN_CANNABIS_UNIT_PRICE_MINOR,
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   assertCannabisLineSellable,
   clampCannabisUnitPrice,
   computeOrderTotals,
@@ -22,9 +20,8 @@ import {
 describe("constants pin the statutory rates", () => {
   it("37% excise + 9.3% sales ⇒ 1.463 inclusive divisor", () => {
     expect(CANNABIS_EXCISE_TAX_RATE).toBe(0.37);
-    expect(LOCAL_SALES_TAX_RATE).toBe(0.093);
-    expect(TAX_INCLUSIVE_DIVISOR).toBeCloseTo(1.463, 10);
-    expect(NON_CANNABIS_TAX_INCLUSIVE_DIVISOR).toBeCloseTo(1.093, 10);
+    expect(taxInclusiveDivisor("flower", "2026-12-31")).toBeCloseTo(1.463, 10);
+    expect(taxInclusiveDivisor("merch", "2026-12-31")).toBeCloseTo(1.093, 10);
   });
 });
 
@@ -84,7 +81,7 @@ describe("computeOrderTotals — authoritative money math (minor units)", () => 
   it("cannabis line: subtotal backed out with the 1.463 divisor", () => {
     const totals = computeOrderTotals([
       { category: "flower", quantity: 2, unitPriceMinorUnits: 3500, regularPriceMinorUnits: 3500 },
-    ]);
+    ], "2026-12-31");
     expect(totals.totalMinorUnits).toBe(7000);
     expect(totals.subtotalMinorUnits).toBe(Math.round(7000 / 1.463)); // 4785
     expect(totals.estimatedTaxMinorUnits).toBe(7000 - totals.subtotalMinorUnits);
@@ -94,7 +91,7 @@ describe("computeOrderTotals — authoritative money math (minor units)", () => 
     const totals = computeOrderTotals([
       { category: "flower", quantity: 1, unitPriceMinorUnits: 3500, regularPriceMinorUnits: 3500 },
       { category: "merch", quantity: 1, unitPriceMinorUnits: 2000, regularPriceMinorUnits: 2000 },
-    ]);
+    ], "2026-12-31");
     const expectedSubtotal = Math.round(3500 / 1.463 + 2000 / 1.093);
     expect(totals.subtotalMinorUnits).toBe(expectedSubtotal);
     expect(totals.totalMinorUnits).toBe(5500);
@@ -102,13 +99,13 @@ describe("computeOrderTotals — authoritative money math (minor units)", () => 
   it("savings = regular − discounted, floored at 0", () => {
     const totals = computeOrderTotals([
       { category: "flower", quantity: 2, unitPriceMinorUnits: 2450, regularPriceMinorUnits: 3500 },
-    ]);
+    ], "2026-12-31");
     expect(totals.savingsMinorUnits).toBe(2100);
   });
   it("negative or fractional quantities are neutralized", () => {
     const totals = computeOrderTotals([
       { category: "flower", quantity: -3, unitPriceMinorUnits: 3500, regularPriceMinorUnits: 3500 },
-    ]);
+    ], "2026-12-31");
     expect(totals.totalMinorUnits).toBe(0);
   });
 });

@@ -18,11 +18,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-  CANNABIS_INCLUSIVE_BPS,
   EXCISE_BPS,
   EXCISE_PAYABLE_ACCOUNT,
-  NON_CANNABIS_INCLUSIVE_BPS,
-  SALES_TAX_BPS,
   SALES_TAX_PAYABLE_ACCOUNT,
   SALE_JOURNAL_REFUSAL_CODES,
   TILL_ACCOUNT,
@@ -34,12 +31,8 @@ import type {
   SaleJournalInput,
   SaleJournalOutcome,
 } from "../../src/lib/accounting/sale-journal-core";
-import {
-  CANNABIS_EXCISE_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
-  LOCAL_CITY_SALES_TAX_BPS,
-  STATE_SALES_TAX_BPS,
-} from "../../src/lib/orders/order-pricing-core";
+import { CANNABIS_EXCISE_TAX_BPS, taxInclusiveDivisor } from "../../src/lib/orders/order-pricing-core";
+import { salesTaxRatesOn } from "../../src/lib/tax/sales-tax-schedule-core";
 import {
   INVENTORY_CATEGORIES,
   categoryCodesAreMirrored,
@@ -81,14 +74,21 @@ describe("sale-journal-core: the cart and the ledger must agree on the statute",
   });
 
   it("uses the same combined sales-tax rate, and it is state + local", () => {
-    expect(SALES_TAX_BPS).toBe(COMBINED_SALES_TAX_BPS);
-    expect(SALES_TAX_BPS).toBe(STATE_SALES_TAX_BPS + LOCAL_CITY_SALES_TAX_BPS);
-    expect(SALES_TAX_BPS).toBe(930);
+    // GW-067: both read the one dated schedule, so $109.30 / $109.40 of merch
+    // is exactly $100.00 on either side of 1/1/2027.
+    expect(extractTaxes(10_930, false, "2026-12-31").salesTaxCents).toBe(930);
+    expect(extractTaxes(10_940, false, "2027-01-01").salesTaxCents).toBe(940);
+    for (const day of ["2026-12-31", "2027-01-01"]) {
+      const r = salesTaxRatesOn(day);
+      expect(r.combinedBps).toBe(r.stateBps + r.localBps);
+    }
   });
 
   it("derives the divisors the cart uses: 1.463 and 1.093", () => {
-    expect(CANNABIS_INCLUSIVE_BPS).toBe(14630);
-    expect(NON_CANNABIS_INCLUSIVE_BPS).toBe(10930);
+    expect(salesTaxRatesOn("2026-12-31").cannabisInclusiveBps).toBe(14630);
+    expect(salesTaxRatesOn("2026-12-31").nonCannabisInclusiveBps).toBe(10930);
+    expect(taxInclusiveDivisor("flower", "2026-12-31")).toBeCloseTo(1.463, 10);
+    expect(taxInclusiveDivisor("merch", "2026-12-31")).toBeCloseTo(1.093, 10);
   });
 });
 
@@ -105,7 +105,7 @@ describe("sale-journal-core: the tax is EXTRACTED, never added", () => {
     // already contains it, which would invent $3.70 of excise per $10 sold.
     for (const paid of [1, 2, 3, 17, 99, 100, 1234, 5000, 123_456]) {
       for (const cannabis of [true, false]) {
-        const t = extractTaxes(paid, cannabis);
+        const t = extractTaxes(paid, cannabis, "2026-12-31");
         expect(t.revenueCents + t.exciseCents + t.salesTaxCents).toBe(paid);
         expect(t.revenueCents).toBeGreaterThan(0);
         expect(t.exciseCents).toBeGreaterThanOrEqual(0);
@@ -137,7 +137,7 @@ describe("sale-journal-core: the tax is EXTRACTED, never added", () => {
     // round(1000 x 930 / 10000 x 1.37) territory — a bigger number. The chart's
     // own note on 32100 says the excise is excluded, so 64 is the right answer
     // and 87 would be the wrong one.
-    expect(extractTaxes(1000, true).salesTaxCents).toBe(64);
+    expect(extractTaxes(1000, true, "2026-12-31").salesTaxCents).toBe(64);
   });
 });
 
@@ -398,7 +398,7 @@ describe("sale-journal-core: rounding is stated, not hidden", () => {
         }),
       );
       expect(r.totalExciseCents).toBe(Math.floor((paid * EXCISE_BPS * 2 + 14630) / 29260));
-      expect(r.totalSalesTaxCents).toBe(Math.floor((paid * SALES_TAX_BPS * 2 + 14630) / 29260));
+      expect(r.totalSalesTaxCents).toBe(Math.floor((paid * 930 * 2 + 14630) / 29260));
       expect(sum(r.revenueJournal)).toBe(0);
     }
   });

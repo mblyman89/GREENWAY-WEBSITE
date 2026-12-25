@@ -125,7 +125,7 @@ describe("cart operations", () => {
 
 describe("pricing — shared engine + statutory floors", () => {
   it("prices a plain cart at regular with the 1.463 cannabis back-out", () => {
-    const out = priceCart([{ product: FLOWER, quantity: 2 }], []);
+    const out = priceCart([{ product: FLOWER, quantity: 2 }], [], "2026-12-31");
     expect(out.problems).toHaveLength(0);
     expect(out.totals.totalMinorUnits).toBe(7000);
     expect(out.totals.subtotalMinorUnits).toBe(Math.round(7000 / 1.463));
@@ -133,7 +133,7 @@ describe("pricing — shared engine + statutory floors", () => {
   });
 
   it("applies the best promotion per line", () => {
-    const out = priceCart([{ product: FLOWER, quantity: 1 }], [percentRule()]);
+    const out = priceCart([{ product: FLOWER, quantity: 1 }], [percentRule()], "2026-12-31");
     expect(out.lines[0]!.unitPriceMinor).toBe(2800);
     expect(out.lines[0]!.appliedLabel).toContain("20% off flower");
     expect(out.totals.savingsMinorUnits).toBe(700);
@@ -141,20 +141,20 @@ describe("pricing — shared engine + statutory floors", () => {
 
   it("holds the CCRS acquisition-cost floor on deep discounts", () => {
     const deep = percentRule({ id: "r2", discountPercent: 90, targetCategories: ["concentrate"] });
-    const out = priceCart([{ product: CONC, quantity: 1 }], [deep]);
+    const out = priceCart([{ product: CONC, quantity: 1 }], [deep], "2026-12-31");
     expect(out.lines[0]!.unitPriceMinor).toBeGreaterThanOrEqual(800);
   });
 
   it("refuses a zero-price cannabis line instead of selling it free", () => {
     const freebie = { ...FLOWER, variantId: "var-free", regularPriceMinor: 0 };
-    const out = priceCart([{ product: freebie, quantity: 1 }], []);
+    const out = priceCart([{ product: freebie, quantity: 1 }], [], "2026-12-31");
     expect(out.lines).toHaveLength(0);
     expect(out.problems).toHaveLength(1);
     expect(out.problems[0]).toContain("69.50.357");
   });
 
   it("productName embeds the variant label for the order snapshot", () => {
-    const out = priceCart([{ product: FLOWER, quantity: 1 }], []);
+    const out = priceCart([{ product: FLOWER, quantity: 1 }], [], "2026-12-31");
     expect(out.lines[0]!.productName).toBe("Blue Dream (3.5g)");
   });
 });
@@ -193,7 +193,7 @@ describe("limit meter — WAC 314-55-095 semantics", () => {
   });
 
   it("limitLinesFor snapshots category + quantity from priced lines", () => {
-    const priced = priceCart([{ product: FLOWER, quantity: 2 }], []);
+    const priced = priceCart([{ product: FLOWER, quantity: 2 }], [], "2026-12-31");
     // SLICE 16: limitLinesFor now also emits the low-THC beverage
     // classification on every line. SLICE 17 adds the otherwise-taken pair.
     // Asserted EXPLICITLY rather than relaxed to objectContaining, so this test
@@ -214,7 +214,7 @@ describe("limit meter — WAC 314-55-095 semantics", () => {
 
   it("AN-1: limitLinesFor carries whole-LINE grams when the variant weight is known", () => {
     // A 7 g jar must meter as 7 g per unit — not the 3.5 g category default.
-    const priced = priceCart([{ product: { ...FLOWER, unitGrams: 7 }, quantity: 2 }], []);
+    const priced = priceCart([{ product: { ...FLOWER, unitGrams: 7 }, quantity: 2 }], [], "2026-12-31");
     expect(limitLinesFor(priced.lines)).toEqual([
       {
         category: "flower",
@@ -230,7 +230,7 @@ describe("limit meter — WAC 314-55-095 semantics", () => {
 });
 
 describe("sale payload assembly — validated before enqueue", () => {
-  const priced = priceCart([{ product: FLOWER, quantity: 1 }], []);
+  const priced = priceCart([{ product: FLOWER, quantity: 1 }], [], "2026-12-31");
 
   it("builds a valid cash sale with exact change", () => {
     const built = buildSalePayload({
@@ -271,7 +271,7 @@ describe("sale payload assembly — validated before enqueue", () => {
   });
 
   it("refuses an empty cart", () => {
-    const empty = priceCart([], []);
+    const empty = priceCart([], [], "2026-12-31");
     const built = buildSalePayload({
       lines: empty.lines,
       totals: empty.totals,

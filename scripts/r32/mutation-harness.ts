@@ -54,8 +54,8 @@ const MUTANTS: Mutant[] = [
   {
     name: "price: non-cannabis taxed like cannabis",
     file: PRICE,
-    old: "  return isNonCannabisCategory(category) ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR : TAX_INCLUSIVE_DIVISOR;",
-    neu: "  return TAX_INCLUSIVE_DIVISOR;",
+    old: "  return taxInclusiveDivisor(category, saleDay);",
+    neu: "  return taxInclusiveDivisor(\"flower\", saleDay);",
     cmd: R32,
   },
   // (The `if (suggested < floor)` guard is an EQUIVALENT mutant: every band

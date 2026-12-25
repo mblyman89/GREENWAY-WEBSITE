@@ -97,13 +97,14 @@ describe("pickup gate — verifyStoredOrderForCompletion, executed", () => {
         unitPriceMinorUnits: l.price_minor_units,
         regularPriceMinorUnits: l.regular_price_minor_units,
       })),
+      "2026-12-31",
     );
     return verifyStoredOrderForCompletion({
       subtotal_minor_units: totals.subtotalMinorUnits,
       estimated_tax_minor_units: totals.estimatedTaxMinorUnits,
       total_minor_units: totals.totalMinorUnits,
       lines: lines as never,
-    });
+    }, "2026-12-31");
   }
 
   it("THE HOLE M17/M18 CLOSED: the snapshot reaches the gate's limit line", async () => {

@@ -22,10 +22,10 @@ import {
   DEFAULT_PRICING,
   type PricingSettings,
 } from "@/lib/inventory/pricing";
-import {
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
-} from "@/lib/orders/order-pricing-core";
+import { taxInclusiveDivisor } from "@/lib/orders/order-pricing-core";
+
+const TAX_INCLUSIVE_DIVISOR = taxInclusiveDivisor("flower", "2026-12-31");
+const NON_CANNABIS_TAX_INCLUSIVE_DIVISOR = taxInclusiveDivisor("merch", "2026-12-31");
 
 const S: PricingSettings = { ...DEFAULT_PRICING, min_markup_multiple: 2 };
 

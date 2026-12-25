@@ -144,6 +144,7 @@ const ret = (over: Partial<RefundInput> = {}): RefundInput => ({
   sourceId: "r1",
   label: "Counter return",
   refundCents: 1463,
+  saleDay: "2026-11-01",
   paidFrom: "drawer",
   lines: [{ categorySlug: "flower", paidCents: 1463 }],
   ...over,
@@ -241,11 +242,11 @@ describe("Fix Phase 2.8: the refund builder (G-48)", () => {
   });
 
   it("splitRefund groups per category before extracting, like the sale builder", () => {
-    const one = splitRefund([{ categorySlug: "flower", paidCents: 2926 }]);
+    const one = splitRefund([{ categorySlug: "flower", paidCents: 2926 }], "2026-12-31");
     const two = splitRefund([
       { categorySlug: "flower", paidCents: 1463 },
       { categorySlug: "flower", paidCents: 1463 },
-    ]);
+    ], "2026-12-31");
     expect(two).toEqual(one);
   });
 
@@ -273,15 +274,13 @@ describe("Fix Phase 2.8: the refund builder (G-48)", () => {
 
 // ── 2. Excise Box 1 ────────────────────────────────────────────────────────
 describe("Fix Phase 2.8: excise Box 1 is net of returns (F-15-15)", () => {
-  const rates = { combinedSalesRateBps: 930, exciseRateBps: 3700 };
   it("a cannabis return comes off pre-tax; medical-exempt and non-cannabis do not", () => {
     const agg = aggregateBox1Returns(
       [
-        { refundMinor: 1463, exciseMinor: 370, saleType: "RecreationalRetail" },
-        { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalMedical" },
-        { refundMinor: 1093, exciseMinor: 0, saleType: "RecreationalRetail" },
+        { refundMinor: 1463, exciseMinor: 370, saleDay: "2026-11-01", saleType: "RecreationalRetail" },
+        { refundMinor: 1093, exciseMinor: 0, saleDay: "2026-11-01", saleType: "RecreationalMedical" },
+        { refundMinor: 1093, exciseMinor: 0, saleDay: "2026-11-01", saleType: "RecreationalRetail" },
       ],
-      rates,
     );
     expect(agg.returnsMinor).toBe(1000);
     expect(agg.returnCount).toBe(1);
@@ -324,7 +323,7 @@ describe("Fix Phase 2.8: the refund poster drafts, never posts", () => {
 
   it("drafts DR 50910/32000/32100 CR 10110 under refunds:<day>, with NO autoPost", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     const out = await draftRefundsForDay("2026-11-02");
     expect(out.kind).toBe("drafted");
@@ -366,7 +365,7 @@ describe("Fix Phase 2.8: the refund poster drafts, never posts", () => {
 
   it("pressing twice: the duplicate says already drafted and does not claim a new entry", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     SUBMIT_RESULT = { ok: true, journalId: "j-9", status: "draft", outcome: "duplicate" };
     const out = await draftRefundsForDay("2026-11-02");
@@ -379,7 +378,7 @@ describe("Fix Phase 2.8: the refund poster drafts, never posts", () => {
 
   it("a conflict (a refund added after the draft) is a failure that explains itself", async () => {
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     SUBMIT_RESULT = { ok: false, code: "GL_POST_CONFLICT", message: "conflict" };
     const out = await draftRefundsForDay("2026-11-02");
@@ -403,7 +402,7 @@ describe("Fix Phase 2.8: the refund poster drafts, never posts", () => {
     // A partial read that still holds a perfectly good refund: drafting it
     // would book a short day, so the incomplete flag alone must refuse.
     DAY_READ = { ...DAY_READ, complete: false, problem: "boom", refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     const partial = await draftRefundsForDay("2026-11-02");
     expect(partial.kind === "refused" && partial.code).toBe("REFUND_READ_INCOMPLETE");
@@ -414,13 +413,13 @@ describe("Fix Phase 2.8: the refund poster drafts, never posts", () => {
     expect((await draftRefundsForDay("2026-11-02")).kind).toBe("failed");
 
     DAY_READ = { ...DAY_READ, refunds: [{ ...drawerReturn, paidFrom: null }] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     const untied = await draftRefundsForDay("2026-11-02");
     expect(untied.kind === "refused" && untied.code).toBe("REFUND_UNTIED");
 
     DAY_READ = { ...DAY_READ, refunds: [drawerReturn] };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Mystery", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     const unknown = await draftRefundsForDay("2026-11-02");
     expect(unknown.kind === "refused" && unknown.code).toBe("REFUND_UNKNOWN_CATEGORY");
@@ -465,7 +464,7 @@ describe("Fix Phase 2.8: the owner-only action", () => {
       ...DAY_READ,
       refunds: [{ source: "return", sourceId: "r1", refundMinor: 1463, paidFrom: "drawer", drawerSessionId: "s1", label: null, atIso: "" }],
     };
-    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1" }, error: null }];
+    QUEUE.customer_returns = [{ data: { id: "r1", order_line_id: "l1", sale_date: "2026-11-01" }, error: null }];
     QUEUE.order_lines = [{ data: { category: "Flower", quantity: 1, price_minor_units: 1463, product_name: "x" }, error: null }];
     const out = await draftRefundsAction("2026-11-02");
     expect(out.kind).toBe("drafted");

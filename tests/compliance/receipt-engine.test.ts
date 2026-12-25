@@ -59,7 +59,7 @@ function makeReceipt(
       quantity: l.quantity,
       unitPriceMinorUnits: l.unitPriceMinor,
       regularPriceMinorUnits: l.regularPriceMinor,
-    })),
+    })), "2026-12-31",
   );
   return {
     saleClientUuid: "9f2c1a44-5b7e-4c3d-8a19-7e4d2b6c9f30",
@@ -153,7 +153,7 @@ describe("RCW 69.50.535(1)(a) — the excise MUST be itemized separately", () =>
 
   it("labels are generated from the rate constants, not typed prose", () => {
     expect(exciseTaxLabel()).toBe("WA Cannabis Excise (37%)");
-    expect(salesTaxLabel()).toBe("State & Local Sales Tax (9.3%)");
+    expect(salesTaxLabel("2026-12-31")).toBe("State & Local Sales Tax (9.3%)");
     expect(formatBpsPercent(3700)).toBe("37");
     expect(formatBpsPercent(930)).toBe("9.3");
   });
@@ -187,15 +187,15 @@ describe("the split degrades instead of lying", () => {
 
   it("refuses when the tax figure cannot be explained by the lines", () => {
     expect(
-      splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], 9999),
+      splitReceiptTax([{ quantity: 1, unitPriceMinor: 4630, category: "flower" }], 9999, "2026-12-31"),
     ).toBeNull();
   });
 
   it("refuses a negative or non-finite tax", () => {
     const l = [{ quantity: 1, unitPriceMinor: 4630, category: "flower" }];
-    expect(splitReceiptTax(l, -1)).toBeNull();
-    expect(splitReceiptTax(l, Number.NaN)).toBeNull();
-    expect(splitReceiptTax(l, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(splitReceiptTax(l, -1, "2026-12-31")).toBeNull();
+    expect(splitReceiptTax(l, Number.NaN, "2026-12-31")).toBeNull();
+    expect(splitReceiptTax(l, Number.POSITIVE_INFINITY, "2026-12-31")).toBeNull();
   });
 
   it("a fully exempt medical basket reports zero for BOTH parts, inventing nothing", () => {
@@ -209,7 +209,7 @@ describe("the split degrades instead of lying", () => {
           exciseExempt: true,
         },
       ],
-      0,
+      0, "2026-12-31",
     );
     expect(s).not.toBeNull();
     expect(s!.exciseMinor).toBe(0);
@@ -223,7 +223,7 @@ describe("the split degrades instead of lying", () => {
     // patient never paid AND under-report the excise.
     const s = splitReceiptTax(
       [{ quantity: 1, unitPriceMinor: 1370, category: "flower", salesExempt: true }],
-      370,
+      370, "2026-12-31",
     );
     expect(s).not.toBeNull();
     expect(s!.salesMinor).toBe(0);
@@ -236,7 +236,7 @@ describe("the split degrades instead of lying", () => {
     // authoritative tax is 1108 -- a 1c residual. It must land in the excise
     // figure (886/222), not the sales figure (885/223), so a cent of cannabis
     // excise is never misreported as retail sales tax.
-    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: 3500, category: "flower" }], 1108);
+    const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: 3500, category: "flower" }], 1108, "2026-12-31");
     expect(s).not.toBeNull();
     expect(s!.exciseMinor).toBe(886);
     expect(s!.salesMinor).toBe(222);
@@ -246,7 +246,7 @@ describe("the split degrades instead of lying", () => {
   it("an excise-exempt patient line still shows sales tax and no excise", () => {
     const s = splitReceiptTax(
       [{ quantity: 1, unitPriceMinor: 1093, category: "flower", exciseExempt: true }],
-      1093 - Math.round(1093 / 1.093),
+      1093 - Math.round(1093 / 1.093), "2026-12-31",
     );
     expect(s).not.toBeNull();
     expect(s!.exciseMinor).toBe(0);
@@ -269,7 +269,7 @@ describe("the split degrades instead of lying", () => {
     expect(receipt.totalMinor).toBe(4500);
     const s = splitReceiptTax(
       [{ quantity: 3, unitPriceMinor: 1500, category: "edible" }],
-      receipt.taxMinor,
+      receipt.taxMinor, "2026-12-31",
     );
     expect(s).not.toBeNull();
     expect(s!.exciseMinor).toBe(1138);
@@ -283,7 +283,7 @@ describe("the split degrades instead of lying", () => {
   it("reconciles exactly across a wide sweep of prices", () => {
     for (let cents = 100; cents <= 30000; cents += 97) {
       const auth = cents - Math.round(cents / 1.463);
-      const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: cents, category: "flower" }], auth);
+      const s = splitReceiptTax([{ quantity: 1, unitPriceMinor: cents, category: "flower" }], auth, "2026-12-31");
       expect(s, `price ${cents}`).not.toBeNull();
       expect(s!.exciseMinor + s!.salesMinor, `price ${cents}`).toBe(auth);
       expect(s!.exciseMinor).toBeGreaterThanOrEqual(0);

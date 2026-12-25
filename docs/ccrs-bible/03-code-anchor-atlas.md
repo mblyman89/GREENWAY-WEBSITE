@@ -1,10 +1,10 @@
 # 03 — Code Anchor Atlas (generated from the tree)
 
-Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540` by `build_atlas_part.py`.
+Generated 2026-12-25 03:42Z at commit `a65aeddcd8e8cfda3719a1123310c7e5457206f8` by `build_atlas_part.py`.
 
 **Rules for using this part**
 
-1. Every `L####` here was read from the file at the commit above. Before editing, run `git diff d7c5988 -- <file>`; if the file changed, re-run the generator and re-pin.
+1. Every `L####` here was read from the file at the commit above. Before editing, run `git diff a65aedd -- <file>`; if the file changed, re-run the generator and re-pin.
 2. Snippets are verbatim. If a snippet here disagrees with the file, the FILE wins and this part must be regenerated — never 'fix' the atlas by hand.
 3. Anchors are grouped by the flow they belong to: (A) batch builders, (B) core/pure helpers, (C) identifiers, (D) week/ledger, (E) triage/gate, (F) adjustments & corrections, (G) returns/disposition, (H) intake & Cultivera identity, (I) routes/pages/components, (J) schema.
 
@@ -71,12 +71,12 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L1205: `export function verifyCcrsBatch(`
 - L1222: `export function __runCcrsBatchCoreTests(): void {`
 
-### `src/lib/compliance/ccrs-sales.ts` (546 L)
+### `src/lib/compliance/ccrs-sales.ts` (548 L)
 
-- L51: `export type CcrsLicenseSettings = {`
-- L56: `export type CcrsBuildResult = {`
-- L95: `export async function getCcrsLicenseSettings(): Promise<CcrsLicenseSettings> {`
-- L190: `export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<CcrsBuildResult> {`
+- L52: `export type CcrsLicenseSettings = {`
+- L57: `export type CcrsBuildResult = {`
+- L96: `export async function getCcrsLicenseSettings(): Promise<CcrsLicenseSettings> {`
+- L191: `export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<CcrsBuildResult> {`
 
 ### `src/lib/compliance/ccrs-identifiers.ts` (456 L)
 
@@ -217,10 +217,10 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L188: `export function ccrsPrintedExciseMinor(quantity: number, unitPriceMinor: number, discountMinor: number, exciseRateBps = 3700): number {`
 - L200: `export function __runTaxBaseCoreTests(): void {`
 
-### `src/lib/compliance/ccrs-filing-status.ts` (121 L)
+### `src/lib/compliance/ccrs-filing-status.ts` (93 L)
 
-- L39: `export type CcrsFilingOverview = {`
-- L69: `export async function getCcrsFilingOverview(`
+- L36: `export type CcrsFilingOverview = {`
+- L63: `export async function getCcrsFilingOverview(`
 
 ### `src/lib/compliance/ccrs-product-name-core.ts` (319 L)
 
@@ -231,61 +231,60 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L167: `export function disambiguateCcrsName(`
 - L191: `export function __runCcrsProductNameCoreTests(): void {`
 
-### `src/lib/compliance/ccrs-deadline-core.ts` (534 L)
+### `src/lib/compliance/ccrs-deadline-core.ts` (473 L)
 
-- L39: `export type ReportingPeriod = {`
-- L46: `export type DeadlineStatus =`
-- L55: `export type PeriodDeadline = {`
-- L96: `export function dueDateForPeriod(period: ReportingPeriod, holidays: ReadonlySet<string> = new Set()): string {`
-- L121: `export function periodDeadline(`
-- L154: `export function isSettled(status: DeadlineStatus): boolean {`
-- L159: `export function periodKey(p: ReportingPeriod): string {`
-- L164: `export function keyToPeriod(key: string): ReportingPeriod {`
-- L182: `export function monthsFullyCoveredByRange(fromIso: string, toIso: string): Set<string> {`
-- L209: `export function priorPeriod(todayIso: string, monthsBack: number): ReportingPeriod {`
-- L223: `export function reportingDeadlineOverview(`
-- L253: `export type MonthlyReminderStage = "liq_due_soon" | "liq_due_today" | "liq_overdue_daily";`
-- L255: `export type PlannedMonthlyReminder = {`
-- L275: `export function planMonthlyReminders(`
-- L323: `export function __runCcrsDeadlineTests(): { passed: number; failed: number } {`
+- L40: `export type ReportingPeriod = {`
+- L47: `export type DeadlineStatus =`
+- L56: `export type PeriodDeadline = {`
+- L108: `export function dueDateForPeriod(period: ReportingPeriod, holidays: ReadonlySet<string> = new Set()): string {`
+- L133: `export function periodDeadline(`
+- L166: `export function isSettled(status: DeadlineStatus): boolean {`
+- L171: `export function periodKey(p: ReportingPeriod): string {`
+- L176: `export function keyToPeriod(key: string): ReportingPeriod {`
+- L181: `export function priorPeriod(todayIso: string, monthsBack: number): ReportingPeriod {`
+- L195: `export function reportingDeadlineOverview(`
+- L225: `export type MonthlyReminderStage = "liq_due_soon" | "liq_due_today" | "liq_overdue_daily";`
+- L227: `export type PlannedMonthlyReminder = {`
+- L247: `export function planMonthlyReminders(`
+- L295: `export function __runCcrsDeadlineTests(): { passed: number; failed: number } {`
 
-### `src/lib/inventory/disposition.ts` (1854 L)
+### `src/lib/inventory/disposition.ts` (1862 L)
 
-- L89: `export const DESTRUCTION_QUARANTINE_HOURS = HOLD_HOURS_DEFAULT;`
-- L96: `export {`
-- L101: `export type VendorReturn = {`
-- L147: `export type CustomerReturn = {`
-- L179: `export type DestructionEvent = {`
-- L225: `export type VendorReturnWithLot = VendorReturn & WithLot;`
-- L226: `export type DestructionEventWithLot = DestructionEvent & WithLot & { hold_elapsed: boolean };`
-- L232: `export type DispositionSettings = { holdHours: number };`
-- L233: `export const DEFAULT_DISPOSITION_SETTINGS: DispositionSettings = { holdHours: HOLD_HOURS_DEFAULT };`
-- L235: `export async function getDispositionSettings(): Promise<DispositionSettings> {`
-- L251: `export async function updateDispositionSettings(`
-- L426: `export async function listCustomerReturns(limit = 50): Promise<CustomerReturn[]> {`
-- L458: `export async function createCustomerReturn(`
-- L849: `export async function markCorrectionsExported(ids: string[]): Promise<void> {`
-- L869: `export async function readCorrectionRoute(): Promise<CorrectionRoute> {`
-- L895: `export async function listVendorReturns(limit = 100): Promise<VendorReturnWithLot[]> {`
-- L907: `export const RESERVE_VENDOR_RETURN_RPC = "reserve_vendor_return";`
-- L908: `export const DEPART_VENDOR_RETURN_RPC = "depart_vendor_return";`
-- L909: `export const RELEASE_VENDOR_RETURN_RPC = "release_vendor_return";`
-- L912: `export const VENDOR_RETURN_PENDING_MIGRATION =`
-- L921: `export async function getVendorReturnPacket(id: string): Promise<{`
-- L973: `export async function getVendorReturn(id: string): Promise<VendorReturn | null> {`
-- L989: `export async function createVendorReturn(`
-- L1079: `export async function updateVendorReturnTransport(`
-- L1141: `export async function updateVendorReturnManifest(`
-- L1243: `export async function cancelVendorReturn(`
-- L1266: `export async function listDestructionEvents(limit = 100): Promise<DestructionEventWithLot[]> {`
-- L1286: `export async function listCompletedDestructionsForMonth(`
-- L1322: `export async function getDestructionRecordForPrint(id: string): Promise<`
-- L1353: `export async function getDestructionEvent(id: string): Promise<DestructionEvent | null> {`
-- L1429: `export async function scheduleDestruction(`
-- L1544: `export async function completeDestruction(`
-- L1702: `export async function cancelDestruction(`
-- L1776: `export type DispositionSummary = {`
-- L1784: `export async function dispositionSummary(): Promise<DispositionSummary> {`
+- L91: `export const DESTRUCTION_QUARANTINE_HOURS = HOLD_HOURS_DEFAULT;`
+- L98: `export {`
+- L103: `export type VendorReturn = {`
+- L149: `export type CustomerReturn = {`
+- L181: `export type DestructionEvent = {`
+- L227: `export type VendorReturnWithLot = VendorReturn & WithLot;`
+- L228: `export type DestructionEventWithLot = DestructionEvent & WithLot & { hold_elapsed: boolean };`
+- L234: `export type DispositionSettings = { holdHours: number };`
+- L235: `export const DEFAULT_DISPOSITION_SETTINGS: DispositionSettings = { holdHours: HOLD_HOURS_DEFAULT };`
+- L237: `export async function getDispositionSettings(): Promise<DispositionSettings> {`
+- L253: `export async function updateDispositionSettings(`
+- L428: `export async function listCustomerReturns(limit = 50): Promise<CustomerReturn[]> {`
+- L460: `export async function createCustomerReturn(`
+- L857: `export async function markCorrectionsExported(ids: string[]): Promise<void> {`
+- L877: `export async function readCorrectionRoute(): Promise<CorrectionRoute> {`
+- L903: `export async function listVendorReturns(limit = 100): Promise<VendorReturnWithLot[]> {`
+- L915: `export const RESERVE_VENDOR_RETURN_RPC = "reserve_vendor_return";`
+- L916: `export const DEPART_VENDOR_RETURN_RPC = "depart_vendor_return";`
+- L917: `export const RELEASE_VENDOR_RETURN_RPC = "release_vendor_return";`
+- L920: `export const VENDOR_RETURN_PENDING_MIGRATION =`
+- L929: `export async function getVendorReturnPacket(id: string): Promise<{`
+- L981: `export async function getVendorReturn(id: string): Promise<VendorReturn | null> {`
+- L997: `export async function createVendorReturn(`
+- L1087: `export async function updateVendorReturnTransport(`
+- L1149: `export async function updateVendorReturnManifest(`
+- L1251: `export async function cancelVendorReturn(`
+- L1274: `export async function listDestructionEvents(limit = 100): Promise<DestructionEventWithLot[]> {`
+- L1294: `export async function listCompletedDestructionsForMonth(`
+- L1330: `export async function getDestructionRecordForPrint(id: string): Promise<`
+- L1361: `export async function getDestructionEvent(id: string): Promise<DestructionEvent | null> {`
+- L1437: `export async function scheduleDestruction(`
+- L1552: `export async function completeDestruction(`
+- L1710: `export async function cancelDestruction(`
+- L1784: `export type DispositionSummary = {`
+- L1792: `export async function dispositionSummary(): Promise<DispositionSummary> {`
 
 ### `src/lib/inventory/disposition-core.ts` (635 L)
 
@@ -319,61 +318,61 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L381: `export function nextManifestStatuses(current: string): ManifestStatus[] {`
 - L405: `export function __runDispositionCoreTests(): { passed: number; failed: number } {`
 
-### `src/lib/inventory/intake-store.ts` (3414 L)
+### `src/lib/inventory/intake-store.ts` (3429 L)
 
-- L207: `export async function listManifests(opts?: {`
-- L281: `export async function countManifestsByStatus(): Promise<StageCounts> {`
-- L336: `export async function resolveOrCreateVendor(`
-- L354: `export async function followVendorMerge(`
-- L629: `export async function resolveBrandId(`
-- L641: `export async function resolveBrandIdDetailed(`
-- L839: `export async function stageManifest(`
-- L1297: `export async function rejectManifest(`
-- L1381: `export async function setLotDisposition(`
-- L1459: `export async function setLotDockCount(`
-- L1613: `export async function listLotShortCounts(`
-- L1665: `export async function preflightManifestSampleCap(`
-- L1803: `export async function gatherSampleCapNotice(manifestId: string): Promise<`
-- L1866: `export async function finalizeManifestDispositions(`
-- L2465: `export async function seedIncomingSampleEvents(`
-- L2566: `export async function rememberVendorUsualTransport(`
-- L2614: `export async function listManifestLots(manifestId: string) {`
-- L2673: `export async function listLabFactsByIds(`
-- L2741: `export type ManifestLotExportRow = {`
-- L2769: `export async function listAllManifestLotsForExport(`
-- L2827: `export type ManifestLifecycleStatus =`
-- L2842: `export async function logManifestEvent(`
-- L2867: `export async function setManifestLifecycle(`
-- L2893: `export async function updateManifestTransport(`
-- L2954: `export async function setManifestInvoiceOverride(`
-- L2990: `export async function recordInvoiceNumberDetected(`
-- L3046: `export async function seedTransportFromParsed(`
-- L3091: `export async function backfillManifestTransport(`
-- L3141: `export async function listManifestEvents(manifestId: string) {`
-- L3166: `export async function dismissDuplicateManifest(`
-- L3276: `export async function suspectedDuplicateOf(`
-- L3312: `export async function findDuplicateTwinsFor(`
-- L3357: `export async function listLotVendorIds(`
-- L3382: `export async function setLotVendorInventoryId(`
+- L208: `export async function listManifests(opts?: {`
+- L282: `export async function countManifestsByStatus(): Promise<StageCounts> {`
+- L337: `export async function resolveOrCreateVendor(`
+- L355: `export async function followVendorMerge(`
+- L630: `export async function resolveBrandId(`
+- L642: `export async function resolveBrandIdDetailed(`
+- L854: `export async function stageManifest(`
+- L1312: `export async function rejectManifest(`
+- L1396: `export async function setLotDisposition(`
+- L1474: `export async function setLotDockCount(`
+- L1628: `export async function listLotShortCounts(`
+- L1680: `export async function preflightManifestSampleCap(`
+- L1818: `export async function gatherSampleCapNotice(manifestId: string): Promise<`
+- L1881: `export async function finalizeManifestDispositions(`
+- L2480: `export async function seedIncomingSampleEvents(`
+- L2581: `export async function rememberVendorUsualTransport(`
+- L2629: `export async function listManifestLots(manifestId: string) {`
+- L2688: `export async function listLabFactsByIds(`
+- L2756: `export type ManifestLotExportRow = {`
+- L2784: `export async function listAllManifestLotsForExport(`
+- L2842: `export type ManifestLifecycleStatus =`
+- L2857: `export async function logManifestEvent(`
+- L2882: `export async function setManifestLifecycle(`
+- L2908: `export async function updateManifestTransport(`
+- L2969: `export async function setManifestInvoiceOverride(`
+- L3005: `export async function recordInvoiceNumberDetected(`
+- L3061: `export async function seedTransportFromParsed(`
+- L3106: `export async function backfillManifestTransport(`
+- L3156: `export async function listManifestEvents(manifestId: string) {`
+- L3181: `export async function dismissDuplicateManifest(`
+- L3291: `export async function suspectedDuplicateOf(`
+- L3327: `export async function findDuplicateTwinsFor(`
+- L3372: `export async function listLotVendorIds(`
+- L3397: `export async function setLotVendorInventoryId(`
 
-### `src/lib/inventory/intake-parser.ts` (831 L)
+### `src/lib/inventory/intake-parser.ts` (840 L)
 
-- L22: `export type ParsedLab = {`
-- L51: `export type ParsedLine = {`
-- L101: `export type ParsedTransport = {`
-- L117: `export function emptyTransport(): ParsedTransport {`
-- L134: `export function transportHasData(t: ParsedTransport | null | undefined): t is ParsedTransport {`
-- L145: `export function combineDateAndTime(dateIso: string | null, timeRaw: string | null): string | null {`
-- L158: `export type ParsedManifest = {`
-- L175: `export type ParseResult =`
-- L248: `export function cleanUrl(v: unknown): string | null {`
-- L280: `export function looksLikeWciaTransferStrict(root: unknown): boolean {`
-- L298: `export function wciaJsonUrl(item: Obj): string | null {`
-- L389: `export const NO_SKU_LINE_WARNING =`
-- L725: `export function parseVendorJson(jsonText: string): ParseResult {`
-- L759: `export type CoaLink = {`
-- L774: `export function extractCoaLinks(m: ParsedManifest): CoaLink[] {`
-- L794: `export function summarizeManifest(m: ParsedManifest): {`
+- L23: `export type ParsedLab = {`
+- L52: `export type ParsedLine = {`
+- L102: `export type ParsedTransport = {`
+- L118: `export function emptyTransport(): ParsedTransport {`
+- L135: `export function transportHasData(t: ParsedTransport | null | undefined): t is ParsedTransport {`
+- L146: `export function combineDateAndTime(dateIso: string | null, timeRaw: string | null): string | null {`
+- L159: `export type ParsedManifest = {`
+- L176: `export type ParseResult =`
+- L249: `export function cleanUrl(v: unknown): string | null {`
+- L281: `export function looksLikeWciaTransferStrict(root: unknown): boolean {`
+- L299: `export function wciaJsonUrl(item: Obj): string | null {`
+- L390: `export const NO_SKU_LINE_WARNING =`
+- L734: `export function parseVendorJson(jsonText: string): ParseResult {`
+- L768: `export type CoaLink = {`
+- L783: `export function extractCoaLinks(m: ParsedManifest): CoaLink[] {`
+- L803: `export function summarizeManifest(m: ParsedManifest): {`
 
 ### `src/lib/inventory/ccrs-manifest-csv-core.ts` (743 L)
 
@@ -484,11 +483,11 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L68: `export function lotKeysForLines(`
 - L86: `export function __runVariantLotCoreTests(): void {`
 
-### `src/app/admin/compliance/ccrs/page.tsx` (1413 L)
+### `src/app/admin/compliance/ccrs/page.tsx` (1418 L)
 
-- L114: `export const dynamic = "force-dynamic";`
-- L119: `export const maxDuration = 300;`
-- L297: `export default async function CcrsCommandCenterPage({`
+- L112: `export const dynamic = "force-dynamic";`
+- L117: `export const maxDuration = 300;`
+- L295: `export default async function CcrsCommandCenterPage({`
 
 ### `src/app/admin/compliance/ccrs/actions.ts` (833 L)
 
@@ -512,7 +511,7 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L733: `export async function transferCorrectionAction(formData: FormData): Promise<void> {`
 - L770: `export async function resendRefusedRowsAction(formData: FormData): Promise<void> {`
 
-### `src/app/admin/reports/compliance/page.tsx` (500 L)
+### `src/app/admin/reports/compliance/page.tsx` (501 L)
 
 - L28: `export const dynamic = "force-dynamic";`
 - L42: `export default async function CompliancePage({`
@@ -561,20 +560,21 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 
 - L7: `export function LicenseSettingsForm({`
 
-### `src/components/admin/reports/ReportTabs.tsx` (88 L)
+### `src/components/admin/reports/ReportTabs.tsx` (106 L)
 
 - L13: `export type ReportTab = { href: string; label: string; icon: string };`
 - L15: `export const REPORT_TABS: ReportTab[] = [`
-- L47: `export const ACH_REPORT_TAB: ReportTab = { href: "/admin/reports/ach-payments", label: "ACH Payments", icon: "🏦" };`
-- L55: `export const CULTIVERA_BENCHMARK_TAB: ReportTab = { href: "/admin/reports/cultivera-benchmark", label: "Cultivera Benchmark", icon: "\ud83c\udfc1" };`
-- L57: `export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false): ReportTab[] {`
-- L61: `export function ReportTabs({ showAchTab = false, showCultiveraTab = false }: { showAchTab?: boolean; showCultiveraTab?: boolean }) {`
+- L49: `export const ACH_REPORT_TAB: ReportTab = { href: "/admin/reports/ach-payments", label: "ACH Payments", icon: "🏦" };`
+- L57: `export const CULTIVERA_BENCHMARK_TAB: ReportTab = { href: "/admin/reports/cultivera-benchmark", label: "Cultivera Benchmark", icon: "\ud83c\udfc1" };`
+- L60: `export const BOOKS_REPORTS_TAB: ReportTab = { href: "/admin/books/reports", label: "Financial Reports (Books)", icon: "\ud83d\udcd1" };`
+- L62: `export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false, showBooksTab = false): ReportTab[] {`
+- L71: `export function ReportTabs({`
 
-### `src/components/admin/admin-nav-data.ts` (272 L)
+### `src/components/admin/admin-nav-data.ts` (306 L)
 
 - L4: `export type AdminNavItem = {`
-- L47: `export const adminNav: AdminNavItem[] = [`
-- L235: `export const navGroups: AdminNavItem["group"][] = [`
+- L59: `export const adminNav: AdminNavItem[] = [`
+- L269: `export const navGroups: AdminNavItem["group"][] = [`
 
 ## A. Batch builders — `src/lib/compliance/ccrs-batch.ts`
 
@@ -2365,158 +2365,158 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 `src/lib/inventory/disposition.ts` L455-L480 — createCustomerReturn contract (FAQ: 'sale identifier should be deleted … inventory identifier reported on an Inventory Adjustment as a return')
 
 ```ts
- 455|  * and in CCRS, never sellable (sale-lot-read, POS menu, sellability report).
- 456|  * Before 0308 the old writes run and any failure undoes the add-back.
- 457|  */
- 458| export async function createCustomerReturn(
- 459|   input: {
- 460|     orderId: string;
- 461|     orderLineId: string;
- 462|     lotId?: string | null;
- 463|     quantity: number;
- 464|     disposition: CustomerReturnDisposition;
- 465|     reason: string;
- 466|     detail?: string | null;
- 467|     refundMinor: number;
- 468|     originalPackaging: boolean;
- 469|     lotIdLegible: boolean;
- 470|   },
- 471|   actorId: string | null,
- 472| ): Promise<{ ok: true; id: string; held: boolean; notice?: string } | { ok: false; error: string }> {
- 473|   if (!isSupabaseServiceConfigured) {
- 474|     return { ok: false, error: "Supabase service role not configured." };
- 475|   }
- 476|   const admin = createSupabaseAdminClient();
- 477| 
- 478|   // ── Load the original order + line ─────────────────────────────────────────
- 479|   const [{ data: order }, { data: line }] = await Promise.all([
- 480|     admin
+ 455|  * database transaction (record_customer_return, migration 0308). A Destroy
+ 456|  * return's units are HELD on the lot (inventory_lots.held_qty): still on hand
+ 457|  * and in CCRS, never sellable (sale-lot-read, POS menu, sellability report).
+ 458|  * Before 0308 the old writes run and any failure undoes the add-back.
+ 459|  */
+ 460| export async function createCustomerReturn(
+ 461|   input: {
+ 462|     orderId: string;
+ 463|     orderLineId: string;
+ 464|     lotId?: string | null;
+ 465|     quantity: number;
+ 466|     disposition: CustomerReturnDisposition;
+ 467|     reason: string;
+ 468|     detail?: string | null;
+ 469|     refundMinor: number;
+ 470|     originalPackaging: boolean;
+ 471|     lotIdLegible: boolean;
+ 472|   },
+ 473|   actorId: string | null,
+ 474| ): Promise<{ ok: true; id: string; held: boolean; notice?: string } | { ok: false; error: string }> {
+ 475|   if (!isSupabaseServiceConfigured) {
+ 476|     return { ok: false, error: "Supabase service role not configured." };
+ 477|   }
+ 478|   const admin = createSupabaseAdminClient();
+ 479| 
+ 480|   // ── Load the original order + line ─────────────────────────────────────────
 ```
 
 `src/lib/inventory/disposition.ts` L595-L630 — CCRS Sale-row snapshot + medical mirror
 
 ```ts
- 595|           }[]
- 596|         | null) ?? [];
- 597|     lotRow = candidates.find((c) => c.status !== "quarantine") ?? candidates[0] ?? null;
- 598|     lotId = lotRow?.id ?? null;
- 599|   }
- 600|   if (!lotRow || !lotId) {
- 601|     return {
- 602|       ok: false,
- 603|       error:
- 604|         "The system couldn't tell which inventory lot this product came from. Pick the lot by hand (the lot number is printed on the package) so the returned item goes ba
- 605|     };
- 606|   }
- 607| 
- 608|   // ── Snapshot the CCRS Sale-row data for the correction file ───────────────
- 609|   const inventoryExternalId = resolveSaleInventoryExternalId({
- 610|     lineExplicit: l.ccrs_inventory_external_id,
- 611|     // S-10: the correction must reference the id the lot was FILED under.
- 612|     lotCanonical: deriveInventoryExternalId({
- 613|       ccrs_inventory_external_id: lotRow.ccrs_inventory_external_id ?? null,
- 614|       lot_code: lotRow.lot_code,
- 615|       pos_product_key: lotRow.pos_product_key,
- 616|       id: lotRow.id,
- 617|     }),
- 618|     posProductKey: lineLotKey,
- 619|   }).value;
- 620| 
- 621|   const qty = Number(l.quantity) || 0;
- 622|   const soldUnit = l.price_minor_units ?? 0; // tax-INCLUSIVE out-the-door unit
- 623|   const regularUnit = l.regular_price_minor_units ?? soldUnit; // tax-INCLUSIVE
- 624| 
- 625|   // Medical + tax status mirror the Sale.csv builder (see ccrs-sales.ts).
- 626|   let isMedical = false;
- 627|   let salesExempt = false;
- 628|   let exciseExempt = false;
- 629|   try {
- 630|     const { data: exemptRows } = await admin
+ 595|             ccrs_inventory_external_id: string | null;
+ 596|             status: string;
+ 597|           }[]
+ 598|         | null) ?? [];
+ 599|     lotRow = candidates.find((c) => c.status !== "quarantine") ?? candidates[0] ?? null;
+ 600|     lotId = lotRow?.id ?? null;
+ 601|   }
+ 602|   if (!lotRow || !lotId) {
+ 603|     return {
+ 604|       ok: false,
+ 605|       error:
+ 606|         "The system couldn't tell which inventory lot this product came from. Pick the lot by hand (the lot number is printed on the package) so the returned item goes ba
+ 607|     };
+ 608|   }
+ 609| 
+ 610|   // ── Snapshot the CCRS Sale-row data for the correction file ───────────────
+ 611|   const inventoryExternalId = resolveSaleInventoryExternalId({
+ 612|     lineExplicit: l.ccrs_inventory_external_id,
+ 613|     // S-10: the correction must reference the id the lot was FILED under.
+ 614|     lotCanonical: deriveInventoryExternalId({
+ 615|       ccrs_inventory_external_id: lotRow.ccrs_inventory_external_id ?? null,
+ 616|       lot_code: lotRow.lot_code,
+ 617|       pos_product_key: lotRow.pos_product_key,
+ 618|       id: lotRow.id,
+ 619|     }),
+ 620|     posProductKey: lineLotKey,
+ 621|   }).value;
+ 622| 
+ 623|   const qty = Number(l.quantity) || 0;
+ 624|   const soldUnit = l.price_minor_units ?? 0; // tax-INCLUSIVE out-the-door unit
+ 625|   const regularUnit = l.regular_price_minor_units ?? soldUnit; // tax-INCLUSIVE
+ 626| 
+ 627|   // Medical + tax status mirror the Sale.csv builder (see ccrs-sales.ts).
+ 628|   let isMedical = false;
+ 629|   let salesExempt = false;
+ 630|   let exciseExempt = false;
 ```
 
 `src/lib/inventory/disposition.ts` L675-L705 — postAddition 'return' + destroy branch
 
 ```ts
- 675|     soldUnitMinorUnits: soldUnit,
- 676|     regularUnitMinorUnits: regularUnit,
- 677|     quantity: qty,
- 678|     isCannabis,
- 679|     salesExempt,
- 680|     exciseExempt,
- 681|     combinedSalesRateBps: combinedBps,
- 682|     exciseRateBps: taxSettings.exciseRateBps,
- 683|   });
- 684|   const preTaxRegularUnit = money.unitPriceMinor;
- 685|   const discountCents = money.discountMinor;
- 686|   const salesTaxCents = money.salesTaxMinor;
- 687|   const exciseCents = money.exciseMinor;
- 688| 
- 689|   const saleExternalId = o.order_number || o.id;
- 690|   const saleDetailExternalId = `${saleExternalId}-${l.id.slice(0, 8)}`;
- 691|   const saleDate = pacificDayKey(o.completed_at ?? o.placed_at); // YYYY-MM-DD
- 692| 
- 693|   // ── Post the POSITIVE add-back adjustment (internal 'return' → CCRS Other) ─
- 694|   const note = buildCustomerReturnAdjustmentNote({
- 695|     quantity: input.quantity,
- 696|     unit: null,
- 697|     reason: input.reason,
- 698|     disposition: input.disposition,
- 699|     saleExternalId,
- 700|     detail: input.detail,
- 701|   });
- 702|   const returnRow = {
- 703|     order_id: o.id,
- 704|     order_line_id: l.id,
- 705|     sale_external_id: saleExternalId,
+ 675|   // D227: the SAME helper as the Sale.csv builder, so the snapshot restates
+ 676|   // exactly the money the Sale row printed, and Quantity x UnitPrice -
+ 677|   // Discount == base keeps CannabisExciseTax at 37% of the printed base
+ 678|   // [G L1374, L1377] on the Update / Delete correction too.
+ 679|   const money = ccrsSaleLineMoney({
+ 680|     soldUnitMinorUnits: soldUnit,
+ 681|     regularUnitMinorUnits: regularUnit,
+ 682|     quantity: qty,
+ 683|     isCannabis,
+ 684|     salesExempt,
+ 685|     exciseExempt,
+ 686|     combinedSalesRateBps: saleRates.combinedBps,
+ 687|     exciseRateBps: saleRates.exciseBps,
+ 688|   });
+ 689|   const preTaxRegularUnit = money.unitPriceMinor;
+ 690|   const discountCents = money.discountMinor;
+ 691|   const salesTaxCents = money.salesTaxMinor;
+ 692|   const exciseCents = money.exciseMinor;
+ 693| 
+ 694|   const saleExternalId = o.order_number || o.id;
+ 695|   const saleDetailExternalId = `${saleExternalId}-${l.id.slice(0, 8)}`;
+ 696| 
+ 697|   // ── Post the POSITIVE add-back adjustment (internal 'return' → CCRS Other) ─
+ 698|   const note = buildCustomerReturnAdjustmentNote({
+ 699|     quantity: input.quantity,
+ 700|     unit: null,
+ 701|     reason: input.reason,
+ 702|     disposition: input.disposition,
+ 703|     saleExternalId,
+ 704|     detail: input.detail,
+ 705|   });
 ```
 
 `src/lib/inventory/disposition.ts` L780-L800 — createVendorReturn (reducing 'other' adjustment)
 
 ```ts
- 780|     );
- 781|     if (!scheduled.ok) {
- 782|       await undoAddition(admin, lotId, input.quantity, posted.adjustmentId, actorId, false);
- 783|       return { ok: false, error: `The destruction event could not be opened, so the return was not saved and the add-back was undone: ${scheduled.error}` };
- 784|     }
- 785|     destructionEventId = scheduled.id;
- 786|   }
- 787| 
- 788|   const { data: created, error: insErr } = await admin
- 789|     .from("customer_returns")
- 790|     .insert({
- 791|       ...returnRow,
- 792|       lot_id: lotId,
- 793|       quantity: input.quantity,
- 794|       adjustment_id: posted.adjustmentId,
- 795|       destruction_event_id: destructionEventId,
- 796|       created_by: actorId,
- 797|     })
- 798|     .select("id")
- 799|     .single();
- 800|   if (insErr || !created) {
+ 780|         quantity: input.quantity,
+ 781|         reason: "other",
+ 782|         detail: destructionDetail,
+ 783|         // Only the returned unit is segregated; the rest of the lot stays sellable.
+ 784|         quarantineLot: false,
+ 785|       },
+ 786|       actorId,
+ 787|     );
+ 788|     if (!scheduled.ok) {
+ 789|       await undoAddition(admin, lotId, input.quantity, posted.adjustmentId, actorId, false);
+ 790|       return { ok: false, error: `The destruction event could not be opened, so the return was not saved and the add-back was undone: ${scheduled.error}` };
+ 791|     }
+ 792|     destructionEventId = scheduled.id;
+ 793|   }
+ 794| 
+ 795|   const { data: created, error: insErr } = await admin
+ 796|     .from("customer_returns")
+ 797|     .insert({
+ 798|       ...returnRow,
+ 799|       lot_id: lotId,
+ 800|       quantity: input.quantity,
 ```
 
 `src/lib/inventory/disposition.ts` L968-L985 — completeDestruction head ('destruction')
 
 ```ts
- 968|       cancelled_by: nameOf(who.cancelled_by),
- 969|     },
- 970|   };
- 971| }
- 972| 
- 973| export async function getVendorReturn(id: string): Promise<VendorReturn | null> {
- 974|   if (!isSupabaseServiceConfigured) return null;
- 975|   const admin = createSupabaseAdminClient();
- 976|   const { data } = await admin.from("vendor_returns").select("*").eq("id", id).maybeSingle();
- 977|   return (data as VendorReturn | null) ?? null;
- 978| }
- 979| 
- 980| /**
- 981|  * Fix Phase 1.5 (G-42 req 1, 2, 6; F-15-1, F-15-2; D63 (4), D65): log a vendor
- 982|  * return. The units are RESERVED (inventory_lots.held_qty): out of sale but
- 983|  * still on hand and in CCRS. Nothing posts to CCRS now; the reduction and the
- 984|  * CCRS Other adjustment post at departure (departVendorReturn). RMA, vendor,
- 985|  * numeric processor license and detail are required; a Recalled lot may be
+ 968|     vendor: (vendor as { display_name: string | null; legal_name: string | null; phone: string | null; email: string | null } | null) ?? null,
+ 969|     origin: (origin as { license_number: string | null; trade_name: string | null; location_address: string | null; city: string | null; contact_phone: string | null; con
+ 970|     names: {
+ 971|       created_by: nameOf(who.created_by),
+ 972|       requested_by: nameOf(who.requested_by),
+ 973|       submitted_by: nameOf(who.submitted_by),
+ 974|       confirmed_by: nameOf(who.confirmed_by),
+ 975|       departed_by: nameOf(who.departed_by),
+ 976|       cancelled_by: nameOf(who.cancelled_by),
+ 977|     },
+ 978|   };
+ 979| }
+ 980| 
+ 981| export async function getVendorReturn(id: string): Promise<VendorReturn | null> {
+ 982|   if (!isSupabaseServiceConfigured) return null;
+ 983|   const admin = createSupabaseAdminClient();
+ 984|   const { data } = await admin.from("vendor_returns").select("*").eq("id", id).maybeSingle();
+ 985|   return (data as VendorReturn | null) ?? null;
 ```
 
 ## H. Intake & Cultivera identity lineage
@@ -2610,105 +2610,105 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 `src/lib/inventory/intake-store.ts` L650-L668 — Intake writes ccrs_inventory_external_id via deriveInventoryExternalId({pos_product_key, lot_code})
 
 ```ts
- 650|   //    behaviour. Most manifests spell the brand exactly, so this is the
- 651|   //    common case and costs exactly what it always cost.
- 652|   {
- 653|     let q = admin.from("brands").select("id, display_name, vendor_id").ilike("display_name", clean).limit(1);
- 654|     if (vendorId) q = q.eq("vendor_id", vendorId);
- 655|     const { data } = await q;
- 656|     const row = (data as BrandCandidate[] | null)?.[0];
- 657|     if (row?.id) {
- 658|       return {
- 659|         brandId: row.id,
- 660|         outcome: { kind: "exact", brandId: row.id, matched: row.display_name ?? clean },
- 661|       };
- 662|     }
- 663|   }
- 664| 
- 665|   // 2) SQUEEZED PATH — only reached on a miss. Scan COMPLETELY (PostgREST caps
- 666|   //    a response at 1,000 rows and `.limit(n)` cannot raise that cap; the
- 667|   //    vendor resolver above was already burned by exactly that), then let the
- 668|   //    PURE core decide using the shared brandKey().
+ 650|   // 1) FAST PATH — the original indexed query, byte-for-byte the old
+ 651|   //    behaviour. Most manifests spell the brand exactly, so this is the
+ 652|   //    common case and costs exactly what it always cost.
+ 653|   {
+ 654|     let q = admin.from("brands").select("id, display_name, vendor_id").ilike("display_name", clean).limit(1);
+ 655|     if (vendorId) q = q.eq("vendor_id", vendorId);
+ 656|     const { data } = await q;
+ 657|     const row = (data as BrandCandidate[] | null)?.[0];
+ 658|     if (row?.id) {
+ 659|       return {
+ 660|         brandId: row.id,
+ 661|         outcome: { kind: "exact", brandId: row.id, matched: row.display_name ?? clean },
+ 662|       };
+ 663|     }
+ 664|   }
+ 665| 
+ 666|   // 2) SQUEEZED PATH — only reached on a miss. Scan COMPLETELY (PostgREST caps
+ 667|   //    a response at 1,000 rows and `.limit(n)` cannot raise that cap; the
+ 668|   //    vendor resolver above was already burned by exactly that), then let the
 ```
 
 `src/lib/inventory/intake-parser.ts` L368-L416 — WCIA JSON: lot_code ← item.inventory_id (the VENDOR's CCRS InventoryExternalIdentifier); pos_product_key ← sku ?? lot_code
 
 ```ts
- 368|     thca_pct: thca,
- 369|     cbda_pct: potency["cbda"] ?? null,
- 370|     // R27: WAC 314-55-102(3)(a)(ii) - the lab's reported total-thc/total-cbd,
- 371|     // else THC + 0.877 x THCA (CBD + 0.877 x CBDA). Never total-cannabinoids
- 372|     // (that put THC + CBD in the THC column: Apple Cardamom showed 0.7045%).
- 373|     total_thc_pct: waTotals.totalThcPct,
- 374|     total_cbd_pct: waTotals.totalCbdPct,
- 375|     total_cannabinoids_pct: total,
- 376|     potency_json: Object.keys(potency).length > 0 ? potency : null,
- 377|     terpenes_json: pick(data, ["terpenes", "terpene_profile"]) ?? null,
- 378|     analytes_json: potArr ?? null,
- 379|     passed: asBool(pick(data, ["lab_result_status"])) ?? passedTop,
- 380|     coa_url: cleanUrl(pick(data, ["coa"])) ?? coaFromList,
- 381|     coa_release_date: coaRelease,
- 382|     coa_expire_date: coaExpire,
- 383|     wcia_json_url: wciaJsonUrl(item),
- 384|     raw: data,
- 385|   };
- 386| }
- 387| 
- 388| /** D195: the receiving warning for a WCIA line keyed by its barcode (no product SKU). */
- 389| export const NO_SKU_LINE_WARNING =
- 390|   "No product SKU on this line, so the lot is keyed by its barcode. Finish it in Product Onboarding so it joins its menu card; otherwise link it on Inventory > Stock on n
- 391| 
- 392| function parseWciaLine(item: unknown): ParsedLine {
- 393|   const warnings: string[] = [];
- 394|   if (!isObj(item)) {
- 395|     return blankLine(item, ["Line was not an object."]);
- 396|   }
- 397| 
- 398|   const product_name = asString(pick(item, ["product_name"]));
- 399|   const lot_code = asString(pick(item, ["inventory_id"]));
- 400|   const sku = asString(pick(item, ["product_sku"]));
- 401|   const qty = asNumber(pick(item, ["qty"])) ?? 0;
- 402|   const linePrice = asNumber(pick(item, ["line_price"]));
- 403|   const unit = asString(pick(item, ["uom"])) ?? "ea";
- 404|   // Rule 1.4 (docs/data-governance.md): split strain TYPE out of the strain
- 405|   // NAME at the door — vendor lines like "Chocolate Turtle Sativa" pollute
- 406|   // the name box otherwise (real Grow Op Farms / Cultivera behavior).
- 407|   const strainSplit = splitStrainField(
- 408|     asString(pick(item, ["strain_name"])),
- 409|     asString(pick(item, ["strain_type", "strain_class", "phenotype"])),
- 410|   );
- 411|   const strain = strainSplit.strainName;
- 412|   const category = asString(pick(item, ["inventory_category"]));
- 413|   const inventory_type = asString(pick(item, ["inventory_type"]));
- 414|   const is_sample = asBool(pick(item, ["is_sample"])) === true;
- 415|   const is_medical = asBool(pick(item, ["is_medical"])) === true;
- 416|   const unit_weight = asNumber(pick(item, ["unit_weight"]));
+ 368|     cbd_pct: potency["cbd"] ?? null,
+ 369|     thca_pct: thca,
+ 370|     cbda_pct: potency["cbda"] ?? null,
+ 371|     // R27: WAC 314-55-102(3)(a)(ii) - the lab's reported total-thc/total-cbd,
+ 372|     // else THC + 0.877 x THCA (CBD + 0.877 x CBDA). Never total-cannabinoids
+ 373|     // (that put THC + CBD in the THC column: Apple Cardamom showed 0.7045%).
+ 374|     total_thc_pct: waTotals.totalThcPct,
+ 375|     total_cbd_pct: waTotals.totalCbdPct,
+ 376|     total_cannabinoids_pct: total,
+ 377|     potency_json: Object.keys(potency).length > 0 ? potency : null,
+ 378|     terpenes_json: pick(data, ["terpenes", "terpene_profile"]) ?? null,
+ 379|     analytes_json: potArr ?? null,
+ 380|     passed: asBool(pick(data, ["lab_result_status"])) ?? passedTop,
+ 381|     coa_url: cleanUrl(pick(data, ["coa"])) ?? coaFromList,
+ 382|     coa_release_date: coaRelease,
+ 383|     coa_expire_date: coaExpire,
+ 384|     wcia_json_url: wciaJsonUrl(item),
+ 385|     raw: data,
+ 386|   };
+ 387| }
+ 388| 
+ 389| /** D195: the receiving warning for a WCIA line keyed by its barcode (no product SKU). */
+ 390| export const NO_SKU_LINE_WARNING =
+ 391|   "No product SKU on this line, so the lot is keyed by its barcode. Finish it in Product Onboarding so it joins its menu card; otherwise link it on Inventory > Stock on n
+ 392| 
+ 393| function parseWciaLine(item: unknown): ParsedLine {
+ 394|   const warnings: string[] = [];
+ 395|   if (!isObj(item)) {
+ 396|     return blankLine(item, ["Line was not an object."]);
+ 397|   }
+ 398| 
+ 399|   const product_name = asString(pick(item, ["product_name"]));
+ 400|   const lot_code = asString(pick(item, ["inventory_id"]));
+ 401|   const sku = asString(pick(item, ["product_sku"]));
+ 402|   const qty = asNumber(pick(item, ["qty"])) ?? 0;
+ 403|   const linePrice = asNumber(pick(item, ["line_price"]));
+ 404|   const unit = asString(pick(item, ["uom"])) ?? "ea";
+ 405|   // Rule 1.4 (docs/data-governance.md): split strain TYPE out of the strain
+ 406|   // NAME at the door — vendor lines like "Chocolate Turtle Sativa" pollute
+ 407|   // the name box otherwise (real Grow Op Farms / Cultivera behavior).
+ 408|   const strainSplit = splitStrainField(
+ 409|     asString(pick(item, ["strain_name"])),
+ 410|     asString(pick(item, ["strain_type", "strain_class", "phenotype"])),
+ 411|   );
+ 412|   const strain = strainSplit.strainName;
+ 413|   const category = asString(pick(item, ["inventory_category"]));
+ 414|   const inventory_type = asString(pick(item, ["inventory_type"]));
+ 415|   const is_sample = asBool(pick(item, ["is_sample"])) === true;
+ 416|   const is_medical = asBool(pick(item, ["is_medical"])) === true;
 ```
 
 `src/lib/inventory/intake-parser.ts` L438-L446 — WCIA JSON: manifest_number ← transfer_id/external_id; vendor_label ← from_license_name
 
 ```ts
- 438|   // D195 step 2 (root cause): with no product SKU the lot is keyed by its
- 439|   // barcode below. Product Onboarding joins it to its menu card; if the
- 440|   // manifest is rejected or the draft is skipped, the lot stays on no card
- 441|   // (cost, FIFO and Promotions cannot see it) until linked on
- 442|   // /admin/inventory/unlinked.
- 443|   if (!sku && lot_code) warnings.push(NO_SKU_LINE_WARNING);
- 444| 
- 445|   return {
- 446|     product_name,
+ 438|   }
+ 439|   // D195 step 2 (root cause): with no product SKU the lot is keyed by its
+ 440|   // barcode below. Product Onboarding joins it to its menu card; if the
+ 441|   // manifest is rejected or the draft is skipped, the lot stays on no card
+ 442|   // (cost, FIFO and Promotions cannot see it) until linked on
+ 443|   // /admin/inventory/unlinked.
+ 444|   if (!sku && lot_code) warnings.push(NO_SKU_LINE_WARNING);
+ 445| 
+ 446|   return {
 ```
 
 `src/lib/inventory/intake-parser.ts` L278-L284 — WCIA detection requires from_license_number (→ vendors.license_number, migration 0064)
 
 ```ts
- 278|  * mailbox: logged, never staged. PURE.
- 279|  */
- 280| export function looksLikeWciaTransferStrict(root: unknown): boolean {
- 281|   if (!isObj(root)) return false;
- 282|   const name = asString(pick(root, ["document_name"]))?.toLowerCase() ?? "";
- 283|   if (name.includes("wcia") && name.includes("transfer")) return true;
- 284|   if (asString(pick(root, ["document_schema_version"]))) return true;
+ 278|  * Anything else (tracking exports, receipts, arbitrary JSON) is junk for the
+ 279|  * mailbox: logged, never staged. PURE.
+ 280|  */
+ 281| export function looksLikeWciaTransferStrict(root: unknown): boolean {
+ 282|   if (!isObj(root)) return false;
+ 283|   const name = asString(pick(root, ["document_name"]))?.toLowerCase() ?? "";
+ 284|   if (name.includes("wcia") && name.includes("transfer")) return true;
 ```
 
 `src/lib/inventory/ccrs-manifest-csv-core.ts` L488-L505 — CCRS manifest.csv import: lot_code and pos_product_key ← InventoryExternalIdentifier (the VENDOR's id)
@@ -2928,34 +2928,34 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
   94|   adoptHandmadeFileAction,
   95|   pollCcrsMailNowAction,
   96| } from "./mail-actions";
-  97| import { MigrationGarbagePanel } from "@/components/admin/compliance/MigrationGarbagePanel";
-  98| import { CcrsIdentityProofPanel } from "@/components/admin/compliance/CcrsIdentityProofPanel";
-  99| import { loadMigrationGarbage } from "@/lib/compliance/ccrs-migration-garbage-store";
- 100| import { listCcrsFiles, listCcrsFilesLite } from "@/lib/compliance/ccrs-ledger-store";
- 101| import { medicalSaleRowCount, pickSelectedWeek, recordGate, settle, waitingFilesOfEnv, WAITING_STATES } from "@/lib/compliance/ccrs-hub-view-core";
- 102| import { CCRS_UPLOAD_ORDER } from "@/lib/compliance/ccrs-batch-core";
- 103| import type { CcrsBatch } from "@/lib/compliance/ccrs-batch";
- 104| import { readOwed } from "@/lib/compliance/ccrs-held-store";
- 105| import { owedByWeek, owedSentence } from "@/lib/compliance/ccrs-held-back-core";
- 106| import { parseLedgerEnv } from "@/lib/compliance/ccrs-ledger-store-core";
- 107| import { ccrsPortalUrl } from "@/lib/compliance/ccrs-lifecycle-core";
- 108| import { isUnansweredState, unansweredWarningLines } from "@/lib/compliance/ccrs-answer-core";
- 109| // D250 S4: the late weeks, one verdict + the exact steps for the selected one.
- 110| import { lateWeekReadiness, lateWeeksOf, type LateWeekDelivery } from "@/lib/compliance/ccrs-late-weeks-core";
+  97| import { CcrsIdentityProofPanel } from "@/components/admin/compliance/CcrsIdentityProofPanel";
+  98| import { listCcrsFiles, listCcrsFilesLite } from "@/lib/compliance/ccrs-ledger-store";
+  99| import { medicalSaleRowCount, pickSelectedWeek, recordGate, settle, waitingFilesOfEnv, WAITING_STATES } from "@/lib/compliance/ccrs-hub-view-core";
+ 100| import { CCRS_UPLOAD_ORDER } from "@/lib/compliance/ccrs-batch-core";
+ 101| import type { CcrsBatch } from "@/lib/compliance/ccrs-batch";
+ 102| import { readOwed } from "@/lib/compliance/ccrs-held-store";
+ 103| import { owedByWeek, owedSentence } from "@/lib/compliance/ccrs-held-back-core";
+ 104| import { parseLedgerEnv } from "@/lib/compliance/ccrs-ledger-store-core";
+ 105| import { ccrsPortalUrl } from "@/lib/compliance/ccrs-lifecycle-core";
+ 106| import { isUnansweredState, unansweredWarningLines } from "@/lib/compliance/ccrs-answer-core";
+ 107| // D250 S4: the late weeks, one verdict + the exact steps for the selected one.
+ 108| import { lateWeekReadiness, lateWeeksOf, type LateWeekDelivery } from "@/lib/compliance/ccrs-late-weeks-core";
+ 109| import { listDeliveryLoads } from "@/lib/compliance/ccrs-delivery-store";
+ 110| import { CcrsLateWeeksPanel } from "@/components/admin/compliance/CcrsLateWeeksPanel";
 ```
 
 `src/app/admin/compliance/ccrs/page.tsx` — hub page section anchors
 
-- L677: `title="Step 1 — Pick the reporting week"`
-- L708: `title={`Step 2 — Review week ${week.start} – ${week.end}`}`
-- L881: `{({ batch }) => (batch ? <CcrsAdvisorPanel aiEnabled={isAiConfigured} sp={{ from: week.start, to: week.end }} /> : null)}`
-- L908: `<UploadWalkthrough`
-- L1028: `title="Step 3 — Record this week"`
-- L1202: `<ErrorTriagePanel`
-- L1215: `title="DOH / Medical sales"`
-- L1281: `title="Monthly LIQ-1295 (tax report)"`
-- L1354: `<PushRemindersPanel />`
-- L1364: `<Section title="Submission ledger" subtitle="Newest first. This is the evidence trail.">`
+- L691: `title="Step 1 — Pick the reporting week"`
+- L722: `title={`Step 2 — Review week ${week.start} – ${week.end}`}`
+- L895: `{({ batch }) => (batch ? <CcrsAdvisorPanel aiEnabled={isAiConfigured} sp={{ from: week.start, to: week.end }} /> : null)}`
+- L922: `<UploadWalkthrough`
+- L1031: `title="Step 3 — Record this week"`
+- L1205: `<ErrorTriagePanel`
+- L1218: `title="DOH / Medical sales"`
+- L1284: `title="Monthly LIQ-1295 (tax report)"`
+- L1357: `<PushRemindersPanel />`
+- L1367: `<Section title="Submission ledger" subtitle="Newest first. This is the evidence trail.">`
 
 `src/app/admin/compliance/ccrs/actions.ts` — server actions
 
@@ -3138,18 +3138,18 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L14: `import { LicenseSettingsForm } from "@/components/admin/reports/LicenseSettingsForm";`
 - L32: `<section className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">`
 - L34: `<h2 className="text-sm font-black uppercase tracking-[0.14em] text-white/80">{title}</h2>`
-- L228: `<Link href="/admin/compliance/ccrs" className="font-bold text-[var(--admin-accent)] underline">`
-- L261: `title="Full CCRS batch"`
-- L262: `subtitle="Generates every file a retailer must report — Strain, Area, Product, Inventory, InventoryAdjustment, InventoryTransfer, Sale — in the exact `
-- L356: `href={`/admin/reports/compliance/batch-export?${qs}`}`
-- L406: `<Section title="Generate CCRS Sale.csv" subtitle="Downloads the exact file CCRS expects for the selected range.">`
-- L429: `title="Generate CCRS InventoryAdjustment.csv"`
-- L430: `subtitle="Reports shrink, damage, destruction, recalls, samples & cycle-count reconciliations for the range."`
-- L450: `href={`/admin/reports/compliance/adjustment-export?${qs}`}`
-- L471: `title="License identity"`
-- L472: `subtitle="Used in the file header (SubmittedBy) and on every row (LicenseNumber / CreatedBy)."`
-- L474: `<LicenseSettingsForm`
-- L484: `<Section title="Recent CCRS exports">`
+- L229: `<Link href="/admin/compliance/ccrs" className="font-bold text-[var(--admin-accent)] underline">`
+- L262: `title="Full CCRS batch"`
+- L263: `subtitle="Generates every file a retailer must report — Strain, Area, Product, Inventory, InventoryAdjustment, InventoryTransfer, Sale — in the exact `
+- L357: `href={`/admin/reports/compliance/batch-export?${qs}`}`
+- L407: `<Section title="Generate CCRS Sale.csv" subtitle="Downloads the exact file CCRS expects for the selected range.">`
+- L430: `title="Generate CCRS InventoryAdjustment.csv"`
+- L431: `subtitle="Reports shrink, damage, destruction, recalls, samples & cycle-count reconciliations for the range."`
+- L451: `href={`/admin/reports/compliance/adjustment-export?${qs}`}`
+- L472: `title="License identity"`
+- L473: `subtitle="Used in the file header (SubmittedBy) and on every row (LicenseNumber / CreatedBy)."`
+- L475: `<LicenseSettingsForm`
+- L485: `<Section title="Recent CCRS exports">`
 
 `src/components/admin/reports/LicenseSettingsForm.tsx` L1-L40 — License settings editor (license_number, submitted_by, trade_name) — lives on Reports tab, NOT in the hub
 
@@ -3199,20 +3199,20 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 `src/components/admin/admin-nav-data.ts` — nav entries mentioning CCRS/compliance
 
 - L24: `| "CCRS"`
-- L45: `// cannabis-specific glyphs (🌿 flower, 🧾 receipts, 🛡 compliance) are used where`
-- L81: `{ label: "CCRS Benchmarks", href: "/admin/discovery/benchmarks", permission: "inventory.manage", icon: "\ud83d\udcca", group: "Product Intake" }, // 📊`
-- L114: `{ label: "Employee Samples", href: "/admin/compliance/samples", permission: "settings.manage", icon: "\ud83e\uddea", group: "Employee" }, // 🧪 trade s`
-- L115: `{ label: "Sample History", href: "/admin/compliance/samples/history", permission: "settings.manage", icon: "\ud83d\udccb", group: "Employee" }, // 📋 s`
-- L127: `// CCRS: standalone top-header button → the Compliance Command Center (Task W;`
-- L130: `{ label: "CCRS Command Center", href: "/admin/compliance/ccrs", permission: "reports.view", icon: "\ud83d\udee1\ufe0f", group: "CCRS" }, // 🛡️ complia`
-- L131: `{ label: "CCRS Sales Check", href: "/admin/compliance/sales-check", permission: "reports.view", icon: "\u2705", group: "CCRS" }, // D183: every sale f`
-- L132: `{ label: "Taxes Owed", href: "/admin/compliance/taxes-owed", permission: "reports.view", icon: "\ud83e\uddfe", group: "CCRS" }, // D183: excise + sale`
-- L133: `{ label: "Compliance Health", href: "/admin/compliance/health", permission: "reports.view", icon: "\ud83e\ude7a", group: "CCRS" }, // 🩺 health check`
-- L134: `{ label: "Regulatory Watch", href: "/admin/compliance/regulatory", permission: "reports.view", icon: "\ud83d\udce1", group: "CCRS" }, // 📡 rule-change`
-- L135: `{ label: "Compliance Calendar", href: "/admin/compliance/calendar", permission: "compliance.calendar", icon: "\ud83d\udcc5", group: "Lyman" }, // 📅 S-`
-- L222: `{ label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal li`
-- L227: `{ label: "Sales-Limit Classification", href: "/admin/compliance/classification", permission: "inventory.manage", icon: "\ud83c\udff7\ufe0f", group: "A`
-- L245: `"CCRS",`
+- L57: `// cannabis-specific glyphs (🌿 flower, 🧾 receipts, 🛡 compliance) are used where`
+- L93: `{ label: "CCRS Benchmarks", href: "/admin/discovery/benchmarks", permission: "inventory.manage", icon: "\ud83d\udcca", group: "Product Intake" }, // 📊`
+- L128: `{ label: "Employee Samples", href: "/admin/compliance/samples", permission: "settings.manage", icon: "\ud83e\uddea", group: "Employee" }, // 🧪 trade s`
+- L129: `{ label: "Sample History", href: "/admin/compliance/samples/history", permission: "settings.manage", icon: "\ud83d\udccb", group: "Employee" }, // 📋 s`
+- L141: `// CCRS: standalone top-header button → the Compliance Command Center (Task W;`
+- L144: `{ label: "CCRS Command Center", href: "/admin/compliance/ccrs", permission: "reports.view", icon: "\ud83d\udee1\ufe0f", group: "CCRS" }, // 🛡️ complia`
+- L145: `{ label: "CCRS Sales Check", href: "/admin/compliance/sales-check", permission: "reports.view", icon: "\u2705", group: "CCRS" }, // D183: every sale f`
+- L146: `{ label: "Taxes Owed", href: "/admin/compliance/taxes-owed", permission: "reports.view", icon: "\ud83e\uddfe", group: "CCRS" }, // D183: excise + sale`
+- L147: `{ label: "Compliance Health", href: "/admin/compliance/health", permission: "reports.view", icon: "\ud83e\ude7a", group: "CCRS" }, // 🩺 health check`
+- L148: `{ label: "Regulatory Watch", href: "/admin/compliance/regulatory", permission: "reports.view", icon: "\ud83d\udce1", group: "CCRS" }, // 📡 rule-change`
+- L149: `{ label: "Compliance Calendar", href: "/admin/compliance/calendar", permission: "compliance.calendar", icon: "\ud83d\udcc5", group: "Lyman" }, // 📅 S-`
+- L256: `{ label: "Sales Limits", href: "/admin/compliance/sales-limits", permission: "settings.manage", icon: "\u2696\ufe0f", group: "Admin" }, // ⚖️ legal li`
+- L261: `{ label: "Sales-Limit Classification", href: "/admin/compliance/classification", permission: "inventory.manage", icon: "\ud83c\udff7\ufe0f", group: "A`
+- L279: `"CCRS",`
 
 ## J. Schema anchors (Supabase migrations)
 
@@ -3690,103 +3690,104 @@ Generated 2026-11-19 07:20Z at commit `d7c5988d07ae8cf47572539132107dece0706540`
 - L278: `describe("embedded self-tests still pass under vitest", () => {`
 - L279: `it("__runCcrsBatchCoreTests", async () => {`
 
-### `tests/compliance/pure-selftests.test.ts` (708 L) — `describe`/`it` titles
+### `tests/compliance/pure-selftests.test.ts` (714 L) — `describe`/`it` titles
 
-- L105: `describe("embedded pure self-test suites", () => {`
-- L106: `it("order-pricing-core (S-2/S-3 money math + floor)", () => {`
-- L109: `it("discount-engine-core (promotions engine)", () => {`
-- L112: `it("brand-match-core (SLICE T1: ONE brand matcher, real catalogue fixtures)", () => {`
-- L117: `it("markdown-lock-core (SLICE C1: clearance is excluded from other deals)", () => {`
-- L122: `it("brand-resolve-core (rule 11: RECEIVING intake shares the ONE brand matcher)", () => {`
-- L127: `it("po-receive-core (defects A+B: auto-receive refuses ambiguous names)", () => {`
-- L131: `it("bundle-apportionment-core (SLICE D1: exact-cent N-for-M splitting)", () => {`
-- L135: `it("saturday-headline-core (SLICE D3: headline target + exact-cent blend)", () => {`
-- L139: `it("weight-label-core (SLICE W1: one grams parser for discounts AND the WAC limit)", () => {`
-- L142: `it("promo-guard-core (Task R: CCRS below-cost publish guard)", () => {`
-- L145: `it("sales-limits-core (WAC 314-55-095 buckets)", () => {`
-- L148: `it("sales-limit-gate-core (S-1 completion gate)", () => {`
-- L151: `it("chunked-in (S-7 pagination)", async () => {`
-- L154: `it("exempt-sale-record-core (S-8 / WAC 314-55-090(2))", () => {`
-- L159: `it("medical/tax (RCW 82.08.9998 + WAC 314-55-090 exemptions, card validity)", () => {`
-- L162: `it("medical-authorization-core (DOH 608-048 issuance + validity-at-date)", () => {`
-- L167: `it("medical-sale-core (Task O: DOH categories, exemption plan, high-THC gate)", () => {`
-- L170: `it("medical-intake-core (Task P: RCW 69.51A.230(4) date rules, age classes, card number)", () => {`
-- L175: `it("sales-hours-core (WAC 314-55-147 window)", () => {`
-- L178: `it("receipt-core (Pacific timestamps, receipt shape)", () => {`
-- L181: `it("pin-hash (S-10 scrypt + throttle)", () => {`
-- L184: `it("at-rest-crypto (S-10 AES-256-GCM envelope)", () => {`
-- L187: `it("loyalty engine (points math, tiers, code gen)", () => {`
-- L190: `it("loyalty-config-core (customizer drafts, RCW discount cap)", () => {`
-- L193: `it("loyalty-sale-core (Task S-a: best-deal-wins, code spread, floors)", () => {`
-- L196: `it("signup-customer-core (Task V: signup → customer create-or-link)", () => {`
-- L199: `it("schedule-core (week math, Pacific)", () => {`
-- L202: `it("employee-lifecycle-core (Task S-b: RCW 49.94 order, activation gate, deadlines, sick leave)", () => {`
-- L206: `it("user-guards-core (Task S-c: self-rule, rank rule, privilege ceiling, last-owner rule)", () => {`
-- L210: `it("campaign-rules-core (Task S-d: WAC 314-55-155 per-channel rules, warnings map)", () => {`
-- L214: `it("competitive-playbook-core (Task S-d: legal plays, in-app tool links, guardrails)", () => {`
-- L218: `it("midjourney-core (Creative Studio brief -> prompt assembly)", () => {`
-- L221: `it("flux-core (Task U: verified per-endpoint FLUX request contracts)", () => {`
-- L224: `it("flux-presets-core (R62: general-purpose prompt templates, snippets, prompt lint)", () => {`
-- L227: `it("flux-video-core (R62: schema-exact FLUX 3 video t2v/i2v/v2v/edit/upscale/draft_enhance bodies)", () => {`
-- L230: `it("creative-placements-core (Task U: verified destination sizes, 4MP ceiling)", () => {`
-- L233: `it("ccrs-week-core (Task W: Sun–Sat week, due next Sunday, reminder planner)", () => {`
-- L238: `it("ccrs-deadline-core (Slice 106 + Task W: LIQ-1295 due dates + monthly reminder planner)", () => {`
-- L243: `it("ccrs-error-triage-core (Task W: error-email triage + examiner draft)", () => {`
-- L251: `it("ccrs-submit-gate-core (S-01/N-06: the upload gate — errors block, warnings do not)", () => {`
-- L259: `it("ccrs-preflight-core (S-02: E7-E13 blocking pre-flight checks)", () => {`
-- L263: `it("ccrs-lot-product-core (Part 17 S-17b: why a lot's product is not in Product.csv)", () => {`
-- L268: `it("ccrs-signin-core (Part 11 §G S-17c: CCRS signs in with WA.gov, separate PREprod account)", () => {`
-- L273: `it("ccrs-handover-core (Part 09 S-17d: first upload date and hand-over warnings)", () => {`
-- L278: `it("ccrs-mail-core (Part 09 S-18a: CCRS mailbox monitor, classify and prove)", () => {`
-- L283: `it("ccrs-strategy-core (Part 09 S-18b: strategy report for CCRS error email)", () => {`
-- L288: `it("ccrs-watchdog-core (Part 09 S-18c: no CCRS answer after 60 minutes; mailbox monitor down)", () => {`
-- L293: `it("ccrs-reseed-core (Part 17 G-1, S-15: re-seed / diff of the ledger from a later delivery)", () => {`
-- L298: `it("ccrs-name-repair-core (D252 S1: garbled accents from the examiner export repaired)", () => {`
-- L303: `it("ccrs-upload-gate-core (D252 S1: each group waits for CCRS's email on the one before)", () => {`
-- L308: `it("ccrs-auto-upload-core (D253: assisted uploader - Group 1 -> 2 -> 3, each group waits for CCRS's emails, nothing retried blindly; D254: keep-alive `
-- L313: `it("ccrs-stale-mail-core (D255: an old email whose every file is closed or abandoned may be set aside; the hub lists every open email)", () => {`
-- L318: `it("ccrs-autobot-test-core (D254: seven PREprod practice files, one per type, fresh ids, pass both last checks)", () => {`
-- L323: `it("ccrs-held-back-fix-core (D251 S1: restock Products, CCRS initial qty, one row per re-used id, filed strain; D252: silence reverted)", () => {`
-- L328: `it("ccrs-equalize-core (Part 17 §E, S-14: equalize waves)", () => {`
-- L333: `it("ccrs-copy-verify-core (Part 17 §G G-3, S-16: copy diff verifier)", () => {`
-- L338: `it("ccrs-issue-display-core (Part 17 S-17a: every withheld row shown with its next step)", () => {`
-- L343: `it("ccrs-ledger-core (Bible v2 S-11: ledger routing, strain casing, filed product name)", () => {`
-- L346: `it("menu-feed-core (syndication feed mapping: strain normalize, stock, quantity, image)", () => {`
-- L349: `it("leafly-payload-core (Leafly v2 wire format: cents, quantity, null-not-NA)", () => {`
-- L352: `it("leafly-payload-validate-core (SLICE L-2: fail-closed last gate before the wire)", () => {`
-- L357: `it("leafly-orderability-core (SLICE L-3: fail-closed pickup + DOH/endorsement gates)", () => {`
-- L362: `it("leafly-readback-core (SLICE L-4: GET /menu parse + reconcile, fails soft)", () => {`
-- L367: `it("leafly-certification-core (SLICE L-4: Leafly's five criteria, fails closed)", () => {`
-- L372: `it("leafly-readback-proof-core (SLICE L-52: stored read-back verdict proves criterion 5)", () => {`
-- L377: `it("strain-placeholder-core (SLICE L-52: placeholder strains become null)", () => {`
-- L382: `it("leafly-readback-baseline-core (SLICE L-52: sync-state rebuild baseline)", () => {`
-- L387: `it("leafly-hmac-core (SLICE L-5: raw-body HMAC, timing-safe, fails closed)", () => {`
-- L399: `it("leafly-order-map-core (SLICE L-5: status vocabulary in both directions)", () => {`
-- L408: `it("leafly-webhook-parse-core (SLICE L-5: fails soft, because the spec demands 200)", () => {`
-- L415: `it("leafly-preview-core (SLICE L-5: the money a shopper reads before buying)", () => {`
-- L433: `it("leafly-auto-ack-core (SLICE L-33: the machine presses the button)", () => {`
-- L459: `it("leafly-auto-ack-sweep-core (SLICE L-33: the net under the net)", () => {`
-- L495: `it("leafly-order-ack-core (SLICE L-6: talking back to Leafly, one-way doors)", () => {`
-- L530: `it("leafly-schedule-core (SLICE L-7: both automation and the manual button)", () => {`
-- L569: `it("leafly-evidence-core (SLICE L-8: the webhook evidence reader)", () => {`
-- L590: `it("order-origin-core (SLICE L-2: website vs Leafly vs register)", () => {`
-- L602: `it("leafly-bridge-core (SLICE L-10: arrival announces/prints, acceptance creates)", () => {`
-- L624: `it("weedmaps-payload-core (Task X: verified Request_MenuItem variants/price/weight)", () => {`
-- L631: `it("integration-credentials-core (DB-over-env overrides + masking; L-5 Leafly keys)", () => {`
-- L635: `it("sync-plan-core (Task X: payload-hash idempotency + delta sync plan)", () => {`
-- L638: `it("preflight-core (Task X: pre-push validation — dup ids, prices, weights)", () => {`
-- L641: `it("richness-core (Task X: menu richness scoring + connection health)", () => {`
-- L644: `it("sync-settings-core (Task X + L-7: transmission parameters AND the schedule)", () => {`
-- L655: `it("apply-settings-core (Task X: owner toggles applied to channel payloads)", () => {`
-- L658: `it("syndication-playbook (Task X: verified connect/stay/reconnect playbook + AI grounding)", () => {`
-- L661: `it("leafly-order-cart-core (SLICE L-48: changing a Leafly order's items)", () => {`
-- L670: `it("leafly-badge-core (Inventory LEAFLY badge)", () => {`
-- L675: `it("leafly-register-lines-core (Leafly order -> register cart ids)", () => {`
-- L682: `it("outbound-history-core (L-49: Order-API call history, PII-safe display/export)", () => {`
-- L687: `it("ccrs-hub-flow-core (W-1: the CCRS hub never drops PREprod; email Apply scoped to the email's env)", () => {`
-- L692: `it("ccrs-hub-view-core (W-2: the CCRS hub shell renders at once; heavy panels stream and never blank the page)", () => {`
-- L697: `it("ccrs-inflight-hold-core (W-3: a record already in a file waiting for its CCRS answer is not sent twice)", () => {`
-- L702: `it("cart-picker-core (L-50: picker offers only sizes the Leafly payload sends)", () => {`
+- L106: `describe("embedded pure self-test suites", () => {`
+- L107: `it("order-pricing-core (S-2/S-3 money math + floor)", () => {`
+- L110: `it("discount-engine-core (promotions engine)", () => {`
+- L113: `it("brand-match-core (SLICE T1: ONE brand matcher, real catalogue fixtures)", () => {`
+- L118: `it("markdown-lock-core (SLICE C1: clearance is excluded from other deals)", () => {`
+- L123: `it("brand-resolve-core (rule 11: RECEIVING intake shares the ONE brand matcher)", () => {`
+- L128: `it("po-receive-core (defects A+B: auto-receive refuses ambiguous names)", () => {`
+- L132: `it("bundle-apportionment-core (SLICE D1: exact-cent N-for-M splitting)", () => {`
+- L136: `it("saturday-headline-core (SLICE D3: headline target + exact-cent blend)", () => {`
+- L140: `it("weight-label-core (SLICE W1: one grams parser for discounts AND the WAC limit)", () => {`
+- L143: `it("promo-guard-core (Task R: CCRS below-cost publish guard)", () => {`
+- L146: `it("sales-limits-core (WAC 314-55-095 buckets)", () => {`
+- L149: `it("sales-limit-gate-core (S-1 completion gate)", () => {`
+- L152: `it("chunked-in (S-7 pagination)", async () => {`
+- L155: `it("exempt-sale-record-core (S-8 / WAC 314-55-090(2))", () => {`
+- L160: `it("medical/tax (RCW 82.08.9998 + WAC 314-55-090 exemptions, card validity)", () => {`
+- L163: `it("medical-authorization-core (DOH 608-048 issuance + validity-at-date)", () => {`
+- L168: `it("medical-sale-core (Task O: DOH categories, exemption plan, high-THC gate)", () => {`
+- L171: `it("medical-intake-core (Task P: RCW 69.51A.230(4) date rules, age classes, card number)", () => {`
+- L176: `it("sales-hours-core (WAC 314-55-147 window)", () => {`
+- L179: `it("receipt-core (Pacific timestamps, receipt shape)", () => {`
+- L182: `it("pin-hash (S-10 scrypt + throttle)", () => {`
+- L185: `it("at-rest-crypto (S-10 AES-256-GCM envelope)", () => {`
+- L188: `it("loyalty engine (points math, tiers, code gen)", () => {`
+- L191: `it("loyalty-config-core (customizer drafts, RCW discount cap)", () => {`
+- L194: `it("loyalty-sale-core (Task S-a: best-deal-wins, code spread, floors)", () => {`
+- L197: `it("signup-customer-core (Task V: signup → customer create-or-link)", () => {`
+- L200: `it("schedule-core (week math, Pacific)", () => {`
+- L203: `it("employee-lifecycle-core (Task S-b: RCW 49.94 order, activation gate, deadlines, sick leave)", () => {`
+- L207: `it("user-guards-core (Task S-c: self-rule, rank rule, privilege ceiling, last-owner rule)", () => {`
+- L211: `it("campaign-rules-core (Task S-d: WAC 314-55-155 per-channel rules, warnings map)", () => {`
+- L215: `it("competitive-playbook-core (Task S-d: legal plays, in-app tool links, guardrails)", () => {`
+- L219: `it("midjourney-core (Creative Studio brief -> prompt assembly)", () => {`
+- L222: `it("flux-core (Task U: verified per-endpoint FLUX request contracts)", () => {`
+- L225: `it("flux-presets-core (R62: general-purpose prompt templates, snippets, prompt lint)", () => {`
+- L228: `it("flux-video-core (R62: schema-exact FLUX 3 video t2v/i2v/v2v/edit/upscale/draft_enhance bodies)", () => {`
+- L231: `it("creative-placements-core (Task U: verified destination sizes, 4MP ceiling)", () => {`
+- L234: `it("ccrs-week-core (Task W: Sun–Sat week, due next Sunday, reminder planner)", () => {`
+- L239: `it("ccrs-deadline-core (Slice 106 + Task W: LIQ-1295 due dates + monthly reminder planner)", () => {`
+- L244: `it("ccrs-error-triage-core (Task W: error-email triage + examiner draft)", () => {`
+- L252: `it("ccrs-submit-gate-core (S-01/N-06: the upload gate — errors block, warnings do not)", () => {`
+- L260: `it("ccrs-preflight-core (S-02: E7-E13 blocking pre-flight checks)", () => {`
+- L264: `it("ccrs-lot-product-core (Part 17 S-17b: why a lot's product is not in Product.csv)", () => {`
+- L269: `it("ccrs-signin-core (Part 11 §G S-17c: CCRS signs in with WA.gov, separate PREprod account)", () => {`
+- L274: `it("ccrs-handover-core (Part 09 S-17d: first upload date and hand-over warnings)", () => {`
+- L279: `it("ccrs-mail-core (Part 09 S-18a: CCRS mailbox monitor, classify and prove)", () => {`
+- L284: `it("ccrs-strategy-core (Part 09 S-18b: strategy report for CCRS error email)", () => {`
+- L289: `it("ccrs-watchdog-core (Part 09 S-18c: no CCRS answer after 60 minutes; mailbox monitor down)", () => {`
+- L294: `it("ccrs-reseed-core (Part 17 G-1, S-15: re-seed / diff of the ledger from a later delivery)", () => {`
+- L299: `it("ccrs-name-repair-core (D252 S1: garbled accents from the examiner export repaired)", () => {`
+- L304: `it("ccrs-upload-gate-core (D252 S1: each group waits for CCRS's email on the one before)", () => {`
+- L309: `it("ccrs-auto-upload-core (D253: assisted uploader - Group 1 -> 2 -> 3, each group waits for CCRS's emails, nothing retried blindly; D254: keep-alive `
+- L314: `it("ccrs-stale-mail-core (D255: an old email whose every file is closed or abandoned may be set aside; the hub lists every open email)", () => {`
+- L319: `it("ccrs-autobot-test-core (D254: seven PREprod practice files, one per type, fresh ids, pass both last checks)", () => {`
+- L324: `it("ccrs-held-back-fix-core (D251 S1: restock Products, CCRS initial qty, one row per re-used id, filed strain; D252: silence reverted)", () => {`
+- L329: `it("ccrs-equalize-core (Part 17 §E, S-14: equalize waves)", () => {`
+- L334: `it("ccrs-copy-verify-core (Part 17 §G G-3, S-16: copy diff verifier)", () => {`
+- L339: `it("ccrs-issue-display-core (Part 17 S-17a: every withheld row shown with its next step)", () => {`
+- L344: `it("ccrs-ledger-core (Bible v2 S-11: ledger routing, strain casing, filed product name)", () => {`
+- L347: `it("menu-feed-core (syndication feed mapping: strain normalize, stock, quantity, image)", () => {`
+- L350: `it("leafly-payload-core (Leafly v2 wire format: cents, quantity, null-not-NA)", () => {`
+- L353: `it("leafly-payload-validate-core (SLICE L-2: fail-closed last gate before the wire)", () => {`
+- L358: `it("leafly-orderability-core (SLICE L-3: fail-closed pickup + DOH/endorsement gates)", () => {`
+- L363: `it("leafly-readback-core (SLICE L-4: GET /menu parse + reconcile, fails soft)", () => {`
+- L368: `it("leafly-certification-core (SLICE L-4: Leafly's five criteria, fails closed)", () => {`
+- L373: `it("leafly-readback-proof-core (SLICE L-52: stored read-back verdict proves criterion 5)", () => {`
+- L378: `it("strain-placeholder-core (SLICE L-52: placeholder strains become null)", () => {`
+- L383: `it("leafly-readback-baseline-core (SLICE L-52: sync-state rebuild baseline)", () => {`
+- L388: `it("leafly-hmac-core (SLICE L-5: raw-body HMAC, timing-safe, fails closed)", () => {`
+- L400: `it("leafly-order-map-core (SLICE L-5: status vocabulary in both directions)", () => {`
+- L409: `it("leafly-webhook-parse-core (SLICE L-5: fails soft, because the spec demands 200)", () => {`
+- L416: `it("leafly-preview-core (SLICE L-5: the money a shopper reads before buying)", () => {`
+- L434: `it("leafly-auto-ack-core (SLICE L-33: the machine presses the button)", () => {`
+- L460: `it("leafly-auto-ack-sweep-core (SLICE L-33: the net under the net)", () => {`
+- L496: `it("leafly-order-ack-core (SLICE L-6: talking back to Leafly, one-way doors)", () => {`
+- L531: `it("leafly-schedule-core (SLICE L-7: both automation and the manual button)", () => {`
+- L570: `it("leafly-evidence-core (SLICE L-8: the webhook evidence reader)", () => {`
+- L591: `it("order-origin-core (SLICE L-2: website vs Leafly vs register)", () => {`
+- L603: `it("leafly-bridge-core (SLICE L-10: arrival announces/prints, acceptance creates)", () => {`
+- L625: `it("weedmaps-payload-core (Task X: verified Request_MenuItem variants/price/weight)", () => {`
+- L632: `it("integration-credentials-core (DB-over-env overrides + masking; L-5 Leafly keys)", () => {`
+- L636: `it("sync-plan-core (Task X: payload-hash idempotency + delta sync plan)", () => {`
+- L639: `it("preflight-core (Task X: pre-push validation — dup ids, prices, weights)", () => {`
+- L642: `it("richness-core (Task X: menu richness scoring + connection health)", () => {`
+- L645: `it("sync-settings-core (Task X + L-7: transmission parameters AND the schedule)", () => {`
+- L656: `it("apply-settings-core (Task X: owner toggles applied to channel payloads)", () => {`
+- L659: `it("syndication-playbook (Task X: verified connect/stay/reconnect playbook + AI grounding)", () => {`
+- L662: `it("leafly-order-cart-core (SLICE L-48: changing a Leafly order's items)", () => {`
+- L671: `it("leafly-badge-core (Inventory LEAFLY badge)", () => {`
+- L676: `it("leafly-register-lines-core (Leafly order -> register cart ids)", () => {`
+- L683: `it("outbound-history-core (L-49: Order-API call history, PII-safe display/export)", () => {`
+- L688: `it("ccrs-hub-flow-core (W-1: the CCRS hub never drops PREprod; email Apply scoped to the email's env)", () => {`
+- L693: `it("ccrs-hub-view-core (W-2: the CCRS hub shell renders at once; heavy panels stream and never blank the page)", () => {`
+- L698: `it("ccrs-inflight-hold-core (W-3: a record already in a file waiting for its CCRS answer is not sent twice)", () => {`
+- L703: `it("cart-picker-core (L-50: picker offers only sizes the Leafly payload sends)", () => {`
+- L708: `it("cultivera-missing-lines-core (CV-ML: lines Cultivera left out of a rebuilt manifest are added under their filed CCRS ids)", () => {`
 
 ### Golden fixtures (`tests/compliance/golden/ccrs/`)
 
