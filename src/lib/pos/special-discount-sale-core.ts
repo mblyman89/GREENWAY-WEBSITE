@@ -197,6 +197,7 @@ export type SpecialDiscountView<T extends SpecialPricedLine> = {
 export function applySpecialDiscountToPricedLines<T extends SpecialPricedLine>(
   lines: T[],
   perLine: Record<string, number>,
+  saleDay: string,
 ): SpecialDiscountView<T> {
   let applied = 0;
   const out = lines.map((l) => {
@@ -215,6 +216,7 @@ export function applySpecialDiscountToPricedLines<T extends SpecialPricedLine>(
       unitPriceMinorUnits: l.unitPriceMinor,
       regularPriceMinorUnits: l.regularPriceMinor,
     })),
+    saleDay,
   );
   return { lines: out, totals, appliedMinor: applied };
 }

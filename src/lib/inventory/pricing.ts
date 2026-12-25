@@ -35,9 +35,7 @@ import { ONBOARDED_VARIANT_SUFFIX } from "@/lib/pos/variant-lot-core";
 // fold the SAME divisor the menu/cart use so onboarding prices are truly
 // tax-inclusive and never drift from the shelf price.
 import {
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
-  isNonCannabisCategory,
+  taxInclusiveDivisor,
 } from "@/lib/orders/order-pricing-core";
 // R32 (T-328): the explainable price waterfall + identity-wide velocity plan.
 import {
@@ -47,19 +45,18 @@ import {
   type PriceVelocityBasis,
   type VelocityPriorLot,
 } from "@/lib/inventory/price-explain-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 /** One whole dollar in minor units. Menu prices round UP to this for clean numbers. */
 export const WHOLE_DOLLAR_MINOR = 100;
 
 /**
  * The tax-inclusive divisor for a product category. Cannabis goods carry the
- * 37% WSLCB excise + 9.3% local sales tax (1.463); merch/accessories carry only
- * the 9.3% local sales tax (1.093). Mirrors the cart/menu exactly.
+ * 37% WSLCB excise plus today's sales tax; merch/accessories carry only the
+ * sales tax. Both come from the dated rate schedule (GW-067). Mirrors the cart/menu exactly.
  */
 export function taxInclusiveDivisorFor(category: string | null | undefined): number {
-  return isNonCannabisCategory(category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
+  return taxInclusiveDivisor(category, currentSaleDay());
 }
 
 // T-322: `default_tax_rate` and `round_to_minor_units` were removed. Neither

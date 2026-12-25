@@ -30,15 +30,15 @@
  *
  *   selling price (revenue)   base
  *   + 37% cannabis excise     RCW 69.50.535
- *   + 9.3% retail sales tax   6.5% state + 2.8% Port Orchard
+ *   + retail sales tax        6.5% state + Port Orchard local (2.8%; 2.9% from 2027-01-01)
  *   = shelf price             base x 1.463
  *
- * The 9.3% is computed on a base that EXCLUDES the 37% excise. That is not a
+ * The sales tax is computed on a base that EXCLUDES the 37% excise. That is not a
  * simplification — account 32100 in the chart of accounts says so in its own
  * description ("the 37% excise is excluded from the selling price this is
  * computed on"), and account 50000 says revenue "is recognised NET of the 37%
  * excise". Both taxes therefore sit on the same base, which is why one divisor
- * of 1.463 does the whole job.
+ * (1.463 through 2026, 1.464 from 2027-01-01) does the whole job.
  *
  * WHOSE MONEY IS IT
  * -----------------
@@ -54,8 +54,8 @@
  * Extracting three numbers from one integer leaves a sub-cent residual, and it
  * has to land somewhere. It lands on REVENUE, deliberately:
  *
- *   excise    = round(paid x 3700 / 14630)   its own statutory rate, exact
- *   salesTax  = round(paid x  930 / 14630)   its own statutory rate, exact
+ *   excise    = round(paid x 3700 / divisor)   its own statutory rate, exact
+ *   salesTax  = round(paid x rate / divisor)   its own statutory rate, exact
  *   revenue   = paid - excise - salesTax     whatever is left
  *
  * The trust money is computed at its own rate and the owner's revenue absorbs
@@ -75,6 +75,7 @@ import {
 } from "./coa-core";
 import { LINE_IN_THE_SAND } from "./ledger-core";
 import type { JournalDraft, JournalLineDraft } from "./ledger-core";
+import { salesTaxPercentText, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 /* ══════════════════════════════════════════════════════════════════════════
  * 1) THE STATUTORY RATES
@@ -94,13 +95,9 @@ import type { JournalDraft, JournalLineDraft } from "./ledger-core";
  * equal by machine are safer than one shared constant nobody ever re-derives.
  */
 export const EXCISE_BPS = 3700;
-/** 6.5% state + 2.8% Port Orchard local. */
-export const SALES_TAX_BPS = 930;
-
-/** Denominator for a cannabis shelf price: 10000 + 3700 + 930. */
-export const CANNABIS_INCLUSIVE_BPS = 10000 + EXCISE_BPS + SALES_TAX_BPS; // 14630
-/** Denominator for accessories/merch: no excise applies. */
-export const NON_CANNABIS_INCLUSIVE_BPS = 10000 + SALES_TAX_BPS; // 10930
+// GW-067: the retail sales tax rate is NOT a constant here. It changes with the
+// sale's own day (9.3% through 2026-12-31, 9.4% from 2027-01-01), so it is read
+// from the one dated schedule (tax/sales-tax-schedule-core.ts).
 
 /** Cash on Hand — Tills. Where the money actually lands. */
 export const TILL_ACCOUNT = "10110";
@@ -251,10 +248,13 @@ function divRoundHalfUp(numerator: number, denominator: number): number {
 export function extractTaxes(
   paidCents: number,
   isCannabis: boolean,
+  /** Pacific day of the SALE (for a refund: the day of the original sale). */
+  saleDay: string,
 ): { revenueCents: number; exciseCents: number; salesTaxCents: number } {
-  const denominator = isCannabis ? CANNABIS_INCLUSIVE_BPS : NON_CANNABIS_INCLUSIVE_BPS;
+  const rates = salesTaxRatesOn(saleDay);
+  const denominator = isCannabis ? rates.cannabisInclusiveBps : rates.nonCannabisInclusiveBps;
   const exciseCents = isCannabis ? divRoundHalfUp(paidCents * EXCISE_BPS, denominator) : 0;
-  const salesTaxCents = divRoundHalfUp(paidCents * SALES_TAX_BPS, denominator);
+  const salesTaxCents = divRoundHalfUp(paidCents * rates.combinedBps, denominator);
   // Revenue is the residual claimant. See the header: the trust accounts get
   // their statutory rate and the owner eats the fraction of a cent.
   return { revenueCents: paidCents - exciseCents - salesTaxCents, exciseCents, salesTaxCents };
@@ -385,6 +385,7 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
   // byte-identical lines and a re-post can be compared against the original.
   const slugsInSlotOrder = INVENTORY_CATEGORIES.filter((c) => byCategory.has(c.slug));
 
+  const rates = salesTaxRatesOn(input.saleDate);
   const splits: CategorySplit[] = [];
   let totalRevenue = 0;
   let totalExcise = 0;
@@ -395,10 +396,10 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
   for (const seed of slugsInSlotOrder) {
     const agg = byCategory.get(seed.slug);
     if (agg === undefined) continue; // unreachable: filtered above, but no `!`.
-    const t = extractTaxes(agg.paid, seed.isCannabis);
+    const t = extractTaxes(agg.paid, seed.isCannabis, input.saleDate);
 
     // What revenue would have been at its own rate, for the residual report.
-    const denominator = seed.isCannabis ? CANNABIS_INCLUSIVE_BPS : NON_CANNABIS_INCLUSIVE_BPS;
+    const denominator = seed.isCannabis ? rates.cannabisInclusiveBps : rates.nonCannabisInclusiveBps;
     residual += t.revenueCents - divRoundHalfUp(agg.paid * 10000, denominator);
 
     splits.push({
@@ -491,7 +492,7 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
     entityCode: "greenway",
     amountCents: -totalSalesTax,
     costClass: "none",
-    description: "9.3% retail sales tax collected — held in trust",
+    description: `${salesTaxPercentText(rates.combinedBps)} retail sales tax collected — held in trust`,
   });
 
   const revenueJournal: JournalDraft = {
@@ -502,7 +503,7 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
     memo: `Retail sale ${input.orderRef}`,
     assumptionNote:
       "Shelf prices are tax-inclusive, so both taxes are EXTRACTED from what the customer " +
-      "paid, never added to it. The 9.3% sales tax is computed on a base that excludes the " +
+      `paid, never added to it. The ${salesTaxPercentText(rates.combinedBps)} sales tax is computed on a base that excludes the ` +
       "37% excise. Sub-cent rounding is absorbed by revenue, never by a trust liability.",
     lines: revenueLines,
   };

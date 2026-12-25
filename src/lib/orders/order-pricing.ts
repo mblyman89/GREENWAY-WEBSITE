@@ -43,6 +43,7 @@ import {
   assertCannabisLineSellable,
   clampCannabisUnitPrice,
   computeOrderTotals,
+  restateForSaleDay,
   moneyMatches,
   type OrderTotals,
 } from "@/lib/orders/order-pricing-core";
@@ -57,6 +58,7 @@ import {
 } from "@/lib/pos/variant-grams-core";
 // SLICE L4 — pure per-variant millilitre helpers (label → ml; per-unit → line).
 import { lineVolumeMl, resolveUnitVolumeMl } from "@/lib/compliance/liquid-volume-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 export type PricedOrderLine = {
   productId: string | null;
@@ -367,6 +369,7 @@ function finishPricing(priced: PricedOrderLine[]): RepriceSuccess {
       unitPriceMinorUnits: l.priceMinorUnits,
       regularPriceMinorUnits: l.regularPriceMinorUnits,
     })),
+    currentSaleDay(),
   );
 
   const limitLines: LimitCartLine[] = priced.map((l) => {
@@ -423,6 +426,12 @@ export type CompletionCheck = {
   limitLines: LimitCartLine[];
   /** Server-recomputed totals from the stored lines (for the money gate). */
   storedTotals: OrderTotals;
+  /**
+   * GW-067: set when the header was split at another day's tax rate (a website
+   * order placed 12/31 and picked up 1/1). The total is right; the caller must
+   * write this pre-tax / tax split before completing.
+   */
+  restate: { subtotalMinorUnits: number; estimatedTaxMinorUnits: number } | null;
 };
 
 /**
@@ -442,7 +451,7 @@ export async function verifyStoredOrderForCompletion(order: {
   estimated_tax_minor_units: number;
   total_minor_units: number;
   lines: (OrderLineRow & { category?: string | null })[];
-}): Promise<CompletionCheck> {
+}, saleDay: string): Promise<CompletionCheck> {
   const problems: string[] = [];
 
   // The live menu is only needed as a fallback for legacy lines placed before
@@ -525,19 +534,20 @@ export async function verifyStoredOrderForCompletion(order: {
     }
   }
 
-  const storedTotals = computeOrderTotals(totalsLines);
+  const storedTotals = computeOrderTotals(totalsLines, saleDay);
+  const restate = restateForSaleDay(order, totalsLines, storedTotals);
 
   if (!moneyMatches(order.total_minor_units, storedTotals.totalMinorUnits)) {
     problems.push(
       `Order total ${(order.total_minor_units / 100).toFixed(2)} does not match the recomputed line total ${(storedTotals.totalMinorUnits / 100).toFixed(2)}.`,
     );
   }
-  if (!moneyMatches(order.subtotal_minor_units, storedTotals.subtotalMinorUnits)) {
+  if (!restate && !moneyMatches(order.subtotal_minor_units, storedTotals.subtotalMinorUnits)) {
     problems.push(
       `Order subtotal ${(order.subtotal_minor_units / 100).toFixed(2)} does not match the recomputed pre-tax subtotal ${(storedTotals.subtotalMinorUnits / 100).toFixed(2)}.`,
     );
   }
-  if (!moneyMatches(order.estimated_tax_minor_units, storedTotals.estimatedTaxMinorUnits)) {
+  if (!restate && !moneyMatches(order.estimated_tax_minor_units, storedTotals.estimatedTaxMinorUnits)) {
     problems.push(
       `Order tax ${(order.estimated_tax_minor_units / 100).toFixed(2)} does not match the recomputed included tax ${(storedTotals.estimatedTaxMinorUnits / 100).toFixed(2)}.`,
     );
@@ -546,5 +556,5 @@ export async function verifyStoredOrderForCompletion(order: {
   // A "could not be matched" note alone should not fail the money gate — it
   // only affects the limit mapping. Money/floor problems DO fail.
   const hardProblems = problems.filter((p) => !p.includes("counted as useable cannabis"));
-  return { ok: hardProblems.length === 0, problems, limitLines, storedTotals };
+  return { ok: hardProblems.length === 0, problems, limitLines, storedTotals, restate };
 }

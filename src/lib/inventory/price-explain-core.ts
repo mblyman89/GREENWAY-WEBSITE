@@ -25,7 +25,7 @@
  *
  *   The math is the SAME math the floor has always used (T-319):
  *       base         = cost × multiple                 (pre-tax markup)
- *       taxInclusive = base × (1 + tax rate)           (46.3% cannabis / 9.3% merch)
+ *       taxInclusive = base × (1 + tax rate)           (excise + sales tax / sales tax only)
  *       floor        = round UP to the next whole dollar
  *       suggested    = round UP(floor × demand band), never below floor
  *   The tax constants come from order-pricing-core.ts (single source of truth
@@ -34,12 +34,10 @@
  */
 import {
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
-  COMBINED_INCLUSIVE_TAX_RATE,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { currentSaleDay, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 /** One whole dollar in minor units. */
 export const PRICE_WHOLE_DOLLAR_MINOR = 100;
@@ -51,9 +49,9 @@ export function roundUpToWholeDollarMinor(amountMinor: number): number {
   return Math.ceil(cleaned / PRICE_WHOLE_DOLLAR_MINOR) * PRICE_WHOLE_DOLLAR_MINOR;
 }
 
-/** Tax-inclusive divisor for a category (cannabis 1.463 / non-cannabis 1.093). */
-export function priceTaxDivisorFor(category: string | null | undefined): number {
-  return isNonCannabisCategory(category) ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR : TAX_INCLUSIVE_DIVISOR;
+/** Tax-inclusive divisor for a category at today's rate (GW-067 schedule). */
+export function priceTaxDivisorFor(category: string | null | undefined, saleDay: string = currentSaleDay()): number {
+  return taxInclusiveDivisor(category, saleDay);
 }
 
 function pct(rate: number): string {
@@ -63,16 +61,18 @@ function pct(rate: number): string {
 }
 
 /** Human tax label for a category, e.g. "46.3% tax (37% excise + 9.3% sales)". */
-export function priceTaxLabelFor(category: string | null | undefined): string {
-  if (isNonCannabisCategory(category)) return `${pct(LOCAL_SALES_TAX_RATE)} sales tax`;
-  return `${pct(COMBINED_INCLUSIVE_TAX_RATE)} tax (${pct(CANNABIS_EXCISE_TAX_RATE)} excise + ${pct(LOCAL_SALES_TAX_RATE)} sales)`;
+export function priceTaxLabelFor(category: string | null | undefined, saleDay: string = currentSaleDay()): string {
+  const salesRate = salesTaxRatesOn(saleDay).combinedBps / 10_000;
+  if (isNonCannabisCategory(category)) return `${pct(salesRate)} sales tax`;
+  return `${pct(CANNABIS_EXCISE_TAX_RATE + salesRate)} tax (${pct(CANNABIS_EXCISE_TAX_RATE)} excise + ${pct(salesRate)} sales)`;
 }
 
 /** Short tax label for the one-line rationale, e.g. "46.3% tax". */
-export function priceTaxShortLabelFor(category: string | null | undefined): string {
+export function priceTaxShortLabelFor(category: string | null | undefined, saleDay: string = currentSaleDay()): string {
+  const salesRate = salesTaxRatesOn(saleDay).combinedBps / 10_000;
   return isNonCannabisCategory(category)
-    ? `${pct(LOCAL_SALES_TAX_RATE)} sales tax`
-    : `${pct(COMBINED_INCLUSIVE_TAX_RATE)} tax`;
+    ? `${pct(salesRate)} sales tax`
+    : `${pct(CANNABIS_EXCISE_TAX_RATE + salesRate)} tax`;
 }
 
 /** "$14.63" from 1463 minor units (display rounds to the nearest cent). */

@@ -57,6 +57,7 @@ import {
 } from "@/lib/accounting/refund-journal-core";
 import { readDayRefunds } from "@/lib/registers/drawer-figure-store";
 import { pacificToday } from "@/lib/reports/timezone";
+import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -102,6 +103,8 @@ function slugFor(category: string | null): string {
 type ReturnRow = {
   order_line_id: string | null;
   lot_id?: string | null;
+  /** 0115: Pacific business day of the original sale. */
+  sale_date?: string | null;
   quantity?: number | string | null;
   disposition?: string | null;
   /** 0323 (Phase 4): set for an Other Inventory (non-cannabis) return. */
@@ -209,27 +212,48 @@ async function safeCost(
   }
 }
 
+/**
+ * GW-067: the day the returned goods were SOLD, which fixes the tax rate the
+ * customer gets back. The return row records it (0115 sale_date); an older row
+ * without it falls back to the order the line belongs to. Unknown stays null
+ * and the core refuses.
+ */
+async function returnSaleDay(admin: Admin, ret: ReturnRow | null): Promise<string | null> {
+  if (ret?.sale_date) return saleTaxDay(ret.sale_date);
+  if (!ret?.order_line_id) return null;
+  const { data, error } = await admin
+    .from("order_lines")
+    .select("orders!inner(completed_at)")
+    .eq("id", ret.order_line_id)
+    .maybeSingle();
+  if (error) throw new Error(`The sale behind a return could not be read: ${error.message}`);
+  const o = (data as unknown as { orders: { completed_at: string | null } | { completed_at: string | null }[] } | null)?.orders;
+  const completed = (Array.isArray(o) ? o[0] : o)?.completed_at ?? null;
+  return completed ? saleTaxDay(completed) : null;
+}
+
 /** The lines one refund belongs to, and (2.8b) what it cost. */
 async function linesForRefund(
   admin: Admin,
   source: "return" | "void",
   sourceId: string,
   refundCents: number,
+  businessDay: string,
 ): Promise<
-  | { ok: true; lines: RefundLineInput[]; disposition: "restock" | "destroy"; cost: { costLines: RefundCostItem["costLines"]; note: string | null } }
+  | { ok: true; saleDay: string | null; lines: RefundLineInput[]; disposition: "restock" | "destroy"; cost: { costLines: RefundCostItem["costLines"]; note: string | null } }
   | { ok: false; message: string }
 > {
   if (source === "return") {
     // Phase 4: 0323 adds noncannabis_product_id; before it, read without it.
     let { data: ret, error } = await admin
       .from("customer_returns")
-      .select("id, order_line_id, lot_id, quantity, disposition, noncannabis_product_id")
+      .select("id, order_line_id, lot_id, quantity, disposition, sale_date, noncannabis_product_id")
       .eq("id", sourceId)
       .maybeSingle();
     if (error && /noncannabis_product_id/.test(error.message ?? "")) {
       ({ data: ret, error } = await admin
         .from("customer_returns")
-        .select("id, order_line_id, lot_id, quantity, disposition")
+        .select("id, order_line_id, lot_id, quantity, disposition, sale_date")
         .eq("id", sourceId)
         .maybeSingle());
     }
@@ -239,19 +263,19 @@ async function linesForRefund(
     const disposition: "restock" | "destroy" = r?.disposition === "restock" ? "restock" : "destroy";
     const lineId = r?.order_line_id ?? null;
     const noLine = { costLines: null, note: "the return is not tied to a sale line, so its category is unknown" };
-    if (!lineId) return { ok: true, lines: [], disposition, cost: noLine };
+    if (!lineId) return { ok: true, saleDay: r?.sale_date ?? null, lines: [], disposition, cost: noLine };
     const { data: line, error: lErr } = await admin
       .from("order_lines")
       .select("category, quantity, price_minor_units, product_name")
       .eq("id", lineId)
       .maybeSingle();
     if (lErr) return { ok: false, message: `The sale line for return ${sourceId} could not be read: ${lErr.message}` };
-    if (!line) return { ok: true, lines: [], disposition, cost: noLine };
+    if (!line) return { ok: true, saleDay: r?.sale_date ?? null, lines: [], disposition, cost: noLine };
     const slug = slugFor((line as LineRow).category);
     // A destroyed return keeps its cost in COGS (refund-cogs-core.ts header), so its lot is not read.
     const cost = disposition === "restock" && r ? await safeCost(() => returnCostLines(admin, r, slug)) : { costLines: [], note: null };
     // A return refunds part or all of ONE line; the whole refund belongs to it.
-    return { ok: true, lines: [{ categorySlug: slug, paidCents: refundCents }], disposition, cost };
+    return { ok: true, saleDay: await returnSaleDay(admin, r), lines: [{ categorySlug: slug, paidCents: refundCents }], disposition, cost };
   }
   const { data, error } = await admin
     .from("order_lines")
@@ -264,6 +288,9 @@ async function linesForRefund(
   const cost = await safeCost(() => saleCostLines(admin, sourceId));
   return {
     ok: true,
+    // Voids are same-day only (void-sale-core.ts), so the void's own business
+    // day IS the day of the sale. (Voiding clears orders.completed_at.)
+    saleDay: businessDay,
     lines: rows.map((l) => ({
       categorySlug: slugFor(l.category),
       paidCents: (Number(l.price_minor_units) || 0) * (Number(l.quantity) || 0),
@@ -349,7 +376,7 @@ export async function draftRefundsForDay(businessDay: string, client?: Admin): P
   const refunds: RefundInput[] = [];
   const costItems: RefundCostItem[] = [];
   for (const r of read.refunds) {
-    const got = await linesForRefund(admin, r.source, r.sourceId, r.refundMinor);
+    const got = await linesForRefund(admin, r.source, r.sourceId, r.refundMinor, day);
     if (!got.ok) return { kind: "failed", businessDay: day, code: "REFUND_READ_FAILED", message: `${got.message}. Nothing was drafted.` };
     costItems.push({
       source: r.source,
@@ -363,6 +390,7 @@ export async function draftRefundsForDay(businessDay: string, client?: Admin): P
       source: r.source,
       sourceId: r.sourceId,
       label: r.label ?? (r.source === "void" ? "Void" : "Counter return"),
+      saleDay: got.saleDay,
       refundCents: r.refundMinor,
       paidFrom: r.paidFrom,
       lines: got.lines,

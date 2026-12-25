@@ -38,7 +38,6 @@
  */
 import {
   CANNABIS_EXCISE_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
 import {
@@ -50,6 +49,7 @@ import {
 import { isYmd } from "./id-scan-core";
 import { isUuid } from "./sale-event-core";
 import type { PricedSaleLine } from "./sale-flow-core";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 // ---------------------------------------------------------------------------
 // Medical config shipped with the menu bundle (GET /api/pos/menu)
@@ -238,9 +238,9 @@ export function applyMedicalPricing(
     }
 
     // Per-UNIT base (qty 1) so the repriced unit × qty stays exact.
-    const unitBase = lineBaseMinor({ category: line.category, quantity: 1, unitPriceMinorUnits: line.unitPriceMinor });
+    const unitBase = lineBaseMinor({ category: line.category, quantity: 1, unitPriceMinorUnits: line.unitPriceMinor }, opts.saleDateYmd);
     const exciseDue = decision.exciseExempt || !isCannabis ? 0 : applyBps(unitBase, CANNABIS_EXCISE_TAX_BPS);
-    const salesDue = decision.salesExempt ? 0 : applyBps(unitBase, COMBINED_SALES_TAX_BPS);
+    const salesDue = decision.salesExempt ? 0 : applyBps(unitBase, salesTaxRatesOn(opts.saleDateYmd).combinedBps);
     const newUnit = unitBase + exciseDue + salesDue;
     const savings = Math.max(0, (line.unitPriceMinor - newUnit) * line.quantity);
     medicalSavingsMinor += savings;

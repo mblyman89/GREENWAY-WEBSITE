@@ -174,6 +174,7 @@ import { medicalTestModeSaleBlock } from "@/lib/pos/medical-testmode-core";
 import { computeOrderTotals, type OrderTotals } from "@/lib/orders/order-pricing-core";
 import { evaluateSalesHours } from "@/lib/compliance/sales-hours-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
+import { useSaleDay } from "@/lib/tax/use-sale-day";
 import { SAW_LOGIN_URL, sanitizeSawUsername } from "@/lib/pos/saw-prefill-core";
 import {
   buildPosReceiptHtml,
@@ -659,6 +660,8 @@ function priceForBuyer(
   bundle: PosMenuBundle,
   carded: boolean,
   overrides: Record<string, PosLineOverride>,
+  /** Pacific day of the sale (GW-067): picks the sales tax rate. */
+  saleDay: string,
 ): {
   lines: PricedSaleLine[];
   totals: OrderTotals;
@@ -670,12 +673,12 @@ function priceForBuyer(
   /** B24 — overrides dropped because the engine repriced the line. */
   staleVariantIds: string[];
 } {
-  const priced = priceCart(cart, bundle.rules);
+  const priced = priceCart(cart, bundle.rules, saleDay);
   // B24 — manager overrides apply to the ENGINE price (that is what the
   // manager approved against); the medical exemption pass then reprices
   // FROM the overridden price, so a carded patient gets both. A stale
   // override (engine repriced the line since approval) never applies.
-  const withOverrides = applyPriceOverrides(priced.lines, overrides);
+  const withOverrides = applyPriceOverrides(priced.lines, overrides, saleDay);
   if (!bundle.medical) {
     return {
       lines: withOverrides.lines,
@@ -688,7 +691,7 @@ function priceForBuyer(
   }
   const med = applyMedicalPricing(withOverrides.lines, bundle.medical, {
     cardedValid: carded,
-    saleDateYmd: pacificDayKey(new Date()),
+    saleDateYmd: saleDay,
   });
   const totals = carded
     ? computeOrderTotals(
@@ -698,6 +701,7 @@ function priceForBuyer(
           unitPriceMinorUnits: l.unitPriceMinor,
           regularPriceMinorUnits: l.regularPriceMinor,
         })),
+        saleDay,
       )
     : withOverrides.totals;
   return {
@@ -948,7 +952,8 @@ export function SaleFlow({ bundle, drawerSessionId, registerName, employeeName, 
   // computed on. Any drift (item added/removed, quantity changed, override
   // applied, reprice) drops the discount and releases the code — a stale
   // spread must never ship.
-  const pricedForLoyalty = priceForBuyer(cart, bundle, !!medicalCard, overrides);
+  const liveSaleDay = useSaleDay();
+  const pricedForLoyalty = priceForBuyer(cart, bundle, !!medicalCard, overrides, liveSaleDay);
   const loyaltyFingerprint = pricingFingerprint(
     pricedForLoyalty.lines.map((l) => ({
       variantId: l.variantId,
@@ -1181,7 +1186,9 @@ export function SaleFlow({ bundle, drawerSessionId, registerName, employeeName, 
           const tabEmployeeId =
             payLater && appliedSpecial?.kind === "employee" ? appliedSpecial.beneficiaryEmployeeId ?? null : null;
           if (payLater && !tabEmployeeId) return "Pay later is only for an employee purchase (apply the employee discount first).";
-          const base = priceForBuyer(cart, bundle, !!medicalCard, overrides);
+          // GW-067: the tax rate is the rate of the moment the customer pays.
+          const saleDay = pacificDayKey(new Date());
+          const base = priceForBuyer(cart, bundle, !!medicalCard, overrides, saleDay);
           // Phase 0.1 (F-01-14) — never take payment on tax removed only by
           // the simulated (test mode) endorsement.
           const testModeBlock = medicalTestModeSaleBlock(bundle, base.med?.medicalSavingsMinor ?? 0);
@@ -1190,13 +1197,13 @@ export function SaleFlow({ bundle, drawerSessionId, registerName, employeeName, 
           // priced lines (the drift effect guarantees the fingerprint still
           // matches; a mismatch here would have dropped the discount).
           const loyaltyAdj = appliedLoyalty
-            ? applyLoyaltyToPricedLines(base.lines, appliedLoyalty.perVariant)
+            ? applyLoyaltyToPricedLines(base.lines, appliedLoyalty.perVariant, saleDay)
             : null;
           // SLICE 28 — the special-discount reductions apply the same way
           // (never both; applying one cleared the other on the cart screen).
           const specialAdj =
             !appliedLoyalty && appliedSpecial
-              ? applySpecialDiscountToPricedLines(base.lines, appliedSpecial.perLine)
+              ? applySpecialDiscountToPricedLines(base.lines, appliedSpecial.perLine, saleDay)
               : null;
           const priced = {
             ...base,
@@ -3267,18 +3274,19 @@ function CartScreen({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [handleGlobalScan, sdkOwnsScanning]);
-  const priced = useMemo(() => priceForBuyer(cart, bundle, carded, overrides), [cart, bundle, carded, overrides]);
+  const saleDay = useSaleDay();
+  const priced = useMemo(() => priceForBuyer(cart, bundle, carded, overrides, saleDay), [cart, bundle, carded, overrides, saleDay]);
   // AM-B — the loyalty-reduced view of the money (the check keeps showing
   // per-line engine prices; the rail's totals show what the customer owes).
   const loyaltyView = useMemo(
-    () => (appliedLoyalty ? applyLoyaltyToPricedLines(priced.lines, appliedLoyalty.perVariant) : null),
-    [priced.lines, appliedLoyalty],
+    () => (appliedLoyalty ? applyLoyaltyToPricedLines(priced.lines, appliedLoyalty.perVariant, saleDay) : null),
+    [priced.lines, appliedLoyalty, saleDay],
   );
   // SLICE 28 — the special-discount-reduced view (same shape as loyaltyView;
   // the two never coexist — applying one clears the other, no stacking).
   const specialView = useMemo(
-    () => (appliedSpecial ? applySpecialDiscountToPricedLines(priced.lines, appliedSpecial.perLine) : null),
-    [priced.lines, appliedSpecial],
+    () => (appliedSpecial ? applySpecialDiscountToPricedLines(priced.lines, appliedSpecial.perLine, saleDay) : null),
+    [priced.lines, appliedSpecial, saleDay],
   );
   const railTotals = loyaltyView ? loyaltyView.totals : specialView ? specialView.totals : priced.totals;
   // Discount transparency — the same breakdown + owner switches the
@@ -6901,21 +6909,22 @@ function TenderScreen({
   const expiredItems = useMemo(() => expiredCartItems(cart), [cart]);
   const [expiredAck, setExpiredAck] = useState(false);
   const expiredBlocked = expiredItems.length > 0 && !expiredAck;
+  const saleDay = useSaleDay();
   const priced = useMemo(() => {
-    const base = priceForBuyer(cart, bundle, medicalCard !== null, overrides);
+    const base = priceForBuyer(cart, bundle, medicalCard !== null, overrides, saleDay);
     if (appliedLoyalty) {
       // AM-B — the customer owes the loyalty-reduced total; the SAME spread
       // buildSalePayload will apply, so the display and the payload agree.
-      const adj = applyLoyaltyToPricedLines(base.lines, appliedLoyalty.perVariant);
+      const adj = applyLoyaltyToPricedLines(base.lines, appliedLoyalty.perVariant, saleDay);
       return { ...base, lines: adj.lines, totals: adj.totals };
     }
     if (appliedSpecial) {
       // SLICE 28 — same discipline for a special discount (never both).
-      const adj = applySpecialDiscountToPricedLines(base.lines, appliedSpecial.perLine);
+      const adj = applySpecialDiscountToPricedLines(base.lines, appliedSpecial.perLine, saleDay);
       return { ...base, lines: adj.lines, totals: adj.totals };
     }
     return base;
-  }, [cart, bundle, medicalCard, overrides, appliedLoyalty, appliedSpecial]);
+  }, [cart, bundle, medicalCard, overrides, appliedLoyalty, appliedSpecial, saleDay]);
   const total = priced.totals.totalMinorUnits;
   // Discount transparency — the order's total saving + percent off, from
   // the same breakdown the receipt prints.

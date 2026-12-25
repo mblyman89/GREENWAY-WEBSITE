@@ -99,6 +99,7 @@ import {
   orderOriginReceiptLine,
   type OrderOrigin,
 } from "@/lib/orders/order-origin-core";
+import { currentSaleDay, saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 
 /** 80mm paper at Font A = 48 columns. The vretti's documented default. */
 export const ESCPOS_DEFAULT_COLUMNS = 48;
@@ -616,6 +617,9 @@ export function formatEscposReceipt(
   // returns null (a line with no category, or a residual too large to be
   // rounding) we print the single combined line instead of a confident wrong
   // number on a tax document.
+  // An unreadable time still prints (formatReceiptTimestamp shows it as is),
+  // but the split needs a real day, so today is used only in that case.
+  const saleDay = Number.isFinite(Date.parse(input.placedAt)) ? saleTaxDay(input.placedAt) : currentSaleDay();
   const taxSplit = onByDefault(input.showTaxBreakdown)
     ? splitReceiptTax(
         posLines.map(
@@ -628,6 +632,7 @@ export function formatEscposReceipt(
           }),
         ),
         input.estimatedTaxMinorUnits,
+        saleDay,
       )
     : null;
 
@@ -652,8 +657,8 @@ export function formatEscposReceipt(
       out.push(twoColumn(exciseTaxLabel(), formatMoneyMinor(taxSplit.exciseMinor), cols));
     }
     if (taxSplit.anySales) {
-      out.push(twoColumn(salesTaxLabel(), formatMoneyMinor(taxSplit.salesMinor), cols));
-      for (const wrapped of wrapText(salesTaxCompositionNote(), cols - 2)) {
+      out.push(twoColumn(salesTaxLabel(saleDay), formatMoneyMinor(taxSplit.salesMinor), cols));
+      for (const wrapped of wrapText(salesTaxCompositionNote(saleDay), cols - 2)) {
         out.push(`  ${wrapped}`);
       }
     }

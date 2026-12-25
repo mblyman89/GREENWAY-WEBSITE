@@ -32,11 +32,10 @@
  */
 import {
   CANNABIS_EXCISE_TAX_BPS,
-  COMBINED_SALES_TAX_BPS,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 // ---------------------------------------------------------------------------
 // DOH product categories (chapter 246-70 WAC) — mirrors migration 0113
@@ -171,7 +170,7 @@ export type PlanLineResult = PlanLine & {
   exciseExempt: boolean;
   /** 37% that will NOT be owed because the line is excise-exempt. */
   exciseExemptedMinor: number;
-  /** 9.3% that will NOT be reported/remitted because the line is sales-exempt. */
+  /** Sales tax (sale day's rate) that will NOT be reported/remitted because the line is sales-exempt. */
   salesTaxExemptedMinor: number;
   highThcBlocked: boolean;
 };
@@ -194,13 +193,13 @@ function applyBps(amountMinor: number, bps: number): number {
 }
 
 /** Pre-tax base for one line: inclusive price backed out with the category divisor. */
-export function lineBaseMinor(line: Pick<PlanLine, "category" | "quantity" | "unitPriceMinorUnits">): number {
+export function lineBaseMinor(
+  line: Pick<PlanLine, "category" | "quantity" | "unitPriceMinorUnits">,
+  saleDay: string,
+): number {
   const qty = Math.max(0, Math.round(line.quantity));
   const inclusive = Math.max(0, Math.round(line.unitPriceMinorUnits)) * qty;
-  const divisor = isNonCannabisCategory(line.category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
-  return Math.round(inclusive / divisor);
+  return Math.round(inclusive / taxInclusiveDivisor(line.category, saleDay));
 }
 
 /**
@@ -227,9 +226,9 @@ export function buildOrderExemptionPlan(lines: PlanLine[], opts: PlanOptions): O
       exciseExemptionActive: !exciseSunsetPassed,
     });
 
-    const baseMinor = lineBaseMinor(line);
+    const baseMinor = lineBaseMinor(line, opts.saleDate);
     const exciseAmt = decision.exciseExempt ? applyBps(baseMinor, CANNABIS_EXCISE_TAX_BPS) : 0;
-    const salesAmt = decision.salesExempt ? applyBps(baseMinor, COMBINED_SALES_TAX_BPS) : 0;
+    const salesAmt = decision.salesExempt ? applyBps(baseMinor, salesTaxRatesOn(opts.saleDate).combinedBps) : 0;
 
     if (decision.highThcBlocked) highThcViolations.push(line.productName);
     if (decision.salesExempt || decision.exciseExempt) {
@@ -374,8 +373,8 @@ export function __runMedicalSaleTests(): void {
   ok(!merch.salesExempt && !merch.exciseExempt && !merch.highThcBlocked, "merch: nothing applies");
 
   // Line base math: $14.63 inclusive cannabis → $10.00 base; merch $10.93 → $10.00.
-  ok(lineBaseMinor({ category: "flower", quantity: 1, unitPriceMinorUnits: 1463 }) === 1000, "cannabis divisor 1.463");
-  ok(lineBaseMinor({ category: "merch", quantity: 1, unitPriceMinorUnits: 1093 }) === 1000, "merch divisor 1.093");
+  ok(lineBaseMinor({ category: "flower", quantity: 1, unitPriceMinorUnits: 1463 }, "2026-12-31") === 1000, "cannabis divisor 1.463");
+  ok(lineBaseMinor({ category: "merch", quantity: 1, unitPriceMinorUnits: 1093 }, "2026-12-31") === 1000, "merch divisor 1.093");
 
   // Full plan: carded patient, one compliant, one unregistered, one merch.
   const registry = new Map<string, DohCategory>([["sku-a", "general_use"]]);

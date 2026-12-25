@@ -26,16 +26,14 @@
  */
 
 import {
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { currentSaleDay, salesTaxPercentText, salesTaxRatesToday } from "@/lib/tax/sales-tax-schedule-core";
 
-/** The tax-inclusive divisor for a category (1.463 cannabis / 1.093 merch). */
+/** The tax-inclusive divisor for a category at today's tax rate. */
 export function divisorForCategory(category: string | null | undefined): number {
-  return isNonCannabisCategory(category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
+  return taxInclusiveDivisor(category, currentSaleDay());
 }
 
 /**
@@ -134,7 +132,7 @@ export function parsePriceCorrection(input: PriceCorrectionInput): PriceCorrecti
   // HYPER-CRITICAL FLOOR (CCRS/LCB): never below acquisition cost + tax.
   if (floorMinor != null && afterTaxMinor < floorMinor) {
     const merch = isNonCannabisCategory(input.category);
-    const taxLabel = merch ? "9.3% sales tax" : "37% excise + 9.3% sales tax";
+    const taxLabel = `${merch ? "" : "37% excise + "}${salesTaxPercentText(salesTaxRatesToday().combinedBps)} sales tax`;
     return {
       ok: false,
       error:

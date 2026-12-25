@@ -26,10 +26,10 @@
  */
 import {
   MIN_CANNABIS_UNIT_PRICE_MINOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
-  TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
   isNonCannabisCategory,
 } from "@/lib/orders/order-pricing-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 export type LoyaltySaleLine = {
   lineId: string;
@@ -54,13 +54,13 @@ export function loyaltyUnitFloor(line: {
   category: string | null | undefined;
   regularPriceMinorUnits: number;
   costMinorUnits: number | null;
-}): number {
+}, saleDay: string = currentSaleDay()): number {
   const nonCannabis = isNonCannabisCategory(line.category);
   const statutory =
     !nonCannabis && line.regularPriceMinorUnits > 0 ? MIN_CANNABIS_UNIT_PRICE_MINOR : 0;
   const cost = line.costMinorUnits;
   if (cost == null || !Number.isFinite(cost) || cost <= 0) return statutory;
-  const divisor = nonCannabis ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR : TAX_INCLUSIVE_DIVISOR;
+  const divisor = taxInclusiveDivisor(line.category, saleDay);
   const costFloor = Math.min(Math.ceil(cost * divisor), Math.max(0, line.regularPriceMinorUnits));
   return Math.max(statutory, costFloor);
 }

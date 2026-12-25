@@ -48,19 +48,12 @@ const INVENTORY_STORAGE_KEY = "greenway-inventory-ledger-v1";
 // IDENTICALLY. Re-exported here for existing importers.
 import {
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
-  COMBINED_INCLUSIVE_TAX_RATE,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
-  isNonCannabisCategory,
+  taxInclusiveDivisor,
 } from "@/lib/orders/order-pricing-core";
+import { useSaleDay } from "@/lib/tax/use-sale-day";
 
 export {
   CANNABIS_EXCISE_TAX_RATE,
-  LOCAL_SALES_TAX_RATE,
-  COMBINED_INCLUSIVE_TAX_RATE,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
 };
 
 type CartItemInput = {
@@ -272,18 +265,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // pre-tax subtotal + the included tax so subtotal + tax === total exactly.
   const totalMinorUnits = discount.totalDiscountedMinorUnits;
   // Back out the pre-tax subtotal PER ITEM using the correct divisor for each
-  // category: cannabis goods include the 46.3% excise+sales bundle, while merch
-  // and accessories only include the 9.3% local retail sales tax.
+  // category: cannabis goods include the excise + sales tax, while merch and
+  // accessories only include the sales tax. Rate of today's Pacific day (GW-067).
+  const saleDay = useSaleDay();
   const subtotalMinorUnits = useMemo(() => {
     const sum = pricedItems.reduce((acc, item) => {
       const lineTotal = item.effectivePriceMinorUnits * item.quantity;
-      const divisor = isNonCannabisCategory(item.category)
-        ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-        : TAX_INCLUSIVE_DIVISOR;
-      return acc + lineTotal / divisor;
+      return acc + lineTotal / taxInclusiveDivisor(item.category, saleDay);
     }, 0);
     return Math.round(sum);
-  }, [pricedItems]);
+  }, [pricedItems, saleDay]);
   const estimatedTaxMinorUnits = totalMinorUnits - subtotalMinorUnits;
   const regularSubtotalMinorUnits = discount.totalRegularMinorUnits;
   const savingsMinorUnits = discount.totalSavingsMinorUnits;

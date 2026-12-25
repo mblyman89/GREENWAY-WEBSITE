@@ -53,9 +53,9 @@ import {
 import {
   clampCannabisUnitPrice,
   isNonCannabisCategory,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
+  taxInclusiveDivisor,
 } from "@/lib/orders/order-pricing-core";
+import { currentSaleDay } from "@/lib/tax/sales-tax-schedule-core";
 
 export type DiscountCartLine = {
   lineId: string;
@@ -145,12 +145,10 @@ function ounceFridayPercentForGrams(totalGrams: number): number {
 // ---------------------------------------------------------------------------
 
 /** Tax-inclusive floor implied by a pre-tax acquisition cost. 0 when unknown. */
-export function costFloorForLine(line: DiscountCartLine): number {
+export function costFloorForLine(line: DiscountCartLine, saleDay: string = currentSaleDay()): number {
   const cost = line.costMinorUnits;
   if (cost == null || !Number.isFinite(cost) || cost <= 0) return 0;
-  const divisor = isNonCannabisCategory(line.category)
-    ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR
-    : TAX_INCLUSIVE_DIVISOR;
+  const divisor = taxInclusiveDivisor(line.category, saleDay);
   // Never raise a price ABOVE regular — a regular price at/below cost is a
   // pricing problem the below-cost audit surfaces; the engine only refuses to
   // discount further.

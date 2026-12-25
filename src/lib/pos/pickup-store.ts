@@ -68,6 +68,7 @@ import { type LoadedOrderLine } from "@/lib/pos/order-to-cart-core";
 import { chooseRegisterLines, readLeaflyRegisterLines } from "@/lib/pos/leafly-register-lines-core";
 import { getAccountByCustomer, listTiers } from "@/lib/loyalty/loyalty-store";
 import { tierForPoints } from "@/lib/loyalty/engine";
+import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 
 // The queue only ever shows a screenful — the store is a single register shop.
 const QUEUE_LIMIT = 50;
@@ -284,11 +285,14 @@ async function buildRichDetail(
     regularLineTotalMinor: l.regular_price_minor_units == null ? null : l.regular_price_minor_units * l.quantity,
     loyaltyLineMinor: lineLoyalty(l) * l.quantity,
   }));
-  const b = buildPickupDetailBreakdown(inputs, menu, order.estimated_tax_minor_units, { splitTax: !marketplace });
+  // The header was split at the rate of the day it was written: the completion
+  // day once sold, the day it was placed until then.
+  const saleDay = saleTaxDay(order.completed_at ?? order.placed_at);
+  const b = buildPickupDetailBreakdown(inputs, menu, order.estimated_tax_minor_units, { splitTax: !marketplace, saleDay });
   const taxLines: { label: string; amountMinor: number }[] = [];
   if (b.taxSplit) {
     if (b.taxSplit.anyExcise) taxLines.push({ label: exciseTaxLabel(), amountMinor: b.taxSplit.exciseMinor });
-    if (b.taxSplit.anySales) taxLines.push({ label: salesTaxLabel(), amountMinor: b.taxSplit.salesMinor });
+    if (b.taxSplit.anySales) taxLines.push({ label: salesTaxLabel(saleDay), amountMinor: b.taxSplit.salesMinor });
   }
   return {
     items: b.lines,

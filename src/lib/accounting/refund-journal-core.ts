@@ -25,7 +25,7 @@
  * ---------
  *   DR 50910 Returns & Refunds   the pre-tax part of every refund
  *   DR 32000 Excise payable      the 37% excise inside the refund (cannabis)
- *   DR 32100 Sales tax payable   the 9.3% sales tax inside the refund
+ *   DR 32100 Sales tax payable   the sales tax inside the refund, at the rate of the day it was SOLD
  *   CR 10110 Tills               refunds paid out of a drawer
  *   CR 10100 Vault               refunds paid out of the store safe
  *
@@ -70,6 +70,7 @@ import {
   TILL_ACCOUNT,
   extractTaxes,
 } from "./sale-journal-core";
+import { salesTaxPercentText, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 
 /** 50910 Returns & Refunds (0173 L601-602): contra-revenue, cost class none. */
 export const RETURNS_ACCOUNT = "50910";
@@ -95,6 +96,12 @@ export type RefundInput = {
   readonly sourceId: string;
   /** For the owner: "Counter return", "Void · receipt AB12CD34". */
   readonly label: string;
+  /**
+   * GW-067: Pacific day of the ORIGINAL sale. The customer gets back the tax
+   * they paid, so a January refund of a December sale uses December's rate.
+   * null = not known; the core refuses rather than pick a rate.
+   */
+  readonly saleDay: string | null;
   /** Cash handed back, tax-inclusive cents. */
   readonly refundCents: number;
   /** Where the cash came from. null = nobody has said yet. */
@@ -122,6 +129,7 @@ export const REFUND_JOURNAL_REFUSAL_CODES = [
   "REFUND_UNKNOWN_CATEGORY",
   "REFUND_NO_LINES",
   "REFUND_LINES_DISAGREE",
+  "REFUND_SALE_DAY_UNKNOWN",
 ] as const;
 export type RefundJournalRefusalCode = (typeof REFUND_JOURNAL_REFUSAL_CODES)[number];
 
@@ -179,7 +187,7 @@ export function refundCategoryIsCannabis(slug: string): boolean | null {
  * per category first and each category is extracted once, the same grouping
  * buildSaleJournal uses, so a full void reverses the sale's tax lines exactly.
  */
-export function splitRefund(lines: readonly RefundLineInput[]): {
+export function splitRefund(lines: readonly RefundLineInput[], saleDay: string): {
   revenueCents: number;
   exciseCents: number;
   salesTaxCents: number;
@@ -192,7 +200,7 @@ export function splitRefund(lines: readonly RefundLineInput[]): {
   for (const seed of INVENTORY_CATEGORIES) {
     const paid = byCategory.get(seed.slug);
     if (paid === undefined || paid === 0) continue;
-    const t = extractTaxes(paid, seed.isCannabis);
+    const t = extractTaxes(paid, seed.isCannabis, saleDay);
     revenueCents += t.revenueCents;
     exciseCents += t.exciseCents;
     salesTaxCents += t.salesTaxCents;
@@ -223,6 +231,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
   let fromSafe = 0;
   let returnCount = 0;
   let voidCount = 0;
+  const rateDays = new Set<string>();
 
   for (const r of input.refunds) {
     if (!isWholeNonNegative(r.refundCents)) {
@@ -270,7 +279,15 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
       );
     }
 
-    const s = splitRefund(r.lines);
+    if (r.saleDay === null || !ISO_DAY.test(r.saleDay)) {
+      return refuse(
+        "REFUND_SALE_DAY_UNKNOWN",
+        `${r.label} does not say what day the goods were sold, so the sales tax rate to hand back is not known. ` +
+          `Nothing was drafted, because picking a rate would be a guess.`,
+      );
+    }
+    rateDays.add(salesTaxPercentText(salesTaxRatesOn(r.saleDay).combinedBps));
+    const s = splitRefund(r.lines, r.saleDay);
     revenue += s.revenueCents;
     excise += s.exciseCents;
     salesTax += s.salesTaxCents;
@@ -290,7 +307,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
 
   push(RETURNS_ACCOUNT, revenue, `Returns & refunds ${day}, net of excise and sales tax`);
   if (excise > 0) push(EXCISE_PAYABLE_ACCOUNT, excise, "37% excise handed back to customers - no longer owed to the State");
-  if (salesTax > 0) push(SALES_TAX_PAYABLE_ACCOUNT, salesTax, "9.3% sales tax handed back to customers - no longer owed");
+  if (salesTax > 0) push(SALES_TAX_PAYABLE_ACCOUNT, salesTax, `${[...rateDays].sort().join(" and ")} sales tax handed back to customers - no longer owed`);
   if (fromDrawer > 0) push(TILL_ACCOUNT, -fromDrawer, "Refund cash paid out of drawers");
   if (fromSafe > 0) push(VAULT_ACCOUNT, -fromSafe, "Refund cash paid out of the store safe");
 
@@ -302,7 +319,7 @@ export function buildRefundDayJournal(input: RefundDayInput): RefundDayOutcome {
     sourceRef: refundDaySourceRef(day),
     memo: `Customer refunds ${day} (${returnCount} return${returnCount === 1 ? "" : "s"}, ${voidCount} void${voidCount === 1 ? "" : "s"})`,
     assumptionNote:
-      "Taxes are extracted from each refund with the same divisors as the sale entry (14630 cannabis, 10930 other), per category. " +
+      "Taxes are extracted from each refund with the same math as the sale entry, at the sales tax rate of the day the goods were sold, per category. " +
       "Cost of goods for the returned units is put back by the separate draft refunds:<day>#cogs (Fix Phase 2.8b).",
     lines,
   };
@@ -339,6 +356,7 @@ export function __runRefundJournalCoreTests(): { passed: number; failed: number 
     source: "return",
     sourceId: "r1",
     label: "Counter return",
+    saleDay: "2026-10-01",
     refundCents: 1463,
     paidFrom: "drawer",
     lines: [{ categorySlug: "flower", paidCents: 1463 }],
@@ -385,5 +403,21 @@ export function __runRefundJournalCoreTests(): { passed: number; failed: number 
   ok(bad.kind === "refused" && bad.code === "REFUND_BAD_DAY", "bad day");
   const neg = buildRefundDayJournal({ businessDay: "2026-10-01", refunds: [ret({ refundCents: -5 })] });
   ok(neg.kind === "refused" && neg.code === "REFUND_BAD_AMOUNT", "negative refused");
+
+  // GW-067: a January refund of a December sale hands back December's 9.3%.
+  const cross = buildRefundDayJournal({ businessDay: "2027-01-03", refunds: [ret({ saleDay: "2026-12-30" })] });
+  ok(cross.kind === "journal" && cross.totals.salesTaxCents === 93, "12/30 sale refunded 1/3 returns 9.3%");
+  // The same day may hold refunds of both rates: $14.63 at 9.3% + $14.64 at 9.4%.
+  const mixed = buildRefundDayJournal({
+    businessDay: "2027-01-03",
+    refunds: [
+      ret({ saleDay: "2026-12-30" }),
+      ret({ sourceId: "r2", saleDay: "2027-01-02", refundCents: 1464, lines: [{ categorySlug: "flower", paidCents: 1464 }] }),
+    ],
+  });
+  ok(mixed.kind === "journal" && mixed.totals.salesTaxCents === 93 + 94 && mixed.totals.revenueCents === 2000, "each refund uses its own sale day's rate");
+  ok(mixed.kind === "journal" && mixed.journal.lines.some((l) => (l.description ?? "").startsWith("9.3% and 9.4% sales tax")), "the entry names both rates");
+  const noDay = buildRefundDayJournal({ businessDay: "2027-01-03", refunds: [ret({ saleDay: null })] });
+  ok(noDay.kind === "refused" && noDay.code === "REFUND_SALE_DAY_UNKNOWN", "unknown sale day refused");
   return { passed: n, failed: 0 };
 }

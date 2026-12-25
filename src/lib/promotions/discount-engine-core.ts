@@ -49,8 +49,6 @@
  */
 import {
   clampCannabisUnitPrice,
-  TAX_INCLUSIVE_DIVISOR,
-  NON_CANNABIS_TAX_INCLUSIVE_DIVISOR,
 } from "@/lib/orders/order-pricing-core";
 // SLICE W1: the ONE weight-label parse, shared with the WAC limit engine.
 // (STATUTORY_GRAMS_PER_OUNCE is no longer imported here -- the ounce
@@ -76,6 +74,7 @@ import {
   isMarkdownRule,
   linesVisibleToRule,
 } from "@/lib/promotions/markdown-lock-core";
+import { currentSaleDay, inclusiveDivisorOn } from "@/lib/tax/sales-tax-schedule-core";
 
 export type DiscountType =
   | "percent"
@@ -265,9 +264,10 @@ function isMerch(line: EngineCartLine): boolean {
 export function costFloorMinorUnits(
   costMinorUnits: number | null | undefined,
   merch: boolean,
+  saleDay: string = currentSaleDay(),
 ): number {
   if (costMinorUnits == null || !Number.isFinite(costMinorUnits) || costMinorUnits <= 0) return 0;
-  const divisor = merch ? NON_CANNABIS_TAX_INCLUSIVE_DIVISOR : TAX_INCLUSIVE_DIVISOR;
+  const divisor = inclusiveDivisorOn(saleDay, !merch);
   return Math.ceil(costMinorUnits * divisor);
 }
 
@@ -885,9 +885,9 @@ export function __runDiscountEngineTests(): void {
   expect("tier spend 150", tierPercent(15000, DEFAULT_SPEND_TIERS) === 30);
 
   // costFloorMinorUnits: ceil(cost × divisor), cannabis 1.463 / merch 1.093.
-  expect("cost floor cannabis", costFloorMinorUnits(1000, false) === 1463);
-  expect("cost floor cannabis ceil", costFloorMinorUnits(999, false) === Math.ceil(999 * 1.463));
-  expect("cost floor merch", costFloorMinorUnits(1000, true) === 1093);
+  expect("cost floor cannabis", costFloorMinorUnits(1000, false, "2026-12-31") === 1463 && costFloorMinorUnits(1000, false, "2027-01-01") === 1464);
+  expect("cost floor cannabis ceil", costFloorMinorUnits(999, false, "2026-12-31") === Math.ceil(999 * 1.463));
+  expect("cost floor merch", costFloorMinorUnits(1000, true, "2026-12-31") === 1093 && costFloorMinorUnits(1000, true, "2027-01-01") === 1094);
   expect("cost floor unknown", costFloorMinorUnits(null, false) === 0);
   expect("cost floor zero", costFloorMinorUnits(0, false) === 0);
 
