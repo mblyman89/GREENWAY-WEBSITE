@@ -166,7 +166,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-064 | A one-month income statement printed the year to date | [23](23-ledger-and-reports.md) | FIXED (PR #2041) |
 | 🔴 | GW-065 | There was no printable pay statement | [21](21-payroll-audit.md) | FIXED (PR #2041) |
 | 🔴 | GW-066 | Supabase runs new database files by itself when code is merged | [16](16-database.md) | OPEN |
-| 🔴 | GW-067 | Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3% | [22](22-taxes.md) | OPEN |
+| 🔴 | GW-067 | Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3% | [22](22-taxes.md) | FIXED (PR #2044, 85714ed) |
 | 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | OPEN |
 | 🔴 | GW-070 | Federal unemployment tax (FUTA) is calculated about nine times too high | [21](21-payroll-audit.md) | OPEN |
 | 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | OPEN |
@@ -225,6 +225,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | OPEN |
 | 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | OPEN |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

@@ -123,10 +123,10 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/payroll-withholding-core.ts:1333` · `computeFutaForPeriod`
+- `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`
 - `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`
 - `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`
-- `src/lib/payroll/payroll-withholding-guidance-core.ts:898` · `Your FUTA credit under section 3302`
+- `src/lib/payroll/payroll-withholding-guidance-core.ts:0` · `Your FUTA credit under section 3302`
 
 **What happens.** The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.
 
@@ -195,7 +195,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`
 - `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`
-- `src/lib/payroll/pay-run-store.ts:324` · `grossWagesCents: hours?.grossCents`
+- `src/lib/payroll/pay-run-store.ts:0` · `grossWagesCents: hours?.grossCents`
 
 **What happens.** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 
@@ -223,8 +223,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/accounting/payroll-posting-service.ts:144` · `readAllocations`
-- `src/lib/accounting/payroll-posting-core.ts:228` · `PayrollPostingRefusal`
+- `src/lib/accounting/payroll-posting-service.ts:149` · `readAllocations`
+- `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`
 - `gl_payroll_allocations` (database)
 
 **What happens.** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
@@ -273,8 +273,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:587` · `employeeClaimsWaCaresExemption`
-- `src/lib/payroll/pay-run-core.ts:586` · `waCaresExemptionApprovalDocumentId`
+- `src/lib/payroll/pay-run-core.ts:602` · `employeeClaimsWaCaresExemption`
+- `src/lib/payroll/pay-run-core.ts:601` · `waCaresExemptionApprovalDocumentId`
 
 **What happens.** The pay run always passes 'no exemption', even if one is recorded on the employee.
 
@@ -300,7 +300,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/payroll-withholding-core.ts:1333` · `computeFutaForPeriod`
+- `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`
 - `src/lib/payroll/pay-run-core.ts`
 
 **What happens.** RCW 50.04.165 says officer services are not covered employment unless the company elects to cover all officers under RCW 50.24.160. The app always charges SUTA.
@@ -354,7 +354,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-w2-core.ts:819` · `box4CeilingCentsFor`
+- `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`
 - `src/lib/payroll/ytd-core.ts`
 
 **What happens.** `box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.
@@ -461,13 +461,70 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
+### 🟠 GW-131: L&I hours for a salaried person are not worked out until the owner picks a method
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-store.ts:186` · `loadPayRun`
+- `src/lib/payroll/pay-run-salary-core.ts`
+
+**What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
+
+**Why it matters.** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
+
+**Proof.** WAC 296-17-31021(2), opened 12/25. Live 12/25: one salaried person, the owner. A corporate officer may also have chosen not to be covered at all, and no such form is in the system.
+
+**What a fix touches.** Only the owner's yearly check today.
+
+**Fix**
+
+1. Record on the employee: not covered, actual hours, or 160 a month.
+2. Use it on the pay run and on the L&I quarterly report.
+
+**Tests that must fail before the fix**
+
+- A covered salaried person on 160 a month reports 480 hours for a full quarter.
+- A person not covered reports none and pays no premium.
+
+**Owner does.** Tell me whether you, as an officer, are covered by L&I, and if so which of the two methods your account uses.
+
+---
+
+### 🟠 GW-132: The Washington quarterly return refuses any quarter with a part hour in it
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/wa-quarterly-core.ts:561` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:228` · `loadWaQuarter`
+
+**What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
+
+**Why it matters.** The first real quarter (due 4/30/2027) could not be built on that screen.
+
+**Proof.** Read of `validateWaQuarterRequest` 12/25: it refuses when `Number.isInteger(s.hours)` is false. The hours come from punches kept to a hundredth of an hour. ESD's own file instructions say to round hours up to the next whole number, and the ESD upload file already does.
+
+**Fix**
+
+1. Report each person's ESD hours rounded up to the next whole hour, the same as the upload file.
+2. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form.
+
+**Tests that must fail before the fix**
+
+- A person with 487.35 hours is reported to ESD as 488 and the return is built.
+
+---
+
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
 **Status:** OPEN
 
 **Anchors**
 
-- `src/lib/payroll/ytd-core.ts:53` · `OASDI_WAGE_BASE_2026_CENTS`
+- `src/lib/payroll/ytd-core.ts:0` · `OASDI_WAGE_BASE_2026_CENTS`
 
 **What happens.** The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.
 

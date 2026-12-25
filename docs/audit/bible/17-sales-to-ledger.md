@@ -69,7 +69,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 **Anchors**
 
-- `src/lib/accounting/refund-posting-service.ts:321` · `draftRefundsForDay`
+- `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`
 - `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`
 - `src/lib/accounting/refund-journal-core.ts`
 - `src/lib/accounting/refund-cogs-core.ts`
@@ -106,7 +106,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 **Anchors**
 
 - `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`
-- `src/lib/orders/completion-gate.ts:108` · `runCompletionGate`
+- `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`
 - `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`
 - `src/app/api/pos/menu/route.ts`
 
@@ -220,7 +220,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 **Anchors**
 
-- `src/lib/orders/completion-gate.ts:108` · `runCompletionGate`
+- `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`
 - `src/app/api/pos/menu/route.ts`
 
 **What happens.** A comment in the menu route says the completion gate stops a sale of a lot that failed testing. It does not: nothing in the gate reads lab results. If reading lab results fails while the menu is built, those lots are still offered.

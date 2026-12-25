@@ -558,7 +558,7 @@
     "severity": "CRITICAL",
     "chapter": "22-taxes.md",
     "title": "Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%",
-    "status": "OPEN",
+    "status": "FIXED (PR #2044, 85714ed)",
     "anchors": [
       "src/lib/orders/order-pricing-core.ts#LOCAL_CITY_SALES_TAX_BPS",
       "src/lib/accounting/sale-journal-core.ts#SALES_TAX_BPS",
@@ -2058,5 +2058,50 @@
       "One order alone gives the same answer as today."
     ],
     "owner": "If a second order ever arrives for the same employee before this is fixed, work out the amounts with the agency and do not rely on the screen."
+  },
+  {
+    "id": "GW-131",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "L&I hours for a salaried person are not worked out until the owner picks a method",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-store.ts#loadPayRun",
+      "src/lib/payroll/pay-run-salary-core.ts"
+    ],
+    "what": "A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.",
+    "why": "L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.",
+    "proof": "WAC 296-17-31021(2), opened 12/25. Live 12/25: one salaried person, the owner. A corporate officer may also have chosen not to be covered at all, and no such form is in the system.",
+    "touches": "Only the owner's yearly check today.",
+    "fix": [
+      "Record on the employee: not covered, actual hours, or 160 a month.",
+      "Use it on the pay run and on the L&I quarterly report."
+    ],
+    "tests": [
+      "A covered salaried person on 160 a month reports 480 hours for a full quarter.",
+      "A person not covered reports none and pays no premium."
+    ],
+    "owner": "Tell me whether you, as an officer, are covered by L&I, and if so which of the two methods your account uses."
+  },
+  {
+    "id": "GW-132",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The Washington quarterly return refuses any quarter with a part hour in it",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/wa-quarterly-core.ts#buildWaQuarter",
+      "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter"
+    ],
+    "what": "The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.",
+    "why": "The first real quarter (due 4/30/2027) could not be built on that screen.",
+    "proof": "Read of `validateWaQuarterRequest` 12/25: it refuses when `Number.isInteger(s.hours)` is false. The hours come from punches kept to a hundredth of an hour. ESD's own file instructions say to round hours up to the next whole number, and the ESD upload file already does.",
+    "fix": [
+      "Report each person's ESD hours rounded up to the next whole hour, the same as the upload file.",
+      "Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form."
+    ],
+    "tests": [
+      "A person with 487.35 hours is reported to ESD as 488 and the return is built."
+    ]
   }
 ]

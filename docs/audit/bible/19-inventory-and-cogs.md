@@ -162,7 +162,7 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 **Anchors**
 
 - `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`
-- `src/lib/inventory/disposition.ts:186` · `pending_quarantine`
+- `src/lib/inventory/disposition.ts:187` · `pending_quarantine`
 
 **What happens.** Returns marked 'destroy' create a destruction record that starts in quarantine. No one has moved any of them on.
 
