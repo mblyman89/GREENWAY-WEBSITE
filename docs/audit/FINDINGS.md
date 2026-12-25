@@ -226,18 +226,18 @@
 - **Status:** OPEN
 
 ### GW-079 — The vault in the books only grows: ATM loads and bank deposits never take cash out of it
-- **Where:** `src/lib/accounting/cash-moves-service.ts:48` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:171` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
+- **Where:** `src/lib/accounting/cash-moves-service.ts:51` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.
 - **Why it matters:** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
 - **Recommendation:** Fix the deposit door (GW-080) first. Old loads and bags: docs/sql/ba5c_draft_atm_loads.sql and ba5b_seal_and_bank_old_bags.sql are written and not run. They use the same keys as the screens. ba5c expects 91 loads for $238,540.00; there were 94 for $247,100 on 12/24, so update its expected figure first. New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.
-- **Status:** OPEN
+- **Status:** PARTLY FIXED (PR #2049); old loads and bags wait for the owner
 
 ### GW-080 — The bank deposit clearing screen can never work
-- **Where:** `src/lib/accounting/deposit-clearing-service.ts:171` · `undepositedBalanceMinor`; `src/lib/accounting/deposit-clearing-service.ts:92` · `UNDEPOSITED_ACCOUNT`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/deposit-clearing-service.ts:93` · `UNDEPOSITED_ACCOUNT`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** It filters gl_journal_lines on a column called `account_code`. That column does not exist; the line stores `account_id`. The read fails, the function returns null, and the screen refuses. The read is not paged past 1,000 rows either.
 - **Why it matters:** No bank deposit can be matched to the cash it came from.
 - **Recommendation:** Add `gl_accounts!inner(code)` to the select and filter with `.eq('gl_accounts.code', UNDEPOSITED_ACCOUNT)`. bank-match-service.ts and refund-posting-service.ts already do it this way. Also filter on the store's entity, and decide how a reversed clearing is treated (today only `posted` is read). Read in pages with the project's existing paging helper. Then run scripts/audit-bible/columns.cjs, which exists to find this kind of mistake.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2049)
 
 ### GW-081 — A salaried person is paid $0.00 with no warning
 - **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.

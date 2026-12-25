@@ -29,6 +29,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { isPlaidConfigured } from "@/lib/plaid/env";
 import { runPlaidSyncForItem } from "@/lib/plaid/sync-server";
+import { draftMissingAtmLoads } from "@/lib/accounting/cash-moves-service";
 import { postAtmSettlements } from "@/lib/atm/atm-settlement-service";
 
 export const dynamic = "force-dynamic";
@@ -109,10 +110,13 @@ export async function GET(req: NextRequest) {
   const books = await postAtmSettlements(45)
     .then((r) => ({ posted: r.posted, drafts: r.recorded - r.posted, already: r.duplicates, refused: r.refused, error: r.error }))
     .catch((e: unknown) => ({ posted: 0, drafts: 0, already: 0, refused: 0, error: e instanceof Error ? e.message : "ATM booking failed." }));
+  // GW-079: cash loaded into the machine leaves the vault. Drafts only.
+  const loads = await draftMissingAtmLoads().catch((e: unknown) => ({ drafted: 0, refused: 0, note: e instanceof Error ? e.message : "ATM loads were not drafted." }));
+  if (loads.note) console.error(`[cron/atm-sync] ATM loads: ${loads.note}`);
   return NextResponse.json(
     result.ok
-      ? { ok: true, message: result.message, summary: result.summary, atmBank: bank, atmBooks: books }
-      : { ok: false, error: result.error, atmBank: bank, atmBooks: books },
+      ? { ok: true, message: result.message, summary: result.summary, atmBank: bank, atmBooks: books, atmLoads: loads }
+      : { ok: false, error: result.error, atmBank: bank, atmBooks: books, atmLoads: loads },
   );
 }
 

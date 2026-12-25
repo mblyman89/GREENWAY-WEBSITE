@@ -174,8 +174,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | OPEN |
 | 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | OPEN |
 | 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | OPEN |
-| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | OPEN |
-| 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | OPEN |
+| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049); old loads and bags wait for the owner |
+| 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | FIXED (PR #2049) |
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-082 | The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | OPEN |

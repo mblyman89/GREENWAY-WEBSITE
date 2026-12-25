@@ -30,6 +30,7 @@ function green(): BooksHealthFacts {
     payRuns: { nextPayday: "2027-01-08", missing: [] },
     payrollPayments: { late: [], due: [] },
     openMonths: [],
+    cashOnHand: { vaultCents: 100_000, safeCountCents: 100_000, unsealedBagCents: 0, bagsToSeal: 0, oldestBag: null, atm: null },
   };
 }
 const find = (f: BooksHealthFacts, key: string) => buildBooksHealth(f).checks.find((c) => c.key === key)!;
@@ -40,7 +41,7 @@ describe("BA-10 Books Health core", () => {
     expect(r.overall).toBe("ok");
     expect(r.criticalCount + r.warningCount + r.unknownCount).toBe(0);
     for (const c of r.checks) expect(c.steps).toEqual([]);
-    expect(r.checks.length).toBe(20); // BA-15 added 7
+    expect(r.checks.length).toBe(21); // BA-15 added 7, GW-079 added 1
   });
 
   it("every check that is not green has numbered steps and at least one link to a books/admin screen", () => {

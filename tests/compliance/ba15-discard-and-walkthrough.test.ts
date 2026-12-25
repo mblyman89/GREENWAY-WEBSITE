@@ -29,7 +29,7 @@ function green(over: Partial<BooksHealthFacts> = {}): BooksHealthFacts {
     drawers: { noEntry: [], notReconciled: [] }, payeesToSetUp: [],
     payrollSetup: { scheduleSet: true, activeEmployees: 9, missingPay: [], missingW4: [], withoutBank: 0 },
     payrollRates: { payday: "2027-01-22", missing: [], note: null }, payRuns: { nextPayday: "2027-01-22", missing: [] },
-    payrollPayments: { late: [], due: [] }, openMonths: [], ...over,
+    payrollPayments: { late: [], due: [] }, openMonths: [], cashOnHand: { vaultCents: 100_000, safeCountCents: 100_000, unsealedBagCents: 0, bagsToSeal: 0, oldestBag: null, atm: null }, ...over,
   };
 }
 /** Everything new is wrong at once. */
@@ -109,7 +109,7 @@ describe("BA-15 new health checks", () => {
 
   it("a failed read is grey, never green", () => {
     const u = { error: "boom" };
-    const r = buildBooksHealth(green({ drawers: u, payeesToSetUp: u, payrollSetup: u, payrollRates: u, payRuns: u, payrollPayments: u, openMonths: u }));
+    const r = buildBooksHealth(green({ drawers: u, payeesToSetUp: u, payrollSetup: u, payrollRates: u, payRuns: u, payrollPayments: u, openMonths: u, cashOnHand: u }));
     for (const key of NEW) {
       const c = r.checks.find((x) => x.key === key)!;
       expect(c.level, key).toBe("unknown");

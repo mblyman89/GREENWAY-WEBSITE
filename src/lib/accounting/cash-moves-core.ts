@@ -49,6 +49,34 @@ function isIsoDate(s: string): boolean {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
+export type AtmLoadRow = { id: string; load_date: string; loaded_at: string | null; cash_load_cents: number };
+
+/**
+ * GW-079: every load the machine reported, numbered the way the screen and
+ * docs/sql/ba5c number them (1st, 2nd... of the same amount on the same day),
+ * minus the ones the books already have in any status, so a load is never
+ * drafted twice and a reversed one does not come back by itself.
+ */
+export function atmLoadsToDraft(
+  loads: readonly AtmLoadRow[],
+  existingSourceRefs: ReadonlySet<string>,
+): { loadDate: string; amountCents: number; occurrence: number }[] {
+  const seen = new Map<string, number>();
+  const sorted = [...loads].sort(
+    (a, b) => a.load_date.localeCompare(b.load_date) || (a.loaded_at ?? "\uffff").localeCompare(b.loaded_at ?? "\uffff") || a.id.localeCompare(b.id),
+  );
+  const out: { loadDate: string; amountCents: number; occurrence: number }[] = [];
+  for (const l of sorted) {
+    if (l.cash_load_cents <= 0) continue;
+    const base = `atm-load:${l.load_date}:${l.cash_load_cents}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    if (existingSourceRefs.has(`${base}#${n}:greenway`)) continue;
+    out.push({ loadDate: l.load_date, amountCents: l.cash_load_cents, occurrence: n });
+  }
+  return out;
+}
+
 export function planAtmVaultLoad(input: { loadDate: string; amountCents: number; occurrence?: number }): AtmLoadResult {
   if (!isIsoDate(input.loadDate)) return { ok: false, code: "NO_DATE", message: "Enter the date the ATM was loaded." };
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) {

@@ -89,12 +89,12 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🔴 GW-080: The bank deposit clearing screen can never work
 
-**Status:** OPEN
+**Status:** FIXED (PR #2049)
 
 **Anchors**
 
-- `src/lib/accounting/deposit-clearing-service.ts:171` · `undepositedBalanceMinor`
-- `src/lib/accounting/deposit-clearing-service.ts:92` · `UNDEPOSITED_ACCOUNT`
+- `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`
+- `src/lib/accounting/deposit-clearing-service.ts:93` · `UNDEPOSITED_ACCOUNT`
 
 **What happens.** It filters gl_journal_lines on a column called `account_code`. That column does not exist; the line stores `account_id`. The read fails, the function returns null, and the screen refuses. The read is not paged past 1,000 rows either.
 

@@ -34,7 +34,7 @@ import { tillCloseSourceRef } from "@/lib/registers/drawer-posting-service";
 import { chunkedIn } from "@/lib/supabase/chunked-in";
 import {
   buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS,
-  type BooksHealthFacts, type BooksHealthReport, type DrawerRef, type PaymentDue, type TbRow, type Unread,
+  type BooksHealthFacts, type BooksHealthReport, type CashOnHand, type DrawerRef, type PaymentDue, type TbRow, type Unread,
 } from "./books-health-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
@@ -81,6 +81,47 @@ async function readTrialBalance(db: Admin): Promise<TbRow[]> {
     balanceCents: Number(r.balance_cents),
     isAbnormal: r.is_abnormal,
   }));
+}
+
+/** How long card-network money can take to reach the bank. */
+const ATM_TRANSIT_DAYS = 5;
+
+/** GW-079: the vault and the ATM in the books, against the counts and readings. */
+async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string): Promise<CashOnHand> {
+  if ("error" in tb) throw new Error(tb.error);
+  const books = (entity: string, code: string) => tb.filter((r) => r.entity === entity && r.code === code).reduce((s, r) => s + r.balanceCents, 0);
+  const transitFrom = new Date(Date.parse(`${todayIso}T00:00:00Z`) - ATM_TRANSIT_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const [safeCount, bags, machine, banks, settled] = await Promise.all([
+    db.from("safe_counts").select("total_minor").order("counted_at", { ascending: false }).limit(1),
+    db.from("deposit_bags").select("business_day, status, morning_count_minor, night_count_minor").is("sealed_at", null).order("business_day").limit(1000),
+    db.from("atm_terminal_status").select("balance_cents").order("captured_at", { ascending: false }).limit(1),
+    db.from("plaid_accounts").select("current_balance_cents").eq("role", "atm").eq("active", true),
+    db.from("atm_settlements").select("settlement_total_cents").gte("settlement_date", transitFrom).limit(1000),
+  ]);
+  for (const r of [safeCount, bags, machine, banks, settled]) if (r.error) throw new Error(r.error.message);
+  const count = (safeCount.data ?? [])[0] as { total_minor: number } | undefined;
+  if (!count) throw new Error("the safe has never been counted");
+  const open = (bags.data ?? []) as { business_day: string; status: string; morning_count_minor: number | null; night_count_minor: number | null }[];
+  const ready = open.filter((b) => b.status === "counted");
+  const machineCents = ((machine.data ?? [])[0] as { balance_cents: number | null } | undefined)?.balance_cents ?? null;
+  const bankRows = (banks.data ?? []) as { current_balance_cents: number | null }[];
+  const banksKnown = bankRows.length > 0 && bankRows.every((b) => b.current_balance_cents !== null);
+  return {
+    vaultCents: books("greenway", "10100"),
+    safeCountCents: Number(count.total_minor),
+    unsealedBagCents: open.reduce((s, b) => s + Number(b.morning_count_minor ?? b.night_count_minor ?? 0), 0),
+    bagsToSeal: ready.length,
+    oldestBag: ready[0]?.business_day ?? null,
+    atm:
+      machineCents === null || !banksKnown
+        ? null
+        : {
+            booksCents: books("atm", "10300"),
+            machineCents: Number(machineCents),
+            bankCents: bankRows.reduce((s, b) => s + Number(b.current_balance_cents), 0),
+            inTransitCents: ((settled.data ?? []) as { settlement_total_cents: number }[]).reduce((s, r) => s + Number(r.settlement_total_cents), 0),
+          },
+  };
 }
 
 async function readChartFlags(db: Admin) {
@@ -289,7 +330,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, cashOnHand] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -297,6 +338,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readPayrollRates(db, todayIso)),
     safe(() => readPayrollMoney(db, todayIso)),
     safe(() => readOpenMonths(since, todayIso)),
+    safe(() => readCashOnHand(db, trialBalance, todayIso)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -335,6 +377,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     payRuns: "error" in payrollMoney ? payrollMoney : payrollMoney.payRuns,
     payrollPayments: "error" in payrollMoney ? payrollMoney : payrollMoney.payrollPayments,
     openMonths,
+    cashOnHand,
   };
   return buildBooksHealth(facts);
 }
