@@ -32,7 +32,7 @@ vi.mock("@/lib/accounting/posting-service", () => ({
   submitJournal: vi.fn(async (j: Sent) => {
     if (j.autoPost && st.refuseAuto) return { ok: false, code: st.refuseAuto, message: "refused" };
     st.sent.push(j);
-    st.db.rows("gl_journals").push({ id: `j${st.sent.length}`, source_kind: "bank", source_ref: j.sourceRef });
+    st.db.rows("gl_journals").push({ id: `j${st.sent.length}`, source_kind: "bank", source_ref: j.sourceRef, status: "draft" });
     return { ok: true, journalId: `j${st.sent.length}`, journalNo: st.sent.length, status: j.autoPost ? "posted" : "draft", outcome: "created", code: "OK", message: "ok" };
   }),
 }));

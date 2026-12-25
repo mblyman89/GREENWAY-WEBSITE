@@ -86,7 +86,7 @@ $o$, $n$   where m.superseded_at is null
 $n$);
 
 drop index if exists public.gl_bank_matches_one_live_per_journal;
-create unique index gl_bank_matches_one_live_per_journal
+create unique index if not exists gl_bank_matches_one_live_per_journal
   on public.gl_bank_matches (journal_id, plaid_account_id) where superseded_at is null;
 
 
