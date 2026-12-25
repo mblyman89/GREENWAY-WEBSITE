@@ -596,7 +596,7 @@
     "severity": "CRITICAL",
     "chapter": "24-ccrs-audit.md",
     "title": "895 cannabis sale lines ($17,292.86) were sold but never reported to the state",
-    "status": "OPEN",
+    "status": "FIXED (PR #2048)",
     "anchors": [
       "src/lib/compliance/ccrs-batch.ts#readRestockItems",
       "src/lib/compliance/ccrs-lot-product-core.ts#LOT_PRODUCT_NOT_IN_MENU_REASON",
@@ -628,7 +628,7 @@
     "severity": "MODERATE",
     "chapter": "24-ccrs-audit.md",
     "title": "A CCRS week is marked clean while rows were held back",
-    "status": "OPEN",
+    "status": "FIXED (PR #2048)",
     "anchors": [
       "src/lib/compliance/ccrs-week-store.ts#resolveWeek",
       "src/lib/compliance/ccrs-batch.ts#E41_LEDGER_WITHHELD"
@@ -1181,7 +1181,7 @@
     "severity": "MODERATE",
     "chapter": "18-drawers-and-cash.md",
     "title": "Staff tabs are booked as cash received, and paying one posts nothing",
-    "status": "FIXED (PR #0000, pending)",
+    "status": "FIXED (PR #2047)",
     "anchors": [
       "src/lib/pos/employee-loan-store.ts#settleEmployeeLoan",
       "src/app/admin/staffing/employee-tabs/actions.ts#settleLoanAction",
@@ -1427,7 +1427,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck",
-    "status": "PARTLY FIXED (PR #0000, pending)",
+    "status": "PARTLY FIXED (PR #2047)",
     "anchors": [
       "src/lib/payroll/pay-run-core.ts#PayRunEmployeeInput",
       "src/lib/payroll/pay-run-store.ts"
@@ -1608,7 +1608,7 @@
     "severity": "MODERATE",
     "chapter": "24-ccrs-audit.md",
     "title": "Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date",
-    "status": "OPEN",
+    "status": "FIXED (PR #2048)",
     "anchors": [
       "src/lib/compliance/ccrs-week-store.ts#on_time",
       "src/lib/compliance/ccrs-late-weeks-core.ts"
@@ -1781,7 +1781,7 @@
     "severity": "LOW",
     "chapter": "24-ccrs-audit.md",
     "title": "One cannabis sale line is in no file and in no held list",
-    "status": "OPEN",
+    "status": "FIXED (PR #2048)",
     "anchors": [
       "src/lib/compliance/ccrs-batch.ts"
     ],

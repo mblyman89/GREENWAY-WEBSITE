@@ -167,7 +167,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-065 | There was no printable pay statement | [21](21-payroll-audit.md) | FIXED (PR #2041) |
 | 🔴 | GW-066 | Supabase runs new database files by itself when code is merged | [16](16-database.md) | OPEN |
 | 🔴 | GW-067 | Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3% | [22](22-taxes.md) | FIXED (PR #2044, 85714ed) |
-| 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | OPEN |
+| 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🔴 | GW-070 | Federal unemployment tax (FUTA) is calculated about nine times too high | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | OPEN |
@@ -194,14 +194,14 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-056 | Reports did not open down to the entry behind a number | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2041; #2042 waiting) |
 | 🟠 | GW-057 | Payroll summary, payroll taxes and employer cost reports were missing | [21](21-payroll-audit.md) | FIXED (PR #2041) |
 | 🟠 | GW-061 | The system description has no accounting chapters | [23](23-ledger-and-reports.md) | OPEN |
-| 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | OPEN |
+| 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🟠 | GW-078 | Inventory corrections never reach the ledger | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | OPEN |
 | 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | OPEN |
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
 | 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | OPEN |
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | OPEN |
-| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #0000, pending) |
+| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #2047) |
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-095 | A few vendor bills do not match their invoices | [19](19-inventory-and-cogs.md) | OPEN |
@@ -210,14 +210,14 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #0000, pending) |
+| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2047) |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | OPEN |
-| 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | OPEN |
+| 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
@@ -243,7 +243,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-111 | The website price estimator shows medical prices when its settings cannot be read | [17](17-sales-to-ledger.md) | OPEN |
 | 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-117 | The Social Security wage limit defaults to 2026 when the year is not passed | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | OPEN |
+| 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-120 | The books status page is out of date | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-121 | Crypto prices are never saved | [25](25-jobs-and-operations.md) | OPEN |
