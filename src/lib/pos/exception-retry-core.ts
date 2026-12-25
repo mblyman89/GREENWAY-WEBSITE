@@ -116,6 +116,16 @@ export function parseRateDrift(reason: string): { appliedBps: number; savedBps: 
   return { appliedBps: Number(m[1]), savedBps: Number(m[2]) };
 }
 
+/**
+ * GW-075: a sale that was parked ONLY because it held expired stock, after its
+ * order was built. The customer paid, so the owner may finish it. Recalls,
+ * sales hours, purchase limits and medical rules never match.
+ */
+export function canFinishExpiredSale(row: { status: string; eventType: string; orderId: string | null; exceptionReason: string | null }): boolean {
+  const r = (row.exceptionReason ?? "").trim();
+  return row.status === "exception" && row.eventType === "sale" && Boolean(row.orderId) && /^Completion gate refused the synced sale: Sale blocked: [\s\S]*is past the expiry date/i.test(r) && !/recall/i.test(r);
+}
+
 export function classifyExceptionReason(
   reason: string | null | undefined,
   ctx: { eventType: string; orderId: string | null } = { eventType: "sale", orderId: null },
@@ -291,6 +301,11 @@ export function __runExceptionRetryTests(): { passed: number; failed: number } {
   ok(hi.kind === "receipt_drift" && !hi.autoRetry && !hi.managerRetry && hi.ownerRecordAsRung, "higher rate needs the owner");
   const hours = classifyExceptionReason("Completion gate refused: Sale blocked outside sales hours.");
   ok(hours.kind === "legal_block" && !hours.autoRetry && !hours.ownerRecordAsRung, "hours never forced");
+  const parked = { status: "exception", eventType: "sale", orderId: "o1", exceptionReason: 'Completion gate refused the synced sale: Sale blocked: "Shot" (expired 10/16/2026) is past the expiry date.' };
+  ok(canFinishExpiredSale(parked), "owner may finish a paid expired sale");
+  ok(!canFinishExpiredSale({ ...parked, orderId: null }), "needs a built order");
+  ok(!canFinishExpiredSale({ ...parked, exceptionReason: "Completion gate refused the synced sale: Sale blocked: recalled product" }), "recall is never finished");
+  ok(!canFinishExpiredSale({ ...parked, exceptionReason: "Completion gate refused the synced sale: outside sales hours" }), "hours are never finished");
   ok(classifyExceptionReason("Sale blocked: recalled product").kind === "legal_block", "recall is legal");
   ok(classifyExceptionReason("Loyalty code ABC is redeemed — it was used").kind === "needs_review", "used code needs review");
   ok(

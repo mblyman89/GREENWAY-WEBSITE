@@ -238,6 +238,17 @@ export function expiredBlockRefusal(v: ExpiredLineVerdict): string | null {
   return `Sale blocked: ${list(v.blocked)} ${v.blocked.length === 1 ? "is" : "are"} past the expiry date. Expired edibles, liquid edibles, tinctures, capsules and RSO cannot be sold, and there is no override (owner decisions D36, D44). Remove the item. To sell the fresh stock of this product, open the expired lot and set it to Quarantine (the nightly job also does this).`;
 }
 
+/**
+ * GW-075: the same stock, on a sale that is already PAID. The product has left
+ * the store, so refusing only hides the money: no entry, no CCRS row, no stock
+ * reduction. The owner, on sales: "Everything must sell. No exceptions. We will
+ * fix it all later." The sale is recorded, and so is what went wrong with it.
+ */
+export function expiredSoldNote(v: ExpiredLineVerdict): string | null {
+  if (v.blocked.length === 0) return null;
+  return `EXPIRED STOCK SOLD: ${list(v.blocked)}. This kind must not be sold past its expiry date, but the sale was already paid when it reached the server, so it was recorded. Pull what is left of the lot, check that the date on the lot is right, and call the customer if it is.`;
+}
+
 /** The refusal asking for the warning to be acknowledged, or null. */
 export function expiredWarningRefusal(v: ExpiredLineVerdict, acknowledged: boolean): string | null {
   if (v.warned.length === 0 || acknowledged) return null;

@@ -534,6 +534,7 @@ export async function taxesOwed(nMonths = 6): Promise<TaxesOwed> {
     cannabisBaseMinor: m.cannabisBaseMinor,
     nonCannabisBaseMinor: m.nonCannabisBaseMinor,
     orders: m.orders,
+    returns: { salesTaxMinor: m.returns.salesTaxMinor, exciseTaxMinor: m.returns.exciseTaxMinor },
   }));
   return { cards: buildTaxMonths({ months: rows, taken, done, todayIso }), errors, todayIso };
 }

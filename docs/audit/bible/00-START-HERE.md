@@ -172,8 +172,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
 | 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | OPEN |
-| 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | OPEN |
+| 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | FIXED (PR #2052); drafts are made the next morning, the owner approves them |
+| 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | FIXED (PR #2052) |
 | 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049); old loads and bags wait for the owner |
 | 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | FIXED (PR #2049) |
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
@@ -215,7 +215,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | OPEN |
-| 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | OPEN |
+| 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052) |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
 | 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet |
@@ -228,7 +228,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
-| 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | OPEN |
+| 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-051 | Some purchases post without the owner's review | [19](19-inventory-and-cogs.md) | ACCEPTED-RISK |

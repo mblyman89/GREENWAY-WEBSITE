@@ -17,6 +17,7 @@ import "server-only";
  *                     submitIntercompanyPair so both books move or neither does.
  */
 
+import { partialRefundNote } from "@/lib/tax/return-deductions-core";
 import { submitJournal, submitIntercompanyPair } from "@/lib/accounting/posting-service";
 import { planBoAccruals, planDorPayment, monthEnd } from "@/lib/accounting/wa-dor-core";
 import { getBoTaxReport } from "@/lib/reports/bo-tax-report";
@@ -29,7 +30,12 @@ export type MonthPreview = {
   label: string;
   retailingTaxCents: number;
   serviceTaxCents: number;
+  /** After returns. */
   salesTaxCollectedCents: number;
+  grossSalesCents: number;
+  /** Returns, before tax: the deduction line on the DOR return. */
+  returnsCents: number;
+  returnsSalesTaxCents: number;
   problems: string[];
 };
 
@@ -37,14 +43,17 @@ export async function previewMonth(year: number, month: number): Promise<MonthPr
   const from = `${year}-${String(month).padStart(2, "0")}-01`;
   const to = monthEnd(year, month);
   const tax = await getWaTaxReport(pacificWallTimeToUtcISO(from, "start"), pacificWallTimeToUtcISO(to, "end"));
-  const bo = await getBoTaxReport({ retailBaseCents: tax.totalBaseMinor, fromDate: from, toDate: to });
+  const bo = await getBoTaxReport({ retailBaseCents: Math.max(0, tax.totalBaseMinor - tax.returns.baseMinor), fromDate: from, toDate: to });
   const pick = (c: string) => bo.lines.filter((l) => l.classification === c).reduce((s, l) => s + l.taxCents, 0);
   return {
     label: from.slice(0, 7),
     retailingTaxCents: pick("retailing"),
     serviceTaxCents: pick("service_and_other"),
-    salesTaxCollectedCents: tax.salesTaxMinor,
-    problems: bo.problems,
+    salesTaxCollectedCents: tax.salesTaxMinor - tax.returns.salesTaxMinor,
+    grossSalesCents: tax.totalBaseMinor,
+    returnsCents: tax.returns.baseMinor,
+    returnsSalesTaxCents: tax.returns.salesTaxMinor,
+    problems: [...bo.problems, ...[partialRefundNote(tax.returns)].filter((x): x is string => x !== null)],
   };
 }
 

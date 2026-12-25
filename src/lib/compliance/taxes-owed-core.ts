@@ -34,6 +34,8 @@ export type TaxMonthInput = {
   cannabisBaseMinor: number;
   nonCannabisBaseMinor: number;
   orders: number;
+  /** GW-107: returns in the month; taken off what is owed, not off the money check. */
+  returns?: { salesTaxMinor: number; exciseTaxMinor: number };
 };
 
 /** What the register took per month (sum of completed order totals) and how many lines. */
@@ -105,6 +107,8 @@ export function buildTaxMonths(input: {
   return [...input.months]
     .sort((a, b) => b.month.localeCompare(a.month))
     .map((mi) => {
+      const exciseOwed = mi.exciseTaxMinor - (mi.returns?.exciseTaxMinor ?? 0);
+      const salesTaxOwed = mi.salesTaxMinor - (mi.returns?.salesTaxMinor ?? 0);
       const liqFiled = input.done.liq1295?.[mi.month]?.doneAt ?? null;
       const dorFiled = input.done.dor_excise?.[mi.month]?.doneAt ?? null;
       const liqDue = liqDueDate(mi.month);
@@ -112,8 +116,8 @@ export function buildTaxMonths(input: {
       const l = returnStatus(input.todayIso, mi.month, liqDue, liqFiled);
       const d = returnStatus(input.todayIso, mi.month, dorDue, dorFiled);
       const returns: TaxReturn[] = [
-        { form: "LIQ-1295", what: "Cannabis excise (37%) to the LCB", amountMinor: mi.exciseTaxMinor, dueDate: liqDue, status: l.status, daysUntilDue: l.days, filedAt: liqFiled },
-        { form: "DOR", what: "Retail sales tax (state + local) to the Department of Revenue", amountMinor: mi.salesTaxMinor, dueDate: dorDue, status: d.status, daysUntilDue: d.days, filedAt: dorFiled },
+        { form: "LIQ-1295", what: "Cannabis excise (37%) to the LCB", amountMinor: exciseOwed, dueDate: liqDue, status: l.status, daysUntilDue: l.days, filedAt: liqFiled },
+        { form: "DOR", what: "Retail sales tax (state + local) to the Department of Revenue", amountMinor: salesTaxOwed, dueDate: dorDue, status: d.status, daysUntilDue: d.days, filedAt: dorFiled },
       ];
       const t = input.taken === null ? undefined : takenBy.get(mi.month);
       const takenMinor = input.taken === null ? null : (t?.takenMinor ?? 0);
@@ -125,14 +129,14 @@ export function buildTaxMonths(input: {
       const moneyMatches = gapMinor === null ? null : Math.abs(gapMinor) <= toleranceMinor;
       const running = input.todayIso.slice(0, 7) <= mi.month;
       const sentence = running
-        ? `${mi.label} so far: ${money(mi.exciseTaxMinor)} excise and ${money(mi.salesTaxMinor)} sales tax collected. The month is still running.`
-        : `${mi.label}: pay ${money(mi.exciseTaxMinor)} excise on the LIQ-1295 by ${liqDue} and ${money(mi.salesTaxMinor)} sales tax on the DOR return by ${dorDue}.`;
+        ? `${mi.label} so far: ${money(exciseOwed)} excise and ${money(salesTaxOwed)} sales tax collected. The month is still running.`
+        : `${mi.label}: pay ${money(exciseOwed)} excise on the LIQ-1295 by ${liqDue} and ${money(salesTaxOwed)} sales tax on the DOR return by ${dorDue}.`;
       return {
         month: mi.month,
         label: mi.label,
         input: mi,
         returns,
-        totalOwedMinor: mi.exciseTaxMinor + mi.salesTaxMinor,
+        totalOwedMinor: exciseOwed + salesTaxOwed,
         takenMinor,
         gapMinor,
         toleranceMinor,
@@ -204,6 +208,10 @@ export function __runTaxesOwedTests(): { passed: number; failed: number } {
   ok(run[0]!.moneyMatches === true && run[0]!.gapMinor === 0, "taken = base + taxes matches");
   ok(/still running/.test(run[0]!.sentence), "running sentence");
   ok(run[0]!.totalOwedMinor === 463000, "total owed = excise + sales tax");
+
+  const net = buildTaxMonths({ months: [{ ...nov, returns: { salesTaxMinor: 930, exciseTaxMinor: 3700 } }], taken: [{ month: "2026-11", takenMinor: 1463000, lines: 120 }], done: {}, todayIso: "2026-12-05" });
+  ok(net[0]!.totalOwedMinor === 463000 - 4630, "GW-107: returns come off what is owed");
+  ok(net[0]!.gapMinor === 0, "GW-107: the money check stays on sales before returns");
 
   // ordering, statuses, done map
   const cards = buildTaxMonths({

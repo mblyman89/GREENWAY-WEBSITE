@@ -336,7 +336,7 @@ async function runActor(admin: Admin, run: UploadRun): Promise<{ profile: { id: 
 
 const staffEmails = () => (process.env.ORDER_STAFF_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
-export async function alertOwnerOnce(admin: Admin, dedupeKey: string, subject: string, body: string, anchorUrl: string): Promise<"sent" | "taken" | "no-channel" | "error"> {
+export async function alertOwnerOnce(admin: Admin, dedupeKey: string, subject: string, body: string, anchorUrl: string, linkLabel = "Open the CCRS hub"): Promise<"sent" | "taken" | "no-channel" | "error"> {
   const emailOn = Boolean(process.env.RESEND_API_KEY && process.env.ORDER_EMAIL_FROM && staffEmails().length > 0);
   const pushOn = isPushConfigured();
   if (!emailOn && !pushOn) return "no-channel";
@@ -355,7 +355,7 @@ export async function alertOwnerOnce(admin: Admin, dedupeKey: string, subject: s
       from: process.env.ORDER_EMAIL_FROM ?? "",
       to: staffEmails(),
       subject,
-      html: `<p>${esc(body)}</p><p><a href="${esc(anchorUrl)}">Open the CCRS hub</a></p>`,
+      html: `<p>${esc(body)}</p><p><a href="${esc(anchorUrl)}">${esc(linkLabel)}</a></p>`,
     }).catch(() => ({ ok: false }));
     if (r.ok) {
       channels.push("email");

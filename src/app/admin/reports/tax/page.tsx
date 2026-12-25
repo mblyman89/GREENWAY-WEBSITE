@@ -5,6 +5,7 @@
  * (state + local, at each sale day's rate). Monthly summary, per-category breakdown,
  * and a printable / CSV export for filing.
  */
+import { partialRefundNote } from "@/lib/tax/return-deductions-core";
 import { ExportButtons } from "@/components/admin/reports/ExportButtons";
 import { requirePermission } from "@/lib/auth/session";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -59,6 +60,7 @@ const monthColumns: ReportColumn<WaTaxMonthRow & Record<string, unknown>>[] = [
   { key: "salesTaxMinor", header: "Sales tax", align: "right", render: (r) => formatMinorCurrency(r.salesTaxMinor) },
   { key: "exciseTaxMinor", header: "Excise (37%)", align: "right", emphasis: true, render: (r) => formatMinorCurrency(r.exciseTaxMinor) },
   { key: "totalTaxMinor", header: "Total tax", align: "right", emphasis: true, render: (r) => formatMinorCurrency(r.totalTaxMinor) },
+  { key: "returns", header: "Returns (deduct)", align: "right", render: (r) => formatMinorCurrency(r.returns.baseMinor) },
 ];
 
 const catColumnsFor = (categoryLabel: (s: string) => string): ReportColumn<WaTaxCategoryRow & Record<string, unknown>>[] => [
@@ -112,7 +114,7 @@ export default async function TaxReportPage({
   );
   const report = await getWaTaxReport(range.fromISO, range.toISO);
   const [bo, merch] = await Promise.all([
-    getBoTaxReport({ retailBaseCents: report.totalBaseMinor, fromDate: range.fromDate, toDate: range.toDate }),
+    getBoTaxReport({ retailBaseCents: Math.max(0, report.totalBaseMinor - report.returns.baseMinor), fromDate: range.fromDate, toDate: range.toDate }),
     merchP,
   ]);
   // SLICE 78: owner's live category labels (renames at Settings → Types show here).
@@ -163,6 +165,17 @@ export default async function TaxReportPage({
         <StatCard label="Orders in range" value={report.orders.toLocaleString()} accent="muted" />
       </div>
 
+      {report.returns.count + report.returns.partialCount > 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] px-5 py-3 text-sm text-white/75" data-testid="returns-deduction">
+          <p>
+            Returns to take off the tax returns: <strong>{formatMinorCurrency(report.returns.baseMinor)}</strong> of sales, <strong>{formatMinorCurrency(report.returns.salesTaxMinor)}</strong> of
+            sales tax and <strong>{formatMinorCurrency(report.returns.exciseTaxMinor)}</strong> of excise ({report.returns.count} refund{report.returns.count === 1 ? "" : "s"}). The other figures on this page are
+            before returns; the B&O below is after returns.
+          </p>
+          {partialRefundNote(report.returns) ? <p className="mt-1 text-[var(--admin-gold)]">{partialRefundNote(report.returns)}</p> : null}
+        </div>
+      ) : null}
+
       {/* Monthly summary */}
       <Section
         title="Monthly tax summary"
@@ -179,6 +192,7 @@ export default async function TaxReportPage({
             salesTaxMinor: formatMinorCurrency(report.salesTaxMinor),
             exciseTaxMinor: formatMinorCurrency(report.exciseTaxMinor),
             totalTaxMinor: formatMinorCurrency(report.totalTaxMinor),
+            returns: formatMinorCurrency(report.returns.baseMinor),
           }}
           emptyLabel="No taxable sales in range."
         />

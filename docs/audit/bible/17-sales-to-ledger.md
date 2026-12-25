@@ -65,7 +65,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🔴 GW-074: Refunds have never reached the ledger
 
-**Status:** OPEN
+**Status:** FIXED (PR #2052); drafts are made the next morning, the owner approves them
 
 **Anchors**
 
@@ -101,12 +101,12 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🔴 GW-075: Seven sales that customers paid for never completed
 
-**Status:** OPEN
+**Status:** FIXED (PR #2052)
 
 **Anchors**
 
 - `src/lib/orders/completion-gate.ts:61` · `expiredBlockRefusal`
-- `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`
+- `src/lib/orders/completion-gate.ts:113` · `runCompletionGate`
 - `src/lib/inventory/expired-stock-store.ts:54` · `readExpiredActiveLots`
 - `src/app/api/pos/menu/route.ts`
 
@@ -137,7 +137,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🟡 GW-045: Two completed sales have no ledger entry ($76.20)
 
-**Status:** OPEN
+**Status:** FIXED (PR #2052)
 
 **Anchors**
 
@@ -220,7 +220,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 **Anchors**
 
-- `src/lib/orders/completion-gate.ts:110` · `runCompletionGate`
+- `src/lib/orders/completion-gate.ts:113` · `runCompletionGate`
 - `src/app/api/pos/menu/route.ts`
 
 **What happens.** A comment in the menu route says the completion gate stops a sale of a lot that failed testing. It does not: nothing in the gate reads lab results. If reading lab results fails while the menu is built, those lots are still offered.
