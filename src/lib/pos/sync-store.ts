@@ -33,7 +33,7 @@ import { verifyPin } from "@/lib/security/pin-hash";
 import { isOwnerEmployeeId } from "@/lib/staffing/store";
 import { recordAudit } from "@/lib/auth/audit";
 import { runCompletionGate } from "@/lib/orders/completion-gate";
-import { alertOwnerOnce } from "@/lib/compliance/ccrs-auto-upload-store";
+import { alertOwnerOnce } from "@/lib/notifications/alert-owner-once";
 import { publicSiteOrigin } from "@/lib/site/site-domain-core";
 import { setOrderStatus, getOrder } from "@/lib/orders/orders-store";
 import { registerPickedUpNote } from "@/lib/pos/pickup-progress-core";
