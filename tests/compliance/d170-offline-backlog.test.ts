@@ -264,7 +264,7 @@ describe("D170 O15b — loyalty rewards work offline (priced on the iPad, issued
     const sync = read("src/lib/pos/sync-store.ts");
     expect(sync).toMatch(/sale\.loyaltyRedemption\.offlineIssued && loyaltyCustomerId/);
     expect(sync).toMatch(/issueOfflineRedemption\(/);
-    expect(sync).toMatch(/could not be honored at sync/);
+    expect(sync).toMatch(/paidProblems\.push\(/);
     const store = read("src/lib/loyalty/loyalty-store.ts");
     expect(store).toMatch(/export async function issueOfflineRedemption/);
     expect(store).toMatch(/account\.balance_points < reward\.points/);

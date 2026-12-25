@@ -295,7 +295,9 @@ describe("Fix Phase 2.8: excise Box 1 is net of returns (F-15-15)", () => {
 
   it("the service reads customer_returns by return date and uses the NET figure unless overridden", () => {
     const src = read("src/lib/compliance/excise-return.ts");
-    expect(src).toMatch(/from\("customer_returns"\)[\s\S]{0,200}\.gte\("created_at", fromISO\)[\s\S]{0,40}\.lt\("created_at", toISO\)/);
+    // GW-107: the one reader the DOR figures use too.
+    expect(src).toContain("readReturnsForTax(admin, fromISO, toISO)");
+    expect(read("src/lib/tax/return-deductions.ts")).toMatch(/from\("customer_returns"\)[\s\S]{0,240}\.gte\("created_at", fromISO\)[\s\S]{0,40}\.lt\("created_at", beforeISO\)/);
     expect(src).toMatch(/netBox1\(cannabisSalesMinor, returnsMinor\)/);
     expect(src).toMatch(/cannabisSalesMinorOverride : net\.netMinor/);
     expect(src).toMatch(/NOT net of returns - do not file until this loads/);

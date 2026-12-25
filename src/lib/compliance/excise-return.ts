@@ -34,6 +34,8 @@ import {
 import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
 import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
+import { readReturnsForTax } from "@/lib/tax/return-deductions";
+import { partialRefundNote, sumReturnDeductions } from "@/lib/tax/return-deductions-core";
 import { buildCategoryLookup } from "@/lib/reports/wa-tax";
 
 const TEMPLATE_PATH = path.join(
@@ -292,31 +294,16 @@ export async function computeExciseReturnForMonth(
     // counted by the day the cash went back (created_at in the month), not
     // the day of the sale: a sale in a filed month is not reopened.
     {
-      type ReturnRow = { refund_minor_units: number | null; excise_minor: number | null; sale_type: string | null; sale_date: string | null; created_at: string };
-      const returnRows = await pagedAll<ReturnRow>(async (from, to) => {
-        const { data, error } = await admin
-          .from("customer_returns")
-          .select("id, refund_minor_units, excise_minor, sale_type, sale_date, created_at")
-          .gte("created_at", fromISO)
-          .lt("created_at", toISO)
-          .order("id", { ascending: true })
-          .range(from, to);
-        if (error) throw new Error(error.message);
-        return (data as ReturnRow[] | null) ?? [];
-      }).catch((e: Error) => {
+      const returnRows = await readReturnsForTax(admin, fromISO, toISO).catch((e: Error) => {
         warnings.push(
           `Could not load customer returns: ${e.message}. Box 1 below is NOT net of returns - do not file until this loads.`,
         );
         return null;
       });
       if (returnRows) {
-        const rows: Box1ReturnRow[] = returnRows.map((r) => ({
-          refundMinor: Number(r.refund_minor_units) || 0,
-          exciseMinor: r.excise_minor === null ? null : Number(r.excise_minor) || 0,
-          saleType: r.sale_type,
-          // The original sale's day; a legacy row without one uses the day it came back.
-          saleDay: saleTaxDay(r.sale_date ?? r.created_at),
-        }));
+        const rows: Box1ReturnRow[] = returnRows;
+        const partial = partialRefundNote(sumReturnDeductions(returnRows));
+        if (partial) warnings.push(partial.replace("not taken off here", "taken off Box 1 below, but not off the DOR return"));
         const agg = aggregateBox1Returns(rows);
         returnsMinor = agg.returnsMinor;
         returnCount = agg.returnCount;

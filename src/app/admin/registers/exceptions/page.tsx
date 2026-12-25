@@ -10,7 +10,7 @@
  */
 import { requirePermission } from "@/lib/auth/session";
 import { can } from "@/lib/auth/roles";
-import { classifyExceptionReason } from "@/lib/pos/exception-retry-core";
+import { canFinishExpiredSale, classifyExceptionReason } from "@/lib/pos/exception-retry-core";
 import { PendingSubmit } from "@/components/admin/compliance/PendingSubmit";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -352,14 +352,26 @@ function RetryControls({ row, isOwner }: { row: PosExceptionRow; isOwner: boolea
     (cls.kind !== "receipt_drift" || cls.managerRetry) &&
     (isOwner || cls.managerRetry);
   const canRung = !row.order_id && isOwner && row.event_type === "sale" && cls.kind !== "legal_block";
+  const canFinish = isOwner && canFinishExpiredSale({ status: "exception", eventType: row.event_type, orderId: row.order_id, exceptionReason: row.exception_reason });
   const tone =
     cls.kind === "legal_block" ? "text-red-300" : cls.kind === "system_fault" ? "text-sky-300" : "text-amber-200";
   return (
     <div className="mt-3 rounded-lg border border-[var(--admin-border)] bg-black/20 p-3">
       <p className={`text-sm ${tone}`}>
         <span className="font-semibold">What this means: </span>
-        {cls.plain}
+        {canFinish
+          ? "An expired item was sold. The customer paid, so the sale belongs in your books. Finish it, then take the expired item off the shelf."
+          : cls.plain}
       </p>
+      {canFinish ? (
+        <form action={retryPosExceptionAction} className="mt-2">
+          <input type="hidden" name="exception_id" value={row.id} />
+          <input type="hidden" name="mode" value="finish_paid" />
+          <PendingSubmit busy="Finishing…" className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
+            Finish this paid sale
+          </PendingSubmit>
+        </form>
+      ) : null}
       {canRetry || canRung ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {canRetry ? (
