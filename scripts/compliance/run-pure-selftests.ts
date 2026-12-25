@@ -655,6 +655,7 @@ import { __runCheckPrintTests } from "../../src/lib/payments/check-print-core";
 import { __runVendor1099Tests } from "../../src/lib/accounting/reports/vendor-1099-core";
 import { __runCogsBothWaysTests } from "../../src/lib/accounting/reports/cogs-both-ways-core";
 import { __runPayrollReportsTests } from "../../src/lib/payroll/payroll-reports-core";
+import { __runRelatedCompanyTests } from "../../src/lib/accounting/related-company-core"; // GW-096
 import { __runBooksHomeCoreTests } from "../../src/lib/accounting/books-home-core"; // CLEAN-POLISH-1
 import { __runTimeCardCoreTests } from "../../src/lib/payroll/time-card-core";
 import { __runPayPreviewCoreTests } from "../../src/lib/payroll/pay-preview-core";
@@ -3238,6 +3239,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("staff-tab-journal-core", __runStaffTabJournalTests(), 15); // GW-091: a staff tab is money owed, never till cash
   assertRan("pay-run-extra-core", __runPayRunExtraTests(), 14); // GW-102: bonuses and holiday pay
   assertRan("pay-run-tabs-core", __runPayRunTabsTests(), 10); // GW-091: which tabs come out of a check
+  assertRan("related-company-core", __runRelatedCompanyTests(), 15); // GW-096: the store paying for a company with no bank
   assertRan("books-home-core", __runBooksHomeCoreTests(), 9); // CLEAN-POLISH-1: Accounting home - every deadline once, late first, unread amounts never zero
   console.log("ALL PURE SELF-TESTS PASSED");
 }

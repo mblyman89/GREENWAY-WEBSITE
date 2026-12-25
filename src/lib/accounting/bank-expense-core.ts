@@ -56,9 +56,11 @@ import type {
   ExpenseCostClass,
   ExpenseEntity,
 } from "@/lib/accounting/expense-classification-core";
+import { expenseCostClassFor } from "@/lib/accounting/expense-classification-core";
 import type { EntityCode } from "@/lib/accounting/ledger-core";
 import { paymentKindFromBankText } from "@/lib/payroll/payroll-payee-core";
 import { isCardPaymentCategory } from "@/lib/accounting/card-payment-core";
+import { bankPairKey, needsPayer, splitForPayer, PAYS_FOR_OTHERS, type RelatedPair } from "@/lib/accounting/related-company-core";
 import {
   decideEntityForAccount,
   booksEntityLabel,
@@ -119,6 +121,9 @@ export const ROLE_TO_CASH_ACCOUNT: Readonly<Record<string, string>> = {
  * here?" is the first question a reviewer should ask.
  */
 export const BANK_SOURCE_KIND = "bank" as const;
+
+/** 76040. The one cost that always belongs to the account it was taken from. */
+const BANK_FEES = "76040";
 
 /* ------------------------------------------------------------------ *
  * 2) Refusal codes
@@ -259,6 +264,8 @@ export type BankExpensePlan =
       readonly entityCode: ExpenseEntity;
       readonly memo: string;
       readonly lines: readonly [BankExpenseLine, BankExpenseLine];
+      /** GW-096. Set when the store paid for a company with no bank: file this linked pair, not `lines`. */
+      readonly pair: RelatedPair | null;
     }
   | {
       readonly ok: false;
@@ -524,7 +531,15 @@ export function planBankExpense(
   //
   // A personal-books account cannot reach here -- it was refused above -- so
   // this compares two BUSINESS entities only.
-  if (classification.entity !== "personal" && classification.entity !== booksDecision.entity) {
+  // GW-096: the landholding company has no bank, so the store paying its bills
+  // is the arrangement, not a mistake. It becomes a debt between the two.
+  const paidForAnother =
+    classification.entity !== "personal" && booksDecision.entity === PAYS_FOR_OTHERS && needsPayer(classification.entity);
+  // A bank's fee belongs to the business whose account was charged.
+  if (classification.entity !== booksDecision.entity && classification.entity !== "personal" && classification.account === BANK_FEES) {
+    return planBankExpense(line, account, { ...classification, entity: booksDecision.entity, costClass: expenseCostClassFor(booksDecision.entity) });
+  }
+  if (classification.entity !== "personal" && classification.entity !== booksDecision.entity && !paidForAnother) {
     return {
       ok: false,
       code: "ACCOUNT_BOOKS_MISMATCH",
@@ -568,13 +583,22 @@ export function planBankExpense(
     description: merchant,
   };
 
+  const memo = `Bank feed: ${merchant}`;
+  let pair: RelatedPair | null = null;
+  if (paidForAnother) {
+    const split = splitForPayer({ key: bankPairKey(line.transactionId), journalDate: line.date, memo, owner: classification.entity, lines: [debit, credit], moneyAccount: cash.accountCode });
+    if (!split.ok) return { ok: false, code: "ACCOUNT_BOOKS_MISMATCH", underlyingCode: null, message: split.message };
+    pair = split.pair;
+  }
+
   return {
     ok: true,
     sourceRef: line.transactionId,
     journalDate: line.date,
     entityCode: classification.entity,
-    memo: `Bank feed: ${merchant}`,
+    memo,
     lines: [debit, credit],
+    pair,
   };
 }
 
@@ -699,12 +723,17 @@ export function __runBankExpenseCoreTests(): void {
   );
   // The account outranks the merchant: same charge, account says landholding.
   const outranked = planBankExpense(
-    line(), { accountId: "a1", role: "main", booksEntity: "landholding" }, OK_CLASS,
+    line(), { accountId: "a1", role: "main", booksEntity: "landholding" }, classified({ account: "76010" }),
   );
   expect(
     "account books and merchant books disagreeing refuses rather than picking",
     !outranked.ok && outranked.code === "ACCOUNT_BOOKS_MISMATCH",
   );
+  const forLand = planBankExpense(line(), { accountId: "a1", role: "main", booksEntity: "greenway" }, classified({ account: "70020", entity: "landholding", costClass: "separate_business" }));
+  expect("the store paying the landholding company's bill makes a linked pair", forLand.ok && forLand.pair !== null && forLand.pair.payer.entity === "greenway" && forLand.pair.owner.entity === "landholding");
+  expect("the store's own bill makes no pair", planBankExpense(line(), { accountId: "a1", role: "main", booksEntity: "greenway" }, OK_CLASS).ok);
+  const atmFee = planBankExpense(line(), { accountId: "a2", role: "atm", booksEntity: "atm" }, OK_CLASS);
+  expect("the bank's fee belongs to the business that was charged", atmFee.ok && atmFee.entityCode === "atm" && atmFee.pair === null && atmFee.lines[0].costClass === "separate_business");
   // Books is upper-cased in the column? Still understood, not refused.
   const casedBooks = planBankExpense(
     line(), { accountId: "a1", role: "main", booksEntity: "GREENWAY" }, OK_CLASS,

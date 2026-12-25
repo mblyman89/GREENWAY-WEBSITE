@@ -50,7 +50,7 @@ describe("BK14 loan draw", () => {
 describe("BK14 wiring", () => {
   it("is gated, audited, drafts only, in the nav", () => {
     const svc = read("src/lib/accounting/loan-posting-service.ts");
-    expect(svc).toContain("submitJournal(");
+    expect(svc).toContain("submitCompanyPlan(");
     expect(svc).not.toMatch(/autoPost/);
     const act = read("src/app/admin/books/loans/actions.ts");
     expect(act.match(/requireBooksAccess\(\)/g)?.length).toBe(2);

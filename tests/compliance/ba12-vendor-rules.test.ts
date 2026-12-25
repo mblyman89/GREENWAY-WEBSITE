@@ -54,7 +54,7 @@ function txn(id: string, name: string, cents: number, date: string, over: Record
   });
 }
 const CARD = { personal_finance_category_detailed: "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" };
-const astound = { matchKind: "merchant_exact" as const, payee: "Astound Broadband", account: "73040", entity: "greenway" as const };
+const astound = { matchKind: "merchant_exact" as const, payee: "Harbor Fiber", account: "73040", entity: "greenway" as const };
 const approve = async (max = 30_000) => approveAutoPost((rows("gl_account_rules")[0] as { id: string }).id, 25, max, OWNER);
 
 beforeEach(() => {
@@ -73,9 +73,9 @@ beforeEach(() => {
     { account_id: "shopcard", role: "credit", books_entity: "greenway", active: true },
     { account_id: "homecard", role: "credit", books_entity: "personal", active: true },
   );
-  txn("t1", "ASTOUND BROADBAND", 20_312, ago(61));
-  txn("t2", "ASTOUND BROADBAND", 20_343, ago(31));
-  txn("t3", "ASTOUND BROADBAND", 20_400, ago(1));
+  txn("t1", "HARBOR FIBER", 20_312, ago(61));
+  txn("t2", "HARBOR FIBER", 20_343, ago(31));
+  txn("t3", "HARBOR FIBER", 20_400, ago(1));
 });
 
 describe("saving a rule", () => {
@@ -85,7 +85,7 @@ describe("saving a rule", () => {
     const run = await recordBankExpenses("chk");
     expect(run).toMatchObject({ ok: true, recorded: 3, refused: 0, error: null });
     expect(sent().every((s) => !s.autoPost && s.lines[0].accountCode === "73040")).toBe(true);
-    expect(run.outcomes[0]).toMatchObject({ kind: "recorded", rulePayee: "ASTOUND BROADBAND", status: "draft" });
+    expect(run.outcomes[0]).toMatchObject({ kind: "recorded", rulePayee: "HARBOR FIBER", status: "draft" });
     expect(rows("gl_account_rules")[0]).toMatchObject({ times_applied: 3, entity_id: "e-g", source: "owner" });
   });
 
