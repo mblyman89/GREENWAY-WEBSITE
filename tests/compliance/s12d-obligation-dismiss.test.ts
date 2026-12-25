@@ -229,7 +229,7 @@ describe("wiring: every nag surface reads the same context", () => {
   it("reminder cron passes ctx to BOTH planners", () => {
     const src = read("src/lib/notifications/compliance-reminders.ts");
     expect(src).toMatch(/const obligationCtx = await getObligationContext\(\)/);
-    expect(src).toMatch(/planWeeklyReminders\(todayIso, resolutions, \{ lookbackWeeks: 4, ctx: obligationCtx \}\)/);
+    expect(src).toMatch(/planWeeklyReminders\(todayIso, resolutions, \{ lookbackWeeks: 4, ctx: obligationCtx, hour: pacificHour\(new Date\(\)\) \}\)/);
     expect(src).toMatch(/getCcrsFilingOverview\(todayIso, \{ lookbackMonths: 3, ctx: obligationCtx \}\)/);
   });
   it("store readers load it when the caller does not pass one", () => {

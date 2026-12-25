@@ -368,7 +368,7 @@ describe("D244 R-3 - the worker and the pages", () => {
     expect(route).toContain("if (idle && !batchWorked && liveBudgetMs > 0) {");
     expect(route).toContain("const liveBudgetMs = Math.max(0, BULK_AI_V2_BUDGET_MS - (Date.now() - enrichStart));");
     const vercel = JSON.parse(read("vercel.json")) as { crons: unknown[] };
-    expect(vercel.crons).toHaveLength(24); // 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log)
+    expect(vercel.crons).toHaveLength(26); // 26 since GW-110 added the Saturday-night and Sunday-noon CCRS reminder runs; 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log)
   });
   it("both modes are named the same everywhere, with when / speed / price / how", () => {
     expect(ENRICH_MODES.live.button).toBe("⚡ Draft now (live)");

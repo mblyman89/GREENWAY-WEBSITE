@@ -542,11 +542,14 @@ describe("L-4 · the cadence constant cannot drift from vercel.json", () => {
     }
     return null;
   }
+  /** The only weekly schedules allowed (GW-110: CCRS reminders, Saturday 7-8 pm and Sunday noon Pacific, summer and winter). */
+  const WEEKLY_OK = new Set(["0 3-4/1 * * 0", "0 19-20/1 * * 0"]);
   function runsPerDay(schedule: string): number | null {
     const parts = schedule.trim().split(/\s+/);
     if (parts.length !== 5) return null;
     const [minute, hour, dom, month, dow] = parts as [string, string, string, string, string];
-    if (dom !== "*" || month !== "*" || dow !== "*") return null;
+    // GW-110: one weekday (0-6) is a weekly job; the runs are per day it is on.
+    if (dom !== "*" || month !== "*" || !(dow === "*" || (WEEKLY_OK.has(schedule) && /^[0-6]$/.test(dow)))) return null;
     const m = countField(minute, 0, 59);
     const h = countField(hour, 0, 23);
     if (m === null || h === null) return null;
@@ -618,7 +621,8 @@ describe("L-4 · the cadence constant cannot drift from vercel.json", () => {
       "/api/cron/shop-duty-nag": 96, //   every 15 minutes at :06, :21, :36, :51 (D-LIST-2 S5: texts on-shift staff the open shop duties at the owner's frequency, 15 min to 3 h; OFF by default and an off tick is one settings read; each slot claimed once in compliance_reminder_log)
     };
     for (const c of crons) {
-      const want = expected[c.path ?? ""] ?? 1;
+      const want = WEEKLY_OK.has(c.schedule ?? "") ? 2 : (expected[c.path ?? ""] ?? 1);
+      if (WEEKLY_OK.has(c.schedule ?? "")) expect(c.path).toBe("/api/cron/compliance-reminders");
       expect(runsPerDay(c.schedule ?? ""), `cron "${c.path}" schedule "${c.schedule}"`).toBe(want);
     }
   });
