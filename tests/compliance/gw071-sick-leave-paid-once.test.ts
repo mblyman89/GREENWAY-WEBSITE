@@ -116,8 +116,12 @@ describe("GW-071 paying", () => {
   it("leave Sage paid is not paid again, and late approved leave is caught up", async () => {
     st.db.tables.set("sick_leave_ledger", [usage("old", "2026-12-02"), usage("late", "2026-12-30", -240)]);
     st.db.tables.set("payroll_runs", [{ id: "r1", pay_date: P1.pay_date, status: "approved", gl_journal_id: "j1" }]);
+    st.db.tables.set("gl_journals", [{ id: "j1", status: "posted" }]);
     expect((await owed(P1)).rows).toEqual([]);
     expect(await owed(P2)).toMatchObject({ minutes: 240, cents: 8_000, caughtUpMinutes: 240 });
+    // GW-109: once that payday's entry is reversed, the payday is open again.
+    st.db.tables.set("gl_journals", [{ id: "j1", status: "reversed" }]);
+    expect((await owed(P1)).rows).not.toEqual([]);
   });
   it("a read that fails stops the pay run", async () => {
     st.db.before = (r) => (r.table === "sick_leave_ledger" ? { status: 500, body: { message: "database down" } } : undefined);

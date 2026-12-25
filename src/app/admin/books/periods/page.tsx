@@ -8,7 +8,7 @@ import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { listPeriods } from "@/lib/accounting/period-service";
-import { closePeriodAction, reopenPeriodAction, reverseJournalAction } from "./actions";
+import { closePeriodAction, lockPeriodAction, reopenPeriodAction, reverseJournalAction } from "./actions";
 import { PageTabs } from "@/components/admin/ui/PageTabs";
 import { resolveTab, type TabSpec } from "@/lib/admin/page-tabs-core";
 
@@ -122,12 +122,21 @@ export default async function PeriodsPage({
                           <button className={btn} disabled={p.drafts > 0} title={p.drafts > 0 ? "Post or discard the drafts first, on the Drafts page" : ""}>Close</button>
                         </form>
                       ) : p.status === "closed" ? (
+                        <div className="flex flex-col gap-1">
                         <form action={reopenPeriodAction} className="flex gap-1">
                           <input type="hidden" name="period_id" value={p.id} />
                           <input type="hidden" name="year" value={year} />
                           <input name="reason" required minLength={3} placeholder="reason to reopen" className={`${input} w-40`} />
                           <button className={btn}>Reopen</button>
                         </form>
+                        <form action={lockPeriodAction} className="flex gap-1">
+                          <input type="hidden" name="period_id" value={p.id} />
+                          <input type="hidden" name="year" value={year} />
+                          <input name="filed" required minLength={3} placeholder="return filed, e.g. 2027 Form 1120-S" className={`${input} w-52`} />
+                          <input name="confirm" required placeholder="type LOCK" className={`${input} w-24`} />
+                          <button className={btn} title="Only after the tax return is filed. A locked month can never be reopened.">Lock for good</button>
+                        </form>
+                        </div>
                       ) : (
                         <span className="text-white/40">locked</span>
                       )}

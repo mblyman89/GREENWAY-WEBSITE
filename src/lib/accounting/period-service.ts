@@ -98,6 +98,16 @@ export async function reopenPeriod(periodId: string, reason: string): Promise<Do
   return { ok: true, message: "Period reopened. The reason is kept with the period." };
 }
 
+/** Lock a closed month after its tax return is filed. There is no way back (GW-119). */
+export async function lockPeriod(periodId: string, filed: string, confirm: string): Promise<DoorResult> {
+  if (confirm.trim().toUpperCase() !== "LOCK") return { ok: false, message: "Type LOCK to confirm. A locked month can never be reopened." };
+  if (filed.trim().length < 3) return { ok: false, message: "Say which return was filed on this month." };
+  const db = await createBooksClient();
+  const { error } = await db.rpc("gl_lock_period", { p_period_id: periodId, p_note: filed.trim() });
+  if (error) return { ok: false, message: msg(error) };
+  return { ok: true, message: "Month locked for good. Corrections now go in the current month." };
+}
+
 /** Reverse a POSTED journal by its number. Creates a draft mirror. */
 export async function reverseJournal(entityCode: string, journalNo: number, reason: string, date: string | null): Promise<DoorResult> {
   if (!Number.isInteger(journalNo) || journalNo <= 0) return { ok: false, message: "Enter the journal number to reverse." };

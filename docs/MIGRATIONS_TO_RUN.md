@@ -4493,3 +4493,24 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** `select to_regclass('public.gl_entry_attachments') is not null as table_ready, (select not public from storage.buckets where id = 'books-attachments') as private;` answers true, true.
 
 **Rollback:** `supabase/rollbacks/0393_entry_attachments.rollback.sql` (turns it off; keeps every file).
+
+## GWLOCKS — 0394 — Write locks
+
+**Why:** 122 tables and eight file folders could be changed directly by any signed-in staff login, past every check and past the history; an admin login could make itself owner; a line could be moved out of a posted entry; and the ledger could be emptied. This closes them (GW-072, 073, 087, 088, 089, 123, 126). It changes who may write and read, not any data.
+
+1. Run 0393 first, then `supabase/migrations/0394_write_locks.sql`.
+2. Open the store site, a register, Inventory, Media (upload one picture) and Accounting → Opening Balances. Each should work as before.
+
+**Verify:** the last thing it prints is a list of 11 rows; every one says `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0394_write_locks.rollback.sql` gives staff logins their direct writes back. Use it only if a screen stops saving, and report which one.
+
+## GWREVERSE — 0395 — Correct an entry after reversing it
+
+**Why:** a reversed entry kept its place for ever, so the corrected version was refused or answered "already recorded" (GW-109). It also makes a second press of Reverse return the first reversal, frees the bank line of a reversed entry, and lets the owner lock a month for good after its return is filed (GW-119).
+
+1. Run 0394 first, then `supabase/migrations/0395_correct_after_reversal.sql`.
+
+**Verify:** the last thing it prints is a list of 5 rows; every one says `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0395_correct_after_reversal.rollback.sql` puts the old functions back. Corrected entries already made stay as they are.

@@ -105,7 +105,14 @@ export async function saveComputedPayRun(input: {
       oasdi_wages_cents: optionalBigint(l.oasdi_wages_cents, { table: "payroll_run_lines", column: "oasdi_wages_cents", context: `line ${l.id}` }),
     }));
 
-  if (run?.gl_journal_id && run.gl_content_fingerprint && run.gl_content_fingerprint !== input.fingerprint) {
+  // GW-109: once its entry is reversed the run may be corrected and posted again.
+  let stands = Boolean(run?.gl_journal_id);
+  if (run?.gl_journal_id) {
+    const entry = await db.from("gl_journals").select("status").eq("id", run.gl_journal_id).maybeSingle();
+    if (entry.error) return dbFail("Could not read the entry this payroll posted", entry.error.message);
+    stands = (entry.data as { status: string } | null)?.status !== "reversed";
+  }
+  if (stands && run?.gl_content_fingerprint && run.gl_content_fingerprint !== input.fingerprint) {
     return { ok: true, runId: run.id, changedSincePosted: true, employeeIds: [], warnings: [] };
   }
 

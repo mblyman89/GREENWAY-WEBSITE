@@ -102,6 +102,7 @@ export async function loadAtmActivity(from: string, to: string): Promise<AtmActi
           // ATM-AP: settled days post as 'bank' (ATM-SETTLE); any older drafts were 'atm'.
           .in("source_kind", ["atm", "bank"])
           .like("source_ref", "atm-settle:%")
+          .neq("status", "reversed") // GW-109: a reversed day is not booked
           .gte("journal_date", from)
           .lte("journal_date", to)
           .order("id", { ascending: true })

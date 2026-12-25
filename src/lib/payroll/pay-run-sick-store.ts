@@ -66,6 +66,20 @@ export async function loadFirstDayPaidHere(): Promise<{ ok: true; day: string | 
   return { ok: true, day: (data as { start_date: string } | null)?.start_date ?? null };
 }
 
+/** Whether this payday stands in the books. A run whose entry was reversed does not (GW-109). */
+async function readPostedRun(
+  db: ReturnType<typeof createSupabaseAdminClient>,
+  payDate: string,
+): Promise<{ ok: true; posted: boolean } | { ok: false; message: string }> {
+  const runs = await db.from("payroll_runs").select("gl_journal_id").eq("pay_date", payDate).neq("status", "void").not("gl_journal_id", "is", null).limit(100);
+  if (runs.error) return { ok: false, message: runs.error.message };
+  const ids = ((runs.data ?? []) as { gl_journal_id: string }[]).map((r) => r.gl_journal_id);
+  if (ids.length === 0) return { ok: true, posted: false };
+  const live = await db.from("gl_journals").select("id").in("id", ids).neq("status", "reversed").limit(1);
+  if (live.error) return { ok: false, message: live.error.message };
+  return { ok: true, posted: (live.data ?? []).length > 0 };
+}
+
 export async function loadSickFacts(
   employeeIds: readonly string[],
   period: { readonly id: string; readonly start_date: string; readonly pay_date: string },
@@ -87,12 +101,12 @@ export async function loadSickFacts(
       .eq("id", 1)
       .maybeSingle(),
     loadFirstDayPaidHere(),
-    db.from("payroll_runs").select("id").eq("pay_date", period.pay_date).neq("status", "void").not("gl_journal_id", "is", null).limit(1),
+    readPostedRun(db, period.pay_date),
   ]);
   if (!ledger.ok) return failed(ledger.error);
   if (policy.error) return failed(policy.error.message);
   if (!first.ok) return failed(first.message);
-  if (posted.error) return failed(posted.error.message);
+  if (!posted.ok) return failed(posted.message);
 
   const entriesByEmployee = new Map<string, SickLeaveLedgerEntry[]>();
   for (const r of ledger.value) entriesByEmployee.set(r.employee_id, [...(entriesByEmployee.get(r.employee_id) ?? []), toLedgerEntry(r)]);
@@ -106,7 +120,7 @@ export async function loadSickFacts(
       accruedEmployeeIds: new Set(ledger.value.filter((r) => r.entry_kind === "accrual" && r.pay_period_id === period.id).map((r) => r.employee_id)),
       policy: policy.data ? toPolicy(policy.data as Parameters<typeof toPolicy>[0]) : NO_POLICY,
       firstDayPaidHere: first.day ?? period.start_date,
-      alreadyPosted: (posted.data ?? []).length > 0,
+      alreadyPosted: posted.posted,
     },
   };
 }

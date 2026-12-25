@@ -209,9 +209,9 @@ const REFUSALS: Record<
       "That record is a sealed bag, a supply run, a matched bank line or an audit. Approve the draft, then reverse it if it is wrong.",
   },
   GL_POST_CONFLICT: {
-    title: "Something changed while this was being posted.",
+    title: "This is already in the books with different amounts or accounts.",
     whatToDo:
-      "Nothing was recorded. Reload the page and check the current state before trying again.",
+      "Nothing was recorded. To correct it: open Periods & Reversals, reverse the entry that is there, approve the reversal in Waiting to Post, then do this again. The corrected entry will wait for you there too.",
   },
   GL_NO_APPROVAL_POLICY: {
     title: "This set of books has no approval policy yet.",
