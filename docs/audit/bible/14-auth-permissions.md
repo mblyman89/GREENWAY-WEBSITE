@@ -1,5 +1,7 @@
 # Bible Chapter 14 — Auth & Admin Permissions (Who Can Do What, and How We Know)
 
+> **Newer:** [chapter 15](15-access.md) and [chapter 16](16-database.md) hold the December 2026 access audit. Trust them where they differ.
+
 > **Audience:** the owner (novice) and any future auditor (human or AI).
 > **Verified against:** main @ `9f472a17` plus this branch's docs-only commits
 > (every file:line anchor re-checked on that tree — if a line looks off, the

@@ -1,5 +1,7 @@
 # Bible Chapter 13 — Payroll & Banking (Manual Entry → NACHA, the S-10 Walls)
 
+> **Read [chapter 21](21-payroll-audit.md) first.** Payroll is now calculated in this system. This chapter describes the older manual-entry flow and still applies to the bank file and vendor payments.
+
 > **Audience:** the owner (novice) and any future auditor (human or AI).
 > **Verified against:** main @ `9f472a17` plus this branch's docs-only commits
 > (every file:line anchor re-checked on that tree — if a line looks off, the
