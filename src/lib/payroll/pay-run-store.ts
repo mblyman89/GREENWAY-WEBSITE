@@ -85,6 +85,8 @@ import { priceSickLeave, sickStatement, usageOwed, type SickPayForPerson, type S
 import { loadSickFacts } from "@/lib/payroll/pay-run-sick-store";
 import { pickTabs, tabDeductions, tabNotes, type PayTab } from "@/lib/payroll/pay-run-tabs-core";
 import { loadTabFacts } from "@/lib/payroll/pay-run-tabs-store";
+import { priceExtraPay, type ExtraLine, type ExtraPay } from "./pay-run-extra-core";
+import { loadExtraPay } from "./pay-run-extra-store";
 import type { SickLeavePolicy } from "@/lib/payroll/sick-leave-core";
 import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
 import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
@@ -149,6 +151,12 @@ export type PayRunLoaded = {
     /** Hours worked, which is what earns sick leave. */
     readonly workedHundredthHoursByEmployeeId: ReadonlyMap<string, number>;
     readonly policy: SickLeavePolicy;
+  };
+  /** GW-102. Bonuses and holiday pay on this payday, already inside each gross. */
+  readonly extra: {
+    readonly paidByEmployeeId: ReadonlyMap<string, ExtraPay>;
+    readonly linesByEmployeeId: ReadonlyMap<string, readonly ExtraLine[]>;
+    readonly migrationApplied: boolean;
   };
   /** GW-091. Staff tabs coming out of this payday, already inside each net pay. */
   readonly tabs: { readonly takenByEmployeeId: ReadonlyMap<string, readonly PayTab[]> };
@@ -269,13 +277,14 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad] = await Promise.all([
+  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(employeeIds),
     loadWaCaresFacts(employeeIds),
     loadSickFacts(employeeIds, period),
     loadTabFacts(employeeIds, payDateIso),
+    loadExtraPay(periodId),
   ]);
 
   /*
@@ -294,6 +303,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["WA Cares exemption letters", waCares.readFailed],
     ["sick leave records", sickLoad.readFailed],
     ["staff tabs", tabLoad.readFailed],
+    ["bonuses and holiday pay", extraLoad.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -307,6 +317,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
 
   const sickFacts = sickLoad.facts!;
   const paidByEmployeeId = new Map<string, SickPayForPerson>();
+  const extraByEmployeeId = new Map<string, ExtraPay>();
   const statementByEmployeeId = new Map<string, SickStatement>();
   const workedHundredthHoursByEmployeeId = new Map<string, number>();
 
@@ -435,6 +446,29 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     } else {
       for (const r of sick.refusals) inputRefusals.push({ code: "ENGINE_REFUSED", message: r.message, whatToDo: r.fix });
     }
+    /*
+     * GW-102. A bonus or holiday pay is wages, so it joins gross here, once.
+     * Hours do not change, and somebody whose own pay could not be worked out
+     * is still refused rather than paid the bonus alone.
+     */
+    const extraLines = extraLoad.linesByEmployee.get(id) ?? [];
+    if (extraLines.length > 0) {
+      const extra = priceExtraPay({
+        employeeName: sheet.employee.fullName,
+        basis: sheet.employee.basis,
+        lines: extraLines,
+        totalHundredthHours: hours?.totalHundredthHours ?? null,
+        overtimeHundredthHours: hours?.overtimeHundredthHours ?? null,
+      });
+      if (!extra.ok) {
+        inputRefusals.push({ code: "ENGINE_REFUSED", message: extra.message, whatToDo: extra.whatToDo });
+      } else if (grossWagesCents !== null) {
+        grossWagesCents += extra.value.cents;
+        inputNotes.push(...extra.value.notes);
+        extraByEmployeeId.set(id, extra.value);
+      }
+    }
+
     statementByEmployeeId.set(
       id,
       sickStatement(sickFacts.entriesByEmployee.get(id) ?? [], { start: period.start_date, end: period.end_date }),
@@ -527,6 +561,16 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   });
   const result = withTabs.some((e, i) => e !== inputs[i]) ? computePayRun({ context, employees: withTabs }) : beforeTabs;
 
+  // GW-102. A bonus for somebody not in this run would be lost without a word.
+  const stray = [...extraLoad.linesByEmployee.keys()].filter((id) => !employeeIds.includes(id));
+  if (stray.length > 0) {
+    return fail(
+      "READ_FAILED",
+      `A bonus or holiday pay line on this payday belongs to somebody who is not in this pay run (${stray.length}), so it would not be paid.`,
+      "Make that person active again on the Employees screen, then open this pay run and take the line back if it was a mistake.",
+    );
+  }
+
   return {
     ok: true,
     periodLabel: period.label,
@@ -537,6 +581,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     result,
     unreadableW4EmployeeIds,
     sick: { paidByEmployeeId, statementByEmployeeId, workedHundredthHoursByEmployeeId, policy: sickFacts.policy },
+    extra: { paidByEmployeeId: extraByEmployeeId, linesByEmployeeId: extraLoad.linesByEmployee, migrationApplied: extraLoad.migrationApplied },
     tabs: { takenByEmployeeId },
   };
 }

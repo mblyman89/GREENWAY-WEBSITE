@@ -100,6 +100,7 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
       sickPayCents: run.sick.paidByEmployeeId.get(line.employeeId)?.cents ?? 0,
       sickRateMilliCents: run.sick.paidByEmployeeId.get(line.employeeId)?.rateMilliCentsPerHour ?? null,
       sickStatement: run.sick.statementByEmployeeId.get(line.employeeId) ?? null,
+      extraPay: run.extra.paidByEmployeeId.get(line.employeeId)?.parts ?? [],
       tipsCents: tipsRead ? tipsBy.get(line.employeeId) ?? 0 : null,
     };
     return buildPreviewRow(line as unknown as PreviewLineInput, hours);

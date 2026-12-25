@@ -325,7 +325,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-102: Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
 
-**Status:** PARTLY FIXED (PR #2047)
+**Status:** PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open
 
 **Anchors**
 
@@ -342,7 +342,9 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 1. Add typed earning and deduction lines (taxable or not, in overtime or not).
 2. Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).
-3. Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open.
+3. Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check.
+4. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)).
+5. Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
 
 **Tests that must fail before the fix**
 
@@ -469,7 +471,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:202` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:210` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.

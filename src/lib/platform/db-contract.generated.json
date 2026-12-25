@@ -252,6 +252,7 @@
     "orders",
     "page_sections",
     "patient_authorizations",
+    "pay_extra_lines",
     "pay_periods",
     "payee_contacts",
     "payroll_rate_notices",

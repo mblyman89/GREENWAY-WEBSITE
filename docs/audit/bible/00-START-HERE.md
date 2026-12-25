@@ -210,7 +210,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2047) |
+| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | OPEN |

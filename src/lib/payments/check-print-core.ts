@@ -132,7 +132,7 @@ export function rateText(milliCents: number): string {
 export function buildStatement(input: {
   readonly now: PersonRow;
   readonly ytd: PersonRow;
-  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents" | "sickHundredthHours" | "sickPayCents" | "sickRateMilliCents" | "sickStatement"> | null;
+  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents" | "sickHundredthHours" | "sickPayCents" | "sickRateMilliCents" | "sickStatement" | "extraPay"> | null;
   readonly payDate: string;
   readonly period: { readonly start: string; readonly end: string } | null;
 }): PayStatement {
@@ -141,14 +141,17 @@ export function buildStatement(input: {
   const a = preview?.amounts ?? null;
   const rate = preview?.hourlyRateMilliCents ?? null;
   const sickPay = preview?.sickPayCents ?? 0;
+  const extraPay = preview?.extraPay ?? [];
+  const extraCents = extraPay.reduce((s, p) => s + p.cents, 0);
   const sickHours = preview?.sickHundredthHours ?? 0;
-  const splitOk = a !== null && a.regularPay !== null && a.overtimePay !== null && a.regularPay + a.overtimePay + sickPay === now.grossCents && (a.regularHours ?? 0) + (a.overtimeHours ?? 0) === now.hundredthHours;
+  const splitOk = a !== null && a.regularPay !== null && a.overtimePay !== null && a.regularPay + a.overtimePay + sickPay + extraCents === now.grossCents && (a.regularHours ?? 0) + (a.overtimeHours ?? 0) === now.hundredthHours;
 
   const basis: PayStatement["basis"] = [];
   if (splitOk && a) {
     basis.push({ label: "Regular hours", hundredthHours: a.regularHours ?? 0, rateText: rate === null ? null : rateText(rate), cents: a.regularPay });
     if (a.overtimeHours) basis.push({ label: "Overtime hours", hundredthHours: a.overtimeHours, rateText: rate === null ? null : rateText(Math.round(rate * 1.5)), cents: a.overtimePay });
     if (sickHours) basis.push({ label: "Paid sick leave", hundredthHours: sickHours, rateText: preview?.sickRateMilliCents ? rateText(preview.sickRateMilliCents) : null, cents: sickPay });
+    for (const p of extraPay) basis.push({ label: p.label, hundredthHours: p.hundredthHours, rateText: null, cents: p.cents });
   } else {
     basis.push({ label: "Hours worked", hundredthHours: now.hundredthHours, rateText: rate === null ? null : rateText(rate), cents: null });
     problems.push(`${now.name}: the regular and overtime split no longer adds back to the pay that was posted, so only total hours are printed. Check the time card before handing this out.`);

@@ -1200,8 +1200,8 @@
 - **Where:** `src/lib/payroll/pay-run-core.ts:191` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
 - **Why it matters:** A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.
-- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open.
-- **Status:** PARTLY FIXED (PR #2047)
+- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)). Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
+- **Status:** PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open
 
 ### GW-103 — The W-2 Social Security check only works for 2026
 - **Where:** `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1302,7 +1302,7 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:202` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:210` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.

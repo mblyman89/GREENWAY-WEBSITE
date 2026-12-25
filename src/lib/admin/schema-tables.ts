@@ -292,6 +292,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "orders_origin_backfill_0359",
   "page_sections",
   "patient_authorizations",
+  "pay_extra_lines",
   "pay_periods",
   "payee_contacts",
   "payroll_rate_notices",
