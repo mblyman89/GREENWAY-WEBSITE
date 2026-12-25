@@ -359,6 +359,42 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ---
 
+### 🟠 GW-128: Loans and equipment for the ATM or landholding company are booked to the store's bank account
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/accounting/loan-journal-core.ts`
+- `src/lib/accounting/fixed-asset-journal-core.ts`
+- `src/app/admin/books/loans/page.tsx`
+- `src/app/admin/books/fixed-assets/page.tsx`
+
+**What happens.** The loan and fixed-asset screens let the owner pick any of the three companies, but the bank side is always account 10200 (the store's operating bank). A loan payment or purchase for the ATM business never touches its own bank, 10300. One for the landholding company credits a bank account that company does not have, and no 36000 entry shows that the store paid.
+
+**Why it matters.** The landholding company would show negative cash, the store's bank would not reconcile to the real one, and the amount owed between the companies would be missing. The building and its loan are where this matters most, because the landholding company's costs are the ones kept outside 280E.
+
+**Proof.** Ran the real rule functions on 12/25 with a $1,000.00 test payment, draw and equipment purchase. For both `atm` and `landholding` the bank line was 10200 every time. Live chart: 10300 is 'Bank - ATM Vault Account' and 10200 has no company limit, so the database accepts it. Live today: 0 loan entries and 0 asset entries, so nothing is wrong in the books yet. The owner said on 12/24 that there are only two bank accounts and that landholding bills are paid from the main one.
+
+**What a fix touches.** Use the same two-company entry as GW-096. Do not write a second one.
+
+**Fix**
+
+1. Choose the bank by company: greenway 10200, atm 10300.
+2. For landholding, draft two linked entries: store Dr 36000 / Cr 10200, and landholding Dr the loan, interest or asset / Cr 36000. Reuse the builder made for GW-096.
+3. Loan money received for landholding is the mirror image.
+4. Change the label 'From the bank (10200)' on the fixed-asset screen to name the account that will be used.
+
+**Tests that must fail before the fix**
+
+- An ATM loan payment credits 10300.
+- A landholding loan payment makes two entries, each balanced, and 36000 nets to zero across both companies.
+- A store loan payment is unchanged.
+
+**Owner does.** Until this is fixed, do not use the loan or fixed-asset screens for the ATM or landholding company.
+
+---
+
 ### 🟡 GW-046: The store's checking account pays a personal Visa
 
 **Status:** NOT-A-BUG (owner confirmed: owner draw)

@@ -1286,6 +1286,20 @@
 - **Why it matters:** A database rebuilt from main, or a test copy made from it, would be missing the lockdown of employee data. The next person would also reuse the number 0392.
 - **Recommendation:** Bring the 0392 file, its check script and its row in MIGRATIONS_TO_RUN.md to main in their own pull request, without 0393. It is written to be safe to run twice, so the automatic deploy (GW-066) would do no harm. Still, turn that switch off first.
 - **Status:** OPEN
+
+### GW-128 — Loans and equipment for the ATM or landholding company are booked to the store's bank account
+- **Where:** `src/lib/accounting/loan-journal-core.ts`; `src/lib/accounting/fixed-asset-journal-core.ts`; `src/app/admin/books/loans/page.tsx`; `src/app/admin/books/fixed-assets/page.tsx`. Fix card: `bible/20-bank-and-cards.md`.
+- **What:** The loan and fixed-asset screens let the owner pick any of the three companies, but the bank side is always account 10200 (the store's operating bank). A loan payment or purchase for the ATM business never touches its own bank, 10300. One for the landholding company credits a bank account that company does not have, and no 36000 entry shows that the store paid.
+- **Why it matters:** The landholding company would show negative cash, the store's bank would not reconcile to the real one, and the amount owed between the companies would be missing. The building and its loan are where this matters most, because the landholding company's costs are the ones kept outside 280E.
+- **Recommendation:** Choose the bank by company: greenway 10200, atm 10300. For landholding, draft two linked entries: store Dr 36000 / Cr 10200, and landholding Dr the loan, interest or asset / Cr 36000. Reuse the builder made for GW-096. Loan money received for landholding is the mirror image. Change the label 'From the bank (10200)' on the fixed-asset screen to name the account that will be used.
+- **Status:** OPEN
+
+### GW-129 — Two garnishments on one paycheck can take more than the legal limit
+- **Where:** `src/lib/payroll/garnishment-core.ts`; `src/lib/payroll/net-pay-core.ts`; `src/lib/payroll/garnishment-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Each order is limited correctly by itself. When there are several, the only combined limit is the whole of disposable pay. So two ordinary creditor orders take 25% each, and two support orders can take the entire check.
+- **Why it matters:** Federal law limits the total taken, not each order. The employer could owe the employee money that was wrongly withheld.
+- **Recommendation:** Track the total taken so far on the check, and limit each later order to what its own combined limit leaves. Ordinary orders (creditor, consumer debt, student loan): nothing more once 25% or more has already been taken. Support: total taken may not pass 50% to 65%, as the order states. Count tax levies that come first toward the total, as example (i) in 29 CFR 870.11(b)(2) does. Read the Washington rules for several creditor writs and for child support before coding. They were not checked in this audit.
+- **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 
 ---

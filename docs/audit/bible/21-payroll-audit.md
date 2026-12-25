@@ -425,6 +425,42 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
+### 🟠 GW-129: Two garnishments on one paycheck can take more than the legal limit
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/garnishment-core.ts`
+- `src/lib/payroll/net-pay-core.ts`
+- `src/lib/payroll/garnishment-store.ts`
+
+**What happens.** Each order is limited correctly by itself. When there are several, the only combined limit is the whole of disposable pay. So two ordinary creditor orders take 25% each, and two support orders can take the entire check.
+
+**Why it matters.** Federal law limits the total taken, not each order. The employer could owe the employee money that was wrongly withheld.
+
+**Proof.** Ran the real `computeAllOrders` on 12/25 with $2,000.00 of disposable pay for two weeks. Two creditor orders took $1,000.00 (50%); the limit is 25%, $500.00. Child support $1,000.00 plus a creditor took $1,500.00; with support already above 25%, the creditor must get $0. Two child support orders took all $2,000.00; the most federal law ever allows for support is 65%. Law: 15 USC 1673(a) and (b) ('aggregate disposable earnings'), and 29 CFR 870.11(b)(2) with example (iv). The single-order limits were compared with RCW 6.27.150 (35 times the federal wage or 75%; 50 times the state wage or 85%; 35 times the state wage or 80%) and match. Live: 0 wage orders, so nobody has been affected.
+
+**What a fix touches.** Net pay and the wage-order board both call this function, so one fix covers both.
+
+**Fix**
+
+1. Track the total taken so far on the check, and limit each later order to what its own combined limit leaves.
+2. Ordinary orders (creditor, consumer debt, student loan): nothing more once 25% or more has already been taken. Support: total taken may not pass 50% to 65%, as the order states.
+3. Count tax levies that come first toward the total, as example (i) in 29 CFR 870.11(b)(2) does.
+4. Read the Washington rules for several creditor writs and for child support before coding. They were not checked in this audit.
+
+**Tests that must fail before the fix**
+
+- Two creditor orders on $2,000.00 take $500.00 in total.
+- Support at 50% plus a creditor takes $0 for the creditor.
+- Two support orders never pass the stated support percentage.
+- One order alone gives the same answer as today.
+
+**Owner does.** If a second order ever arrives for the same employee before this is fixed, work out the amounts with the agency and do not rely on the screen.
+
+---
+
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
 **Status:** OPEN
@@ -452,7 +488,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 ## 6. Not checked, or only partly
 
 - **UNVERIFIED: any real paycheck.** There are none. Compare the first January runs with Sage, line by line.
-- **UNVERIFIED: garnishment limits** against 15 USC 1673 and RCW 6.27. The code was not compared; nobody has a garnishment on file that this audit read.
+- **Garnishment limits, partly checked.** One order at a time matches RCW 6.27.150 and 15 USC 1673. Several orders together do not (GW-129). **UNVERIFIED:** the Washington rules for several creditor writs and for child support. Nobody has a wage order on file (0 live).
 - **UNVERIFIED: Forms 941, 940, W-2, W-3 and the state quarterlies line by line.** They need pay runs. FUTA (GW-070) already makes the 940 wrong.
 - **UNVERIFIED: whether officers are covered** by state unemployment (GW-101). Only ESD can say.
 - **UNVERIFIED: pay runs voided after payment, pay in a new quarter for old work, and reaching a wage limit mid-run.** Write these as tests with the FUTA fix.

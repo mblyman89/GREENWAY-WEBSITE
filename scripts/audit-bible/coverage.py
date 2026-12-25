@@ -139,6 +139,19 @@ EXACT = {
 }
 
 
+# Rule files read line by line on 2026-12-25.
+READ_PASS = {
+    "vendor-payment-journal-core.ts": "Read line by line: entry balances, signs right, key vendor-pay:<id>",
+    "excise-remit-core.ts": "Read line by line: entry balances, signs right, key excise-remit:YYYY-MM",
+    "card-payment-core.ts": "Read line by line: entry balances, signs right, key card-payment:<id>",
+}
+READ_PARTLY = {
+    "wa-dor-core.ts": "Read line by line: entries balance. B&O figures it receives not checked",
+    "bank-auto-match-core.ts": "Read line by line: keys and pairs agree with their writers. Not run on live rows",
+    "excise-payment-core.ts": "Read line by line. PayStation product code not checked with the state",
+}
+
+
 def judge(r):
     kind, item, file = r["Kind"], r["Item"], r["File"]
     if kind.startswith("Table"):
@@ -200,6 +213,10 @@ def judge(r):
         return ("Finding", "Read for its finding", still[0]) if still else ("Fixed", "See the finding", hit[0][0])
     if item == "payroll-withholding-core.ts":
         return "Pass", "4,686 comparisons with IRS Pub 15-T, all equal", ""
+    if item in READ_PASS:
+        return "Pass", READ_PASS[item], ""
+    if item in READ_PARTLY:
+        return "", READ_PARTLY[item], ""
     if kind == "Merch website file":
         return "", "Not audited yet", ""
     if kind in ("Screen", "Route") or kind.startswith("Action"):

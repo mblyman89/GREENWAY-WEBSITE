@@ -59,11 +59,11 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 1 | Sales tax 9.4% on 1/1/2027, chosen by date | GW-067 | Wrong tax on every sale from the first one on 1/1 |
 | 2 | FUTA credit | GW-070, GW-103, GW-117 | First payday is in early January |
 | 3 | CCRS: held sales, honest status, late flag | GW-068, GW-069, GW-110, GW-118 | Sales the state has not been told about |
-| 4 | Payroll can run: split screen, salary, sick leave, exemptions, voluntary items | GW-082, GW-081, GW-071, GW-100, GW-102 | The first pay run would be refused, or pay $0 |
+| 4 | Payroll can run: split screen, salary, sick leave, exemptions, voluntary items | GW-082, GW-081, GW-071, GW-100, GW-102, GW-129 | The first pay run would be refused, or pay $0 |
 | 5 | Database and file locks, in one migration | GW-072, GW-073, GW-087, GW-088, GW-089, GW-123, GW-126, GW-127 | One stolen login could erase state records |
 | 6 | Correct an entry after reversing it | GW-109, GW-119 | Every later correction depends on it |
 | 7 | Bank deposits and vault cash | GW-080, GW-079, GW-113 | The books show $257,455.36 in the vault |
-| 8 | Bills for the landholding company, both halves together | GW-096, GW-114, GW-050 | Owner's 280E decision; cannot be recorded today |
+| 8 | Bills for the landholding company, both halves together | GW-096, GW-114, GW-050, GW-128 | Owner's 280E decision; cannot be recorded today |
 | 9 | Parked sales and refunds | GW-075, GW-074, GW-107, GW-045 | Income and taxes are off until done |
 | 10 | LIQ-1295 stops when sales fail to load | GW-106, GW-040, GW-108 | A wrong return would look fine |
 | 11 | Inventory corrections, destruction, accessories, opening stock | GW-078, GW-093, GW-053, GW-038 | Year-end stock and cost of goods |
@@ -138,13 +138,13 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 2 Setup, opening balances and Sage cut-over | 47 | 1 | 4 | 0 | 0 | 6 | 0 | 36 |
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
-| 5 Bank, cards and loans | 140 | 1 | 10 | 0 | 0 | 1 | 40 | 88 |
-| 6 Payroll | 366 | 3 | 27 | 0 | 0 | 7 | 179 | 150 |
-| 7 Taxes and returns | 121 | 3 | 19 | 1 | 0 | 3 | 44 | 51 |
-| 8 Ledger, reports and month-end | 337 | 27 | 31 | 3 | 0 | 5 | 113 | 158 |
+| 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
+| 6 Payroll | 366 | 3 | 30 | 0 | 0 | 7 | 179 | 147 |
+| 7 Taxes and returns | 121 | 4 | 19 | 1 | 0 | 3 | 44 | 50 |
+| 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,056 | 576 | 281 | 4 | 0 | 23 | 1,851 | 2,321 |
+| **All** | 5,056 | 579 | 288 | 4 | 0 | 23 | 1,849 | 2,313 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -223,6 +223,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
 | 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | OPEN |
 | 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | OPEN |
+| 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
+| 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | OPEN |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
