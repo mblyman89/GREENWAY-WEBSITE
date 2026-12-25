@@ -58,7 +58,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-066: Supabase runs new database files by itself when code is merged
 
-**Status:** OPEN
+**Status:** FIXED (owner turned the switch off 12/25; the check on #2054 reads "skipped")
 
 **Anchors**
 
@@ -81,7 +81,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-072: Any staff login can change or delete sales, inventory and other records directly in the database
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -117,7 +117,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-073: An admin can make himself owner
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -148,7 +148,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-088: A posted ledger line can be moved to another entry
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -174,7 +174,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🔴 GW-123: Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -211,7 +211,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-087: Sick leave requests and the inbound email log can be read by any signed-in account
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -239,7 +239,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-126: Every staff login can read customer birthdays, patient numbers and the Sage upload summaries
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -269,7 +269,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟠 GW-127: The security migration 0392 is live, but its file is not on the main branch
 
-**Status:** FIXED (PR #2050); its file reaches main with that PR
+**Status:** FIXED (PR #2050, merged in #2054); its file reaches main with that PR
 
 **Anchors**
 
@@ -298,7 +298,7 @@ request from our server (service_role) ─┘        (skips RLS)                
 
 ### 🟡 GW-089: Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 

@@ -124,7 +124,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🔴 GW-109: After an entry is reversed, the correct version cannot be posted
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -265,7 +265,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🟡 GW-114: One half of an entry between two companies can be approved without the other
 
-**Status:** FIXED (PR #2050); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
 
 **Anchors**
 
@@ -297,7 +297,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🟡 GW-119: Smaller ledger points
 
-**Status:** PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet
+**Status:** PARTLY FIXED (PR #2050, merged in #2054); the month checklist is not tied to the close button yet
 
 **Anchors**
 

@@ -72,7 +72,7 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🔴 GW-068: 895 cannabis sale lines ($17,292.86) were sold but never reported to the state
 
-**Status:** FIXED (PR #2048)
+**Status:** FIXED (PR #2048, merged in #2054)
 
 **Anchors**
 
@@ -111,7 +111,7 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟠 GW-069: A CCRS week is marked clean while rows were held back
 
-**Status:** FIXED (PR #2048)
+**Status:** FIXED (PR #2048, merged in #2054)
 
 **Anchors**
 
@@ -138,7 +138,7 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟠 GW-110: Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date
 
-**Status:** FIXED (PR #2048)
+**Status:** FIXED (PR #2048, merged in #2054)
 
 **Anchors**
 
@@ -167,7 +167,7 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟡 GW-118: One cannabis sale line is in no file and in no held list
 
-**Status:** FIXED (PR #2048)
+**Status:** FIXED (PR #2048, merged in #2054)
 
 **Anchors**
 

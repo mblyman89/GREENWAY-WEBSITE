@@ -28,6 +28,12 @@ describe("BK8 opening balance doors", () => {
     }
     expect(act).toContain('!== "POST"');
   });
+  it("GW-134: refuses to post on top of the rehearsal, before the database is asked", () => {
+    const fn = svc.slice(svc.indexOf("export async function blessOpeningBalances"));
+    expect(fn.indexOf("readOpeningBlockers(")).toBeGreaterThan(0);
+    expect(fn.indexOf("readOpeningBlockers(")).toBeLessThan(fn.indexOf('rpc("gl_bless'));
+    expect(page).toContain("openingBlockers.length > 0");
+  });
   it("the conversion page wires the forms", () => {
     expect(page).toContain("action={stageOpeningRowAction}");
     expect(page).toContain("action={blessOpeningBalancesAction}");

@@ -27,11 +27,13 @@ import { createBooksClient } from "@/lib/supabase/books-client";
 import { pagedAll, ADMIN_PAGED_CONCURRENCY } from "@/lib/supabase/chunked-in";
 import { mapLotCategory } from "@/lib/accounting/receipt-category-core";
 import { ncRegisterCategory } from "@/lib/noncannabis/pos-catalog-core";
+import { BOOKS_OPENING_DATE } from "@/lib/accounting/cutover-core";
 import {
   buildCutoverInventoryPlan,
   describeCutoverPlan,
   snapshotEvidenceRef,
   pacificStamp,
+  openingPostBlockers,
   snapshotTiming,
   SNAPSHOT_REF_PREFIX,
   OPENING_BALANCE_EQUITY_CODE,
@@ -115,7 +117,45 @@ function outcome(data: unknown, fallback: string): string {
   return d.message ?? d.outcome ?? fallback;
 }
 
+/** GW-134: reads what openingPostBlockers judges. A failed read refuses. */
+async function openingBlockers(entityCode: string): Promise<string[] | { error: string }> {
+  const id = await entityId(entityCode);
+  if (!id) return { error: `There is no set of books called ${entityCode}.` };
+  const configDate = await openingDateFromConfig();
+  if (!configDate) return { error: "The conversion settings row is missing, so the opening date is unknown." };
+  const db = await createBooksClient();
+  const { count, error } = await db
+    .from("gl_journals")
+    .select("id", { count: "exact", head: true })
+    .eq("entity_id", id)
+    // Drafts count too: one approved later would land on top of the opening balance.
+    .neq("source_kind", "opening_balance")
+    .lte("journal_date", configDate);
+  if (error) return { error: msg(error) };
+  if (count === null) return { error: "The entries already in these books could not be counted." };
+  const snaps = await existingSnapshotRows(id);
+  if ("error" in snaps) return snaps;
+  return openingPostBlockers({
+    configDate,
+    booksOpeningDate: BOOKS_OPENING_DATE,
+    entriesOnOrBefore: count,
+    snapshotRefs: snaps.filter((r) => r.status === "staged").map((r) => r.evidence_ref),
+  });
+}
+
+/** Shown beside the Post button, so the reason is read before it is pressed. */
+export async function readOpeningBlockers(entityCode: string): Promise<string[]> {
+  try {
+    const b = await openingBlockers(entityCode);
+    return Array.isArray(b) ? b : [b.error];
+  } catch (e) {
+    return [e instanceof Error ? e.message : String(e)];
+  }
+}
+
 export async function blessOpeningBalances(entityCode: string, memo: string | null): Promise<ObResult> {
+  const blockers = await readOpeningBlockers(entityCode);
+  if (blockers.length > 0) return { ok: false, message: `Not posted, and nothing was changed. ${blockers.join(" ")}` };
   const db = await createBooksClient();
   const { data, error } = await db.rpc("gl_bless_opening_balances", {
     p_entity_code: entityCode,
@@ -329,8 +369,9 @@ async function previewInventory(entityCode: string, nowIso: string): Promise<Ope
   }
   const id = await entityId(entityCode);
   if (!id) return { ok: false, message: `There is no set of books called ${entityCode}.` };
-  const openingDate = await openingDateFromConfig();
-  if (!openingDate) return { ok: false, message: "The conversion settings row is missing, so the opening date is unknown." };
+  // GW-134: the shelf is judged against the day the books really open, even while
+  // the settings row still carries the rehearsal date.
+  const openingDate = BOOKS_OPENING_DATE;
   const evidenceRef = snapshotEvidenceRef(nowIso);
   const stamp = pacificStamp(nowIso);
   if (!evidenceRef || !stamp) return { ok: false, message: "The clock could not be read." };

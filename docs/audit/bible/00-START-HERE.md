@@ -165,23 +165,24 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-063 | Last year's profit was not carried to retained earnings | [23](23-ledger-and-reports.md) | FIXED (PR #2041) |
 | 🔴 | GW-064 | A one-month income statement printed the year to date | [23](23-ledger-and-reports.md) | FIXED (PR #2041) |
 | 🔴 | GW-065 | There was no printable pay statement | [21](21-payroll-audit.md) | FIXED (PR #2041) |
-| 🔴 | GW-066 | Supabase runs new database files by itself when code is merged | [16](16-database.md) | OPEN |
+| 🔴 | GW-066 | Supabase runs new database files by itself when code is merged | [16](16-database.md) | FIXED (owner turned the switch off 12/25; the check on #2054 reads "skipped") |
 | 🔴 | GW-067 | Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3% | [22](22-taxes.md) | FIXED (PR #2044, 85714ed) |
-| 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
+| 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
 | 🔴 | GW-070 | Federal unemployment tax (FUTA) is calculated about nine times too high | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
-| 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | FIXED (PR #2052); drafts are made the next morning, the owner approves them |
-| 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | FIXED (PR #2052) |
-| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049); old loads and bags wait for the owner |
-| 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | FIXED (PR #2049) |
+| 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054); drafts are made the next morning, the owner approves them |
+| 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
+| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner |
+| 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | FIXED (PR #2049, merged in #2054) |
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-082 | The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | FIXED (PR #2051); the yearly settle-up is a question for the CPA |
-| 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-088 | A posted ledger line can be moved to another entry | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | FIXED (PR #2051, merged in #2054); the yearly settle-up is a question for the CPA |
+| 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🔴 | GW-134 | Posting the opening balances on top of the November and December entries would count them twice | [19](19-inventory-and-cogs.md) | PARTLY FIXED: posting is now refused; the year-end step itself is not built yet |
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
 | 🟠 | GW-043 | 79 draft entries have waited since November | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-044 | Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days | [18](18-drawers-and-cash.md) | OPEN |
@@ -194,14 +195,14 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-056 | Reports did not open down to the entry behind a number | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2041; #2042 waiting) |
 | 🟠 | GW-057 | Payroll summary, payroll taxes and employer cost reports were missing | [21](21-payroll-audit.md) | FIXED (PR #2041) |
 | 🟠 | GW-061 | The system description has no accounting chapters | [23](23-ledger-and-reports.md) | OPEN |
-| 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
+| 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
 | 🟠 | GW-078 | Inventory corrections never reach the ledger | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | OPEN |
 | 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | OPEN |
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
-| 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | OPEN |
-| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #2047) |
+| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #2047, merged in #2054) |
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-095 | A few vendor bills do not match their invoices | [19](19-inventory-and-cogs.md) | OPEN |
@@ -210,25 +211,26 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open |
+| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053, merged in #2054): tabs, bonuses and holiday pay done; tips and other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | OPEN |
-| 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052) |
+| 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052, merged in #2054) |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | OPEN |
-| 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
-| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet |
+| 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
+| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet |
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
-| 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
-| 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | FIXED (PR #2050); its file reaches main with that PR |
-| 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | FIXED (PR #2051) |
+| 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
+| 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | FIXED (PR #2050, merged in #2054); its file reaches main with that PR |
+| 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | FIXED (PR #2051, merged in #2054) |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
-| 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052) |
+| 🟠 | GW-135 | The store site cannot take the newest Next.js security release until the register menu download is changed | [15](15-access.md) | OPEN |
+| 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-051 | Some purchases post without the owner's review | [19](19-inventory-and-cogs.md) | ACCEPTED-RISK |
@@ -238,13 +240,13 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-060 | A few display screens can still hide a failed read | [25](25-jobs-and-operations.md) | OPEN |
 | 🟡 | GW-062 | The merchandise company has no books here | [22](22-taxes.md) | OPEN (planned after the audit) |
 | 🟡 | GW-076 | The tax on a sale is worked out two ways that can differ by up to three cents | [17](17-sales-to-ledger.md) | OPEN |
-| 🟡 | GW-089 | Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key | [16](16-database.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🟡 | GW-089 | Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key | [16](16-database.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
 | 🟡 | GW-092 | Many cash drops have no witness recorded | [18](18-drawers-and-cash.md) | OPEN |
 | 🟡 | GW-111 | The website price estimator shows medical prices when its settings cannot be read | [17](17-sales-to-ledger.md) | OPEN |
-| 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | FIXED (PR #2050); works once migrations 0393 to 0396 are run |
+| 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run |
 | 🟡 | GW-117 | The Social Security wage limit defaults to 2026 when the year is not passed | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | FIXED (PR #2048) |
-| 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet |
+| 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
+| 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2050, merged in #2054); the month checklist is not tied to the close button yet |
 | 🟡 | GW-120 | The books status page is out of date | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-121 | Crypto prices are never saved | [25](25-jobs-and-operations.md) | OPEN |
 | 🟡 | GW-125 | The Leafly webhook key is stored without encryption | [15](15-access.md) | OPEN |

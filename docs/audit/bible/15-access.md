@@ -149,6 +149,31 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ---
 
+### 🟠 GW-135: The store site cannot take the newest Next.js security release until the register menu download is changed
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/app/api/pos/menu/route.ts:128` · `gzipSync`
+- `tests/compliance/r74-s43-pos-menu-transport.test.ts:19` · `D264`
+
+**What happens.** Next.js 16.4.5 fixes seven moderate problems, but from that version it removes the compression the register menu download adds itself. The iPads would then fall back to their old saved menu. A test holds the store site at 16.4.3 on purpose.
+
+**Why it matters.** Most of the seven are about cached pages being shown to the wrong visitor, and the store site does use that cache. An old menu on the iPads means wrong prices and stock.
+
+**Proof.** npm audit 12/25; the D264 test failed on PR #2055 when 16.4.6 was tried. No screen runs on the edge runtime, so that one of the seven does not apply.
+
+**Fix**
+
+1. Send the register menu in pieces that fit without its own compression, prove it on one iPad, then take the newest 16.4 release.
+
+**Tests that must fail before the fix**
+
+- The register downloads the full menu on the new version; the D264 test passes because the route no longer compresses its own body.
+
+---
+
 ### 🟡 GW-125: The Leafly webhook key is stored without encryption
 
 **Status:** OPEN

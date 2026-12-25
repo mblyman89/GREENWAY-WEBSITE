@@ -30,8 +30,10 @@
     "why": "Inventory in the books is far below the shelf, and could go negative. The opening number is also the starting point for the 280E cost of goods calculation.",
     "proof": "Shelf at cost 12/24 about $135,238.67. Cost of goods posted since 11/1: $175,105.02, of which about $63,000 came from opening stock.",
     "fix": [
-      "This is planned: books go live 1/1/2027 with a 12/31 count. Enter the counted value as the opening balance, dated 12/31/2026, from gl_opening_balance_date().",
-      "Then prove tie-out 10: shelf at cost equals the inventory accounts, per product group."
+      "Owner decision 12/25: there is no year-end count. The full scan of every item on October 1, carried forward by the system, is the basis; a full count follows in January or February.",
+      "On 12/31 after the last sale, press Approve on Books, Leaving Cultivera and Sage, Opening inventory. It saves the shelf at cost, by product group.",
+      "Post it only after GW-134 is done.",
+      "Then prove tie-out 10: shelf at cost equals the inventory accounts, per product group. When the later count is finished, book the difference and keep the signed count sheets (26 U.S.C. 471(b), opened 12/25)."
     ],
     "tests": [
       "Tie-out 10 is zero on 1/1/2027."
@@ -160,7 +162,7 @@
     "severity": "LOW",
     "chapter": "17-sales-to-ledger.md",
     "title": "Two completed sales have no ledger entry ($76.20)",
-    "status": "FIXED (PR #2052)",
+    "status": "FIXED (PR #2052, merged in #2054)",
     "anchors": [
       "src/lib/accounting/sale-posting-service.ts",
       "src/lib/orders/orders-store.ts#postSaleForOrder"
@@ -539,7 +541,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Supabase runs new database files by itself when code is merged",
-    "status": "OPEN",
+    "status": "FIXED (owner turned the switch off 12/25; the check on #2054 reads \"skipped\")",
     "anchors": [
       "supabase/migrations"
     ],
@@ -596,7 +598,7 @@
     "severity": "CRITICAL",
     "chapter": "24-ccrs-audit.md",
     "title": "895 cannabis sale lines ($17,292.86) were sold but never reported to the state",
-    "status": "FIXED (PR #2048)",
+    "status": "FIXED (PR #2048, merged in #2054)",
     "anchors": [
       "src/lib/compliance/ccrs-batch.ts#readRestockItems",
       "src/lib/compliance/ccrs-lot-product-core.ts#LOT_PRODUCT_NOT_IN_MENU_REASON",
@@ -628,7 +630,7 @@
     "severity": "MODERATE",
     "chapter": "24-ccrs-audit.md",
     "title": "A CCRS week is marked clean while rows were held back",
-    "status": "FIXED (PR #2048)",
+    "status": "FIXED (PR #2048, merged in #2054)",
     "anchors": [
       "src/lib/compliance/ccrs-week-store.ts#resolveWeek",
       "src/lib/compliance/ccrs-batch.ts#E41_LEDGER_WITHHELD"
@@ -708,7 +710,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can change or delete sales, inventory and other records directly in the database",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0001_slice1_foundation.sql#is_staff",
       "db:orders_staff_all",
@@ -737,7 +739,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "An admin can make himself owner",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:staff_admin_write",
       "supabase/migrations/0001_slice1_foundation.sql#staff_admin_write"
@@ -762,7 +764,7 @@
     "severity": "CRITICAL",
     "chapter": "17-sales-to-ledger.md",
     "title": "Refunds have never reached the ledger",
-    "status": "FIXED (PR #2052); drafts are made the next morning, the owner approves them",
+    "status": "FIXED (PR #2052, merged in #2054); drafts are made the next morning, the owner approves them",
     "anchors": [
       "src/lib/accounting/refund-posting-service.ts#draftRefundsForDay",
       "src/app/admin/books/drafts/actions.ts#draftRefundsForDay",
@@ -791,7 +793,7 @@
     "severity": "CRITICAL",
     "chapter": "17-sales-to-ledger.md",
     "title": "Seven sales that customers paid for never completed",
-    "status": "FIXED (PR #2052)",
+    "status": "FIXED (PR #2052, merged in #2054)",
     "anchors": [
       "src/lib/orders/completion-gate.ts#expiredBlockRefusal",
       "src/lib/orders/completion-gate.ts#runCompletionGate",
@@ -890,7 +892,7 @@
     "severity": "CRITICAL",
     "chapter": "18-drawers-and-cash.md",
     "title": "The vault in the books only grows: ATM loads and bank deposits never take cash out of it",
-    "status": "PARTLY FIXED (PR #2049); old loads and bags wait for the owner",
+    "status": "PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner",
     "anchors": [
       "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
       "src/lib/accounting/seal-bag-posting-service.ts#postSealForBag",
@@ -919,7 +921,7 @@
     "severity": "CRITICAL",
     "chapter": "20-bank-and-cards.md",
     "title": "The bank deposit clearing screen can never work",
-    "status": "FIXED (PR #2049)",
+    "status": "FIXED (PR #2049, merged in #2054)",
     "anchors": [
       "src/lib/accounting/deposit-clearing-service.ts#undepositedBalanceMinor",
       "src/lib/accounting/deposit-clearing-service.ts#UNDEPOSITED_ACCOUNT"
@@ -1095,7 +1097,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Sick leave requests and the inbound email log can be read by any signed-in account",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0198_sick_leave_and_garnishments.sql#sick_leave_requests",
       "supabase/migrations/0062_inbound_email_log.sql#inbound_email_log"
@@ -1117,7 +1119,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "A posted ledger line can be moved to another entry",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0209_factory_reset.sql#gl_guard_posted_lines"
     ],
@@ -1138,7 +1140,7 @@
     "severity": "LOW",
     "chapter": "16-database.md",
     "title": "Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:gl_guard_posted_journal",
       "db:line_fingerprint"
@@ -1181,7 +1183,7 @@
     "severity": "MODERATE",
     "chapter": "18-drawers-and-cash.md",
     "title": "Staff tabs are booked as cash received, and paying one posts nothing",
-    "status": "FIXED (PR #2047)",
+    "status": "FIXED (PR #2047, merged in #2054)",
     "anchors": [
       "src/lib/pos/employee-loan-store.ts#settleEmployeeLoan",
       "src/app/admin/staffing/employee-tabs/actions.ts#settleLoanAction",
@@ -1289,7 +1291,7 @@
     "severity": "CRITICAL",
     "chapter": "20-bank-and-cards.md",
     "title": "Bills paid for the landholding company cannot be recorded at all",
-    "status": "FIXED (PR #2051); the yearly settle-up is a question for the CPA",
+    "status": "FIXED (PR #2051, merged in #2054); the yearly settle-up is a question for the CPA",
     "anchors": [
       "src/lib/accounting/bank-expense-core.ts#ACCOUNT_BOOKS_MISMATCH",
       "src/lib/accounting/expense-classification-core.ts#SEED_EXPENSE_RULES",
@@ -1427,7 +1429,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck",
-    "status": "PARTLY FIXED (PR #2053): tabs, bonuses and holiday pay done; tips and other deductions open",
+    "status": "PARTLY FIXED (PR #2053, merged in #2054): tabs, bonuses and holiday pay done; tips and other deductions open",
     "anchors": [
       "src/lib/payroll/pay-run-core.ts#PayRunEmployeeInput",
       "src/lib/payroll/pay-run-store.ts"
@@ -1538,7 +1540,7 @@
     "severity": "MODERATE",
     "chapter": "22-taxes.md",
     "title": "The DOR figures do not subtract refunds, but the LIQ-1295 does",
-    "status": "FIXED (PR #2052)",
+    "status": "FIXED (PR #2052, merged in #2054)",
     "anchors": [
       "src/lib/reports/wa-tax.ts",
       "src/lib/compliance/excise-return.ts#computeExciseReturnForMonth",
@@ -1584,7 +1586,7 @@
     "severity": "CRITICAL",
     "chapter": "23-ledger-and-reports.md",
     "title": "After an entry is reversed, the correct version cannot be posted",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "supabase/migrations/0174_gl_posting_service.sql#idempotency",
       "db:gl_reverse_journal",
@@ -1610,7 +1612,7 @@
     "severity": "MODERATE",
     "chapter": "24-ccrs-audit.md",
     "title": "Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date",
-    "status": "FIXED (PR #2048)",
+    "status": "FIXED (PR #2048, merged in #2054)",
     "anchors": [
       "src/lib/compliance/ccrs-week-store.ts#on_time",
       "src/lib/compliance/ccrs-late-weeks-core.ts"
@@ -1672,7 +1674,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Bank matching has a fixed start date and leaves out the credit card",
-    "status": "PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet",
+    "status": "PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet",
     "anchors": [
       "supabase/migrations/0189_bank_matching.sql#v_cutover",
       "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
@@ -1694,7 +1696,7 @@
     "severity": "LOW",
     "chapter": "23-ledger-and-reports.md",
     "title": "One half of an entry between two companies can be approved without the other",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
       "db:gl_submit_intercompany_pair",
@@ -1783,7 +1785,7 @@
     "severity": "LOW",
     "chapter": "24-ccrs-audit.md",
     "title": "One cannabis sale line is in no file and in no held list",
-    "status": "FIXED (PR #2048)",
+    "status": "FIXED (PR #2048, merged in #2054)",
     "anchors": [
       "src/lib/compliance/ccrs-batch.ts"
     ],
@@ -1802,7 +1804,7 @@
     "severity": "LOW",
     "chapter": "23-ledger-and-reports.md",
     "title": "Smaller ledger points",
-    "status": "PARTLY FIXED (PR #2050); the month checklist is not tied to the close button yet",
+    "status": "PARTLY FIXED (PR #2050, merged in #2054); the month checklist is not tied to the close button yet",
     "anchors": [
       "db:gl_reverse_journal",
       "supabase/migrations/0172_gl_foundation.sql#locked",
@@ -1889,7 +1891,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:coa_bucket_staff_write",
       "db:intake_docs_staff_write",
@@ -1965,7 +1967,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Every staff login can read customer birthdays, patient numbers and the Sage upload summaries",
-    "status": "FIXED (PR #2050); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
     "anchors": [
       "db:medical_exempt_sales",
       "db:patient_auth_staff_all",
@@ -1990,7 +1992,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "The security migration 0392 is live, but its file is not on the main branch",
-    "status": "FIXED (PR #2050); its file reaches main with that PR",
+    "status": "FIXED (PR #2050, merged in #2054); its file reaches main with that PR",
     "anchors": [
       "supabase/migrations/0391_discard_draft.sql",
       "docs/MIGRATIONS_TO_RUN.md"
@@ -2013,7 +2015,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Loans and equipment for the ATM or landholding company are booked to the store's bank account",
-    "status": "FIXED (PR #2051)",
+    "status": "FIXED (PR #2051, merged in #2054)",
     "anchors": [
       "src/lib/accounting/loan-journal-core.ts",
       "src/lib/accounting/fixed-asset-journal-core.ts",
@@ -2129,6 +2131,50 @@
     ],
     "tests": [
       "A person who left on day 3 is on the timesheet with 3 days of hours; a person who left before the period is not."
+    ]
+  },
+  {
+    "id": "GW-134",
+    "severity": "CRITICAL",
+    "chapter": "19-inventory-and-cogs.md",
+    "title": "Posting the opening balances on top of the November and December entries would count them twice",
+    "status": "PARTLY FIXED: posting is now refused; the year-end step itself is not built yet",
+    "anchors": [
+      "src/lib/accounting/cutover-inventory-core.ts#openingPostBlockers",
+      "src/lib/accounting/opening-balance-service.ts#readOpeningBlockers",
+      "supabase/migrations/0186_cutover_config.sql#gl_opening_balance_date",
+      "docs/accounting-bible/15-master-plan.md"
+    ],
+    "what": "The plan is: November and December are practice, and at year end the practice entries are cleared and the opening date is moved from 10/31/2026 to 12/31/2026. That step (bible 15, I-01) was never built. The Post button did not check for it, and the opening inventory panel judged the shelf against 10/31.",
+    "why": "The 12/31 balances already contain every November and December purchase, sale and payment. With both in the books, inventory, cash, equity and cost of goods would be wrong from the first day of 2027, and the entry would carry the wrong date.",
+    "proof": "Read 12/25: `gl_bless_opening_balances` dates the entry from `gl_conversion_config`, last read live as 2026-10-31, and checks nothing about existing entries. The ledger already held $175,105.02 of cost of goods since 11/1. Nothing has been posted, so no harm was done.",
+    "fix": [
+      "Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026.",
+      "Next: build the year-end step with a preview the owner reads before pressing. It must clear practice entries in the books only, keep every sale, count and delivery, keep the staged opening rows, and move the date in the same transaction."
+    ],
+    "tests": [
+      "openingPostBlockers self-tests: date not moved, one entry left, shelf read on another day, all clear.",
+      "Year-end step: sales, lots and deliveries are unchanged after it; ledger entries before 2027 are 0."
+    ]
+  },
+  {
+    "id": "GW-135",
+    "severity": "MODERATE",
+    "chapter": "15-access.md",
+    "title": "The store site cannot take the newest Next.js security release until the register menu download is changed",
+    "status": "OPEN",
+    "anchors": [
+      "src/app/api/pos/menu/route.ts#gzipSync",
+      "tests/compliance/r74-s43-pos-menu-transport.test.ts#D264"
+    ],
+    "what": "Next.js 16.4.5 fixes seven moderate problems, but from that version it removes the compression the register menu download adds itself. The iPads would then fall back to their old saved menu. A test holds the store site at 16.4.3 on purpose.",
+    "why": "Most of the seven are about cached pages being shown to the wrong visitor, and the store site does use that cache. An old menu on the iPads means wrong prices and stock.",
+    "proof": "npm audit 12/25; the D264 test failed on PR #2055 when 16.4.6 was tried. No screen runs on the edge runtime, so that one of the seven does not apply.",
+    "fix": [
+      "Send the register menu in pieces that fit without its own compression, prove it on one iPad, then take the newest 16.4 release."
+    ],
+    "tests": [
+      "The register downloads the full menu on the new version; the D264 test passes because the route no longer compresses its own body."
     ]
   }
 ]

@@ -89,7 +89,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🔴 GW-080: The bank deposit clearing screen can never work
 
-**Status:** FIXED (PR #2049)
+**Status:** FIXED (PR #2049, merged in #2054)
 
 **Anchors**
 
@@ -120,7 +120,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🔴 GW-096: Bills paid for the landholding company cannot be recorded at all
 
-**Status:** FIXED (PR #2051); the yearly settle-up is a question for the CPA
+**Status:** FIXED (PR #2051, merged in #2054); the yearly settle-up is a question for the CPA
 
 **Anchors**
 
@@ -306,7 +306,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-113: Bank matching has a fixed start date and leaves out the credit card
 
-**Status:** PARTLY FIXED (PR #2050); works once 0396 is run, no screen for the card statement yet
+**Status:** PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet
 
 **Anchors**
 
@@ -361,7 +361,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-128: Loans and equipment for the ATM or landholding company are booked to the store's bank account
 
-**Status:** FIXED (PR #2051)
+**Status:** FIXED (PR #2051, merged in #2054)
 
 **Anchors**
 

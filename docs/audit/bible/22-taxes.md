@@ -213,7 +213,7 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 ### 🟠 GW-107: The DOR figures do not subtract refunds, but the LIQ-1295 does
 
-**Status:** FIXED (PR #2052)
+**Status:** FIXED (PR #2052, merged in #2054)
 
 **Anchors**
 
