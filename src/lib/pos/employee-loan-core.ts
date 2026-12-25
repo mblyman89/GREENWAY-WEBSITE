@@ -92,6 +92,26 @@ export function canSettle(from: LoanStatus, to: LoanStatus): boolean {
   return from === "open" && to !== "open";
 }
 
+/**
+ * GW-091: what a VOID or a counter RETURN of a pay-later sale may hand back.
+ * `loan` null = the register says it was a tab but no tab record was saved.
+ *  - "no_cash": unpaid, so nothing goes back and a void cancels the tab.
+ *  - "cash":    the person has since paid (cash or payroll), so cash goes back.
+ *  - "blocked": the store already let it go; there is nothing left to refund.
+ */
+export function tabRefundRule(loan: { status: LoanStatus } | null): "no_cash" | "cash" | "blocked" {
+  if (!loan || loan.status === "open") return "no_cash";
+  return loan.status === "forgiven" ? "blocked" : "cash";
+}
+
+export const UNPAID_TAB_RETURN_ERROR =
+  "This sale is on a staff tab that has not been paid, so there is no cash to give back. If it was rung today, void the sale instead: that cancels the tab. Otherwise the owner settles the tab first on Staffing, Employee tabs, then the return can be done.";
+export const FORGIVEN_TAB_RETURN_ERROR =
+  "This was a staff tab the owner forgave, so nothing was ever paid and no cash can go back. Ask the owner.";
+
+/** The note a voided sale leaves on its tab (its status is then "forgiven"). */
+export const VOIDED_TAB_NOTE = "Sale voided";
+
 export function __runEmployeeLoanTests(): { pass: number; fail: number } {
   let pass = 0;
   let fail = 0;
@@ -122,6 +142,9 @@ export function __runEmployeeLoanTests(): { pass: number; fail: number } {
   ok(s[0].employeeId === "a" && s[0].openMinor === 1500 && s[0].dueMinor === 1000, "a: open 15.00, due 10.00");
   ok(s[1].employeeId === "b" && s[1].openMinor === 700 && s[1].dueCount === 1, "b: settled row excluded");
   ok(canSettle("open", "paid") && canSettle("open", "deducted") && !canSettle("paid", "deducted") && !canSettle("open", "open"), "settle rules");
+  ok(tabRefundRule({ status: "open" }) === "no_cash" && tabRefundRule(null) === "no_cash", "an unpaid tab hands back no cash");
+  ok(tabRefundRule({ status: "paid" }) === "cash" && tabRefundRule({ status: "deducted" }) === "cash", "a tab already paid hands back cash");
+  ok(tabRefundRule({ status: "forgiven" }) === "blocked", "a forgiven tab has nothing to hand back");
   if (fail) throw new Error(`employee-loan-core: ${fail} failed`);
   return { pass, fail };
 }

@@ -185,8 +185,8 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 **Anchors**
 
-- `src/lib/accounting/sale-posting-service.ts:664` · `AUTO_TOP_UP_NOTE`
-- `src/lib/accounting/sale-posting-service.ts:667` · `findTopUpLot`
+- `src/lib/accounting/sale-posting-service.ts:674` · `AUTO_TOP_UP_NOTE`
+- `src/lib/accounting/sale-posting-service.ts:677` · `findTopUpLot`
 
 **What happens.** When a sale is larger than the lot's count, the system adds the missing units so that the sale can go through (owner decision D261). Each top-up is inventory nobody received.
 

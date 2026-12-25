@@ -678,7 +678,7 @@
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
     "title": "Sick leave is never earned automatically, and approved sick leave is never paid",
-    "status": "FIXED (PR #0000, pending)",
+    "status": "FIXED (PR #2046, 42544a6)",
     "anchors": [
       "src/lib/payroll/sick-leave-core.ts#accrueForPeriod",
       "src/lib/payroll/sick-leave-store.ts#decideRequest",
@@ -1181,24 +1181,28 @@
     "severity": "MODERATE",
     "chapter": "18-drawers-and-cash.md",
     "title": "Staff tabs are booked as cash received, and paying one posts nothing",
-    "status": "OPEN",
+    "status": "FIXED (PR #0000, pending)",
     "anchors": [
       "src/lib/pos/employee-loan-store.ts#settleEmployeeLoan",
-      "src/app/admin/staffing/employee-tabs/actions.ts#settleLoanAction"
+      "src/app/admin/staffing/employee-tabs/actions.ts#settleLoanAction",
+      "src/lib/accounting/staff-tab-posting-service.ts#postTab"
     ],
     "what": "A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.",
     "why": "Till cash is overstated and there is no record in the books that the employee owes the store. A tab taken from wages would also need written permission (GW-102).",
     "proof": "13 tabs for $508.30, 10 still open for $442.65.",
     "touches": "Tab sales are still sales for tax and CCRS. Only the cash side changes.",
     "fix": [
-      "Tender 'tab' debits an employee receivable account instead of the till. Check the chart for an existing one before adding any.",
-      "Settling posts: cash or payroll deduction to receivable.",
-      "Backfill the 13 as one owner-reviewed entry."
+      "A tab sale debits 12100 Employee Advances Receivable, not the till.",
+      "Cash paid on a tab goes to the safe (10100). Forgiven goes to 71070. Taken out of pay credits 12100 inside the payroll entry.",
+      "Voiding an unpaid tab sale hands back no cash and cancels the tab. A return waits until the tab is paid.",
+      "Tabs sold before the fix move from till cash to 12100 with the button on Employee Tabs, or docs/sql/gw091_staff_tabs_to_receivable.sql.",
+      "Books Health compares the list with the books."
     ],
     "tests": [
       "A tab sale leaves till cash unchanged.",
       "Receivable equals the open tabs list."
-    ]
+    ],
+    "owner": "Press Post to the books on the 10 open tabs ($442.65), or run docs/sql/gw091_staff_tabs_to_receivable.sql, then approve them. Say where the $88.40 collected on 11/27 was put."
   },
   {
     "id": "GW-092",
@@ -1423,7 +1427,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck",
-    "status": "OPEN",
+    "status": "PARTLY FIXED (PR #0000, pending)",
     "anchors": [
       "src/lib/payroll/pay-run-core.ts#PayRunEmployeeInput",
       "src/lib/payroll/pay-run-store.ts"
@@ -1433,7 +1437,8 @@
     "proof": "Read of the pay-run inputs. Sage and QuickBooks both support these.",
     "fix": [
       "Add typed earning and deduction lines (taxable or not, in overtime or not).",
-      "Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer)."
+      "Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).",
+      "Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open."
     ],
     "tests": [
       "A $100 bonus is taxed and appears in W-2 box 1, 3 and 5."
@@ -2088,7 +2093,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The Washington quarterly return refuses any quarter with a part hour in it",
-    "status": "FIXED (PR #0000, pending)",
+    "status": "FIXED (PR #2046, 42544a6)",
     "anchors": [
       "src/lib/payroll/wa-quarterly-core.ts#buildWaQuarter",
       "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter"
@@ -2110,7 +2115,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Somebody who leaves in the middle of a pay period is left off that pay run",
-    "status": "FIXED (PR #0000, pending)",
+    "status": "FIXED (PR #2046, 42544a6)",
     "anchors": [
       "src/lib/payroll/timesheet-store.ts#computeTimesheetForPeriod"
     ],

@@ -101,6 +101,11 @@ export const EXCISE_BPS = 3700;
 
 /** Cash on Hand — Tills. Where the money actually lands. */
 export const TILL_ACCOUNT = "10110";
+/**
+ * GW-091. Employee Advances Receivable. A staff tab is a sale, but no cash came
+ * in: the person owes it to the store until they pay or payroll takes it.
+ */
+export const EMPLOYEE_TAB_ACCOUNT = "12100";
 /** Cannabis Excise Tax Payable (37%) — TRUST. */
 export const EXCISE_PAYABLE_ACCOUNT = "32000";
 /** Retail Sales Tax Payable — TRUST. */
@@ -153,6 +158,8 @@ export type SaleJournalInput = {
    * the order's cost exactly, or the entry is refused.
    */
   readonly inventoryRelief?: readonly { readonly categorySlug: string; readonly costCents: number }[];
+  /** GW-091: how it was paid. A staff tab brings in no cash. Absent = cash. */
+  readonly tender?: "cash" | "employee_tab";
 };
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -456,11 +463,14 @@ export function buildSaleJournal(input: SaleJournalInput): SaleJournalOutcome {
 
   revenueLines.push({
     lineNo: lineNo++,
-    accountCode: TILL_ACCOUNT,
+    accountCode: input.tender === "employee_tab" ? EMPLOYEE_TAB_ACCOUNT : TILL_ACCOUNT,
     entityCode: "greenway",
     amountCents: totalPaid, // positive = debit
     costClass: "none",
-    description: "Cash to till, tax-inclusive, as paid",
+    description:
+      input.tender === "employee_tab"
+        ? "Staff tab, tax-inclusive: owed to the store, no cash received"
+        : "Cash to till, tax-inclusive, as paid",
   });
 
   for (const s of splits) {
@@ -636,6 +646,20 @@ export function __runSaleJournalCoreTests(): void {
     assert(r.splits[0].revenueAccount === "50010", "flower revenue is 50010");
     assert(r.splits[0].cogsAccount === "60010", "flower COGS is 60010");
     assert(r.splits[0].inventoryAccount === "20010", "flower inventory is 20010");
+  }
+
+  // --- GW-091: a staff tab is owed to the store; the till is untouched. ----
+  const tab = buildSaleJournal({ ...base, tender: "employee_tab" });
+  assert(tab.kind === "built", "a staff tab sale must build");
+  if (tab.kind === "built" && r.kind === "built") {
+    const on = (code: string) => tab.revenueJournal.lines.filter((l) => l.accountCode === code).reduce((s, l) => s + l.amountCents, 0);
+    assert(!tab.revenueJournal.lines.some((l) => l.accountCode === TILL_ACCOUNT), "a tab sale leaves till cash unchanged");
+    assert(on(EMPLOYEE_TAB_ACCOUNT) === 1000, "a tab sale is owed in full to 12100");
+    assert(sumOf(tab.revenueJournal) === 0, "a tab sale still balances");
+    assert(
+      tab.totalRevenueCents === r.totalRevenueCents && tab.totalExciseCents === r.totalExciseCents && tab.totalSalesTaxCents === r.totalSalesTaxCents,
+      "a tab sale owes the same taxes as a cash sale",
+    );
   }
 
   // --- Accessories carry sales tax but NEVER excise. ----------------------

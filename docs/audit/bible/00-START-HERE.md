@@ -169,7 +169,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-067 | Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3% | [22](22-taxes.md) | FIXED (PR #2044, 85714ed) |
 | 🔴 | GW-068 | 895 cannabis sale lines ($17,292.86) were sold but never reported to the state | [24](24-ccrs-audit.md) | OPEN |
 | 🔴 | GW-070 | Federal unemployment tax (FUTA) is calculated about nine times too high | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #0000, pending) |
+| 🔴 | GW-071 | Sick leave is never earned automatically, and approved sick leave is never paid | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🔴 | GW-072 | Any staff login can change or delete sales, inventory and other records directly in the database | [16](16-database.md) | OPEN |
 | 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | OPEN |
 | 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | OPEN |
@@ -201,7 +201,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
 | 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | OPEN |
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | OPEN |
-| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | OPEN |
+| 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #0000, pending) |
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-095 | A few vendor bills do not match their invoices | [19](19-inventory-and-cogs.md) | OPEN |
@@ -210,7 +210,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #0000, pending) |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | OPEN |
@@ -226,8 +226,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-129 | Two garnishments on one paycheck can take more than the legal limit | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-131 | L&I hours for a salaried person are not worked out until the owner picks a method | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | FIXED (PR #0000, pending) |
-| 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #0000, pending) |
+| 🟠 | GW-132 | The Washington quarterly return refuses any quarter with a part hour in it | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
+| 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | OPEN |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

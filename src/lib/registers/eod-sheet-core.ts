@@ -126,7 +126,8 @@ export function splitRefunds(rows: readonly SheetRefund[]): RefundSplit {
     const m = Math.max(0, int(r.refundMinor));
     if (r.paidFrom === "drawer") fromDrawersMinor += m;
     else if (r.paidFrom === "safe") fromSafeMinor += m;
-    else {
+    // GW-091. Voiding a staff tab gives no cash back, so there is nothing to place.
+    else if (m > 0) {
       unattributedCount += 1;
       unattributedMinor += m;
     }

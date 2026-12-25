@@ -153,7 +153,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🔴 GW-071: Sick leave is never earned automatically, and approved sick leave is never paid
 
-**Status:** FIXED (PR #0000, pending)
+**Status:** FIXED (PR #2046, 42544a6)
 
 **Anchors**
 
@@ -224,8 +224,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/accounting/payroll-posting-service.ts:150` · `readAllocations`
-- `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`
+- `src/lib/accounting/payroll-posting-service.ts:152` · `readAllocations`
+- `src/lib/accounting/payroll-posting-core.ts:234` · `PayrollPostingRefusal`
 - `gl_payroll_allocations` (database)
 
 **What happens.** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
@@ -325,7 +325,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-102: Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (PR #0000, pending)
 
 **Anchors**
 
@@ -342,6 +342,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 1. Add typed earning and deduction lines (taxable or not, in overtime or not).
 2. Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).
+3. Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open.
 
 **Tests that must fail before the fix**
 
@@ -468,7 +469,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:198` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:202` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -495,7 +496,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-132: The Washington quarterly return refuses any quarter with a part hour in it
 
-**Status:** FIXED (PR #0000, pending)
+**Status:** FIXED (PR #2046, 42544a6)
 
 **Anchors**
 
@@ -522,7 +523,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-133: Somebody who leaves in the middle of a pay period is left off that pay run
 
-**Status:** FIXED (PR #0000, pending)
+**Status:** FIXED (PR #2046, 42544a6)
 
 **Anchors**
 

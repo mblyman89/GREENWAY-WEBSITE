@@ -42,6 +42,7 @@
  */
 
 import { mustRead } from "@/lib/supabase/must-read";
+import { readSaleTab } from "@/lib/pos/employee-loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { buildSaleJournal, type SaleLineInput } from "@/lib/accounting/sale-journal-core";
@@ -221,6 +222,14 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
     const p = pacificParts(basis);
     const saleDate = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 
+    // GW-091: a staff tab brings in no cash. A failed read is never "it was cash".
+    let isStaffTab: boolean;
+    try {
+      isStaffTab = (await readSaleTab(admin, order.id)).isTab;
+    } catch (err) {
+      return await fail(admin, claimId, result(false, "SALE_READ_FAILED", err instanceof Error ? err.message : String(err)));
+    }
+
     // D261: only lines with no cost info anywhere are left out (and flagged);
     // the rest of the sale still books.
     const left = lines.filter((l) => cost.skipped.includes(l.id));
@@ -239,6 +248,7 @@ export async function postSaleForOrder(orderId: string): Promise<SalePostingResu
       saleDate,
       orderRef: order.id,
       lines: saleLines,
+      ...(isStaffTab ? { tender: "employee_tab" as const } : {}),
       // CHECKED, not trusted. Lines are insert-only after placement, so the
       // stored total must still reproduce from them; if it does not, the
       // drawer and the books would disagree and the builder refuses.

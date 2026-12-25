@@ -73,6 +73,8 @@ import {
 } from "./payroll-posting-core";
 import { loadPayRun } from "@/lib/payroll/pay-run-store";
 import { markSickLeavePaid, saveSickLeaveEarned } from "@/lib/payroll/pay-run-sick-store";
+import { markTabsDeducted } from "@/lib/payroll/pay-run-tabs-store";
+import { postTab } from "./staff-tab-posting-service";
 
 /* ═════════════════════════════════════════════════════════════════════════
  * WHAT THE SCREEN GETS BACK
@@ -291,6 +293,7 @@ function buildPlan(
     employerTaxCents: l.taxes?.totalEmployerTaxCents ?? null,
     garnishmentCents: l.totalGarnishedCents,
     voluntaryDeductionCents: l.breakdown?.totalVoluntaryCents ?? 0,
+    tabRepaymentCents: (run.tabs.takenByEmployeeId.get(l.employeeId) ?? []).reduce((s, t) => s + t.amountCents, 0),
     netPayCents: l.netPayCents,
     hundredthHours: l.taxes?.lni.ok ? l.taxes.lni.value.hundredthHours : null,
   }));
@@ -430,6 +433,17 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
         refusals: [],
       };
     }
+    // GW-091. Staff tabs the same way, so a tab can never be on two checks.
+    const tabs = await markTabsDeducted({ periodId, payDateIso: run.payDateIso, people: run.tabs.takenByEmployeeId, actorId: session.profile.id });
+    if (!tabs.ok) {
+      return {
+        ok: false,
+        code: "PAYROLL_TABS_NOT_MARKED",
+        message: `The staff tabs on this payroll could not be marked as taken, so nothing was posted: ${tabs.message}`,
+        whatToDo: "Open the pay run again and check the pay, then press Post again. It will not take the same tab twice.",
+        refusals: [],
+      };
+    }
   }
 
   // THE SESSION CLIENT. See the header — the admin client would make
@@ -481,6 +495,11 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
     });
     if (!earned.ok) {
       extra.push(`The entry IS in the books, but the sick leave these hours earned was not saved: ${earned.message} Fix that and press Post again: it will not post twice.`);
+    }
+    // GW-091. A tab sold before staff tabs had their own account sits in till cash. Move it.
+    for (const t of [...run.tabs.takenByEmployeeId.values()].flat()) {
+      const moved = await postTab(t.id);
+      if (moved.kind === "failed") extra.push(`The staff tab from ${t.takenDay} still has to be moved out of till cash: ${moved.message} Press "Post to the books" beside it on Employee Tabs.`);
     }
   }
 

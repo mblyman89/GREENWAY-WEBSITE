@@ -12,7 +12,7 @@ import "server-only";
  */
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { pacificToday } from "@/lib/reports/timezone";
+import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
 import { readUnbooked } from "@/lib/accounting/unbooked-sales-store";
 import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
 import { listTransferProposals } from "@/lib/accounting/intercompany-service";
@@ -143,6 +143,17 @@ async function readUnmatchedBank(db: Admin, since: string) {
     } else out.push({ role: a.role as string, count, oldest });
   }
   return out;
+}
+
+/** GW-091. What staff owe by the lists: open tabs the books cover, and supply-run cash not yet settled. */
+async function readStaffTabs(db: Admin, since: string) {
+  const [tabs, runs] = await Promise.all([
+    allRows<{ amount_minor: number; taken_at: string }>((a, b) => db.from("employee_product_loans").select("amount_minor, taken_at").eq("status", "open").order("id").range(a, b)),
+    allRows<{ amount_minor: number }>((a, b) => db.from("supply_runs").select("amount_minor").is("settled_at", null).gte("business_day", since).order("id").range(a, b)),
+  ]);
+  const mine = tabs.filter((t) => pacificDayKey(t.taken_at) >= since);
+  const sum = (rows: { amount_minor: number }[]) => rows.reduce((s, r) => s + Number(r.amount_minor), 0);
+  return { openTabCents: sum(mine), openTabCount: mine.length, openAdvanceCents: sum(runs) };
 }
 
 async function readIntercompanyOpen(db: Admin) {
@@ -289,7 +300,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -297,6 +308,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readPayrollRates(db, todayIso)),
     safe(() => readPayrollMoney(db, todayIso)),
     safe(() => readOpenMonths(since, todayIso)),
+    safe(() => readStaffTabs(db, since)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -308,6 +320,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     refusedSales: "error" in refused ? refused : { count: refused.length, totalCents: refused.reduce((s, r) => s + r.totalCents, 0) },
     unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },
     intercompanyOpen,
+    staffTabs,
     shelf:
       "error" in preview
         ? preview

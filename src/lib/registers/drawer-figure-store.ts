@@ -122,6 +122,7 @@ export async function readDayRefunds(businessDay: string): Promise<DayRefundsRea
       source: "void",
       sourceId: orderId,
       refundMinor: auditRefundMinor(v.after_json),
+      ...(Number.isSafeInteger(after.tabMinor) && (after.tabMinor as number) > 0 ? { tabMinor: after.tabMinor as number } : {}),
       paidFrom: attr.paidFrom,
       drawerSessionId: attr.drawerSessionId,
       label: typeof after.receiptNumber === "string" ? `Void · receipt ${after.receiptNumber}` : "Void",

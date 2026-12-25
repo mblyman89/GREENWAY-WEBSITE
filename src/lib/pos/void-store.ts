@@ -56,6 +56,9 @@ import { receiptNumber } from "@/lib/pos/receipt-core";
 // Fix Phase 4 (G-29 item 3): a void puts Other Inventory units back on the catalog.
 import { isNonCannabisProductId } from "@/lib/noncannabis/pos-catalog-core";
 import { moveNcStockForOrder } from "@/lib/noncannabis/register-stock";
+// GW-091: a pay-later staff sale brought in no cash, so its void hands none back.
+import { VOIDED_TAB_NOTE, tabRefundRule } from "@/lib/pos/employee-loan-core";
+import { closeTabForVoid, readSaleTab, type SaleTab } from "@/lib/pos/employee-loan-store";
 import { pacificDayKey, pacificToday, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { getPosReceiptConfig } from "@/lib/pos/receipt-config-store";
 import { normalizePosReceiptConfig, receiptAddressLines } from "@/lib/pos/receipt-config-core";
@@ -80,6 +83,9 @@ export type VoidableSale = {
   saleClientUuid: string;
   completedAtIso: string | null;
   totalMinor: number;
+  /** GW-091: an unpaid staff tab. The void cancels the tab; no cash goes back. */
+  unpaidTab: boolean;
+  tabLoanId: string | null;
   lines: { lineId: string; productId: string | null; variantId: string | null; productName: string; quantity: number }[];
 };
 
@@ -188,6 +194,18 @@ export async function lookupVoidableSale(rawReceipt: string, asOfIso?: string, e
   }));
   if (lines.length === 0) return { ok: false, errors: ["This sale has no line items on record."] };
 
+  // GW-091: how it was paid decides whether any cash goes back.
+  let tab: SaleTab;
+  try {
+    tab = await readSaleTab(admin, order.id);
+  } catch (err) {
+    return { ok: false, errors: [`${err instanceof Error ? err.message : String(err)} Try again in a minute.`] };
+  }
+  const tabRule = tab.isTab ? tabRefundRule(tab.loan) : "cash";
+  if (tabRule === "blocked") {
+    return { ok: false, errors: ["This was a staff tab the owner already forgave, so there is no cash to hand back and nothing to void. Ask the owner."] };
+  }
+
   return {
     ok: true,
     sale: {
@@ -197,6 +215,8 @@ export async function lookupVoidableSale(rawReceipt: string, asOfIso?: string, e
       saleClientUuid: match.client_uuid,
       completedAtIso: order.completed_at,
       totalMinor: order.total_minor_units,
+      unpaidTab: tabRule === "no_cash",
+      tabLoanId: tabRule === "no_cash" && tab.isTab ? (tab.loan?.id ?? null) : null,
       lines,
     },
   };
@@ -378,6 +398,8 @@ export type ProcessVoidResult =
   | {
       ok: true;
       refundMinor: number;
+      /** GW-091: the unpaid staff tab cancelled instead of cash back (0 = a cash sale). */
+      tabMinor: number;
       pointsClawed: number;
       /** D141: reward points the voided sale had used, given back. */
       rewardPointsReturned: number;
@@ -402,8 +424,11 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
   if (!lookup.ok) return { ok: false, error: lookup.errors.join(" ") };
   const sale = lookup.sale;
 
-  const refund = voidRefundMinor(sale.totalMinor);
+  const refund = voidRefundMinor(sale.totalMinor, sale.unpaidTab);
   if (!refund.ok) return refund;
+  const moneyNote = sale.unpaidTab
+    ? `No cash returned: the $${(sale.totalMinor / 100).toFixed(2)} staff tab is cancelled`
+    : `Cash returned: $${(refund.refundMinor / 100).toFixed(2)}`;
 
   const admin = createSupabaseAdminClient();
 
@@ -418,13 +443,20 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
   }
   const cancelled = await setOrderStatus(sale.orderId, "cancelled", {
     actorLabel: `POS void · ${input.approver.fullName}`,
-    note: `Sale VOIDED — ${request.reason}. Cash returned: $${(refund.refundMinor / 100).toFixed(2)}.`,
+    note: `Sale VOIDED — ${request.reason}. ${moneyNote}.`,
   });
   if (!cancelled.ok) {
     return {
       ok: false,
       error: `The sale was reopened but could not be cancelled${cancelled.refusal ? `: ${cancelled.refusal}` : "."} Finish the void from the back office (Orders → this order → cancel).`,
     };
+  }
+
+  // ── GW-091: nothing is owed for a sale that never happened ───────────────
+  let tabNote = "";
+  if (sale.tabLoanId) {
+    const closeError = await closeTabForVoid(sale.tabLoanId, `${VOIDED_TAB_NOTE}: ${request.reason}`);
+    if (closeError) tabNote = ` STAFF TAB NOT CLOSED: ${closeError}. Close it on Staffing, Employee tabs.`;
   }
 
   // ── Inventory restock (idempotent, best-effort with visible notes) ───────
@@ -499,10 +531,10 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
     event_type: VOID_MARKER,
     note: (
       `Sale VOIDED at the register. Reason: ${request.reason}. Approved by ${input.approver.fullName}; ` +
-      `processed by ${input.processedByName}. Cash returned $${(refund.refundMinor / 100).toFixed(2)}; ` +
+      `processed by ${input.processedByName}. ${moneyNote}; ` +
       `${pointsClawed} points clawed back` +
       (rewardPointsReturned > 0 ? `; ${rewardPointsReturned} reward points returned` : "") +
-      `.${rewardNote} ${restockNote}`
+      `.${rewardNote}${tabNote} ${restockNote}`
     ).slice(0, 2000),
     actor_label: `POS void · ${input.approver.fullName}`,
   });
@@ -518,6 +550,9 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
       reason: request.reason,
       approvedByEmployeeId: input.approver.id,
       refundMinor: refund.refundMinor,
+      // GW-091: the unpaid tab this void cancelled (no cash moved).
+      ...(sale.unpaidTab ? { tabMinor: sale.totalMinor, tabLoanId: sale.tabLoanId } : {}),
+      ...(tabNote ? { tabError: tabNote.trim() } : {}),
       // Fix Phase 2.1: which drawer paid the cash out (null = not tied yet).
       drawerSessionId: input.drawerSessionId ?? null,
       ...(input.offlineClientUuid ? { via: "register_offline", clientUuid: input.offlineClientUuid, occurredAt: input.asOfIso ?? null } : {}),
@@ -538,6 +573,7 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
     approvedByName: input.approver.fullName,
     processedByName: input.processedByName,
     refundMinor: refund.refundMinor,
+    ...(sale.unpaidTab ? { tabMinor: sale.totalMinor } : {}),
     lines: sale.lines.map((l) => ({ productName: l.productName, quantity: l.quantity })),
     headerText: config.headerText,
     addressLines: receiptAddressLines(config),
@@ -546,6 +582,7 @@ export async function processVoidSale(input: ProcessVoidInput): Promise<ProcessV
   return {
     ok: true,
     refundMinor: refund.refundMinor,
+    tabMinor: sale.unpaidTab ? sale.totalMinor : 0,
     pointsClawed,
     rewardPointsReturned,
     slipHtml,

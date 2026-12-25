@@ -148,12 +148,13 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🟠 GW-091: Staff tabs are booked as cash received, and paying one posts nothing
 
-**Status:** OPEN
+**Status:** FIXED (PR #0000, pending)
 
 **Anchors**
 
-- `src/lib/pos/employee-loan-store.ts:118` · `settleEmployeeLoan`
-- `src/app/admin/staffing/employee-tabs/actions.ts:35` · `settleLoanAction`
+- `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`
+- `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`
+- `src/lib/accounting/staff-tab-posting-service.ts:109` · `postTab`
 
 **What happens.** A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.
 
@@ -165,14 +166,18 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 **Fix**
 
-1. Tender 'tab' debits an employee receivable account instead of the till. Check the chart for an existing one before adding any.
-2. Settling posts: cash or payroll deduction to receivable.
-3. Backfill the 13 as one owner-reviewed entry.
+1. A tab sale debits 12100 Employee Advances Receivable, not the till.
+2. Cash paid on a tab goes to the safe (10100). Forgiven goes to 71070. Taken out of pay credits 12100 inside the payroll entry.
+3. Voiding an unpaid tab sale hands back no cash and cancels the tab. A return waits until the tab is paid.
+4. Tabs sold before the fix move from till cash to 12100 with the button on Employee Tabs, or docs/sql/gw091_staff_tabs_to_receivable.sql.
+5. Books Health compares the list with the books.
 
 **Tests that must fail before the fix**
 
 - A tab sale leaves till cash unchanged.
 - Receivable equals the open tabs list.
+
+**Owner does.** Press Post to the books on the 10 open tabs ($442.65), or run docs/sql/gw091_staff_tabs_to_receivable.sql, then approve them. Say where the $88.40 collected on 11/27 was put.
 
 ---
 

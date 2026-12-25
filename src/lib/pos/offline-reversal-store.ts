@@ -56,7 +56,7 @@ export async function applyOfflineReversal(admin: Admin, envelope: PosEventEnvel
   // points), so a void cancels it cleanly. A return of it cannot be applied.
   if (saleRow.status !== "processed") {
     if (p.kind === "return") return fail(`the sale itself is not accepted on the server (${saleRow.status}).`);
-    const note = `VOIDED at the counter offline (${envelope.occurredAt}) by ${emp.full_name}, $${(p.refundMinor / 100).toFixed(2)} cash returned. ${tag}`;
+    const note = `VOIDED at the counter offline (${envelope.occurredAt}) by ${emp.full_name}, ${p.refundMinor === 0 ? "no cash returned" : `$${(p.refundMinor / 100).toFixed(2)} cash returned`}. ${tag}`;
     if (!(saleRow.exception_reason ?? "").includes(tag)) {
       await admin
         .from("pos_sale_events")

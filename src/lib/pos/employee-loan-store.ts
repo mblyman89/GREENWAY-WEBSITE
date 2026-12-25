@@ -11,19 +11,18 @@ import { DEFAULT_LOAN_DEDUCT_DAYS, canSettle, type LoanStatus } from "@/lib/pos/
 
 export const LOAN_POLICY_KEY = "employee_loan_policy";
 
+/** The policy as saved. Payroll uses this one: a failed read must never quietly become the default. */
+export async function readLoanDeductDays(): Promise<{ ok: true; days: number } | { ok: false; message: string }> {
+  const { data, error } = await createSupabaseAdminClient().from("site_settings").select("value_json").eq("key", LOAN_POLICY_KEY).maybeSingle();
+  if (error) return { ok: false, message: error.message };
+  const n = (data?.value_json as { deductDays?: unknown } | null)?.deductDays;
+  return { ok: true, days: Number.isInteger(n) && (n as number) > 0 ? (n as number) : DEFAULT_LOAN_DEDUCT_DAYS };
+}
+
 export async function getLoanDeductDays(): Promise<number> {
   if (!isSupabaseServiceConfigured) return DEFAULT_LOAN_DEDUCT_DAYS;
-  try {
-    const { data } = await createSupabaseAdminClient()
-      .from("site_settings")
-      .select("value_json")
-      .eq("key", LOAN_POLICY_KEY)
-      .maybeSingle();
-    const n = (data?.value_json as { deductDays?: unknown } | null)?.deductDays;
-    return Number.isInteger(n) && (n as number) > 0 ? (n as number) : DEFAULT_LOAN_DEDUCT_DAYS;
-  } catch {
-    return DEFAULT_LOAN_DEDUCT_DAYS;
-  }
+  const r = await readLoanDeductDays().catch(() => null);
+  return r?.ok ? r.days : DEFAULT_LOAN_DEDUCT_DAYS;
 }
 
 export async function setLoanDeductDays(days: number, byId: string | null): Promise<string | null> {
@@ -78,6 +77,35 @@ export async function openEmployeeLoan(i: OpenLoanInput): Promise<string | null>
     : error.message;
 }
 
+/** GW-091: how a sale was paid, and its tab when it was a pay-later sale. */
+export type SaleTab = { isTab: false } | { isTab: true; loan: { id: string; status: LoanStatus; amountMinor: number } | null };
+
+/** The register's own record decides; the tab record is the second witness. Throws on a failed read. */
+export async function readSaleTab(admin: ReturnType<typeof createSupabaseAdminClient>, orderId: string): Promise<SaleTab> {
+  const [ev, loan] = await Promise.all([
+    admin.from("pos_sale_events").select("payment_method:payload->>paymentMethod").eq("order_id", orderId).limit(5),
+    admin.from("employee_product_loans").select("id, status, amount_minor").eq("order_id", orderId).limit(1),
+  ]);
+  const err = ev.error ?? loan.error;
+  if (err) throw new Error(`Could not check how this sale was paid: ${err.message}`);
+  const l = ((loan.data as { id: string; status: LoanStatus; amount_minor: number }[] | null) ?? [])[0] ?? null;
+  const said = ((ev.data as { payment_method: string | null }[] | null) ?? []).some((e) => e.payment_method === "employee_tab");
+  if (!said && !l) return { isTab: false };
+  return { isTab: true, loan: l ? { id: l.id, status: l.status, amountMinor: Number(l.amount_minor) } : null };
+}
+
+/** GW-091: the sale was voided, so nothing is owed any more. No expense: the void entry clears 12100. */
+export async function closeTabForVoid(loanId: string, note: string): Promise<string | null> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("employee_product_loans")
+    .update({ status: "forgiven", settled_at: new Date().toISOString(), settle_note: note.slice(0, 300) })
+    .eq("id", loanId)
+    .eq("status", "open")
+    .select("id");
+  if (error) return error.message;
+  return (data ?? []).length === 1 ? null : "the tab was settled by someone else at the same moment";
+}
+
 export type LoanListRow = {
   id: string;
   employee_id: string;
@@ -90,8 +118,8 @@ export type LoanListRow = {
   witness_id: string | null;
 };
 
-export async function listEmployeeLoans(): Promise<{ rows: LoanListRow[]; migrationMissing: boolean }> {
-  if (!isSupabaseServiceConfigured) return { rows: [], migrationMissing: false };
+export async function listEmployeeLoans(): Promise<{ rows: LoanListRow[]; migrationMissing: boolean; error: string | null }> {
+  if (!isSupabaseServiceConfigured) return { rows: [], migrationMissing: false, error: null };
   // Paged (never a .limit(N>=1000): PostgREST caps a single read at 1000).
   const admin = createSupabaseAdminClient();
   let failure: { code?: string; message: string } | null = null;
@@ -110,9 +138,10 @@ export async function listEmployeeLoans(): Promise<{ rows: LoanListRow[]; migrat
   });
   if (failure) {
     const f = failure as { code?: string; message: string };
-    return { rows: [], migrationMissing: /does not exist|42P01/i.test(`${f.code} ${f.message}`) };
+    const missing = /does not exist|42P01/i.test(`${f.code} ${f.message}`);
+    return { rows: [], migrationMissing: missing, error: missing ? null : f.message };
   }
-  return { rows, migrationMissing: false };
+  return { rows, migrationMissing: false, error: null };
 }
 
 export async function settleEmployeeLoan(
@@ -122,19 +151,23 @@ export async function settleEmployeeLoan(
   note: string | null,
 ): Promise<{ ok: true; before: LoanListRow } | { ok: false; error: string }> {
   const admin = createSupabaseAdminClient();
-  const { data: row } = await admin
+  const { data: row, error: readError } = await admin
     .from("employee_product_loans")
     .select("id, employee_id, order_id, amount_minor, status, taken_at, settled_at, settle_note, witness_id")
     .eq("id", id)
     .maybeSingle<LoanListRow>();
+  if (readError) return { ok: false, error: `The tab could not be read: ${readError.message}` };
   if (!row) return { ok: false, error: "Loan not found." };
   if (!canSettle(row.status, to)) return { ok: false, error: `A ${row.status} loan cannot be marked ${to}.` };
-  const { error } = await admin
+  const { data: changed, error } = await admin
     .from("employee_product_loans")
     .update({ status: to, settled_at: new Date().toISOString(), settled_by: byId, settle_note: note })
     .eq("id", id)
-    .eq("status", "open");
-  return error ? { ok: false, error: error.message } : { ok: true, before: row };
+    .eq("status", "open")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if ((changed ?? []).length === 0) return { ok: false, error: "Someone else settled this tab just now. Reload the page." };
+  return { ok: true, before: row };
 }
 
 export async function employeeNames(ids: string[]): Promise<Record<string, string>> {

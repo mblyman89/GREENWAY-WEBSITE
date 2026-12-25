@@ -83,6 +83,8 @@ import {
 } from "@/lib/payroll/wa-cares-exemption-core";
 import { priceSickLeave, sickStatement, usageOwed, type SickPayForPerson, type SickStatement } from "@/lib/payroll/pay-run-sick-core";
 import { loadSickFacts } from "@/lib/payroll/pay-run-sick-store";
+import { pickTabs, tabDeductions, tabNotes, type PayTab } from "@/lib/payroll/pay-run-tabs-core";
+import { loadTabFacts } from "@/lib/payroll/pay-run-tabs-store";
 import type { SickLeavePolicy } from "@/lib/payroll/sick-leave-core";
 import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
 import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
@@ -148,6 +150,8 @@ export type PayRunLoaded = {
     readonly workedHundredthHoursByEmployeeId: ReadonlyMap<string, number>;
     readonly policy: SickLeavePolicy;
   };
+  /** GW-091. Staff tabs coming out of this payday, already inside each net pay. */
+  readonly tabs: { readonly takenByEmployeeId: ReadonlyMap<string, readonly PayTab[]> };
 };
 
 export type PayRunLoadResult = PayRunLoaded | PayRunStoreFailure;
@@ -265,12 +269,13 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders, waCares, sickLoad] = await Promise.all([
+  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(employeeIds),
     loadWaCaresFacts(employeeIds),
     loadSickFacts(employeeIds, period),
+    loadTabFacts(employeeIds, payDateIso),
   ]);
 
   /*
@@ -288,6 +293,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["wage orders", orders.readFailed],
     ["WA Cares exemption letters", waCares.readFailed],
     ["sick leave records", sickLoad.readFailed],
+    ["staff tabs", tabLoad.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -483,15 +489,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       payFrequency,
       ytd: ytd.wages,
       orders: orders.byEmployeeId.get(id) ?? [],
-      /*
-       * VOLUNTARY DEDUCTIONS ARE EMPTY, AND THAT IS A REAL GAP, NOT A CHOICE.
-       *
-       * There is no table for them yet. An empty list is the honest reading of
-       * "nothing is on file" - Greenway runs none today - but the moment
-       * Michael sets up a health-premium or 401(k) deduction, this line becomes
-       * a silent omission that overstates take-home pay. It is written down in
-       * the owner report as outstanding rather than left to be discovered.
-       */
+      // GW-091. Staff tabs join below, once take-home pay is known.
       voluntaryDeductions: [],
       // Refused below by the engine when null, via the NO_HOURS path.
       workweeksInPeriod: workweeks ?? 0,
@@ -501,7 +499,33 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     };
   });
 
-  const result = computePayRun({ context, employees: inputs });
+  /*
+   * GW-091. A tab may never take more than the check, so take-home pay is
+   * worked out first without tabs, then once more with the ones that fit.
+   */
+  const beforeTabs = computePayRun({ context, employees: inputs });
+  const netBeforeTabs = new Map(beforeTabs.lines.map((l) => [l.employeeId, l.netPayCents]));
+  const tabFacts = tabLoad.facts!;
+  const takenByEmployeeId = new Map<string, readonly PayTab[]>();
+  const withTabs = inputs.map((input) => {
+    const tabs = tabFacts.tabsByEmployee.get(input.employeeId);
+    if (!tabs) return input;
+    const picked = pickTabs({
+      tabs,
+      periodId,
+      payDateIso,
+      deductDays: tabFacts.deductDays,
+      alreadyPosted: sickFacts.alreadyPosted,
+      netCents: netBeforeTabs.get(input.employeeId) ?? null,
+    });
+    if (picked.taken.length > 0) takenByEmployeeId.set(input.employeeId, picked.taken);
+    return {
+      ...input,
+      voluntaryDeductions: tabDeductions(picked.taken),
+      inputNotes: [...(input.inputNotes ?? []), ...tabNotes(input.employeeName, picked)],
+    };
+  });
+  const result = withTabs.some((e, i) => e !== inputs[i]) ? computePayRun({ context, employees: withTabs }) : beforeTabs;
 
   return {
     ok: true,
@@ -513,6 +537,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     result,
     unreadableW4EmployeeIds,
     sick: { paidByEmployeeId, statementByEmployeeId, workedHundredthHoursByEmployeeId, policy: sickFacts.policy },
+    tabs: { takenByEmployeeId },
   };
 }
 

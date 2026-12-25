@@ -195,7 +195,7 @@
 - **What:** `accrueForPeriod` is written and tested but nothing calls it, so no accrual rows are ever saved. Approving a request writes the time used to the sick leave ledger, but the pay run never reads it, so the hours are not on the paycheck.
 - **Why it matters:** WAC 296-128-620(1) (opened 12/25) requires at least one hour for every 40 worked, a statement of the balance each month, and payment at the normal rate. A denied or unpaid claim is an L&I complaint.
 - **Recommendation:** When a pay run is finalized, write one accrual row per employee from that period's worked hours. Key it by run and employee so it can run twice safely. Add approved, unpaid sick time to the pay run as its own earning line, and mark the request paid with the run id. Undo both if the run is voided. Load opening balances from Sage before the first run. Print the balance on the pay statement. Built 12/25: a payday owes every approved day not yet paid, from the first pay period this system pays (12/21/2026). Days are stamped with the pay period before the books are touched, so a retry never pays twice. Accrual rows have one id per person per period.
-- **Status:** FIXED (PR #0000, pending)
+- **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-072 — Any staff login can change or delete sales, inventory and other records directly in the database
 - **Where:** `supabase/migrations/0001_slice1_foundation.sql:133` · `is_staff`; `orders_staff_all` (database); `supabase/migrations/0007_slice7_orders.sql:173` · `orders_staff_all`. Fix card: `bible/16-database.md`.
@@ -247,7 +247,7 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-082 — The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
-- **Where:** `src/lib/accounting/payroll-posting-service.ts:150` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/accounting/payroll-posting-service.ts:152` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:234` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
 - **What:** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
 - **Why it matters:** The first payroll on 1/8 can be paid but not booked.
 - **Recommendation:** Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study. Show the missing splits on the payroll checklist before the run, not after it.
@@ -1134,11 +1134,11 @@
 - **Status:** OPEN
 
 ### GW-091 — Staff tabs are booked as cash received, and paying one posts nothing
-- **Where:** `src/lib/pos/employee-loan-store.ts:118` · `settleEmployeeLoan`; `src/app/admin/staffing/employee-tabs/actions.ts:35` · `settleLoanAction`. Fix card: `bible/18-drawers-and-cash.md`.
+- **Where:** `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`; `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`; `src/lib/accounting/staff-tab-posting-service.ts:109` · `postTab`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.
 - **Why it matters:** Till cash is overstated and there is no record in the books that the employee owes the store. A tab taken from wages would also need written permission (GW-102).
-- **Recommendation:** Tender 'tab' debits an employee receivable account instead of the till. Check the chart for an existing one before adding any. Settling posts: cash or payroll deduction to receivable. Backfill the 13 as one owner-reviewed entry.
-- **Status:** OPEN
+- **Recommendation:** A tab sale debits 12100 Employee Advances Receivable, not the till. Cash paid on a tab goes to the safe (10100). Forgiven goes to 71070. Taken out of pay credits 12100 inside the payroll entry. Voiding an unpaid tab sale hands back no cash and cancels the tab. A return waits until the tab is paid. Tabs sold before the fix move from till cash to 12100 with the button on Employee Tabs, or docs/sql/gw091_staff_tabs_to_receivable.sql. Books Health compares the list with the books.
+- **Status:** FIXED (PR #0000, pending)
 
 ### GW-093 — Seventeen returned items have waited for destruction since 11/2
 - **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:187` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
@@ -1148,7 +1148,7 @@
 - **Status:** OPEN
 
 ### GW-094 — The system adds units to sell more than the shelf count
-- **Where:** `src/lib/accounting/sale-posting-service.ts:664` · `AUTO_TOP_UP_NOTE`; `src/lib/accounting/sale-posting-service.ts:667` · `findTopUpLot`. Fix card: `bible/19-inventory-and-cogs.md`.
+- **Where:** `src/lib/accounting/sale-posting-service.ts:674` · `AUTO_TOP_UP_NOTE`; `src/lib/accounting/sale-posting-service.ts:677` · `findTopUpLot`. Fix card: `bible/19-inventory-and-cogs.md`.
 - **What:** When a sale is larger than the lot's count, the system adds the missing units so that the sale can go through (owner decision D261). Each top-up is inventory nobody received.
 - **Why it matters:** Cost of goods includes units with no purchase behind them. In CCRS a lot can be sold for more than it held, which the state can see (one lot: 16 sold from 15).
 - **Recommendation:** Keep selling (owner rule). Treat each top-up as a question: open a count task for that lot the same day. On the correction, post the cost difference to shrink, so the total cost can never exceed what was bought. Report top-ups by vendor and by receiver. Repeats mean a receiving mistake.
@@ -1200,8 +1200,8 @@
 - **Where:** `src/lib/payroll/pay-run-core.ts:191` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
 - **Why it matters:** A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.
-- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).
-- **Status:** OPEN
+- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open.
+- **Status:** PARTLY FIXED (PR #0000, pending)
 
 ### GW-103 — The W-2 Social Security check only works for 2026
 - **Where:** `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1302,7 +1302,7 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:198` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:202` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
@@ -1313,14 +1313,14 @@
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
 - **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
-- **Status:** FIXED (PR #0000, pending)
+- **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
 - **Where:** `src/lib/payroll/timesheet-store.ts:373` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 - **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
 - **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
-- **Status:** FIXED (PR #0000, pending)
+- **Status:** FIXED (PR #2046, 42544a6)
 <!-- AUDIT-2026-12:END -->
 
 ---

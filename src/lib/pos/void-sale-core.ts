@@ -126,11 +126,12 @@ export function validateVoidRequest(input: VoidRequestInput): VoidRequestVerdict
  * with integer guards — the value comes from orders.total_minor_units, never
  * manual entry.
  */
-export function voidRefundMinor(orderTotalMinor: number): { ok: true; refundMinor: number } | { ok: false; error: string } {
+export function voidRefundMinor(orderTotalMinor: number, unpaidTab = false): { ok: true; refundMinor: number } | { ok: false; error: string } {
   if (!Number.isInteger(orderTotalMinor) || orderTotalMinor < 0) {
     return { ok: false, error: "Order total must be a non-negative integer (cents)." };
   }
-  return { ok: true, refundMinor: orderTotalMinor };
+  // GW-091: an unpaid staff tab brought in no cash, so none goes back out.
+  return { ok: true, refundMinor: unpaidTab ? 0 : orderTotalMinor };
 }
 
 // ---------------------------------------------------------------------------
@@ -146,6 +147,8 @@ export type VoidSlipInput = {
   approvedByName: string;
   processedByName: string;
   refundMinor: number;
+  /** GW-091: the unpaid staff tab this void cancelled, cents. Absent = a cash sale. */
+  tabMinor?: number;
   lines: { productName: string; quantity: number }[];
   headerText?: string | null;
   addressLines?: string[];
@@ -192,7 +195,9 @@ export function buildVoidSlipHtml(input: VoidSlipInput): string {
     `<p class="sub">Original receipt ${esc(input.receiptNumber)} &middot; Order ${esc(input.orderNumber)}</p>`,
     "<table><tbody>",
     ...rows,
-    `<tr class="t"><td class="n">CASH RETURNED &nbsp; ${money(input.refundMinor)}</td></tr>`,
+    input.tabMinor
+      ? `<tr class="t"><td class="n">STAFF TAB CANCELLED &nbsp; ${money(input.tabMinor)}</td></tr><tr><td class="n">NO CASH RETURNED</td></tr>`
+      : `<tr class="t"><td class="n">CASH RETURNED &nbsp; ${money(input.refundMinor)}</td></tr>`,
     "</tbody></table>",
     "<hr>",
     `<p class="meta">Reason: ${esc(input.reason)}</p>`,
@@ -290,6 +295,9 @@ export function __runVoidSaleCoreTests(): void {
   ok(!voidRefundMinor(-1).ok, "negative total refused");
   ok(voidRefundMinor(0).ok, "zero-total order voidable (fully discounted sale)");
 
+  const tabRefund = voidRefundMinor(4550, true);
+  ok(tabRefund.ok && tabRefund.refundMinor === 0, "GW-091: an unpaid staff tab hands back no cash");
+
   // Slip: escapes HTML, shows money, both names, reason.
   const slip = buildVoidSlipHtml({
     receiptNumber: "AB12CD34",
@@ -302,6 +310,11 @@ export function __runVoidSaleCoreTests(): void {
     lines: [{ productName: "Blue Dream 3.5g <b>", quantity: 2 }],
   });
   ok(slip.includes("SALE VOIDED"), "slip banner present");
+  const tabSlip = buildVoidSlipHtml({
+    receiptNumber: "AB12CD34", orderNumber: "GW-1042", voidedAtIso: NOW, reason: "Wrong item", approvedByName: "Casey M.",
+    processedByName: "Jordan T.", refundMinor: 0, tabMinor: 4550, lines: [{ productName: "Blue Dream", quantity: 1 }],
+  });
+  ok(tabSlip.includes("STAFF TAB CANCELLED") && tabSlip.includes("NO CASH RETURNED") && !tabSlip.includes("CASH RETURNED &nbsp;"), "GW-091: a tab slip says no cash went back");
   ok(slip.includes("$45.50"), "slip shows the cash returned");
   ok(!slip.includes("<script>") && slip.includes("&lt;script&gt;"), "reason HTML escaped");
   ok(!slip.includes("<b>"), "line name HTML escaped");
