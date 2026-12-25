@@ -41,7 +41,7 @@ describe("GW-110 on time", () => {
     expect(stages("2026-12-13", 12, true)).not.toContain("sunday_noon");
     // The cron must really run at those hours, winter (UTC-8) and summer (UTC-7).
     const runs = (JSON.parse(src("vercel.json")).crons as { path: string; schedule: string }[]).filter((c) => c.path === "/api/cron/compliance-reminders").map((c) => c.schedule);
-    expect(runs).toEqual(["0 16 * * *", "0 3-4 * * 0", "0 19-20 * * 0"]);
+    expect(runs).toEqual(["0 16 * * *", "0 3-4/1 * * 0", "0 19-20/1 * * 0"]);
     for (const off of [8, 7]) {
       expect([3, 4].some((h) => (h - off + 24) % 24 >= 19)).toBe(true);
       expect([19, 20].some((h) => h - off >= 12)).toBe(true);

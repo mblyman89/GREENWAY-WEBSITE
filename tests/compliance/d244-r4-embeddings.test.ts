@@ -259,7 +259,7 @@ describe("D244 R-4 wiring", () => {
     expect(route).toContain("if (idle && !enrichWorked && embedBudgetMs >= 30_000)");
     expect(route).toContain("const ROUTE_END_MS = 780_000;");
     const vercel = JSON.parse(read("vercel.json")) as { crons: unknown[] };
-    expect(vercel.crons).toHaveLength(24); // 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log)
+    expect(vercel.crons).toHaveLength(26); // 26 since GW-110 added the Saturday-night and Sunday-noon CCRS reminder runs; 24 since D-LIST-2 S5 added /api/cron/shop-duty-nag (every 15 minutes at :06; texts on-shift staff the open shop duties, OFF by default, an off tick is one settings read, each slot claimed once in compliance_reminder_log)
   });
   it("search, find-similar and the recommended photos panel use it", () => {
     const picker = read("src/lib/media/library-picker-server.ts");
