@@ -177,11 +177,11 @@
 - **Status:** FIXED (PR #2044, 85714ed)
 
 ### GW-068 — 895 cannabis sale lines ($17,292.86) were sold but never reported to the state
-- **Where:** `src/lib/compliance/ccrs-batch.ts:527` · `readRestockItems`; `src/lib/compliance/ccrs-lot-product-core.ts:28` · `LOT_PRODUCT_NOT_IN_MENU_REASON`; `src/lib/compliance/ccrs-ledger-core.ts`; `src/app/api/pos/menu/route.ts:591` · `LOTS WITH NO MENU PRODUCT`; `src/lib/pos/register-fix-later-core.ts`; `src/app/admin/inventory/fix-later/page.tsx`; `src/lib/compliance/ccrs-held-back-fix-core.ts`. Fix card: `bible/24-ccrs-audit.md`.
+- **Where:** `src/lib/compliance/ccrs-batch.ts:531` · `readRestockItems`; `src/lib/compliance/ccrs-lot-product-core.ts:28` · `LOT_PRODUCT_NOT_IN_MENU_REASON`; `src/lib/compliance/ccrs-ledger-core.ts`; `src/app/api/pos/menu/route.ts:591` · `LOTS WITH NO MENU PRODUCT`; `src/lib/pos/register-fix-later-core.ts`; `src/app/admin/inventory/fix-later/page.tsx`; `src/lib/compliance/ccrs-held-back-fix-core.ts`. Fix card: `bible/24-ccrs-audit.md`.
 - **What:** The register sells any stocked lot, even when it was never approved in Product Onboarding (the owner's rule: 'Everything must sell'). CCRS files only carry products that are on the published menu. So the lot is withheld, and every sale of it is withheld with it. The upload succeeds and the week is marked submitted. Held sales are only sent if that same week is rebuilt after the product is approved.
 - **Why it matters:** The state's sales total is lower than the register's total and lower than the LIQ-1295, every week, and the gap is growing. Deliveries are held for the same reason.
 - **Recommendation:** FIRST, no code: approve the unlisted lots in Product Onboarding, then rebuild the current week and every earlier week with held rows. Then build the CCRS Product, Inventory and Sale rows from the lot's own received facts when there is no menu card. The manifest already gives name, category and weight. Read the CCRS bible before touching this. Rebuild must resend late held sales automatically, the way held transfers already catch up. At the register keep selling (owner rule). In the back office, show 'sold but not reportable' with dollars on the dashboard the same day.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2048)
 
 ### GW-070 — Federal unemployment tax (FUTA) is calculated about nine times too high
 - **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`; `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`; `src/lib/payroll/payroll-withholding-guidance-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1085,11 +1085,11 @@
 - **Status:** OPEN
 
 ### GW-069 — A CCRS week is marked clean while rows were held back
-- **Where:** `src/lib/compliance/ccrs-week-store.ts:84` · `resolveWeek`; `src/lib/compliance/ccrs-batch.ts:1168` · `E41_LEDGER_WITHHELD`. Fix card: `bible/24-ccrs-audit.md`.
+- **Where:** `src/lib/compliance/ccrs-week-store.ts:121` · `resolveWeek`; `src/lib/compliance/ccrs-batch.ts:1180` · `E41_LEDGER_WITHHELD`. Fix card: `bible/24-ccrs-audit.md`.
 - **What:** The week's status comes from the state's error file. Rows we never sent do not appear there, so the week shows 'clean'. `total_records` also does not match the rows filed.
 - **Why it matters:** This is why GW-068 went unnoticed for seven weeks.
 - **Recommendation:** Store rows built, filed, held (count and dollars) and excluded with reasons on the week row. Show the week as 'Submitted, 243 rows held' until held is zero. Add the weekly tie-out to the CCRS page and to Books Health.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2048)
 
 ### GW-078 — Inventory corrections never reach the ledger
 - **Where:** `src/lib/inventory/disposition.ts`; `src/lib/accounting/sage-exports.ts`; `src/lib/accounting/sale-posting-service.ts`. Fix card: `bible/19-inventory-and-cogs.md`.
@@ -1138,7 +1138,7 @@
 - **What:** A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.
 - **Why it matters:** Till cash is overstated and there is no record in the books that the employee owes the store. A tab taken from wages would also need written permission (GW-102).
 - **Recommendation:** A tab sale debits 12100 Employee Advances Receivable, not the till. Cash paid on a tab goes to the safe (10100). Forgiven goes to 71070. Taken out of pay credits 12100 inside the payroll entry. Voiding an unpaid tab sale hands back no cash and cancels the tab. A return waits until the tab is paid. Tabs sold before the fix move from till cash to 12100 with the button on Employee Tabs, or docs/sql/gw091_staff_tabs_to_receivable.sql. Books Health compares the list with the books.
-- **Status:** FIXED (PR #0000, pending)
+- **Status:** FIXED (PR #2047)
 
 ### GW-093 — Seventeen returned items have waited for destruction since 11/2
 - **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:187` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
@@ -1201,7 +1201,7 @@
 - **What:** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
 - **Why it matters:** A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.
 - **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Bonuses, holiday pay, tips and other deductions are still open.
-- **Status:** PARTLY FIXED (PR #0000, pending)
+- **Status:** PARTLY FIXED (PR #2047)
 
 ### GW-103 — The W-2 Social Security check only works for 2026
 - **Where:** `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1246,11 +1246,11 @@
 - **Status:** OPEN
 
 ### GW-110 — Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date
-- **Where:** `src/lib/compliance/ccrs-week-store.ts:34` · `on_time`; `src/lib/compliance/ccrs-late-weeks-core.ts`. Fix card: `bible/24-ccrs-audit.md`.
+- **Where:** `src/lib/compliance/ccrs-week-store.ts:35` · `on_time`; `src/lib/compliance/ccrs-late-weeks-core.ts`. Fix card: `bible/24-ccrs-audit.md`.
 - **What:** `on_time` is worked out from the day the owner pressed the button in our system, not the day the Sale file was uploaded. Two weeks that were on time are recorded as late.
 - **Why it matters:** The record you would show an inspector is wrong in both directions.
 - **Recommendation:** Use the upload time of the last required file for that week. Backfill the flag from stored upload times with a dry-run script in docs/sql. Remind on Saturday night and Sunday noon while the week is not uploaded.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2048)
 
 ### GW-113 — Bank matching has a fixed start date and leaves out the credit card
 - **Where:** `supabase/migrations/0189_bank_matching.sql:556` · `v_cutover`; `src/lib/accounting/bank-match-core.ts:397` · `LINE_IN_THE_SAND`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1756,7 +1756,7 @@
 - **What:** One $40.00 line in the week of 11/08 has no lot on it, was not filed, and was not recorded as held.
 - **Why it matters:** A dropped row should always leave a reason.
 - **Recommendation:** Every sale line that is not written to a file must create a held row with a reason, including 'no lot'.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2048)
 
 ### GW-119 — Smaller ledger points
 - **Where:** `gl_reverse_journal` (database); `supabase/migrations/0172_gl_foundation.sql:206` · `locked`; `gl_close_period` (database). Fix card: `bible/23-ledger-and-reports.md`.

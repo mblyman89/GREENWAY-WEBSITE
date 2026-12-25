@@ -325,7 +325,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-102: Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
 
-**Status:** PARTLY FIXED (PR #0000, pending)
+**Status:** PARTLY FIXED (PR #2047)
 
 **Anchors**
 

@@ -72,11 +72,11 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🔴 GW-068: 895 cannabis sale lines ($17,292.86) were sold but never reported to the state
 
-**Status:** OPEN
+**Status:** FIXED (PR #2048)
 
 **Anchors**
 
-- `src/lib/compliance/ccrs-batch.ts:527` · `readRestockItems`
+- `src/lib/compliance/ccrs-batch.ts:531` · `readRestockItems`
 - `src/lib/compliance/ccrs-lot-product-core.ts:28` · `LOT_PRODUCT_NOT_IN_MENU_REASON`
 - `src/lib/compliance/ccrs-ledger-core.ts`
 - `src/app/api/pos/menu/route.ts:591` · `LOTS WITH NO MENU PRODUCT`
@@ -111,12 +111,12 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟠 GW-069: A CCRS week is marked clean while rows were held back
 
-**Status:** OPEN
+**Status:** FIXED (PR #2048)
 
 **Anchors**
 
-- `src/lib/compliance/ccrs-week-store.ts:84` · `resolveWeek`
-- `src/lib/compliance/ccrs-batch.ts:1168` · `E41_LEDGER_WITHHELD`
+- `src/lib/compliance/ccrs-week-store.ts:121` · `resolveWeek`
+- `src/lib/compliance/ccrs-batch.ts:1180` · `E41_LEDGER_WITHHELD`
 
 **What happens.** The week's status comes from the state's error file. Rows we never sent do not appear there, so the week shows 'clean'. `total_records` also does not match the rows filed.
 
@@ -138,11 +138,11 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟠 GW-110: Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date
 
-**Status:** OPEN
+**Status:** FIXED (PR #2048)
 
 **Anchors**
 
-- `src/lib/compliance/ccrs-week-store.ts:34` · `on_time`
+- `src/lib/compliance/ccrs-week-store.ts:35` · `on_time`
 - `src/lib/compliance/ccrs-late-weeks-core.ts`
 
 **What happens.** `on_time` is worked out from the day the owner pressed the button in our system, not the day the Sale file was uploaded. Two weeks that were on time are recorded as late.
@@ -167,7 +167,7 @@ Order lines minus filed is larger than held, because accessories and returned li
 
 ### 🟡 GW-118: One cannabis sale line is in no file and in no held list
 
-**Status:** OPEN
+**Status:** FIXED (PR #2048)
 
 **Anchors**
 

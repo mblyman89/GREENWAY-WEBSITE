@@ -148,7 +148,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🟠 GW-091: Staff tabs are booked as cash received, and paying one posts nothing
 
-**Status:** FIXED (PR #0000, pending)
+**Status:** FIXED (PR #2047)
 
 **Anchors**
 
