@@ -638,6 +638,8 @@ import { __runMenuRestageQueueCoreTests } from "../../src/lib/pos/menu-restage-q
 import { __runMergeBrandAbsorbCoreTests } from "../../src/lib/vendors/merge-brand-absorb-core";
 import { __runPdfGeminiReadCoreTests } from "../../src/lib/pos/pdf-gemini-read-core";
 import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-core";
+import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary-core"; // GW-081
+import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
 import { __runPayRunPersistCoreTests } from "../../src/lib/payroll/pay-run-persist-core"; // BA-11
 import { __runDraftDiscardCoreTests } from "../../src/lib/accounting/draft-discard-core"; // BA-15
 import { __runFilingCenterTests } from "../../src/lib/accounting/filing-center-core";
@@ -3209,6 +3211,8 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("cultivera-missing-lines-core", __runCultiveraMissingLinesCoreTests(), 72); // CV-ML: add the WCIA document lines Cultivera left out of a rebuilt manifest (filed CCRS ids, no new ids, guarded rollback)
   assertRan("competitions-core", __runCompetitionsCoreTests(), 52); // COMP C5 +3 composite doc example; COMP C3 +17 fair scoring (composite index, busy-day factors, per hour, per customer)
   // COMP C1: vendor/brand sales competitions - OR within / AND across dimensions, returns netted, ties share rank, goal + minimum
+  assertRan("pay-run-salary-core", __runPayRunSalaryCoreTests(), 10); // GW-081: salaried pay per payday
+  assertRan("wa-cares-exemption-core", __runWaCaresExemptionCoreTests(), 7); // GW-100: exemption letters
   assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
   assertRan("draft-discard-core", __runDraftDiscardCoreTests(), 20); // BA-15: which drafts may be discarded and where each is made again
   assertRan("filing-center-core", __runFilingCenterTests(), 12); // GAPS-1: every return has steps, a door and proof to keep

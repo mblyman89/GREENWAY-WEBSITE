@@ -294,6 +294,13 @@ export const EMPLOYEE_DOCUMENTS: DocumentDef[] = [
     expires: true,
     medicalOnly: true,
   },
+  {
+    // GW-100. Read by the pay run and the ESD wage file. The key is
+    // WA_CARES_EXEMPTION_DOC_KEY in payroll/wa-cares-exemption-core.
+    key: "wa_cares_exemption",
+    label: "WA Cares exemption approval letter",
+    help: "Only if the State approved an exemption. Received on: enter the day the letter says the exemption starts, or the day you were given the letter if that is later. From that payday no WA Cares premium is taken. If the exemption ends, set this back to Missing.",
+  },
 ];
 
 export const DOCUMENT_KEYS = EMPLOYEE_DOCUMENTS.map((d) => d.key);
