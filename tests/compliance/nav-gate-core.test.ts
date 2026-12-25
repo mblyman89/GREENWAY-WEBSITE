@@ -763,6 +763,7 @@ describe("N4 the Accounting and Lyman tabs", () => {
         "/admin/books/financial-statements",
         "/admin/books/garnishments",
         "/admin/books/journal",
+        "/admin/books/labor-splits", // GW-082 documented time splits
         /*
          * books-44. The 82 lessons. See the note above: this href is the first
          * entry in this list that exists to make TEACHING reachable rather than

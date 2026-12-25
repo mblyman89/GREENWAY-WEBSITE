@@ -120,6 +120,7 @@ import {
   type PayrollRunInput,
   type PayrollVerdict,
 } from "./payroll-cogs-core";
+import { substantiationForRun } from "./labor-split-core";
 
 /* ═════════════════════════════════════════════════════════════════════════
  * 1) WHAT THE CALLER HANDS US
@@ -140,6 +141,12 @@ export type AllocationFacts = {
   /** From gl_payroll_allocations.document_ref — NOT NULL in the schema. */
   readonly documentRef: string | null;
   readonly basisNote: string | null;
+  /** GW-082. How it was measured. Absent reads as "not shown". */
+  readonly daysOfRecords?: number;
+  readonly contemporaneous?: boolean;
+  readonly taskLevelDetail?: boolean;
+  readonly tiedToManifests?: boolean;
+  readonly approvedBy?: string | null;
 };
 
 /**
@@ -393,7 +400,7 @@ export function resolveAllocations(
           `${employeeName} is set up as ${pct}% "${roleOnFile.laborRoleCode}", but nothing on file ` +
           `says what the other ${(100 - roleOnFile.cogsSplitBasisPoints / 100).toFixed(2).replace(/\.?0+$/, "")}% of their time was spent doing.`,
         whatToDo:
-          "Record the whole split as a documented allocation, with a study reference and a " +
+          "Open Time Splits and record the whole split, with a study reference and a " +
           "sentence explaining how it was measured. The system will not assume the rest of the " +
           "time was the same role — that would overstate what rides into inventory — and it will " +
           "not invent a second role for you.",
@@ -626,12 +633,13 @@ export function planPayrollPosting(
     periodEnd: run.periodEndDate,
     employees,
     activityCodes,
-    // Substantiation is deliberately absent. The evidence for a receiving claim
-    // lives on the ALLOCATION rows, and the 280E engine only asks for a
-    // substantiation study when an acquisition-labor claim is actually being
-    // made. Passing a fabricated one would turn an evidence gate into a
-    // formality; passing null lets the engine refuse honestly.
-    substantiation: null,
+    // GW-082. The evidence stored on the split rows themselves. This was a
+    // fixed null, so a receiving share was refused however well it was
+    // documented. Nothing is made up here: no receiving claim, no evidence.
+    substantiation: substantiationForRun(
+      documented,
+      new Set(employees.map((e) => e.employeeId)),
+    ),
   };
 
   const verdict = evaluatePayrollRun(
