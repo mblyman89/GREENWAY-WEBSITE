@@ -825,6 +825,37 @@ export type MultiOrderResult = {
   readonly explanation: string;
 };
 
+/**
+ * Divide a pool equally, never giving anyone more than they ask for.
+ *
+ * RCW 26.18.090(4) says "equally", and only when the pool will not cover
+ * everybody. So: small asks are met in full, and what they did not need is
+ * shared equally by the rest. Spare pennies go out one at a time in priority
+ * order, so the total always comes to the cent.
+ */
+function splitEqually(
+  asks: readonly { readonly id: string; readonly wantsCents: number }[],
+  poolCents: number,
+): ReadonlyMap<string, number> {
+  const got = new Map<string, number>(asks.map((a) => [a.id, 0]));
+  let pool = poolCents;
+  let open = asks.filter((a) => a.wantsCents > 0);
+  while (pool > 0 && open.length > 0) {
+    const each = Math.floor(pool / open.length);
+    let penny = pool - each * open.length;
+    for (const a of open) {
+      const have = got.get(a.id) ?? 0;
+      const extra = penny > 0 ? 1 : 0;
+      penny -= extra;
+      const give = Math.min(each + extra, a.wantsCents - have);
+      got.set(a.id, have + give);
+      pool -= give;
+    }
+    open = open.filter((a) => (got.get(a.id) ?? 0) < a.wantsCents);
+  }
+  return got;
+}
+
 export function computeAllOrders(args: {
   readonly orders: readonly WageOrder[];
   readonly pay: PaycheckFacts;
@@ -856,24 +887,6 @@ export function computeAllOrders(args: {
   const lines: OrderComputation[] = [];
   const notes: string[] = [];
 
-  // --- equal apportionment for competing MAINTENANCE orders -------------
-  const maintenance = sorted.filter((o) => o.orderKind === "spousal_support");
-  const equalShareByOrderId = new Map<string, number>();
-
-  if (maintenance.length > 1) {
-    const waCap = Math.floor(disposable.value.disposableCents * 0.5);
-    const each = Math.floor(waCap / maintenance.length);
-    let leftover = waCap - each * maintenance.length;
-    for (const o of maintenance) {
-      const extra = leftover > 0 ? 1 : 0;
-      leftover -= extra;
-      equalShareByOrderId.set(o.id, each + extra);
-    }
-    notes.push(
-      `There ${maintenance.length === 2 ? "are two maintenance orders" : `are ${maintenance.length} maintenance orders`} against this employee and the non-exempt pay will not cover them all. Washington requires the available money to be split EQUALLY between them - not in proportion to what each one asks for, which is what most people assume. Each gets ${centsToDollars(each)}. If an obligee thinks that is unfair, the remedy is a court order reapportioning it, not a change here.`,
-    );
-  }
-
   for (const order of sorted) {
     const one = computeOneOrder({
       order,
@@ -886,44 +899,80 @@ export function computeAllOrders(args: {
       continue;
     }
 
-    let line = one.value;
-
-    const equalShare = equalShareByOrderId.get(order.id);
-    if (equalShare !== undefined && line.withheldCents > equalShare) {
-      const cappedWithheld = equalShare;
-      line = {
-        ...line,
-        lawfulMaximumCents: Math.min(line.lawfulMaximumCents, equalShare),
-        withheldCents: cappedWithheld,
-        shortfallCents: Math.max(0, line.requestedCents - cappedWithheld),
-        explanation: `${line.explanation} Because more than one maintenance order is competing for the same pay, the available money is divided EQUALLY, which limits this one to ${centsToDollars(equalShare)}.`,
-      };
-    }
-
-    lines.push(line);
+    lines.push(one.value);
   }
 
   if (refusals.length > 0) return { ok: false, refusals };
 
-  // --- the aggregate ceiling --------------------------------------------
-  // Orders are satisfied in priority order until the money runs out. Support
-  // comes first; a creditor writ gets what is left, which is frequently zero.
-  let remaining = disposable.value.disposableCents;
+  // --- the aggregate ceiling (GW-129) -----------------------------------
+  // The limits are on the TOTAL taken from the check, not on each order. 29 CFR
+  // 870.11(b)(2): "in no event may the amount of any individual's disposable
+  // earnings which may be garnished exceed the percentages specified in section
+  // 303." So each order may take only what is left between everything already
+  // taken and its own ceiling. Example (iv) falls straight out: once support has
+  // taken 25% or more, an ordinary creditor gets nothing.
+  //
+  // Washington agrees and sets the order. Support comes before every other
+  // garnishment (RCW 26.23.060(4), RCW 26.18.110(5)), and a writ then reaches
+  // only the "remaining nonexempt wages" (RCW 6.27.360(3)). Among ordinary
+  // writs the earlier lien is first (RCW 6.27.360(1)): that is `priority`.
+  //
+  // Tax levies are not restricted by the CCPA (870.11(a)(2)), so nothing here
+  // caps them, but what they take still counts toward every later order.
+  const disposableCents = disposable.value.disposableCents;
+  let taken = 0;
   const finalLines: OrderComputation[] = [];
+  const maintenance = lines.filter((l) => l.orderKind === "spousal_support");
+  let equalShares: ReadonlyMap<string, number> | null = null;
 
   for (const line of lines) {
-    const canTake = Math.max(0, Math.min(line.withheldCents, remaining));
-    remaining -= canTake;
-    if (canTake === line.withheldCents) {
-      finalLines.push(line);
-    } else {
-      finalLines.push({
-        ...line,
-        withheldCents: canTake,
-        shortfallCents: Math.max(0, line.requestedCents - canTake),
-        explanation: `${line.explanation} There was only ${centsToDollars(canTake)} left on the cheque after the higher-priority orders, so that is all that could be taken.`,
-      });
+    const isLevy = line.orderKind === "federal_tax_levy" || line.orderKind === "state_tax_levy";
+    const room = Math.max(0, (isLevy ? disposableCents : line.lawfulMaximumCents) - taken);
+    let canTake = Math.min(line.withheldCents, room);
+    let why = "";
+
+    if (line.orderKind === "spousal_support" && maintenance.length > 1) {
+      // Worked out once, when the first maintenance order is reached: everything
+      // before it is child support, which has already been taken.
+      equalShares ??= splitEqually(
+        maintenance.map((m) => ({ id: m.orderId, wantsCents: m.withheldCents })),
+        Math.max(0, Math.floor(disposableCents * 0.5) - taken),
+      );
+      canTake = Math.min(canTake, equalShares.get(line.orderId) ?? 0);
+      why =
+        " Because more than one maintenance order is competing for the same pay, the available " +
+        `money is divided EQUALLY, which limits this one to ${centsToDollars(canTake)}.`;
+    } else if (canTake < line.withheldCents) {
+      why =
+        ` But the limit is on the TOTAL taken from the check, not on each order, and ` +
+        `${centsToDollars(taken)} has already gone to orders that come first. That leaves ` +
+        `${centsToDollars(canTake)} for this one (29 CFR 870.11(b)(2)).`;
     }
+
+    taken += canTake;
+    finalLines.push(
+      canTake === line.withheldCents
+        ? line
+        : {
+            ...line,
+            lawfulMaximumCents: canTake,
+            withheldCents: canTake,
+            shortfallCents: Math.max(0, line.requestedCents - canTake),
+            explanation: `${line.explanation}${why}`,
+          },
+    );
+  }
+
+  if (equalShares !== null && finalLines.some((l) => l.orderKind === "spousal_support" && l.shortfallCents > 0)) {
+    notes.push(
+      `There ${maintenance.length === 2 ? "are two maintenance orders" : `are ${maintenance.length} maintenance orders`} against this employee and the non-exempt pay will not cover them all. Washington requires the available money to be split EQUALLY between them - not in proportion to what each one asks for, which is what most people assume. An order that asks for less than its equal share gets what it asks for, and the rest is shared by the others. If an obligee thinks that is unfair, the remedy is a court order reapportioning it, not a change here.`,
+    );
+  }
+  const shortChild = finalLines.filter((l) => l.orderKind === "child_support");
+  if (shortChild.length > 1 && shortChild.some((l) => l.shortfallCents > 0)) {
+    notes.push(
+      "There is more than one child support order and the legal limit will not cover them all. The one with the lower priority number was paid first. Call the Division of Child Support before this payday and ask how they want the money divided, then set the amounts on the orders to match.",
+    );
   }
 
   const totalWithheld = finalLines.reduce((n, l) => n + l.withheldCents, 0);
