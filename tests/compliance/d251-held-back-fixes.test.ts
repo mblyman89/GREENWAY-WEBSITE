@@ -52,7 +52,7 @@ describe("1. restock lots get their own Product [G L0581]", () => {
   });
   it("the batch reads the variants and adds the rows before the Product file is built", () => {
     expect(BATCH).toContain('"id, source_item_id, name, strain_name');
-    expect(BATCH).toMatch(/readRestockItems\(admin, items, liveLots, syncIssues\)[\s\S]*const itemsByKey[\s\S]*buildProductFile\(items, lots/);
+    expect(BATCH).toMatch(/readRestockItems\(admin, items, liveLots, syncIssues, undecidedKeys\)[\s\S]*const itemsByKey[\s\S]*buildProductFile\(items, lots/);
     expect(BATCH).toContain('.from("menu_variants").select("source_variant_id, menu_item_id")');
   });
 });

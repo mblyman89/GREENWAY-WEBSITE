@@ -38,6 +38,7 @@ import {
 } from "@/lib/compliance/ccrs-identifiers";
 // Mastering Slice 1: sold lines resolve the variant's own lot key first.
 import { lotKeyForSaleLine } from "@/lib/pos/variant-lot-core";
+import { orderRefOfSaleLine } from "@/lib/compliance/ccrs-held-back-core";
 import { isNonCannabisProductId } from "@/lib/noncannabis/pos-catalog-core";
 import {
   assembleCcrsFile,
@@ -69,6 +70,8 @@ export type CcrsBuildResult = {
    * corrections into the ONE Sale file of the emission.
    */
   rows: string[][];
+  /** GW-118: completed lines that could not be written, and why. Owed, never silent. */
+  leftOut: { id: string; reason: string }[];
 };
 
 // ---------------------------------------------------------------------------
@@ -188,7 +191,13 @@ async function buildLotIndex(
 // Builder
 // ---------------------------------------------------------------------------
 
-export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<CcrsBuildResult> {
+export async function buildCcrsSaleCsv(
+  fromISO: string,
+  toISO: string,
+  /** GW-068: CCRS line ids earlier weeks held back, to try again in this file. */
+  opts: { lateDetailIds?: readonly string[] } = {},
+): Promise<CcrsBuildResult> {
+  const lateIds = new Set(opts.lateDetailIds ?? []);
   const license = await getCcrsLicenseSettings();
   const warnings: string[] = [];
 
@@ -200,6 +209,7 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
     warnings,
     licenseNumber: license.licenseNumber,
     rows: [],
+    leftOut: [],
   };
 
   if (!license.licenseNumber) {
@@ -231,7 +241,7 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
   // already reports, so the file's date range matches its own rows.
   type CcrsOrderRow = { id: string; order_number: string; status: string; placed_at: string; completed_at: string | null };
   const orders = await pagedAll<CcrsOrderRow>(async (from, to) => {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("orders")
       .select("id, order_number, status, placed_at, completed_at")
       .eq("status", "completed")
@@ -240,8 +250,32 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
       )
       .order("id", { ascending: true })
       .range(from, to);
+    if (error) throw new Error(`CCRS Sale.csv: orders could not be read: ${error.message}`);
     return (data as CcrsOrderRow[] | null) ?? [];
   }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+
+  // GW-068: the orders behind the late lines (their own dates, still completed).
+  const inRange = new Set(orders.map((o) => o.id));
+  const lateOrderIds = new Set<string>();
+  const lateRefs = [...new Set([...lateIds].map(orderRefOfSaleLine).filter((x): x is string => !!x))];
+  if (lateRefs.length > 0) {
+    const late = await chunkedIn<string, CcrsOrderRow>(lateRefs, async (chunk, from, to) => {
+      const { data, error } = await admin
+        .from("orders")
+        .select("id, order_number, status, placed_at, completed_at")
+        .eq("status", "completed")
+        .in("order_number", chunk)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(`CCRS Sale.csv: orders of late sale lines could not be read: ${error.message}`);
+      return (data as CcrsOrderRow[] | null) ?? [];
+    });
+    for (const o of late) {
+      if (inRange.has(o.id)) continue;
+      lateOrderIds.add(o.id);
+      orders.push(o);
+    }
+  }
 
   // B1: an order is a MEDICAL sale (SaleType = RecreationalMedical) when it has
   // WAC 314-55-090(2) exempt-sale records tied to it — the authoritative,
@@ -263,15 +297,31 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
       excise_tax_exempt: boolean | null;
     };
     const exemptRows = await pagedAll<ExemptRow>(async (from, to) => {
-      const { data } = await admin
+      const { data, error } = await admin
         .from("medical_exempt_sales")
         .select("order_id, product_sku, sales_tax_exempt, excise_tax_exempt, sale_date")
         .gte("sale_date", fromISO.slice(0, 10))
         .lte("sale_date", toISO.slice(0, 10))
         .order("id", { ascending: true })
         .range(from, to);
+      if (error) throw new Error(`CCRS Sale.csv: medical exempt sales could not be read: ${error.message}`);
       return (data as ExemptRow[] | null) ?? [];
     }, { concurrency: ADMIN_PAGED_CONCURRENCY });
+    // GW-068: a late line's exemption is dated in its own week, not this range.
+    if (lateOrderIds.size > 0) {
+      exemptRows.push(
+        ...(await chunkedIn<string, ExemptRow>([...lateOrderIds], async (chunk, from, to) => {
+          const { data, error } = await admin
+            .from("medical_exempt_sales")
+            .select("order_id, product_sku, sales_tax_exempt, excise_tax_exempt, sale_date")
+            .in("order_id", chunk)
+            .order("id", { ascending: true })
+            .range(from, to);
+          if (error) throw new Error(`CCRS Sale.csv: exempt sales of late lines could not be read: ${error.message}`);
+          return (data as ExemptRow[] | null) ?? [];
+        })),
+      );
+    }
     for (const r of exemptRows) {
       if (!r.order_id) continue;
       medicalOrderIds.add(r.order_id);
@@ -340,14 +390,24 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
       nonCannabisLines++;
       continue;
     }
-    const qty = l.quantity ?? 0;
-    if (qty <= 0) {
-      skipped++;
-      continue;
-    }
     const order = orderById.get(l.order_id);
     if (!order) {
       skipped++;
+      continue;
+    }
+    const saleExternalId = order.order_number || order.id;
+    const saleDetailExternalId = `${saleExternalId}-${l.id.slice(0, 8)}`;
+    // GW-068: from an earlier week's order only the lines that week still owes.
+    if (lateOrderIds.has(l.order_id) && !lateIds.has(saleDetailExternalId)) continue;
+    // GW-118: a line that cannot be written is owed; an earlier week's line is
+    // on that week's list already.
+    const leaveOut = (reason: string) => {
+      skipped++;
+      if (!lateOrderIds.has(l.order_id)) result.leftOut.push({ id: saleDetailExternalId, reason });
+    };
+    const qty = l.quantity ?? 0;
+    if (qty <= 0) {
+      leaveOut(`the line's quantity is ${qty}`);
       continue;
     }
 
@@ -357,7 +417,7 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
     const soldUnit = l.price_minor_units ?? 0; // post-discount unit (tax-INCLUSIVE)
     const regularUnit = l.regular_price_minor_units ?? soldUnit; // pre-discount unit (tax-INCLUSIVE)
     if (regularUnit <= 0) {
-      skipped++;
+      leaveOut("the line has no price");
       continue;
     }
 
@@ -431,8 +491,6 @@ export async function buildCcrsSaleCsv(fromISO: string, toISO: string): Promise<
       // CCRS rejects sales of inventory still in a quarantine area.
       if (lot?.quarantined) quarantinedIds++;
     }
-    const saleExternalId = order.order_number || order.id;
-    const saleDetailExternalId = `${saleExternalId}-${l.id.slice(0, 8)}`;
     const saleDate = mmddyyyy(order.completed_at ?? order.placed_at);
 
     rows.push([

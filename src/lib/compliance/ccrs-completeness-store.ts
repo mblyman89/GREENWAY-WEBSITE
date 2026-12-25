@@ -23,6 +23,9 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { chunkedIn, pagedAllChecked } from "@/lib/supabase/chunked-in";
+import { readOwed } from "@/lib/compliance/ccrs-held-store";
+import { orderRefOfSaleLine } from "@/lib/compliance/ccrs-held-back-core";
+import type { SoldNotReported } from "@/lib/compliance/ccrs-week-status-core";
 import { addPacificDays, pacificDayKey, pacificMonthKey, pacificToday, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { getWaTaxReport } from "@/lib/reports/wa-tax";
 import { getDoneMap } from "@/lib/compliance/compliance-calendar-store";
@@ -76,7 +79,7 @@ function meaning(where: string, e: { message?: string; code?: string } | null | 
 export type WeekCheck = { week: CcrsWeek; env: LedgerEnv; weekEnded: boolean; result: Completeness };
 
 type OrderRow = { id: string; order_number: string | null; completed_at: string | null; placed_at: string | null };
-type LineRow = { id: string; order_id: string; product_id: string | null; quantity: number | null; price_minor_units: number | null; regular_price_minor_units: number | null };
+type LineRow = { id: string; order_id: string; product_id: string | null; quantity: number | null; price_minor_units: number | null };
 type FileRowRead = { external_id: string | null; payload: Record<string, unknown> | null; ccrs_files: { file_name: string; state: string } | { file_name: string; state: string }[] | null };
 
 export function resolveWeek(raw: string | null | undefined, todayIso: string): CcrsWeek {
@@ -113,7 +116,7 @@ export async function checkWeek(env: LedgerEnv, week: CcrsWeek): Promise<WeekChe
   const lines = await chunkedIn<string, LineRow>(orders.rows.map((o) => o.id), async (chunk, from, to) => {
     const { data, error } = await admin
       .from("order_lines")
-      .select("id, order_id, product_id, quantity, price_minor_units, regular_price_minor_units")
+      .select("id, order_id, product_id, quantity, price_minor_units")
       .in("order_id", chunk)
       .order("id", { ascending: true })
       .range(from, to);
@@ -127,15 +130,15 @@ export async function checkWeek(env: LedgerEnv, week: CcrsWeek): Promise<WeekChe
   const facts: SaleLineFact[] = lines.map((l) => {
     const o = orderById.get(l.order_id);
     const qty = Number(l.quantity ?? 0);
-    const regular = l.regular_price_minor_units ?? l.price_minor_units ?? 0;
     return {
       detailId: saleDetailId(o?.order_number, l.order_id, l.id),
       orderNumber: o?.order_number ?? l.order_id,
       day: pacificDayKey(o?.completed_at ?? o?.placed_at ?? fromISO),
       quantity: qty,
       moneyMinor: Number(l.price_minor_units ?? 0) * qty,
-      // Same exclusions as ccrs-sales.ts: Other Inventory, zero quantity, no usable price.
-      excluded: isNonCannabisProductId(l.product_id) || qty <= 0 || regular <= 0,
+      // Same exclusion as ccrs-sales.ts: Other Inventory. A line with no usable
+      // quantity or price is OWED (GW-118, E66), so it is not excused here.
+      excluded: isNonCannabisProductId(l.product_id),
     };
   });
   const ids = facts.filter((f) => !f.excluded).map((f) => f.detailId);
@@ -184,6 +187,40 @@ export async function checkWeek(env: LedgerEnv, week: CcrsWeek): Promise<WeekChe
   const held: HeldFact[] = heldRows.map((h) => ({ detailId: h.record_id, code: h.code ?? "", reason: h.reason ?? "" }));
 
   return { week, env, weekEnded, result: buildCompleteness({ lines: facts, filed, held, readErrors: errs, weekLabel: label, weekEnded }) };
+}
+
+/**
+ * GW-069: dollars sold that CCRS does not have yet: every open owed Sale line,
+ * priced from the order it names. THROWS when a read fails, so a page never
+ * shows a reassuring zero.
+ */
+export async function readSoldNotReported(env: LedgerEnv = "prod"): Promise<SoldNotReported> {
+  const admin = createSupabaseAdminClient();
+  const owed = await readOwed(admin, env);
+  if (owed.error) throw new Error(owed.error);
+  if (!owed.available) throw new Error("the still-owed list is not set up yet");
+  const rows = owed.rows.filter((r) => r.record_type === "Sale");
+  const ids = new Set(rows.map((r) => r.record_id));
+  const refs = [...new Set([...ids].flatMap((id) => orderRefOfSaleLine(id) ?? []))];
+  const orders = await chunkedIn<string, { id: string; order_number: string | null }>(refs, async (chunk, from, to) => {
+    const { data, error } = await admin.from("orders").select("id, order_number").in("order_number", chunk).order("id", { ascending: true }).range(from, to);
+    if (error) throw new Error(meaning("orders", error));
+    return (data as { id: string; order_number: string | null }[] | null) ?? [];
+  });
+  const num = new Map(orders.map((o) => [o.id, o.order_number]));
+  const lines = await chunkedIn<string, LineRow>([...num.keys()], async (chunk, from, to) => {
+    const { data, error } = await admin
+      .from("order_lines")
+      .select("id, order_id, product_id, quantity, price_minor_units")
+      .in("order_id", chunk)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new Error(meaning("order lines", error));
+    return (data as LineRow[] | null) ?? [];
+  });
+  let cents = 0;
+  for (const l of lines) if (ids.has(saleDetailId(num.get(l.order_id), l.order_id, l.id))) cents += Number(l.price_minor_units ?? 0) * Number(l.quantity ?? 0);
+  return { lines: ids.size, cents, weeks: [...new Set(rows.map((r) => r.week_start))].sort() };
 }
 
 /** The last `n` weeks (newest first), for the summary strip. */

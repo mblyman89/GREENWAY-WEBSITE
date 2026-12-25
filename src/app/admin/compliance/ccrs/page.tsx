@@ -99,6 +99,8 @@ import { listCcrsFiles, listCcrsFilesLite } from "@/lib/compliance/ccrs-ledger-s
 import { medicalSaleRowCount, pickSelectedWeek, recordGate, settle, waitingFilesOfEnv, WAITING_STATES } from "@/lib/compliance/ccrs-hub-view-core";
 import { CCRS_UPLOAD_ORDER } from "@/lib/compliance/ccrs-batch-core";
 import type { CcrsBatch } from "@/lib/compliance/ccrs-batch";
+import { checkWeek } from "@/lib/compliance/ccrs-completeness-store";
+import { heldByWeek, weekLabel } from "@/lib/compliance/ccrs-week-status-core";
 import { readOwed } from "@/lib/compliance/ccrs-held-store";
 import { owedByWeek, owedSentence } from "@/lib/compliance/ccrs-held-back-core";
 import { parseLedgerEnv } from "@/lib/compliance/ccrs-ledger-store-core";
@@ -838,15 +840,11 @@ export default async function CcrsCommandCenterPage({
                       {owedWeeks.map((w) => (
                         <li key={w.weekStart}>
                           <span className="font-semibold">Week of {w.weekStart}</span> — {w.total} record(s):{" "}
-                          {w.byType.map((t) => `${t.count} ${t.type}${t.rebuildWeek ? " (rebuild this week after fixing)" : ""}`).join(", ")}
-                          {w.byType.some((t) => t.rebuildWeek) ? (
-                            <>
-                              {" "}
-                              <Link className="underline" href={hubWeekLink(`W-${w.weekStart}`, env)}>
-                                Open this week
-                              </Link>
-                            </>
-                          ) : null}
+                          {w.byType.map((t) => `${t.count} ${t.type}`).join(", ")}
+                          {" "}
+                          <Link className="underline" href={hubWeekLink(`W-${w.weekStart}`, env)}>
+                            Open this week
+                          </Link>
                           <details className="mt-1 pl-4">
                             <summary className="cursor-pointer opacity-80">Show all {w.rows.length}</summary>
                             <ol className="mt-1 list-decimal space-y-0.5 pl-5 font-mono text-[11px]">
@@ -1031,6 +1029,19 @@ export default async function CcrsCommandCenterPage({
         title="Step 3 — Record this week"
         subtitle="The ledger is your compliance evidence (who, when, on time or late) and it silences the reminders."
       >
+        {/* GW-069: the week's tie-out, register against CCRS. */}
+        <Suspense fallback={<Pending label="the week's tie-out, register against CCRS" />}>
+          <Await p={settle(() => checkWeek(env, week))}>
+            {(r) => (
+              <p className="mb-3 text-xs text-white/70" data-testid="ccrs-week-tieout">
+                {r.ok ? r.value.result.headline : `The tie-out could not be read: ${r.error}`}{" "}
+                <Link className="underline" href={`/admin/compliance/sales-check?week=${week.key}&env=${env}`}>
+                  See every line
+                </Link>
+              </p>
+            )}
+          </Await>
+        </Suspense>
         {ledgerRow ? (
           <div className="space-y-3">
             <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/5 px-4 py-3 text-xs text-emerald-200">
@@ -1356,8 +1367,8 @@ export default async function CcrsCommandCenterPage({
       {/* 9) Reminders */}
       <PushRemindersPanel />
       <p className="text-[11px] leading-relaxed text-white/35">
-        Automatic reminders (daily cron): Thursday heads-up → Saturday week-close → Sunday
-        DUE-TODAY → daily OVERDUE escalation until the week is recorded, plus the monthly LIQ-1295
+        Automatic reminders: Thursday heads-up → Saturday morning and evening → Sunday
+        DUE-TODAY, again at noon → daily OVERDUE escalation until the week is recorded, plus the monthly LIQ-1295
         cadence. Email goes to the staff list; push goes to every enabled device. Recording a week
         above is what stops them — the system never assumes an upload happened. Weeks before your
         first day of sales and anything you dismissed with a reason are quiet too.
@@ -1387,7 +1398,15 @@ export default async function CcrsCommandCenterPage({
                       </Link>
                     </td>
                     <td className="py-1.5 pr-3">
-                      {r.resolution === "submitted" ? "Submitted" : "Nothing to report"}
+                      <Suspense fallback={r.resolution === "submitted" ? "Submitted, checking held rows" : "Nothing to report"}>
+                        <Await p={owedP}>
+                          {(o) => {
+                            const held = o.ok && o.value.available && !o.value.error ? (heldByWeek(o.value.rows).get(r.week_start) ?? { sales: 0, other: 0 }) : null;
+                            const l = weekLabel(r.resolution, r.error_status, held);
+                            return <span className={l.clean ? "" : "font-semibold text-amber-200"}>{l.text}</span>;
+                          }}
+                        </Await>
+                      </Suspense>
                     </td>
                     <td className="py-1.5 pr-3">{r.on_time ? "✓" : "LATE"}</td>
                     <td className="py-1.5 pr-3">{r.total_records.toLocaleString()}</td>

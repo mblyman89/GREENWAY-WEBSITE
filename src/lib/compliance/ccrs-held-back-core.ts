@@ -92,7 +92,7 @@ export function dropEventRowsForHeldLots(
 
 export function heldEventRowsMessage(type: "Sale" | "InventoryAdjustment", n: number): string {
   const what = type === "Sale" ? "sale line(s)" : "adjustment(s)";
-  return `${n} ${what} were held back from ${type}.csv because their lot is held back too (not in this Inventory.csv and not on the CCRS record). CCRS would reject only these rows ("Invalid InventoryExternalIdentifier" [G L1302-L1304]), so every other row still goes out. They are tracked as owed: fix the lot (see the Inventory items), then rebuild THIS week and upload it again. Lines CCRS already holds are not sent twice.`;
+  return `${n} ${what} were held back from ${type}.csv because their lot is held back too (not in this Inventory.csv and not on the CCRS record). CCRS would reject only these rows ("Invalid InventoryExternalIdentifier" [G L1302-L1304]), so every other row still goes out. They are tracked as owed: fix the lot (see the Inventory items) and they go out by themselves with the next weekly upload, under their real sale dates. Lines CCRS already holds are not sent twice.`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -126,10 +126,24 @@ export function heldRecordsOf(issues: readonly HeldIssueLike[]): HeldRecord[] {
 
 export type OwedRow = { week_start: string; record_type: string; record_id: string; label: string | null; code: string; reason: string | null; first_held_at: string };
 
+/** GW-068: the Sale lines (or adjustments) weeks before `beforeDay` still owe, once each, sorted. */
+export function lateSaleIds(rows: readonly OwedRow[], beforeDay: string, type: "Sale" | "InventoryAdjustment" = "Sale"): string[] {
+  return [...new Set(rows.filter((r) => r.record_type === type && r.week_start < beforeDay).map((r) => r.record_id))].sort();
+}
+
+/**
+ * GW-068: the order a CCRS sale line id names. buildCcrsSaleCsv writes
+ * `<order number or id>-<first 8 of the line id>`. Null when it is not ours.
+ */
+export function orderRefOfSaleLine(detailId: string): string | null {
+  const m = /^(.+)-([0-9a-f]{8})$/i.exec(detailId.trim());
+  return m ? m[1] : null;
+}
+
 export type OwedWeek = {
   weekStart: string;
   total: number;
-  byType: { type: string; count: number; rebuildWeek: boolean }[];
+  byType: { type: string; count: number }[];
   rows: OwedRow[];
 };
 
@@ -147,7 +161,7 @@ export function owedByWeek(rows: readonly OwedRow[]): OwedWeek[] {
         total: list.length,
         byType: [...counts.entries()]
           .sort(([a], [b]) => (a < b ? -1 : 1))
-          .map(([type, count]) => ({ type, count, rebuildWeek: !HELD_MASTER_TYPES.has(type) })),
+          .map(([type, count]) => ({ type, count })),
         rows: list,
       };
     });
@@ -157,8 +171,7 @@ export function owedByWeek(rows: readonly OwedRow[]): OwedWeek[] {
 export function owedSentence(weeks: readonly OwedWeek[]): string {
   const total = weeks.reduce((a, w) => a + w.total, 0);
   if (total === 0) return "Nothing is owed to CCRS: every record from earlier uploads has been reported.";
-  const rebuild = weeks.filter((w) => w.byType.some((t) => t.rebuildWeek)).length;
-  return `${total} record(s) from ${weeks.length} week(s) are still owed to CCRS.${rebuild > 0 ? ` ${rebuild} week(s) hold sale or adjustment rows: after fixing, rebuild that week and upload it again.` : ""} Products and lots go out with the next upload once fixed.`;
+  return `${total} record(s) from ${weeks.length} week(s) are still owed to CCRS. Each one goes out with the next weekly upload once it is fixed; no earlier week has to be rebuilt.`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -203,6 +216,10 @@ export function __runCcrsHeldBackTests(): { passed: number; failed: number } {
     { file: "Sale", code: "E56_EVENT_ROW_LOT_HELD", rows: [{ id: "D2", label: "D2", detail: "why" }] },
     { file: "General", code: "X", rows: [{ id: "g", label: "g" }] },
   ]);
+  const owedRow = (week_start: string, record_type: string, record_id: string): OwedRow => ({ week_start, record_type, record_id, label: null, code: "E56", reason: null, first_held_at: "" });
+  const late = lateSaleIds([owedRow("2026-11-08", "Sale", "B-1"), owedRow("2026-11-01", "Sale", "A-1"), owedRow("2026-11-01", "Sale", "B-1"), owedRow("2026-11-15", "Sale", "C-1"), owedRow("2026-11-01", "Inventory", "I")], "2026-11-15");
+  ok(late.join() === "A-1,B-1", "late: only Sale lines of earlier weeks, once each");
+  ok(orderRefOfSaleLine("GW-AB12-1a2b3c4d") === "GW-AB12" && orderRefOfSaleLine("GW-AB12") === null, "late: the order behind a line id");
   ok(recs.length === 2 && recs[0].t === "Inventory" && recs[1].code === "E56_EVENT_ROW_LOT_HELD", "records flattened, deduped, General skipped");
 
   const weeks = owedByWeek([
@@ -211,7 +228,7 @@ export function __runCcrsHeldBackTests(): { passed: number; failed: number } {
     { week_start: "2026-10-18", record_type: "Inventory", record_id: "c", label: null, code: "E52", reason: null, first_held_at: "" },
   ]);
   ok(weeks[0].weekStart === "2026-10-18" && weeks[0].total === 2, "newest week first");
-  ok(weeks[0].byType.find((t) => t.type === "Sale")?.rebuildWeek === true && weeks[0].byType.find((t) => t.type === "Inventory")?.rebuildWeek === false, "only event rows need their week rebuilt");
+  ok(weeks[0].byType.map((t) => `${t.type}${t.count}`).join() === "Inventory1,Sale1", "counted by file type");
   ok(owedSentence(weeks).startsWith("3 record(s) from 2 week(s)") && owedSentence([]).startsWith("Nothing is owed"), "owed sentence");
 
   return { passed, failed };

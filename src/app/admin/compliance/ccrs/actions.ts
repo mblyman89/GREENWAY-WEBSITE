@@ -13,7 +13,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
-import { resolveWeek, unresolveWeek, setWeekErrorStatus } from "@/lib/compliance/ccrs-week-store";
+import { readWeekUpload, resolveWeek, unresolveWeek, setWeekErrorStatus } from "@/lib/compliance/ccrs-week-store";
 import { weekFromKey } from "@/lib/compliance/ccrs-week-core";
 import { resolveRange } from "@/lib/reports/range";
 import { buildCcrsBatch } from "@/lib/compliance/ccrs-batch";
@@ -87,20 +87,27 @@ export async function resolveWeekAction(formData: FormData): Promise<void> {
   }
 
   // For a SUBMITTED week, snapshot the batch summary as ledger evidence
-  // (file names + record counts actually generated for that week's range).
+  // (file names + record counts). GW-069: the files that were SENT; building
+  // the week again after filing leaves out everything CCRS already holds.
   let files: { type: string; fileName: string; recordCount: number }[] = [];
   let totalRecords = 0;
   if (resolution === "submitted") {
     try {
-      const range = resolveRange({ from: week.start, to: week.end });
-      // W-1: the evidence snapshot is built for the env the owner is working in.
-      const batch = await buildCcrsBatch(range.fromISO, range.toISO, { env });
-      files = batch.files.map((f) => ({
-        type: String(f.type),
-        fileName: f.fileName,
-        recordCount: f.recordCount,
-      }));
-      totalRecords = batch.totalRecords;
+      const sent = await readWeekUpload(env, week.start);
+      files = sent.files;
+      totalRecords = sent.totalRecords;
+      if (files.length === 0) {
+        // Nothing in the outbox (uploaded outside this system): the week as built now.
+        const range = resolveRange({ from: week.start, to: week.end });
+        // W-1: the evidence snapshot is built for the env the owner is working in.
+        const batch = await buildCcrsBatch(range.fromISO, range.toISO, { env });
+        files = batch.files.map((f) => ({
+          type: String(f.type),
+          fileName: f.fileName,
+          recordCount: f.recordCount,
+        }));
+        totalRecords = batch.totalRecords;
+      }
     } catch {
       // Evidence snapshot is best-effort — the resolution itself still records.
     }

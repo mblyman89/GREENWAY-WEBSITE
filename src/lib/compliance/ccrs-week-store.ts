@@ -13,7 +13,8 @@ import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { pacificToday } from "@/lib/reports/timezone";
+import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
+import { weekOnTime, weekUpload, type WeekEmission, type WeekUpload } from "@/lib/compliance/ccrs-week-status-core";
 import {
   weekFromKey,
   weeklyDeadlineOverview,
@@ -77,6 +78,42 @@ export async function getWeeklyOverview(opts?: { lookbackWeeks?: number }): Prom
 }
 
 /**
+ * GW-110: what was really uploaded for a week, from the CCRS outbox (the
+ * `ccrs.batch.emit` audit row names the week and its files). THROWS on a read
+ * error: a guess here would become the evidence shown to an inspector.
+ */
+export async function readWeekUpload(env: "preprod" | "prod", weekStart: string): Promise<WeekUpload> {
+  const admin = createSupabaseAdminClient();
+  const { data: emits, error } = await admin
+    .from("audit_logs")
+    .select("created_at, after_json")
+    .eq("action", "ccrs.batch.emit")
+    .eq("after_json->>env", env)
+    .eq("after_json->range->>0", weekStart)
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw new Error(`audit_logs: ${error.message}`);
+  const rows = (emits ?? []) as { created_at: string; after_json: { files?: { id?: string }[] } | null }[];
+  const idsOf = (r: (typeof rows)[number]) => (r.after_json?.files ?? []).map((f) => f.id ?? "").filter(Boolean);
+  const ids = [...new Set(rows.flatMap(idsOf))];
+  const byId = new Map<string, WeekEmission["files"][number]>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error: fErr } = await admin
+      .from("ccrs_files")
+      .select("id, file_type, file_name, number_records, state, uploaded_at")
+      .in("id", ids.slice(i, i + 100));
+    if (fErr) throw new Error(`ccrs_files: ${fErr.message}`);
+    for (const f of (data ?? []) as { id: string; file_type: string; file_name: string; number_records: number | null; state: string; uploaded_at: string | null }[]) {
+      byId.set(f.id, { type: f.file_type, fileName: f.file_name, recordCount: f.number_records ?? 0, state: f.state, uploadedAt: f.uploaded_at });
+    }
+  }
+  return weekUpload(
+    rows.map((r) => ({ emittedAt: r.created_at, files: idsOf(r).flatMap((id) => byId.get(id) ?? []) })),
+    pacificDayKey,
+  );
+}
+
+/**
  * Resolve a week: record 'submitted' (with the generated files summary) or
  * 'nothing_to_report'. Upserts on week_key so a correction overwrites the
  * previous resolution rather than duplicating it.
@@ -100,6 +137,8 @@ export async function resolveWeek(opts: {
   }
   try {
     const admin = createSupabaseAdminClient();
+    // GW-110: the day the files went up decides, not the day this is pressed.
+    const uploaded = opts.resolution === "submitted" ? (await readWeekUpload("prod", week.start)).uploadedDay : null;
     const { error } = await admin.from("ccrs_week_submissions").upsert(
       {
         week_key: week.key,
@@ -110,7 +149,7 @@ export async function resolveWeek(opts: {
         resolved_at: new Date().toISOString(),
         resolved_by: opts.byId,
         resolved_by_email: opts.byEmail,
-        on_time: today <= week.due,
+        on_time: weekOnTime(week.due, uploaded, today),
         files_json: opts.resolution === "submitted" ? (opts.files ?? []) : null,
         total_records: opts.resolution === "submitted" ? (opts.totalRecords ?? 0) : 0,
         notes: opts.notes ?? null,
