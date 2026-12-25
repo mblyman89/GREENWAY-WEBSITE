@@ -170,7 +170,7 @@
 - **Status:** OPEN
 
 ### GW-067 — Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%
-- **Where:** `src/lib/orders/order-pricing-core.ts:0` · `LOCAL_CITY_SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:0` · `SALES_TAX_BPS`; `src/lib/accounting/sale-journal-core.ts:0` · `CANNABIS_INCLUSIVE_BPS`; `src/lib/pos/receipt-tax-core.ts`; `src/lib/reports/tax-base-core.ts`; `src/lib/reports/tax.ts:278` · `getTaxSettings`; `src/lib/checkout/estimator-core.ts`; `src/lib/medical/medical-sale-core.ts`; `src/lib/leafly/order-cart-core.ts`; `src/lib/inventory/price-correction-core.ts`; `src/lib/accounting/refund-journal-core.ts`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/orders/order-pricing-core.ts`; `src/lib/accounting/sale-journal-core.ts`; `src/lib/pos/receipt-tax-core.ts`; `src/lib/reports/tax-base-core.ts`; `src/lib/reports/tax.ts:278` · `getTaxSettings`; `src/lib/checkout/estimator-core.ts`; `src/lib/medical/medical-sale-core.ts`; `src/lib/leafly/order-cart-core.ts`; `src/lib/inventory/price-correction-core.ts`; `src/lib/accounting/refund-journal-core.ts`. Fix card: `bible/22-taxes.md`.
 - **What:** Kitsap County adds 0.1% on 1/1/2027, so the combined Port Orchard rate becomes 9.4%. The register, receipts, ledger, refunds, estimator, Leafly and medical code all use the constant 930 (650 + 280). The tax reports instead read the `tax_settings` row. Changing the setting alone would make the reports use 9.4% while the register and the books still use 9.3%. Neither side knows which rate applied on which date.
 - **Why it matters:** From the first sale of 2027 every receipt would show the wrong sales tax, the sales tax liability would be short, and the DOR return would not match the ledger. The amount is small (about 0.1% of pre-tax sales, roughly $170 a month at current volume) but it is wrong on every receipt.
 - **Recommendation:** Add ONE dated rate schedule (rate, effective date, source) in a pure core. Reuse the pattern of `TAX_RATE_REGISTRY` and `rateForPeriod` in tax-rate-verification-core.ts; do not invent a second one. Pick the rate by the sale's Pacific completion date. A refund uses the ORIGINAL sale's date. An offline sale uses the time it was rung up, not the time it synced. Make every consumer above ask that function. Remove 930, 280, 1.463, 1.093, 14630 and 10930 as literals outside it. The iPad bundle must carry both rates and their dates, because a register can be open and offline across midnight. Make `tax_settings` read the same schedule, or show a warning when the row disagrees with it. Ship before 1/1/2027. If it cannot ship in time, the owner must not change the setting alone.
@@ -184,11 +184,11 @@
 - **Status:** OPEN
 
 ### GW-070 — Federal unemployment tax (FUTA) is calculated about nine times too high
-- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`; `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`; `src/lib/payroll/payroll-withholding-guidance-core.ts:0` · `Your FUTA credit under section 3302`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/payroll-withholding-core.ts:941` · `FUTA_MAX_CREDIT_MILLI_PCT`; `src/lib/payroll/payroll-tax-authorities.ts:457` · `IRC_3302_FUTA_CREDIT`; `src/lib/payroll/payroll-withholding-guidance-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.
 - **Why it matters:** Each employee would show $392.00 a year instead of $42.00. For nine people that is $3,528.00 instead of $378.00, booked as an expense and deposited. It would not match Sage or Form 940.
 - **Recommendation:** Set the credit to 5.4% when state tax is paid on time and there is no credit reduction. Keep the late-payment (90%) and credit-reduction branches. The state rate must still be known for SUTA, but must not change FUTA. Correct the wrong self-test, the guidance text and the comment. Form 940 code already uses 0.6%; make the two tie. Ship before the first payday, 1/8/2027.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-071 — Sick leave is never earned automatically, and approved sick leave is never paid
 - **Where:** `src/lib/payroll/sick-leave-core.ts:383` · `accrueForPeriod`; `src/lib/payroll/sick-leave-store.ts:486` · `decideRequest`; `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -240,18 +240,18 @@
 - **Status:** OPEN
 
 ### GW-081 — A salaried person is paid $0.00 with no warning
-- **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts:0` · `grossWagesCents: hours?.grossCents`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 - **Why it matters:** An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.
 - **Recommendation:** Add the salary per period to the pay record and use it as gross. Until then refuse the run with a plain message naming the person.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-082 — The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
 - **Where:** `src/lib/accounting/payroll-posting-service.ts:149` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
 - **What:** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
 - **Why it matters:** The first payroll on 1/8 can be paid but not booked.
 - **Recommendation:** Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study. Show the missing splits on the payroll checklist before the run, not after it.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-088 — A posted ledger line can be moved to another entry
 - **Where:** `supabase/migrations/0209_factory_reset.sql:138` · `gl_guard_posted_lines`. Fix card: `bible/16-database.md`.
@@ -1187,7 +1187,7 @@
 - **What:** The pay run always passes 'no exemption', even if one is recorded on the employee.
 - **Why it matters:** 0.58% would be taken from someone the state has exempted, and must be paid back.
 - **Recommendation:** Read the exemption and its approval document from the employee record and pass them in. The engine already handles them.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-101 — Corporate officers may not be covered by state unemployment, and there is no setting for it
 - **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1208,7 +1208,7 @@
 - **What:** `box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.
 - **Why it matters:** The first W-2s this system makes will be for 2027, without that safety check.
 - **Recommendation:** Derive the limit from the rates registry for the year asked for. Remove the 2026 default in ytd-core. Make the year required.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-104 — The first payroll cannot run yet: setup data is missing
 - **Where:** `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/rate-notice-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1299,7 +1299,7 @@
 - **What:** Each order is limited correctly by itself. When there are several, the only combined limit is the whole of disposable pay. So two ordinary creditor orders take 25% each, and two support orders can take the entire check.
 - **Why it matters:** Federal law limits the total taken, not each order. The employer could owe the employee money that was wrongly withheld.
 - **Recommendation:** Track the total taken so far on the check, and limit each later order to what its own combined limit leaves. Ordinary orders (creditor, consumer debt, student loan): nothing more once 25% or more has already been taken. Support: total taken may not pass 50% to 65%, as the order states. Count tax levies that come first toward the total, as example (i) in 29 CFR 870.11(b)(2) does. Read the Washington rules for several creditor writs and for child support before coding. They were not checked in this audit.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
 - **Where:** `src/lib/payroll/pay-run-store.ts:186` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1738,11 +1738,11 @@
 - **Status:** OPEN
 
 ### GW-117 — The Social Security wage limit defaults to 2026 when the year is not passed
-- **Where:** `src/lib/payroll/ytd-core.ts:0` · `OASDI_WAGE_BASE_2026_CENTS`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.
 - **Why it matters:** A forgotten argument in January gives last year's limit with no error.
 - **Recommendation:** Make the year a required argument.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2045)
 
 ### GW-118 — One cannabis sale line is in no file and in no held list
 - **Where:** `src/lib/compliance/ccrs-batch.ts`. Fix card: `bible/24-ccrs-audit.md`.

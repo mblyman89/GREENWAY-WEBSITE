@@ -560,9 +560,8 @@
     "title": "Sales tax goes to 9.4% on 1/1/2027 and the rate is written into the code as 9.3%",
     "status": "FIXED (PR #2044, 85714ed)",
     "anchors": [
-      "src/lib/orders/order-pricing-core.ts#LOCAL_CITY_SALES_TAX_BPS",
-      "src/lib/accounting/sale-journal-core.ts#SALES_TAX_BPS",
-      "src/lib/accounting/sale-journal-core.ts#CANNABIS_INCLUSIVE_BPS",
+      "src/lib/orders/order-pricing-core.ts",
+      "src/lib/accounting/sale-journal-core.ts",
       "src/lib/pos/receipt-tax-core.ts",
       "src/lib/reports/tax-base-core.ts",
       "src/lib/reports/tax.ts#getTaxSettings",
@@ -651,12 +650,12 @@
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
     "title": "Federal unemployment tax (FUTA) is calculated about nine times too high",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/payroll/payroll-withholding-core.ts#computeFutaForPeriod",
       "src/lib/payroll/payroll-withholding-core.ts#FUTA_MAX_CREDIT_MILLI_PCT",
       "src/lib/payroll/payroll-tax-authorities.ts#IRC_3302_FUTA_CREDIT",
-      "src/lib/payroll/payroll-withholding-guidance-core.ts#Your FUTA credit under section 3302"
+      "src/lib/payroll/payroll-withholding-guidance-core.ts"
     ],
     "what": "The code gives a credit equal to the state rate actually paid (0.40%). The law gives the credit as if the employer paid the highest state rate or 5.4%, whichever is lower. With state tax paid on time the credit is 5.4% and the net tax is 0.6%.",
     "why": "Each employee would show $392.00 a year instead of $42.00. For nine people that is $3,528.00 instead of $378.00, booked as an expense and deposited. It would not match Sage or Form 940.",
@@ -944,11 +943,11 @@
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
     "title": "A salaried person is paid $0.00 with no warning",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/payroll/timesheet-core.ts#SALARY_WITH_PUNCHES",
       "src/lib/payroll/timesheet-core.ts#computePeriodHours",
-      "src/lib/payroll/pay-run-store.ts#grossWagesCents: hours?.grossCents"
+      "src/lib/payroll/pay-run-store.ts"
     ],
     "what": "The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.",
     "why": "An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.",
@@ -968,7 +967,7 @@
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
     "title": "The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/accounting/payroll-posting-service.ts#readAllocations",
       "src/lib/accounting/payroll-posting-core.ts#PayrollPostingRefusal",
@@ -1380,7 +1379,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The WA Cares exemption is ignored",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/payroll/pay-run-core.ts#employeeClaimsWaCaresExemption",
       "src/lib/payroll/pay-run-core.ts#waCaresExemptionApprovalDocumentId"
@@ -1444,7 +1443,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The W-2 Social Security check only works for 2026",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/payroll/form-w2-core.ts#box4CeilingCentsFor",
       "src/lib/payroll/ytd-core.ts"
@@ -1757,9 +1756,9 @@
     "severity": "LOW",
     "chapter": "21-payroll-audit.md",
     "title": "The Social Security wage limit defaults to 2026 when the year is not passed",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
-      "src/lib/payroll/ytd-core.ts#OASDI_WAGE_BASE_2026_CENTS"
+      "src/lib/payroll/ytd-core.ts"
     ],
     "what": "The year-to-date helper has `wageBaseCents = OASDI_WAGE_BASE_2026_CENTS` as its default argument.",
     "why": "A forgotten argument in January gives last year's limit with no error.",
@@ -2035,7 +2034,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Two garnishments on one paycheck can take more than the legal limit",
-    "status": "OPEN",
+    "status": "FIXED (PR #2045)",
     "anchors": [
       "src/lib/payroll/garnishment-core.ts",
       "src/lib/payroll/net-pay-core.ts",
