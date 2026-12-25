@@ -44,6 +44,8 @@
  */
 import "server-only";
 
+import { readAll } from "@/lib/accounting/vendor-rule-store";
+
 import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -353,7 +355,8 @@ export type TimesheetComputation = {
 };
 
 /**
- * Compute the hours for every active employee in a pay period.
+ * Compute the hours for every active employee in a pay period, and for anyone
+ * who left during it.
  *
  * PROPOSES. WRITES NOTHING. Standing rule 63c: automatic, with approval gates.
  * This function is the "automatic" half - it does the arithmetic nobody should
@@ -385,8 +388,7 @@ export async function computeTimesheetForPeriod(
 
   const { data: empData, error: empErr } = await admin
     .from("employees")
-    .select("id, full_name, flsa_status")
-    .eq("active", true)
+    .select("id, full_name, flsa_status, active")
     .order("full_name", { ascending: true });
   if (empErr) {
     return {
@@ -395,7 +397,6 @@ export async function computeTimesheetForPeriod(
       message: `Could not read the employee list: ${empErr.message}`,
     };
   }
-  const employees = (empData ?? []) as unknown as EmployeeRow[];
 
   const { data: payData, error: payErr } = await admin
     .from("employee_pay")
@@ -441,23 +442,34 @@ export async function computeTimesheetForPeriod(
   // then started losing hours in March. The engine already assigns punches to
   // days with pacificDayKey (DST-aware); the query bound must agree with the
   // engine or the two disagree twice a year.
-  const { data: punchData, error: punchErr } = await admin
-    .from("time_punches")
-    .select("id, employee_id, punch_kind, clock_in_at, clock_out_at, minutes")
-    .gte("clock_in_at", pacificWallTimeToUtcISO(period.start_date, "start"))
-    .lt("clock_in_at", pacificWallTimeToUtcISO(nextDay(period.end_date), "start"))
-    .order("clock_in_at", { ascending: true });
-  if (punchErr) {
+  const punches = await readAll<PunchRow>("the time punches", (from, to) =>
+    admin
+      .from("time_punches")
+      .select("id, employee_id, punch_kind, clock_in_at, clock_out_at, minutes")
+      .gte("clock_in_at", pacificWallTimeToUtcISO(period.start_date, "start"))
+      .lt("clock_in_at", pacificWallTimeToUtcISO(nextDay(period.end_date), "start"))
+      .order("clock_in_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  if (!punches.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the time punches: ${punchErr.message}`,
+      message: punches.error,
     };
   }
 
+  // GW-133: somebody who left during the period is still owed the hours worked
+  // (RCW 49.48.010), so anyone with a punch counts, active or not.
+  const clockedIn = new Set(punches.value.map((p) => p.employee_id));
+  const employees = ((empData ?? []) as unknown as (EmployeeRow & { active: boolean })[]).filter(
+    (e) => e.active || clockedIn.has(e.id),
+  );
+
   const punchesByEmployee = new Map<string, RawPunch[]>();
   const mappingRefusals = new Map<string, TimesheetRefusal[]>();
-  for (const row of (punchData ?? []) as unknown as PunchRow[]) {
+  for (const row of punches.value) {
     const mapped = toRawPunch(row);
     if (!mapped.ok) {
       const list = mappingRefusals.get(row.employee_id) ?? [];
@@ -489,7 +501,7 @@ export async function computeTimesheetForPeriod(
     }
   }
   const breakFlags = dayBreakFlags(
-    ((punchData ?? []) as unknown as PunchRow[])
+    punches.value
       .filter((r) => r.clock_in_at)
       .map(
         (r): BreakPunch => ({

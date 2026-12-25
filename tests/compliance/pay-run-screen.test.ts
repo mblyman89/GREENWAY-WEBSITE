@@ -125,6 +125,19 @@ function loaded(over: Partial<Extract<PayRunLoadResult, { ok: true }>> = {}) {
     periodStatus: "planned" as const,
     result: result(),
     unreadableW4EmployeeIds: [],
+    sick: {
+      paidByEmployeeId: new Map(),
+      statementByEmployeeId: new Map(),
+      workedHundredthHoursByEmployeeId: new Map(),
+      policy: {
+        accrualHundredthMinutesPerHour: 150,
+        carryoverCapMinutes: 2400,
+        usableAfterDays: 90,
+        usageIncrementMinutes: null,
+        verificationAfterDays: 3,
+        verificationRequired: false,
+      },
+    },
     ...over,
   };
 }

@@ -346,7 +346,10 @@ describe("EAMS confirmation preview — the assembled view", () => {
   it("totals the wage table to the figure ESD printed", () => {
     expect(view.totalWages).toBe("$61,531.21");
     expect(view.totalEmployees).toBe(Q1_HEADCOUNT);
-    expect(view.totalHours).toBe(Q1_HOURS);
+    // GW-132: the printed total is the sum of the rows, so the two rows here plus the other nine people.
+    const others = { subjectId: "others", displayName: "Nine more people", wagesCents: 0, hours: Q1_HOURS - 451 - 490 };
+    const full = buildEamsConfirmation({ ...BASE_INPUT, ret: { ...Q1_RETURN, wageDetail: [...Q1_RETURN.wageDetail, others] } });
+    expect(full.totalHours).toBe(Q1_HOURS);
   });
 });
 

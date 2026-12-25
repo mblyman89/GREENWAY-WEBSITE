@@ -678,7 +678,7 @@
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
     "title": "Sick leave is never earned automatically, and approved sick leave is never paid",
-    "status": "OPEN",
+    "status": "FIXED (PR #0000, pending)",
     "anchors": [
       "src/lib/payroll/sick-leave-core.ts#accrueForPeriod",
       "src/lib/payroll/sick-leave-store.ts#decideRequest",
@@ -688,19 +688,20 @@
     "what": "`accrueForPeriod` is written and tested but nothing calls it, so no accrual rows are ever saved. Approving a request writes the time used to the sick leave ledger, but the pay run never reads it, so the hours are not on the paycheck.",
     "why": "WAC 296-128-620(1) (opened 12/25) requires at least one hour for every 40 worked, a statement of the balance each month, and payment at the normal rate. A denied or unpaid claim is an L&I complaint.",
     "proof": "Call search 12/25: the only occurrence of `accrueForPeriod(` outside tests is its definition. No reference to sick leave in the pay run files.",
-    "touches": "Overtime must ignore sick hours. Wages, taxes and the COGS split must include them.",
+    "touches": "Overtime must ignore sick hours. Wages, taxes and the COGS split must include them. There is no button that voids a posted pay run today, so nothing to undo yet; when one is built it must clear both.",
     "fix": [
       "When a pay run is finalized, write one accrual row per employee from that period's worked hours. Key it by run and employee so it can run twice safely.",
       "Add approved, unpaid sick time to the pay run as its own earning line, and mark the request paid with the run id.",
       "Undo both if the run is voided.",
       "Load opening balances from Sage before the first run.",
-      "Print the balance on the pay statement."
+      "Print the balance on the pay statement.",
+      "Built 12/25: a payday owes every approved day not yet paid, from the first pay period this system pays (12/21/2026). Days are stamped with the pay period before the books are touched, so a retry never pays twice. Accrual rows have one id per person per period."
     ],
     "tests": [
       "80 hours worked gives 120 minutes accrued, once, even if finalized twice.",
       "Approved 8 hours appears on the next paycheck and never on a second one."
     ],
-    "owner": "Send the sick leave balances from Sage as of 12/31."
+    "owner": "On Sick Leave Balances: press Save on the rules, and enter each person's opening balance from Sage as of 12/20."
   },
   {
     "id": "GW-072",
@@ -2087,7 +2088,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The Washington quarterly return refuses any quarter with a part hour in it",
-    "status": "OPEN",
+    "status": "FIXED (PR #0000, pending)",
     "anchors": [
       "src/lib/payroll/wa-quarterly-core.ts#buildWaQuarter",
       "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter"
@@ -2097,10 +2098,30 @@
     "proof": "Read of `validateWaQuarterRequest` 12/25: it refuses when `Number.isInteger(s.hours)` is false. The hours come from punches kept to a hundredth of an hour. ESD's own file instructions say to round hours up to the next whole number, and the ESD upload file already does.",
     "fix": [
       "Report each person's ESD hours rounded up to the next whole hour, the same as the upload file.",
-      "Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form."
+      "Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form.",
+      "Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once."
     ],
     "tests": [
       "A person with 487.35 hours is reported to ESD as 488 and the return is built."
+    ]
+  },
+  {
+    "id": "GW-133",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Somebody who leaves in the middle of a pay period is left off that pay run",
+    "status": "FIXED (PR #0000, pending)",
+    "anchors": [
+      "src/lib/payroll/timesheet-store.ts#computeTimesheetForPeriod"
+    ],
+    "what": "The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.",
+    "why": "RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.",
+    "proof": "Read of `computeTimesheetForPeriod` 12/25: the employee read had `active = true`. No live effect: this system has not paid anyone yet.",
+    "fix": [
+      "Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short."
+    ],
+    "tests": [
+      "A person who left on day 3 is on the timesheet with 3 days of hours; a person who left before the period is not."
     ]
   }
 ]

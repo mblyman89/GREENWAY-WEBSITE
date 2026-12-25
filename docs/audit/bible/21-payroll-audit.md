@@ -153,12 +153,12 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🔴 GW-071: Sick leave is never earned automatically, and approved sick leave is never paid
 
-**Status:** OPEN
+**Status:** FIXED (PR #0000, pending)
 
 **Anchors**
 
 - `src/lib/payroll/sick-leave-core.ts:383` · `accrueForPeriod`
-- `src/lib/payroll/sick-leave-store.ts:486` · `decideRequest`
+- `src/lib/payroll/sick-leave-store.ts:487` · `decideRequest`
 - `src/lib/payroll/pay-run-store.ts`
 - `src/lib/payroll/pay-run-core.ts`
 
@@ -168,7 +168,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Proof.** Call search 12/25: the only occurrence of `accrueForPeriod(` outside tests is its definition. No reference to sick leave in the pay run files.
 
-**What a fix touches.** Overtime must ignore sick hours. Wages, taxes and the COGS split must include them.
+**What a fix touches.** Overtime must ignore sick hours. Wages, taxes and the COGS split must include them. There is no button that voids a posted pay run today, so nothing to undo yet; when one is built it must clear both.
 
 **Fix**
 
@@ -177,13 +177,14 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 3. Undo both if the run is voided.
 4. Load opening balances from Sage before the first run.
 5. Print the balance on the pay statement.
+6. Built 12/25: a payday owes every approved day not yet paid, from the first pay period this system pays (12/21/2026). Days are stamped with the pay period before the books are touched, so a retry never pays twice. Accrual rows have one id per person per period.
 
 **Tests that must fail before the fix**
 
 - 80 hours worked gives 120 minutes accrued, once, even if finalized twice.
 - Approved 8 hours appears on the next paycheck and never on a second one.
 
-**Owner does.** Send the sick leave balances from Sage as of 12/31.
+**Owner does.** On Sick Leave Balances: press Save on the rules, and enter each person's opening balance from Sage as of 12/20.
 
 ---
 
@@ -223,7 +224,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/accounting/payroll-posting-service.ts:149` · `readAllocations`
+- `src/lib/accounting/payroll-posting-service.ts:150` · `readAllocations`
 - `src/lib/accounting/payroll-posting-core.ts:235` · `PayrollPostingRefusal`
 - `gl_payroll_allocations` (database)
 
@@ -467,7 +468,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:186` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:198` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -494,12 +495,12 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-132: The Washington quarterly return refuses any quarter with a part hour in it
 
-**Status:** OPEN
+**Status:** FIXED (PR #0000, pending)
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:561` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:228` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:578` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:230` · `loadWaQuarter`
 
 **What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 
@@ -511,10 +512,35 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 1. Report each person's ESD hours rounded up to the next whole hour, the same as the upload file.
 2. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form.
+3. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
 
 **Tests that must fail before the fix**
 
 - A person with 487.35 hours is reported to ESD as 488 and the return is built.
+
+---
+
+### 🟠 GW-133: Somebody who leaves in the middle of a pay period is left off that pay run
+
+**Status:** FIXED (PR #0000, pending)
+
+**Anchors**
+
+- `src/lib/payroll/timesheet-store.ts:373` · `computeTimesheetForPeriod`
+
+**What happens.** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
+
+**Why it matters.** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
+
+**Proof.** Read of `computeTimesheetForPeriod` 12/25: the employee read had `active = true`. No live effect: this system has not paid anyone yet.
+
+**Fix**
+
+1. Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
+
+**Tests that must fail before the fix**
+
+- A person who left on day 3 is on the timesheet with 3 days of hours; a person who left before the period is not.
 
 ---
 

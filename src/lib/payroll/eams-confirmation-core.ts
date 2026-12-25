@@ -607,7 +607,8 @@ export function buildEamsConfirmation(input: BuildConfirmationInput): EamsConfir
     charges,
     wageRows,
     totalEmployees: ret === null ? 0 : ret.headcount,
-    totalHours: ret === null ? 0 : ret.totalHours,
+    // The rows on this form, which include paid sick hours. L&I's total does not.
+    totalHours: ret === null ? 0 : ret.wageDetail.reduce((a, r) => a + r.hours, 0),
     /*
      * `totalEmployees` and `totalHours` are counts of rows actually present, so
      * 0 is the honest answer for an empty table — there genuinely are no rows.

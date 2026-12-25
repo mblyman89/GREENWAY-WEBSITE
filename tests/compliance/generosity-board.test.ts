@@ -134,7 +134,7 @@ describe("1 the legal minimum is the legal minimum", () => {
      * when in fact nothing is accruing at all.
      */
     expect(storeCode).toContain("let accruesAtStatutoryFloor: boolean | null = null");
-    expect(storeSrc).toContain("No accrual rate has been set yet, so nothing is accruing");
+    expect(storeSrc).toContain("No earning rate has been set yet, so nobody is earning sick leave");
   });
 
   it("the screen distinguishes all three states with different chips", () => {
@@ -457,8 +457,8 @@ describe("6 a failed read never renders as 'nobody has any leave'", () => {
      * too LOW, which is how an employee gets told they have no sick leave left
      * when they have three days. So the whole board refuses.
      */
-    expect(storeSrc).toContain("a partly-read ledger would show balances that are too low");
-    const errAt = storeCode.indexOf("if (ledgerErr)");
+    expect(storeSrc).toContain("because a partly-read ledger would show ");
+    const errAt = storeCode.indexOf("if (!ledger.ok)");
     expect(errAt).toBeGreaterThan(-1);
     const after = storeCode.slice(errAt, errAt + 400);
     expect(after).toContain("return");

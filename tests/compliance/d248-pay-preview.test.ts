@@ -11,7 +11,6 @@ import {
   buildPreviewRow,
   previewCsv,
   previewTotals,
-  sickPayEstimate,
   type PreviewLineInput,
 } from "@/lib/payroll/pay-preview-core";
 
@@ -48,7 +47,7 @@ function line(over: Partial<PreviewLineInput> = {}): PreviewLineInput {
   };
 }
 
-const HOURS = { regularHundredthHours: 4000, overtimeHundredthHours: 0, straightTimeCents: 100000, overtimePremiumCents: 0, hourlyRateMilliCents: 2500000, sickMinutes: 120, tipsCents: 4321 };
+const HOURS = { regularHundredthHours: 4000, overtimeHundredthHours: 0, straightTimeCents: 100000, overtimePremiumCents: 0, hourlyRateMilliCents: 2500000, sickMinutes: 0, sickPayCents: 0, tipsCents: 4321 };
 
 describe("D248 slice 3 - pay-preview-core", () => {
   it("passes its embedded self-tests", () => {
@@ -68,12 +67,12 @@ describe("D248 slice 3 - pay-preview-core", () => {
     expect(PREVIEW_COLUMNS.map((c) => c.key)[4]).toBe("gross");
   });
 
-  it("sick pay and tips are reported beside gross, never added", () => {
-    const r = buildPreviewRow(line(), HOURS);
-    expect(r.sickPayEstimateCents).toBe(5000);
+  // GW-071: sick pay used to sit beside gross and was never paid.
+  it("sick pay is inside gross; tips are beside it, never added", () => {
+    const r = buildPreviewRow(line(), { ...HOURS, regularHundredthHours: 3800, straightTimeCents: 95000, sickMinutes: 120, sickPayCents: 5000 });
+    expect((r.amounts.regularPay ?? 0) + (r.amounts.overtimePay ?? 0) + r.sickPayCents).toBe(100000);
     expect(r.tipsCents).toBe(4321);
     expect(r.amounts.gross).toBe(100000);
-    expect(sickPayEstimate(60, null)).toBeNull();
   });
 
   it("blocked rows carry the engine's reason and stay out of the totals", () => {

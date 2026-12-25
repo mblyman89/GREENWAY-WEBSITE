@@ -72,6 +72,7 @@ import {
   type PayrollPostingRefusal,
 } from "./payroll-posting-core";
 import { loadPayRun } from "@/lib/payroll/pay-run-store";
+import { markSickLeavePaid, saveSickLeaveEarned } from "@/lib/payroll/pay-run-sick-store";
 
 /* ═════════════════════════════════════════════════════════════════════════
  * WHAT THE SCREEN GETS BACK
@@ -416,6 +417,21 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
     return { ok: false, code: "PAYROLL_NOT_SAVED", message: saved.message, whatToDo: saved.whatToDo, refusals: [] };
   }
 
+  // GW-071. Mark the sick days paid BEFORE the entry, so they can never be on a
+  // second check. If the entry then fails, Post again: they stay on this payday.
+  if (!saved.changedSincePosted) {
+    const marked = await markSickLeavePaid(periodId, run.sick.paidByEmployeeId);
+    if (!marked.ok) {
+      return {
+        ok: false,
+        code: "PAYROLL_SICK_LEAVE_NOT_MARKED",
+        message: `The paid sick leave on this payroll could not be marked as paid, so nothing was posted: ${marked.message}`,
+        whatToDo: "Open the pay run again and press Post again. It will not pay the same sick day twice.",
+        refusals: [],
+      };
+    }
+  }
+
   // THE SESSION CLIENT. See the header — the admin client would make
   // auth.uid() null and is_owner() false, and the RPC would refuse.
   const supabase = await createBooksClient();
@@ -454,6 +470,17 @@ export async function postPayrollRun(periodId: string): Promise<PayrollPostOutco
     const rebuilt = await rebuildYtdFromLines(saved.employeeIds, Number(run.payDateIso.slice(0, 4)));
     if (!rebuilt.ok) {
       extra.push(`The entry IS in the books, but the year-to-date totals were not updated: ${rebuilt.message} Press Post again: it will not post twice.`);
+    }
+    const earned = await saveSickLeaveEarned({
+      periodId,
+      periodLabel: run.periodLabel,
+      periodEnd: run.periodEndDate,
+      policy: run.sick.policy,
+      workedHundredthHours: run.sick.workedHundredthHoursByEmployeeId,
+      actorId: session.profile.id,
+    });
+    if (!earned.ok) {
+      extra.push(`The entry IS in the books, but the sick leave these hours earned was not saved: ${earned.message} Fix that and press Post again: it will not post twice.`);
     }
   }
 

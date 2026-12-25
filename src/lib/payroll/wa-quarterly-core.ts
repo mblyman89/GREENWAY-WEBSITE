@@ -146,8 +146,25 @@ export type WaQuarterSubject = {
   readonly esdTaxableWagesCents: number;
   /** Wages still under the PFML cap, which is the Social Security base by RCW 50A.10.030(4). */
   readonly pfmlTaxableWagesCents: number;
+  /** Whole hours WORKED. This is what L&I charges on. */
   readonly hours: number;
+  /**
+   * Whole hours for ESD: worked plus paid sick leave (WAC 192-310-040). Left out
+   * when nobody was paid sick leave, and then it is the same as `hours`.
+   */
+  readonly esdHours?: number;
 };
+
+/** The hours ESD is told about one person. */
+export const hoursForEsd = (s: WaQuarterSubject): number => s.esdHours ?? s.hours;
+
+/**
+ * GW-132. Hundredths of an hour to the whole hours both agencies take, once, on
+ * the quarter total. ESD: "round up to the next higher whole number". L&I takes
+ * "no decimals" and prints no rounding rule, so it is rounded the same way: up,
+ * never under-reporting an hour. It costs at most one hour a person a quarter.
+ */
+export const wholeHours = (hours: number): number => Math.ceil(hours);
 
 /**
  * The rates, all read from the dated registry by the caller.
@@ -344,7 +361,7 @@ export type WaQuarterReturn = {
    * differ from the taxable figure the tax was charged on.
    */
   readonly subjectsEsdTaxableCents: number;
-  /** The hour count the L&I premium is charged on, and which the 5208B must also show. */
+  /** Hours worked, which the L&I premium is charged on. The 5208B adds paid sick hours. */
   readonly totalHours: number;
   readonly headcount: number;
   readonly lines: readonly WaQuarterLine[];
@@ -418,15 +435,15 @@ export function validateWaQuarterRequest(req: WaQuarterRequest): readonly WaQuar
         fix: "Correct the timesheet for the quarter. Hours drive the L&I premium directly.",
       });
     }
-    if (!Number.isInteger(s.hours)) {
+    if (!Number.isInteger(s.hours) || !Number.isInteger(hoursForEsd(s))) {
       refusals.push({
         code: "FRACTIONAL_HOURS",
         subjectId: s.subjectId,
-        because: `${s.displayName} has ${s.hours} hours, which is not a whole number.`,
+        because: `${s.displayName} has ${Number.isInteger(s.hours) ? hoursForEsd(s) : s.hours} hours, which is not a whole number.`,
         fix:
-          "Both ESD and L&I collect whole hours for this employer. A fraction means hours were " +
-          "averaged or split somewhere upstream; round at the timesheet, where the decision is " +
-          "visible, rather than here.",
+          "Both ESD and L&I collect whole hours. They are rounded up once, on the quarter total, " +
+          "before they reach this return, so a fraction here is a fault in the program. Tell your " +
+          "developer; do not change a time card for it.",
       });
     }
     if (s.esdTaxableWagesCents > s.wagesCents) {
@@ -453,7 +470,7 @@ export function validateWaQuarterRequest(req: WaQuarterRequest): readonly WaQuar
           "figure is at most the total. Check the year-to-date figures feeding this quarter.",
       });
     }
-    if (s.wagesCents > 0 && s.hours === 0) {
+    if (s.wagesCents > 0 && hoursForEsd(s) === 0) {
       refusals.push({
         code: "WAGES_WITHOUT_HOURS",
         subjectId: s.subjectId,
@@ -700,7 +717,8 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
     shownAs:
       `${totalHours.toLocaleString("en-US")} hours. This is the 'unit of exposure' of WAC ` +
       `296-17-31021(1): workers' compensation is charged on time at work, not on pay, so wages ` +
-      `play no part in this return. The same hour count appears on the 5208B wage detail.`,
+      `play no part in this return. Each person is rounded up to a whole hour. The 5208B ` +
+      `wage detail also counts paid sick hours, so it can be higher.`,
   });
   lines.push({
     id: "lni-employee",
@@ -750,7 +768,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
     subjectId: s.subjectId,
     displayName: s.displayName,
     wagesCents: s.wagesCents,
-    hours: s.hours,
+    hours: hoursForEsd(s),
   }));
 
   /* ---- Whose money, in total -------------------------------------------- */
