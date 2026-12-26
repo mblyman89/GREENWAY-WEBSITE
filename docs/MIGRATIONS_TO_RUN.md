@@ -4615,6 +4615,7 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Why:** the reports you uploaded from Sage are files. This gives every line of them a row, so opening balances and vendor bills can be checked against Sage. Running it loads nothing. Only the owner can read the rows. Social Security numbers are refused.
 
 1. Run `supabase/migrations/0404_sage_records.sql`.
+   **Run live 12/25/2026 (Pacific).** 4 of 4 checks ok, 20 uploads before and after.
 2. Go to Books, Sage Bridge, tab 2, and press "Load every line into the database".
 
 **Verify:** the last result shows four rows, all `ok = true`. After step 2 each report says "In the database".

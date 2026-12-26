@@ -72,6 +72,8 @@ import { buildCutoverChecklist, checklistProgress, type ChecklistStatus } from "
 import { readYearEndPreview } from "@/lib/accounting/year-end-step-service";
 import { YEAR_END_PHRASE } from "@/lib/accounting/year-end-step-core";
 import { listSageUploads } from "@/lib/accounting/sage-helper";
+import { readSageOpeningMap } from "@/lib/accounting/sage-opening-map";
+import { SageOpeningSection } from "./sage-opening-section";
 import { listLoans } from "@/lib/loans/loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -180,6 +182,9 @@ export default async function ConversionPage({
   const review = rowsResult.ok
     ? reviewOpeningBalances(rowsResult.data.map(toOpeningRow))
     : null;
+
+  // I-02: Sage's trial balance beside the document that proves each amount.
+  const sageOpening = await readSageOpeningMap(entity, sageUploads);
 
   // BA-7: the Sage → Greenway checklist, every status read from live data.
   const liveRows = rowsResult.ok ? rowsResult.data.filter((r) => r.status !== "excluded") : [];
@@ -506,12 +511,21 @@ export default async function ConversionPage({
         </section>
       )}
 
+      {rowsResult.ok && (
+        <SageOpeningSection
+          view={sageOpening}
+          entity={entity}
+          staged={liveRows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.account_code]: (m[r.account_code] ?? 0) + r.amount_cents }), {})}
+          locked={liveRows.some((r) => r.status === "posted")}
+        />
+      )}
+
       {/* BK8: THE WORKSHEET DOORS ------------------------------------------ */}
       {rowsResult.ok && (
         <section id="worksheet" className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
           <h2 className="text-base font-semibold text-white">Enter the worksheet</h2>
           <p className="text-sm text-white/55">
-            One row per balance-sheet account from the Sage trial balance at {openingDate}. Any
+            One row per balance-sheet account at {openingDate}, for anything not listed above. Any
             difference is plugged to 40400 Opening Balance Equity when you post.
           </p>
           <form action={stageOpeningRowAction} className="grid gap-2 sm:grid-cols-6">
