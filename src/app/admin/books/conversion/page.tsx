@@ -73,6 +73,7 @@ import { readYearEndPreview } from "@/lib/accounting/year-end-step-service";
 import { YEAR_END_PHRASE } from "@/lib/accounting/year-end-step-core";
 import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { readSageOpeningMap } from "@/lib/accounting/sage-opening-map";
+import { readSageUnpaidAgainstBank } from "@/lib/accounting/vendor-check-service";
 import { SageOpeningSection } from "./sage-opening-section";
 import { listLoans } from "@/lib/loans/loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -184,7 +185,7 @@ export default async function ConversionPage({
     : null;
 
   // I-02: Sage's trial balance beside the document that proves each amount.
-  const sageOpening = await readSageOpeningMap(entity, sageUploads);
+  const [sageOpening, sagePaid] = await Promise.all([readSageOpeningMap(entity, sageUploads), entity === "greenway" ? readSageUnpaidAgainstBank() : null]);
 
   // BA-7: the Sage → Greenway checklist, every status read from live data.
   const liveRows = rowsResult.ok ? rowsResult.data.filter((r) => r.status !== "excluded") : [];
@@ -514,6 +515,7 @@ export default async function ConversionPage({
       {rowsResult.ok && (
         <SageOpeningSection
           view={sageOpening}
+          paid={sagePaid}
           entity={entity}
           staged={liveRows.reduce<Record<string, number>>((m, r) => ({ ...m, [r.account_code]: (m[r.account_code] ?? 0) + r.amount_cents }), {})}
           locked={liveRows.some((r) => r.status === "posted")}

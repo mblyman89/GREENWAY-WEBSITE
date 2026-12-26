@@ -62,6 +62,7 @@ import { bankPairPayerRef, bankPairTransaction, COMPANY_NAME, type RelatedPair }
 import { submitTemplated } from "@/lib/accounting/posting-core";
 import { formatCents } from "@/lib/accounting/bank-match-core";
 import { PAYMENT_REF_PREFIX, parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
+import { checkRef } from "@/lib/accounting/vendor-check-core";
 import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
 import {
   asRuleEntity,
@@ -433,7 +434,7 @@ export type Loaded<T> = { readonly ok: true; readonly value: T } | { readonly ok
 /** Which of these bank lines already have an entry, or are matched to one. */
 export async function alreadyExplained(db: Admin, transactionIds: readonly string[]): Promise<Loaded<Set<string>>> {
   try {
-    const refs = transactionIds.flatMap((id) => [id, `card-payment:${id}`, `cash-withdrawal:${id}`]);
+    const refs = transactionIds.flatMap((id) => [id, `card-payment:${id}`, `cash-withdrawal:${id}`, checkRef(id)]);
     const filed = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) => {
       const { data, error } = await db
         .from("gl_journals")
@@ -481,7 +482,7 @@ export async function alreadyExplained(db: Admin, transactionIds: readonly strin
     const paid = payroll.flatMap((r) => parsePaymentRef(r.source_ref)?.transactionId ?? []);
     return {
       ok: true,
-      value: new Set([...paid, ...pairs.flatMap((p) => bankPairTransaction(p.source_ref) ?? []), ...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal):/, "")), ...matched.map((m) => m.transaction_id)]),
+      value: new Set([...paid, ...pairs.flatMap((p) => bankPairTransaction(p.source_ref) ?? []), ...filed.map((f) => f.source_ref.replace(/^(card-payment|cash-withdrawal|check-paid):/, "")), ...matched.map((m) => m.transaction_id)]),
     };
   } catch (e) {
     return { ok: false, error: `Could not read ${e instanceof Error ? e.message : "what is already filed"}` };

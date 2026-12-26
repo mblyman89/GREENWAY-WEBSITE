@@ -1376,7 +1376,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Paper checks cannot be matched to the bills they pay",
-    "status": "OPEN",
+    "status": "FIXED (PR #2077); payments typed on the print-checks page are still dated by the day they were typed, and none exist yet",
     "anchors": [
       "src/lib/accounting/vendor-payment-service.ts#draftVendorPayment",
       "src/lib/accounting/vendor-payment-service.ts#listVendorPaymentsForBooks"
@@ -1393,7 +1393,7 @@
       "One check pays two bills: both closed, payables down by the check.",
       "A check typed 1/3 with date 12/30 posts in December."
     ],
-    "owner": "Export the Sage check register for 11/1 to 12/31 before closing Sage."
+    "owner": "Open Vendor payments, file the suggested checks, then pick the bills for the rest. Approve the drafts."
   },
   {
     "id": "GW-100",

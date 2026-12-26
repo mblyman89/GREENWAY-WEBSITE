@@ -25,6 +25,7 @@ import "server-only";
 import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createBooksClient } from "@/lib/supabase/books-client";
 import { BANK_PAIR_PAYER_LIKE, bankPairTransaction } from "@/lib/accounting/related-company-core";
+import { checkRefTransaction } from "@/lib/accounting/vendor-check-core";
 import { parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
 import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type ExplainedLine, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
 
@@ -57,6 +58,8 @@ export function eventKindForSourceRef(ref: string): { txn: string; kind: (typeof
   // Cash taken out of the bank into the store's own safe (owner Q3, BA-5):
   // money moving between two of the store's own cash homes, not a payment.
   if (ref.startsWith("cash-withdrawal:")) return { txn: ref.slice(16), kind: "own_transfer" };
+  const check = checkRefTransaction(ref);
+  if (check) return { txn: check, kind: "vendor_payment" };
   const paidFor = bankPairTransaction(ref);
   if (paidFor) return { txn: paidFor, kind: "vendor_payment" };
   const pay = parsePaymentRef(ref);

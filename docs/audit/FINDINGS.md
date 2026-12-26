@@ -1222,7 +1222,7 @@
 - **What:** The vendor payment door books payments made in the app. The store pays most vendors by check from Sage, so there is no payment record. The door also dates a payment by when it was typed, not by the check date.
 - **Why it matters:** Unpaid bills in the books will show about $178,000 as still owed, most of it already paid.
 - **Recommendation:** Add 'this check paid these bills' to the bank line: pick the vendor, tick the bills, post to accounts payable. Checks for bills before 11/1 go to the opening payables balance. Date the entry by the check date, or the clearing date if unknown. Never by created_at. Import the Sage check register once to fill the payee for the 115.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2077); payments typed on the print-checks page are still dated by the day they were typed, and none exist yet
 
 ### GW-100 — The WA Cares exemption is ignored
 - **Where:** `src/lib/payroll/pay-run-core.ts:642` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:641` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
@@ -1302,7 +1302,7 @@
 - **Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
 
 ### GW-115 — The known unbooked bank lines since 11/1
-- **Where:** `src/lib/accounting/bank-expense-service.ts:172` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:434` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-service.ts:173` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:435` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 - **Why it matters:** Each of these is a real transaction missing from the books.
 - **Recommendation:** Work through the list with the owner after the fixes. `alreadyExplained` ignores whether the linked entry was reversed. After a reversal the line looks explained forever. Add the reversed filter its payroll twin already has.
