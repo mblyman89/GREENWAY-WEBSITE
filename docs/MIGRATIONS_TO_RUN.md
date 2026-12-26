@@ -4548,3 +4548,14 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Run on 12/25/2026 with the owner's approval:** both rows said `ok = true`. All 10 pay records and every W-4 were the same before and after.
 
 **Rollback:** `supabase/rollbacks/0398_dated_pay_rates.rollback.sql`. Rates already saved stay on file.
+
+## TAX-1 — 0399 — Past tax records
+
+**Why:** your old returns had no private place, and nothing to compare the new books with. This makes the private vault and two tables. It changes no data.
+
+1. Run `supabase/migrations/0399_tax_records.sql`.
+2. Open Accounting → Past Tax Records.
+
+**Verify:** the last result shows three rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0399_tax_records.rollback.sql` turns the screen off. The files and figures stay.

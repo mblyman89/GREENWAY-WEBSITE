@@ -379,8 +379,12 @@ const ZERO_BOX_14: BoxFourteenTotals = {
  */
 export function boxFourteenEntries(
   t: BoxFourteenTotals,
+  healthPremiumCents = 0,
 ): readonly { readonly label: string; readonly amountCents: number }[] {
   const out: { label: string; amountCents: number }[] = [];
+  // Box 14 only NAMES the premium. The engine has already put it in box 1,
+  // which is what lets the shareholder deduct it (IRS Notice 2008-1).
+  if (healthPremiumCents > 0) out.push({ label: "S CORP HEALTH", amountCents: healthPremiumCents });
   if (t.pfmlEmployeeCents > 0) {
     out.push({ label: "WA PFML", amountCents: t.pfmlEmployeeCents });
   }
@@ -826,7 +830,7 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
         // arrangement, so there is no table to read. An empty array is a
         // statement about the world, not a hole.
         box12: [],
-        box14: boxFourteenEntries(b14),
+        box14: boxFourteenEntries(b14, premiums.get(e.id) ?? 0),
         // Box 13. All three are false because Greenway has no retirement plan,
         // no statutory employees and no third-party sick pay arrangement, and
         // nothing in this schema records any of the three. When one becomes

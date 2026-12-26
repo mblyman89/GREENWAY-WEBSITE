@@ -44,6 +44,13 @@ export async function loadAnnualComparisons(year: number, form: AnnualForm): Pro
   return { ok: true, bySource };
 }
 
+/** Every year's filed 940 and W-3 totals, for the past tax records screen. Throws when the read fails. */
+export async function loadAnnualFiled(): Promise<{ year: number; form: AnnualForm; figures: AnnualFigures }[]> {
+  const { data, error } = await createSupabaseAdminClient().from("annual_form_comparisons").select("tax_year, form, figures").eq("source", "filed").order("tax_year").order("form").limit(1000);
+  if (error) throw new Error(isMissingTable(error) ? ANNUAL_COMPARE_MIGRATION_MISSING : `The filed 940 and W-3 totals could not be read: ${short(error)}`);
+  return ((data ?? []) as { tax_year: number; form: AnnualForm; figures: unknown }[]).map((r) => ({ year: r.tax_year, form: r.form, figures: parseAnnualFigures(r.form, r.figures) }));
+}
+
 export async function saveAnnualComparison(year: number, form: AnnualForm, source: AnnualSource, figures: AnnualFigures, actorId: string): Promise<void> {
   if (!isSupabaseServiceConfigured) throw new Error("The database is not configured.");
   const { error } = await createSupabaseAdminClient()
