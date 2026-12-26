@@ -4573,3 +4573,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Run on 12/25/2026 with the owner's approval:** all three rows said `ok = true`. The switch is off.
 
 **Rollback:** `supabase/rollbacks/0400_tip_switch.rollback.sql` turns the switch off and locks it. The history stays.
+
+## GW-155 — 0401 — Lunch choices
+
+**Why:** you asked for a switch for staff who want to work through lunch. This makes the place it is saved. It turns nothing on.
+
+1. Run `supabase/migrations/0401_lunch_choices.sql`.
+
+**Verify:** the last result shows three rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0401_lunch_choices.rollback.sql` turns the switch off and locks it. The history stays.

@@ -1263,8 +1263,8 @@
 - **Where:** `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-core.ts:165` · `LONGEST_PUNCH_MINUTES`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 - **Why it matters:** WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.
-- **Recommendation:** Warn the employee and manager at 4.5 hours. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
-- **Status:** PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open
+- **Recommendation:** Warn the employee and manager at 4.5 hours, unless the person asked to work through lunch. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer, unless the person asked to work through lunch. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it. Done 12/25: each person's request to work through lunch is recorded, with a form to sign (GW-155).
+- **Status:** PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
 - **Where:** `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:441` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:343` · `readCannabisCategorySet`. Fix card: `bible/22-taxes.md`.
@@ -1358,7 +1358,7 @@
 - **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
-- **Where:** `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 - **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
 - **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
@@ -1379,7 +1379,7 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-140 — Hours are paid at today's rate, not the rate on the day worked
-- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 - **Recommendation:** Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398). Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
@@ -1454,6 +1454,13 @@
 - **Why it matters:** Federal law has staff report tips of $20 or more a month to the store in writing by the 10th of the next month (26 USC 6053(a)). The store then withholds tax and pays its own 7.65% (26 USC 3102(c), 3111). A signed paper does not change that. The IRS can bill the store its 7.65% later (26 USC 3121(q)), and can charge staff half of the unpaid tax as a penalty (26 USC 6652(b)).
 - **Recommendation:** Done: a switch on the Pay Run screen, with a start payday, a reason and a history. It starts off, and nothing changes while it is off. Done: when on, tips add to income tax, Social Security, Medicare and both unemployment taxes. They stay out of Paid Leave, WA Cares, gross pay and take-home pay. Done: when on, a pay run with a missing tip count stops. It never uses zero. Done: a monthly tip report on the Tip Tracker for each person to check and sign.
 - **Status:** FIXED, OFF BY OWNER'S CHOICE: the switch is built and starts off
+
+### GW-155 — Staff agreed to work through lunch, but nothing recorded who agreed
+- **Where:** `src/lib/staffing/lunch-choice-core.ts:39` · `worksThroughLunch`; `src/lib/staffing/lunch-choice-store.ts`; `src/app/admin/staffing/lunch/page.tsx`; `supabase/migrations/0401_lunch_choices.sql`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The owner says all employees agreed to work through lunch. The agreement was only spoken, so every long shift showed as a missed lunch.
+- **Why it matters:** Washington allows it when the employee and the employer both agree, and the employee can end it at any time. L&I recommends a written request (WAC 296-126-092; L&I policy ES.C.6.1 question 8). Without a record the store has to prove it from memory. The paid 10-minute rest breaks can never be given up (question 9).
+- **Recommendation:** Done: a store switch and one choice per person, each with a first day, a note and a history. Both must be on. No choice can be made for past days. Done: only the owner can turn a lunch off. A manager can turn one back on, because that is the employee's right. Done: a request form for each person to print and sign. Done: the no-lunch warnings leave out people who asked, on all six screens. A lunch under 30 minutes and an open break still show. Pay is not touched.
+- **Status:** FIXED: the switch is built and starts off
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1927,7 +1934,7 @@
 - **Status:** OPEN
 
 ### GW-148 — Some payroll screens hid a read that failed, or left out people who left
-- **Where:** `src/lib/payroll/timesheet-store.ts:614` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:615` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet progress panel hid a failed calculation. A failed read of a break reason was ignored. The time card page read active employees only and did not read in pages. The time clock treated a failed check for an open shift as no open shift, so it could have opened a second one. The bank file list treated a failed read as no file.
 - **Why it matters:** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
 - **Recommendation:** Each screen now says in words what it could not read. The clock refuses to punch until it can check for an open shift. Time cards include people who left but worked in the period, and read in pages. The search for a live bank file, and the list of payrolls, stop on a failed read.

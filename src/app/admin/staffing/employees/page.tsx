@@ -77,6 +77,9 @@ export default async function EmployeesPage({
             <Link href={`${BASE}/hours`}>
               <Button variant="neutral" size="sm">Hours</Button>
             </Link>
+            <Link href={`${BASE}/lunch`}>
+              <Button variant="neutral" size="sm">Lunch breaks</Button>
+            </Link>
             <Link href={`${BASE}/handbook`}>
               <Button variant="neutral" size="sm">Handbook</Button>
             </Link>

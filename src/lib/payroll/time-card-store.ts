@@ -16,6 +16,7 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pacificDayKey, pacificParts, pacificToday, pacificWallTimeToUtcISO, addPacificDays } from "@/lib/reports/timezone";
 import { periodWindowBounds } from "@/lib/payroll/period-picker-core";
 import { BREAK_FLAG_TEXT, dayBreakFlags } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 import { computeTimesheetForPeriod, loadPayPeriod, type PayPeriodRow } from "@/lib/payroll/timesheet-store";
 import type { WeekdayIndex } from "@/lib/payroll/timesheet-core";
 import {
@@ -122,7 +123,7 @@ export async function loadTimeCards(periodId: string, admin: Admin = createSupab
 
   // Meal-break flags (WAC 296-126-092) - advisory, same function the pay engine uses.
   const flagsByEmp = new Map<string, CardFlag[]>();
-  for (const f of dayBreakFlags(
+  for (const f of await dropAgreedLunches(dayBreakFlags(
     punches.map((p) => ({
       employeeId: p.employeeId,
       kind: p.kind,
@@ -130,7 +131,7 @@ export async function loadTimeCards(periodId: string, admin: Admin = createSupab
       clockInIso: p.clockInIso,
       clockOutIso: p.clockOutIso,
     })),
-  )) {
+  ))) {
     const list = flagsByEmp.get(f.employeeId) ?? [];
     list.push({ day: f.day, code: f.code, label: BREAK_FLAG_TEXT[f.code].label, detail: f.detail });
     flagsByEmp.set(f.employeeId, list);

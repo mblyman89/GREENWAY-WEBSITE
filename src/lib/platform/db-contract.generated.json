@@ -212,6 +212,7 @@
     "loyalty_redemptions",
     "loyalty_signups",
     "loyalty_tiers",
+    "lunch_choices",
     "manifest_documents",
     "manifest_events",
     "manual_loan_payments",

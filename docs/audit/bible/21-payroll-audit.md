@@ -67,6 +67,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | Legal names reach the W-2 | Setup threw them away | code, live counts; `gw149-w2-names.test.ts` | **Fixed** GW-149 |
 | Owner's health premium | No screen to enter it | code, live counts, Notice 2008-1 | **Fixed** GW-150 |
 | 2026 W-2 boxes | Codes TT and TP are filled in from the pay runs. Box 14b is still missing | 2026 IRS instructions, code; `tip-switch.test.ts` | **Finding** GW-151 |
+| Working through lunch | Allowed when the employee asks and the owner agrees. Now recorded per person, off to start | WAC 296-126-092; L&I ES.C.6.1; `lunch-choice.test.ts` | **Fixed** GW-155 |
 | Cash tips | Counted, not taxed on the paycheck. A switch now does it, off by the owner's choice | 26 USC 6053(a), 3121(q); `tip-switch.test.ts` | **Fixed** GW-154 |
 | 2027 minimum wage | 4 of 8 hourly rates are below $17.73. The pay run now stops on them | `s7_pay` | **Finding** GW-104, GW-138 |
 | Hours approved before posting | Not asked | code | **Finding** GW-136 |
@@ -588,7 +589,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-105: Long shifts show almost no meal breaks, and some punches are clearly wrong
 
-**Status:** PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open
+**Status:** PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open
 
 **Anchors**
 
@@ -603,16 +604,16 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. Warn the employee and manager at 4.5 hours.
-2. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer.
-3. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it.
-4. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
+1. Warn the employee and manager at 4.5 hours, unless the person asked to work through lunch.
+2. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer, unless the person asked to work through lunch.
+3. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
+4. Done 12/25: each person's request to work through lunch is recorded, with a form to sign (GW-155).
 
 **Tests that must fail before the fix**
 
 - A 6-hour shift with no break cannot be clocked out without an answer.
 
-**Owner does.** Fix the four long punches. Remind staff to clock meals.
+**Owner does.** Fix the four long punches. Have each person who wants to skip lunch sign the form, then turn it on for them.
 
 ---
 
@@ -716,7 +717,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`
 
 **What happens.** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 
@@ -766,7 +767,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
 - `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
-- `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`
 - `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`
 - `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`
 
@@ -1072,6 +1073,39 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
+### 🟠 GW-155: Staff agreed to work through lunch, but nothing recorded who agreed
+
+**Status:** FIXED: the switch is built and starts off
+
+**Anchors**
+
+- `src/lib/staffing/lunch-choice-core.ts:39` · `worksThroughLunch`
+- `src/lib/staffing/lunch-choice-store.ts`
+- `src/app/admin/staffing/lunch/page.tsx`
+- `supabase/migrations/0401_lunch_choices.sql`
+
+**What happens.** The owner says all employees agreed to work through lunch. The agreement was only spoken, so every long shift showed as a missed lunch.
+
+**Why it matters.** Washington allows it when the employee and the employer both agree, and the employee can end it at any time. L&I recommends a written request (WAC 296-126-092; L&I policy ES.C.6.1 question 8). Without a record the store has to prove it from memory. The paid 10-minute rest breaks can never be given up (question 9).
+
+**Proof.** Both texts opened 12/25. Live 11/1 to 12/24: 207 of 257 shifts were over five hours and about 12 had a break punch.
+
+**Fix**
+
+1. Done: a store switch and one choice per person, each with a first day, a note and a history. Both must be on. No choice can be made for past days.
+2. Done: only the owner can turn a lunch off. A manager can turn one back on, because that is the employee's right.
+3. Done: a request form for each person to print and sign.
+4. Done: the no-lunch warnings leave out people who asked, on all six screens. A lunch under 30 minutes and an open break still show. Pay is not touched.
+
+**Tests that must fail before the fix**
+
+- A 7-hour shift is flagged until the store and the person both agree.
+- Nothing that works out hours or pay reads the choices.
+
+**Owner does.** Print the forms, have each person sign, then turn on the store switch and each person.
+
+---
+
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
 **Status:** FIXED (PR #2045)
@@ -1129,7 +1163,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:614` · `loadTimesheetProgress`
+- `src/lib/payroll/timesheet-store.ts:615` · `loadTimesheetProgress`
 - `src/lib/payroll/time-card-store.ts`
 - `src/app/admin/staffing/actions.ts`
 

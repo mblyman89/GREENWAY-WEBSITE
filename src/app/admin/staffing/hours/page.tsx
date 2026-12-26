@@ -21,6 +21,7 @@ import { pacificParts, pacificToday, addPacificDays } from "@/lib/reports/timezo
 import { can } from "@/lib/auth/roles";
 import { backHref } from "@/lib/admin/back-link-core";
 import { BREAK_FLAG_TEXT, dayBreakFlags } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 import {
   HoursManager,
   type HoursPunchRow,
@@ -116,7 +117,7 @@ export default async function HoursPage({
     breakNote: p.break_note ?? null,
   }));
   // D211 — meal-break checks for the day (WAC 296-126-092): flags, not blocks.
-  const flags = dayBreakFlags(
+  const flags = await dropAgreedLunches(dayBreakFlags(
     punches.map((p) => ({
       employeeId: p.employee_id,
       kind: p.punch_kind === "break" ? ("break" as const) : ("work" as const),
@@ -124,7 +125,7 @@ export default async function HoursPage({
       clockInIso: p.clock_in_at,
       clockOutIso: p.clock_out_at,
     })),
-  );
+  ));
   const nameById = new Map(punches.map((p) => [p.employee_id, p.employee_name]));
 
   const empOptions: HoursEmployeeOption[] = employees.map((e) => ({ id: e.id, name: e.full_name }));
@@ -147,7 +148,7 @@ export default async function HoursPage({
               "Use “Add missing punch” when someone forgot to clock in entirely.",
               "A reason is required on every change and is saved to the audit log.",
               "Lunch and Other breaks show as gold “break (unpaid)” rows. Use Add missing punch → Punch type to record a break someone forgot to clock (D211).",
-              "Meal-break checks below are reminders of WAC 296-126-092, not blocks.",
+              "Meal-break checks below are reminders of WAC 296-126-092, not blocks. People who asked to work through lunch (Employees, then Lunch breaks) are left out.",
             ]}
           >
             <p>All times are Pacific. Editing a punch recomputes worked minutes automatically.</p>
