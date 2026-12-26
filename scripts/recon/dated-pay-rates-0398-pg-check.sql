@@ -5,7 +5,7 @@ begin;
 \i supabase/migrations/0398_dated_pay_rates.sql
 do $$
 declare
-  e uuid; a uuid; b uuid; r jsonb; ok boolean; n integer; v_role text; per uuid;
+  e uuid; a uuid; b uuid; r jsonb; ok boolean; n integer; v_role text; per uuid; boss uuid := gen_random_uuid();
   w4 jsonb := '{"form_year":2026,"filing_status":"single_or_married_filing_separately","step2_multiple_jobs":false,"step3_annual_credit_cents":0,"step4a_other_income_cents":0,"step4b_deductions_cents":0,"step4c_extra_per_period_cents":0,"exempt_from_federal_income_tax":false,"signed_on":"2025-03-01","effective_from":"2025-03-01","employee_signed":true}';
   pay jsonb;
 begin
@@ -15,8 +15,11 @@ begin
   perform public.employee_setup_replace_forms(e, w4, pay);
   select id into a from public.employee_pay where employee_id = e and is_current;
   assert a is not null, 'setup saves a pay record';
-  insert into public.pay_periods (label, start_date, end_date, pay_date, pay_frequency, quarter, tax_year, status)
-  values ('check', '2031-12-22', '2032-01-04', '2032-01-09', 'biweekly', 1, 2032, 'approved') returning id into per;
+  insert into auth.users (id, email) values (boss, 'm0398@x.test');
+  insert into public.staff_profiles (id, email, role, active) values (boss, 'm0398@x.test', 'owner', true)
+    on conflict (id) do update set role = excluded.role, active = excluded.active;
+  insert into public.pay_periods (label, start_date, end_date, pay_date, pay_frequency, quarter, tax_year, status, approved_by, approved_at)
+  values ('check', '2031-12-22', '2032-01-04', '2032-01-09', 'biweekly', 1, 2032, 'approved', boss, now()) returning id into per;
 
   r := public.employee_pay_set_rate(e, a, 1773000, '2032-01-01', 1773000, 'minimum wage');
   b := (r->>'pay_id')::uuid;
