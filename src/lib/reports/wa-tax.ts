@@ -38,7 +38,7 @@ import {
   DEFAULT_TAX_SETTINGS,
   getTaxSettings,
   taxSettingsForDay,
-  getCannabisCategorySet,
+  readCannabisCategorySet,
   isCannabisCategory,
   computeLineTax,
   applyBps,
@@ -264,7 +264,7 @@ export async function getWaTaxReport(fromISO: string, toISO: string): Promise<Wa
 
   // PERF P3: the cannabis set starts now; the category lookup waits for the
   // sold lines below so it reads only the keys that were sold.
-  const cannabisSetP = getCannabisCategorySet();
+  const cannabisSetP = readCannabisCategorySet();
   // An early "no orders" return must not leave it as an unhandled rejection;
   // the real await below still sees (and throws) the failure.
   void cannabisSetP.catch(() => undefined);

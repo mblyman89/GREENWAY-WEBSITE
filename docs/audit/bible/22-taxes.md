@@ -45,13 +45,13 @@ completed orders ─┬─► compliance/excise-return.ts ──► LIQ-1295 fig
 | Retailing B&O | 0.471% now, 0.5% from 1/1/2027, chosen by date | DOR, `s8_settings`, code | Pass |
 | Sales tax 9.4% from 1/1/2027 | The code still says 9.3% | DOR notice | **Finding** GW-067 |
 | Due dates on weekends and holidays | Correct for the cases tested | code | Pass |
-| Failed reads stop the return | Yes on the DOR side; no on the LIQ-1295 | code | **Finding** GW-106 |
+| Failed reads stop the return | Yes, on both | gw106-tax-form-reads.test.ts | Fixed GW-106 |
 | Records kept 5 years | The rule was read; the system keeps the rows. Producing one full day for an inspector was not rehearsed | WAC 314-55-087 | Partly |
 
 ## 4. What is right (do not break it)
 
 - Box 1 of the November LIQ-1295 times 37% equals the tax, to the cent, and leaves out accessories.
-- `wa-tax.ts` throws when a read fails. Make `excise-return.ts` do the same (GW-106).
+- `wa-tax.ts` throws when a read fails. `excise-return.ts` makes no form when a read fails (GW-106).
 - The tax payment doors use the liability accounts, never an expense, for excise and sales tax. Those taxes are the state's money, not the store's cost.
 - B&O already changes by date. Copy that pattern for the sales tax rate instead of inventing a new one.
 
@@ -183,13 +183,13 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 ### 🟠 GW-106: An LIQ-1295 can be produced from sales that failed to load
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`
-- `src/lib/compliance/excise-return.ts:425` · `logExciseReturnBatch`
-- `src/lib/reports/tax.ts:278` · `getTaxSettings`
+- `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`
+- `src/lib/compliance/excise-return.ts:441` · `logExciseReturnBatch`
+- `src/lib/reports/tax.ts:343` · `readCannabisCategorySet`
 
 **What happens.** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
 
@@ -199,10 +199,10 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 **Fix**
 
-1. If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts.
-2. Disable the export and sign-off buttons while there is a read failure.
-3. Surface the failed insert in `logExciseReturnBatch`.
-4. Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`.
+1. Done 12/25: when any read behind a box fails, no form is made, the download and send buttons are off, and the page says why. It no longer says 'no sales' then.
+2. Done 12/25: the medical lines, license details, saved draft and cannabis category list now report a failed read. The state sales tax report and the CCRS sales file stop on a failed category list too.
+3. Done 12/25: a download with no saved record stops. A sent email whose record failed says it was sent and not to send it again.
+4. No change needed in getTaxSettings: its rates come from code, and a failed medical read already means 'not endorsed'.
 
 **Tests that must fail before the fix**
 
@@ -218,7 +218,7 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 **Anchors**
 
 - `src/lib/reports/wa-tax.ts`
-- `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`
+- `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`
 - `src/lib/compliance/taxes-owed-core.ts:100` · `buildTaxMonths`
 
 **What happens.** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.

@@ -47,7 +47,8 @@ async function buildDownload(actorId: string, month: number, year: number): Prom
   const fileName = makeLiq1295FileName(data.identity.licenseNumber, month, year);
   const buffer = await buildLiq1295Xlsx(data);
 
-  await logExciseReturnBatch(data, fileName, actorId);
+  const logged = await logExciseReturnBatch(data, fileName, actorId);
+  if (!logged.ok) throw new Error(`The record of this download could not be saved (${logged.message}). Try again.`);
   await recordAudit({
     actorId,
     action: "excise.return_generated",

@@ -32,11 +32,12 @@ import {
   type ExciseReturnBoxes,
 } from "@/lib/compliance/excise-return-core";
 import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { readCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
 import { saleTaxDay } from "@/lib/tax/sales-tax-schedule-core";
 import { readReturnsForTax } from "@/lib/tax/return-deductions";
 import { partialRefundNote, sumReturnDeductions } from "@/lib/tax/return-deductions-core";
 import { buildCategoryLookup } from "@/lib/reports/wa-tax";
+import { isBlockingWarning } from "@/lib/compliance/excise-send-core";
 
 const TEMPLATE_PATH = path.join(
   process.cwd(),
@@ -96,23 +97,19 @@ export type ExciseReturnData = {
   flags?: { isRevised: boolean; isNoSales: boolean; isFinal: boolean };
 };
 
+const NO_IDENTITY: ExciseReturnIdentity = { licenseNumber: "", tradeName: "", locationAddress: "", city: "", phone: "", email: "" };
+
 /** Load the reporting identity from license_settings. */
 export async function getExciseIdentity(): Promise<ExciseReturnIdentity> {
-  const fallback: ExciseReturnIdentity = {
-    licenseNumber: "",
-    tradeName: "",
-    locationAddress: "",
-    city: "",
-    phone: "",
-    email: "",
-  };
+  const fallback = NO_IDENTITY;
   if (!isSupabaseServiceConfigured) return fallback;
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("license_settings")
     .select("license_number, submitted_by, trade_name, location_address, city, contact_phone, contact_email")
     .eq("id", true)
     .maybeSingle();
+  if (error) throw new Error(`Could not load the license details: ${error.message}`);
   if (!data) return fallback;
   const d = data as Record<string, string | null>;
   return {
@@ -142,8 +139,11 @@ export async function computeExciseReturnForMonth(
     exemptMedicalSalesMinorOverride?: number;
   },
 ): Promise<ExciseReturnData> {
-  const identity = await getExciseIdentity();
   const warnings: string[] = [];
+  const identity = await getExciseIdentity().catch((e: Error) => {
+    warnings.push(e.message);
+    return NO_IDENTITY;
+  });
   if (!identity.licenseNumber) warnings.push("License number is not set — fill it in on the Compliance/Accounting settings.");
 
   let cannabisSalesMinor = 0;
@@ -196,7 +196,10 @@ export async function computeExciseReturnForMonth(
       orderCount = orders.length;
       const orderIds = orders.map((o) => o.id);
 
-      const cannabisSet = await getCannabisCategorySet();
+      const cannabisSet = await readCannabisCategorySet().catch((e: Error) => {
+        warnings.push(`Could not load ${e.message}`);
+        return null;
+      });
       // GW-067: each line is backed out at the rate of the day it was sold.
       const saleDayByOrder = new Map(orders.map((o) => [o.id, saleTaxDay(o.completed_at ?? o.placed_at)]));
 
@@ -212,15 +215,19 @@ export async function computeExciseReturnForMonth(
           excise_tax_exempt: boolean | null;
         };
         const exemptRows = await pagedAll<ExemptRow>(async (from, to) => {
-          const { data } = await admin
+          const { data, error } = await admin
             .from("medical_exempt_sales")
             .select("order_id, product_sku, sales_tax_exempt, excise_tax_exempt, sale_date, id")
             .gte("sale_date", fromDate)
             .lt("sale_date", toDate)
             .order("id", { ascending: true })
             .range(from, to);
+          if (error) throw new Error(error.message);
           return (data as ExemptRow[] | null) ?? [];
-        }).catch(() => []);
+        }).catch((e: Error): ExemptRow[] => {
+          warnings.push(`Could not load exempt medical lines: ${e.message}`);
+          return [];
+        });
         for (const r of exemptRows) {
           if (!r.order_id || !r.product_sku) continue;
           const key = `${r.order_id}|${r.product_sku}`;
@@ -315,15 +322,21 @@ export async function computeExciseReturnForMonth(
       }
     }
 
-    const { data: exempt, error: exErr } = await admin
-      .from("medical_exempt_sales")
-      .select("sales_price_minor, sale_date")
-      .gte("sale_date", fromDate)
-      .lt("sale_date", toDate);
-    if (exErr) {
-      warnings.push(`Could not load exempt medical sales: ${exErr.message}`);
-    } else {
-      const rows = (exempt as { sales_price_minor: number | null }[] | null) ?? [];
+    const rows = await pagedAll<{ sales_price_minor: number | null }>(async (from, to) => {
+      const { data, error } = await admin
+        .from("medical_exempt_sales")
+        .select("sales_price_minor, sale_date, id")
+        .gte("sale_date", fromDate)
+        .lt("sale_date", toDate)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) throw new Error(error.message);
+      return (data as { sales_price_minor: number | null }[] | null) ?? [];
+    }).catch((e: Error) => {
+      warnings.push(`Could not load exempt medical sales: ${e.message}`);
+      return null;
+    });
+    if (rows) {
       exemptRecordCount = rows.length;
       exemptMedicalSalesMinor = rows.reduce((a, r) => a + (r.sales_price_minor ?? 0), 0);
     }
@@ -362,7 +375,8 @@ export async function computeExciseReturnForMonth(
   });
 
   if (!identity.email) warnings.push("Contact e-mail is not set — add it so the form's signature block is complete.");
-  if (boxes.noSales) warnings.push("No cannabis sales found for this month — the form will be marked as a no-sales report.");
+  // "No sales" is only true when the sales were really read.
+  if (boxes.noSales && !warnings.some(isBlockingWarning)) warnings.push("No cannabis sales found for this month — the form will be marked as a no-sales report.");
 
   return {
     identity,
@@ -378,8 +392,10 @@ export async function computeExciseReturnForMonth(
   };
 }
 
-/** Build the filled LIQ-1295 .xlsx as a Buffer. */
+/** Build the filled LIQ-1295 .xlsx as a Buffer. Refuses when any read behind a box failed (GW-106). */
 export async function buildLiq1295Xlsx(data: ExciseReturnData): Promise<Buffer> {
+  const unread = data.warnings.find(isBlockingWarning);
+  if (unread) throw new Error(`${unread}. No form was made, because its numbers would be wrong. Try again in a minute.`);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(resolveTemplatePath());
   const ws = wb.getWorksheet("LIQ1295") ?? wb.worksheets[0];
@@ -421,16 +437,16 @@ export function makeLiq1295FileName(licenseNumber: string, month: number, year: 
   return `LIQ-1295_${lic}_${year}-${mm}.xlsx`;
 }
 
-/** Log a generated/emailed return batch. */
+/** Log a generated/emailed return batch. Says so when the record could not be saved (GW-106). */
 export async function logExciseReturnBatch(
   data: ExciseReturnData,
   fileName: string,
   generatedBy: string | null,
-): Promise<void> {
-  if (!isSupabaseServiceConfigured) return;
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, message: "the database is not connected" };
   try {
     const admin = createSupabaseAdminClient();
-    await admin.from("excise_return_batches").insert({
+    const { error } = await admin.from("excise_return_batches").insert({
       report_month: data.boxes.month,
       report_year: data.boxes.year,
       file_name: fileName,
@@ -446,8 +462,9 @@ export async function logExciseReturnBatch(
       generated_by: generatedBy,
       notes: data.warnings.join(" | ") || null,
     });
-  } catch {
-    // non-fatal
+    return error ? { ok: false, message: error.message } : { ok: true };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
   }
 }
 

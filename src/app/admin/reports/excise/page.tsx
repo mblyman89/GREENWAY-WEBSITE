@@ -30,7 +30,7 @@ import {
   EXCISE_MAIL_ADDRESS,
   EXCISE_SENDER_CC,
 } from "@/lib/compliance/excise-payment-core";
-import { sendEligibility } from "@/lib/compliance/excise-send-core";
+import { isBlockingWarning, sendEligibility } from "@/lib/compliance/excise-send-core";
 import { isExciseSendConfigured, resolveExciseSenderFrom } from "@/lib/compliance/excise-send";
 import { saveExciseDraftAction, sendExciseToWslcbAction } from "./actions";
 
@@ -112,8 +112,14 @@ export default async function ExcisePage({
   const year = Number(sp.year) >= 2014 ? Number(sp.year) : defYear;
 
   // PERF2 round 4: the return and the batch history are read together.
+  let loadError: string | null = null;
   const [resolved, batches] = await Promise.all([
-    isSupabaseServiceConfigured ? resolveExciseReturn(month, year) : Promise.resolve(null),
+    isSupabaseServiceConfigured
+      ? resolveExciseReturn(month, year).catch((e: unknown) => {
+          loadError = e instanceof Error ? e.message : String(e);
+          return null;
+        })
+      : Promise.resolve(null),
     listExciseReturnBatches(12),
   ]);
   const data = resolved?.data ?? null;
@@ -152,6 +158,7 @@ export default async function ExcisePage({
       )
     : null;
   const dataBlockers = preCert ? preCert.blockers : [];
+  const unread = data?.warnings.find(isBlockingWarning) ?? null;
   const emailConfigured = isExciseSendConfigured();
   const senderFrom = resolveExciseSenderFrom();
   const alreadySent = draft?.sent_at ?? null;
@@ -276,7 +283,7 @@ export default async function ExcisePage({
         </>
       ) : (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-white/50">
-          Connect Supabase to compute the return from live sales.
+          {loadError ? `This return could not be worked out: ${loadError}. Nothing is shown because the numbers would be wrong. Reload the page to try again.` : "Connect Supabase to compute the return from live sales."}
         </div>
       )}
 
@@ -430,7 +437,11 @@ export default async function ExcisePage({
       {/* Generate the file */}
       {data ? (
         <Section title="Download the LIQ-1295" subtitle="Downloads the official Excel form, pre-filled from your saved draft and ready to email to the LCB.">
-          {canEdit ? (
+          {unread ? (
+            <p role="alert" className="text-xs text-orange-200">
+              {unread}. The download is off until this loads, because the form would be wrong. Reload the page to try again.
+            </p>
+          ) : canEdit ? (
             <div className="flex flex-wrap items-center gap-3">
               {/* D-LIST-2 S1: a plain <a download>, never next/link — a file
                   route must be a real browser request, not a client-side

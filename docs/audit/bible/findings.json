@@ -1526,20 +1526,20 @@
     "severity": "MODERATE",
     "chapter": "22-taxes.md",
     "title": "An LIQ-1295 can be produced from sales that failed to load",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
       "src/lib/compliance/excise-return.ts#computeExciseReturnForMonth",
       "src/lib/compliance/excise-return.ts#logExciseReturnBatch",
-      "src/lib/reports/tax.ts#getTaxSettings"
+      "src/lib/reports/tax.ts#readCannabisCategorySet"
     ],
     "what": "If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.",
     "why": "A zero or short return looks finished. The warning is text the owner can miss.",
     "proof": "Read in code 12/25: the `.catch` pushes `Could not load orders` and returns null, then the code continues. `wa-tax.ts` does it correctly: it throws.",
     "fix": [
-      "If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts.",
-      "Disable the export and sign-off buttons while there is a read failure.",
-      "Surface the failed insert in `logExciseReturnBatch`.",
-      "Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`."
+      "Done 12/25: when any read behind a box fails, no form is made, the download and send buttons are off, and the page says why. It no longer says 'no sales' then.",
+      "Done 12/25: the medical lines, license details, saved draft and cannabis category list now report a failed read. The state sales tax report and the CCRS sales file stop on a failed category list too.",
+      "Done 12/25: a download with no saved record stops. A sent email whose record failed says it was sent and not to send it again.",
+      "No change needed in getTaxSettings: its rates come from code, and a failed medical read already means 'not endorsed'."
     ],
     "tests": [
       "Orders read fails: no XLSX is produced.",
