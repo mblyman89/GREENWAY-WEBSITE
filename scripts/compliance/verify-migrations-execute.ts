@@ -221,6 +221,7 @@ export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] =
   { file: "scripts/recon/drawer-drop-bills-0349-pg-check.sql", mustPrint: "DRAWER DROP BILLS 0349 CHECK PASSED" }, // D217 safe drop = a count of bills
   { file: "scripts/recon/vendor-merge-v2-0350-pg-check.sql", mustPrint: "VENDOR MERGE V2 0350 CHECK PASSED" }, // D220 merged cards never collect rows again
   { file: "scripts/recon/kb-crawl-campaigns-0351-pg-check.sql", mustPrint: "KB CRAWL CAMPAIGNS 0351 CHECK PASSED" }, // D220 crawl campaigns + page / image catalog
+  { file: "scripts/recon/officer-coverage-0409-pg-check.sql", mustPrint: "OFFICER COVERAGE 0409 CHECK PASSED" }, // GW-101 are the officers covered
 ];
 
 /** Decide whether one post-apply check passed, from its exit and its output. */

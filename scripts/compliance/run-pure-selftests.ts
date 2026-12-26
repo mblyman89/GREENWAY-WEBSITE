@@ -151,6 +151,7 @@ import { __runExpenseClassificationCoreTests } from "../../src/lib/accounting/ex
 // books-84: the bank-feed expense wire (D-56 / D-37).
 import { __runBankExpenseCoreTests } from "../../src/lib/accounting/bank-expense-core";
 import { __runPayrollPaymentCoreTests } from "../../src/lib/payroll/payroll-payment-core";
+import { __runOfficerCoverageCoreTests } from "../../src/lib/payroll/officer-coverage-core";
 import { __runForm940FactsCoreTests } from "../../src/lib/payroll/form-940-facts-core";
 import { __runRateNoticeCoreTests } from "../../src/lib/payroll/rate-notice-core";
 import { __runVendorRuleCoreTests } from "../../src/lib/accounting/vendor-rule-core";
@@ -2565,6 +2566,7 @@ assertRan("refund-catch-up", __runRefundCatchUpTests(), 5);  assertRan("accessor
 
   assertRan("payroll-payment-core", __runPayrollPaymentCoreTests(), 39);
   assertRan("form-940-facts-core", __runForm940FactsCoreTests(), 15);
+  assertRan("officer-coverage-core", __runOfficerCoverageCoreTests(), 15);
   assertRan("rate-notice-core", __runRateNoticeCoreTests(), 19);
   __runVendorRuleCoreTests();
   console.log("vendor-rule-core self-tests: all passed");

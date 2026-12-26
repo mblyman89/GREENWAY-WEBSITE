@@ -179,6 +179,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "gl_entry_attachments",
   "job_last_runs",
   "lunch_choices",
+  "payroll_officer_coverage",
   "payroll_tip_switch",
   "tax_record_figures",
   "tax_record_files",

@@ -127,7 +127,7 @@ const NOT_CONFIGURED =
  * cannot drift apart. Standing rule 25.
  */
 const RUN_LINE_WA_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, cash_tips_cents" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, cash_tips_cents, wa_suta_excluded" as const;
 
 type LineRow = {
   readonly run_id: string;
@@ -139,6 +139,8 @@ type LineRow = {
   readonly wa_pfml_wages_cents: number | null;
   readonly wa_cares_wages_cents: number | null;
   readonly lni_hundredth_hours: number | null;
+  /** GW-101 (0409). */
+  readonly wa_suta_excluded: boolean;
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -295,6 +297,7 @@ export async function loadWaQuarter(
     pfmlTaxableWagesCents: number;
     waCaresTaxableWagesCents: number;
     hundredthHours: number;
+    officerNotCovered: boolean;
   };
 
   const buckets = new Map<string, Bucket>();
@@ -311,6 +314,8 @@ export async function loadWaQuarter(
       pfmlTaxableWagesCents: num(l.wa_pfml_wages_cents),
       waCaresTaxableWagesCents: num(l.wa_cares_wages_cents),
       hundredthHours: num(l.lni_hundredth_hours),
+      // One answer a quarter (officer-coverage-core), so every line agrees.
+      officerNotCovered: l.wa_suta_excluded === true,
     };
     buckets.set(
       key,
@@ -323,6 +328,7 @@ export async function loadWaQuarter(
             pfmlTaxableWagesCents: existing.pfmlTaxableWagesCents + add.pfmlTaxableWagesCents,
             waCaresTaxableWagesCents: existing.waCaresTaxableWagesCents + add.waCaresTaxableWagesCents,
             hundredthHours: existing.hundredthHours + add.hundredthHours,
+            officerNotCovered: existing.officerNotCovered && add.officerNotCovered,
           }
         : add,
     );
@@ -340,6 +346,7 @@ export async function loadWaQuarter(
     esdTaxableWagesCents: b.esdTaxableWagesCents,
     pfmlTaxableWagesCents: b.pfmlTaxableWagesCents,
     waCaresTaxableWagesCents: b.waCaresTaxableWagesCents,
+    officerNotCovered: b.officerNotCovered,
     // Divided and rounded once, on the person's quarter total.
     hours: wholeHours(b.hundredthHours / 100),
     esdHours: wholeHours(esdHours(b.hundredthHours, sick.minutesByEmployee.get(subjectId) ?? 0)),

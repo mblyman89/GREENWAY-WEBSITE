@@ -110,7 +110,7 @@ const EMPLOYEE_COLUMNS =
 
 /** The pay-line figures, summed per person over the quarter. */
 const LINE_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, lni_hundredth_hours, cash_tips_cents" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, lni_hundredth_hours, cash_tips_cents, wa_suta_excluded" as const;
 
 type EmployeeRow = {
   readonly id: string;
@@ -245,6 +245,7 @@ export async function buildEsdUpload(
     readonly wa_pfml_wages_cents: number | string | null;
     readonly lni_hundredth_hours: number | string | null;
     readonly cash_tips_cents: number | string;
+    readonly wa_suta_excluded: boolean;
   };
 
   const read = await readRunLines<LineRow>(admin, LINE_COLUMNS, runIds);
@@ -269,7 +270,7 @@ export async function buildEsdUpload(
    * at all, and quietly bucketing it under a display name would produce a file
    * that silently omits somebody's wages.
    */
-  type Bucket = { grossCents: number; tipsCents: number; sutaCents: number; hundredthHours: number };
+  type Bucket = { grossCents: number; tipsCents: number; sutaCents: number; hundredthHours: number; leftOut: boolean };
   const buckets = new Map<string, Bucket>();
   const orphanNames = new Set<string>();
 
@@ -296,12 +297,14 @@ export async function buildEsdUpload(
       tipsCents: 0,
       sutaCents: 0,
       hundredthHours: 0,
+      leftOut: false,
     };
     buckets.set(l.employee_id, {
       grossCents: b.grossCents + num(l.gross_pay_cents),
       tipsCents: b.tipsCents + num(l.cash_tips_cents),
       sutaCents: b.sutaCents + num(l.wa_suta_wages_cents),
       hundredthHours: b.hundredthHours + num(l.lni_hundredth_hours),
+      leftOut: b.leftOut || l.wa_suta_excluded === true,
     });
   }
 
@@ -374,6 +377,9 @@ export async function buildEsdUpload(
   const paidLeaveRows: PaidLeaveEmployeeRow[] = [];
 
   for (const [employeeId, b] of [...buckets.entries()].sort()) {
+    // GW-101. An officer ESD does not cover is left off the unemployment file only. Paid Leave keeps them.
+    if (kind === "eams_unemployment" && b.leftOut) continue;
+
     const e = employees.get(employeeId);
     const who = e?.full_name?.trim() || `employee ${employeeId}`;
 

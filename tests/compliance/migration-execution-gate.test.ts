@@ -1994,8 +1994,9 @@ describe("the migration list is ordered the way the database will see it", () =>
     // DEDUPE V2: 0376 My Weed Bunny -> Pastime Brands, Pasttime -> Pastime (guarded merges).
     // BK1: 0382 opens 2026-2027 GL periods + the owner-approved POS-SALE template (sales/COGS post).
     // Counted from the start, so a new migration adds one line and moves none.
-    expect(listed.length).toBe(408);
+    expect(listed.length).toBe(409);
     expect(listed[407]).toBe("0408_form_940_facts.sql"); // GW-152 the two Form 940 facts
+    expect(listed[408]).toBe("0409_officer_coverage.sql"); // GW-101 are the officers covered
     expect(listed[406]).toBe("0407_meal_answers.sql"); // GW-105 the meal answer
     expect(listed[405]).toBe("0406_shop_card_payments.sql"); // GW-053 shop card
     expect(listed[404]).toBe("0405_reconcile_by_month_end.sql"); // GW-039 statements

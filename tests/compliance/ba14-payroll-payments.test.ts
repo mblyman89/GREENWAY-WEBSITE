@@ -227,6 +227,21 @@ describe("the returns", () => {
       expect(await codes()).toEqual(["STATE_EXCLUSION_UNKNOWN"]);
     });
 
+    it("GW-101: an officer left out of state unemployment. The staff's credit covers them, or line 10 says what is owed", async () => {
+      facts();
+      expect((await record({ transactionId: "esd1", choice: "wa_esd:2027Q1" })).ok).toBe(true);
+      for (const l of rows("payroll_run_lines")) Object.assign(l, { wa_suta_wages_cents: 0, wa_suta_excluded: true });
+      const staff = { ...rows("payroll_run_lines")[0], id: "rl-staff", employee_id: "e2", employee_name: "Staff", wa_suta_excluded: false, gross_pay_cents: 2_000_000, wa_suta_wages_cents: 2_000_000, futa_wages_cents: 700_000, futa_employer_cents: 4_200 };
+      rows("payroll_run_lines").push(staff);
+      expect(await codes()).toEqual([]);
+      expect((await line("10")) ?? 0).toBe(0);
+      expect(await line("12")).toBe(6_600); // 0.6% of $7,000 staff + $4,000 officer
+      // $1,000 of staff pay earns too little credit: 5.4% x $5,000 = $270.00, less 5.03% x $1,000 = $50.30, less the $14.80 of the
+      // $16.00 paid that counts (ESD's 0.03% administrative part does not).
+      Object.assign(staff, { gross_pay_cents: 100_000, wa_suta_wages_cents: 100_000, futa_wages_cents: 100_000, futa_employer_cents: 600 });
+      expect(await line("10")).toBe(20_490);
+    });
+
     it("a failed read stops it and says so", async () => {
       facts();
       st.db.before = (q) => (q.table === "form_940_facts" ? { status: 500, body: { message: "down" } } : undefined);

@@ -403,7 +403,7 @@ export default async function WaQuarterlyPage({
           </div>
           <p className="mt-4 max-w-3xl text-sm text-[var(--admin-text-muted)]">
             {waQuarterOrientation({
-              grossWagesCents: result.value.grossWagesCents,
+              grossWagesCents: result.value.allWagesCents ?? result.value.grossWagesCents,
               totalHours: result.value.totalHours,
               headcount: result.value.headcount,
             })}

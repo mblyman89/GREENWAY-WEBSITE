@@ -296,7 +296,7 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-138 — The pay run never compared a wage with the minimum wage
-- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 - **Why it matters:** RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.
 - **Recommendation:** Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed.
@@ -1225,7 +1225,7 @@
 - **Status:** FIXED (PR #2077); payments typed on the print-checks page are still dated by the day they were typed, and none exist yet
 
 ### GW-100 — The WA Cares exemption is ignored
-- **Where:** `src/lib/payroll/pay-run-core.ts:642` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:641` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-core.ts:644` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:643` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The pay run always passes 'no exemption', even if one is recorded on the employee.
 - **Why it matters:** 0.58% would be taken from someone the state has exempted, and must be paid back.
 - **Recommendation:** Read the exemption and its approval document from the employee record and pass them in. The engine already handles them.
@@ -1235,8 +1235,8 @@
 - **Where:** `src/lib/payroll/payroll-withholding-core.ts:1343` · `computeFutaForPeriod`; `src/lib/payroll/pay-run-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** RCW 50.04.165 says officer services are not covered employment unless the company elects to cover all officers under RCW 50.24.160. The app always charges SUTA.
 - **Why it matters:** The company could pay and report state unemployment tax for officers who are not covered, or owe a written notice it never gave.
-- **Recommendation:** Add an officer flag and an 'elected coverage' setting with a document. If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages need checking first (UNVERIFIED).
-- **Status:** OPEN
+- **Recommendation:** Add an officer flag and an 'elected coverage' setting with a document. If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages were checked in the 2026 Form 940 instructions (line 10 worksheet).
+- **Status:** FIXED IN CODE (GW-101 slice, 0409): ready for ESD's answer
 
 ### GW-102 — Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
 - **Where:** `src/lib/payroll/pay-run-core.ts:220` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1344,14 +1344,14 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
 - **Status:** OPEN
 
 ### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:601` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:234` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
 - **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
@@ -1372,14 +1372,14 @@
 - **Status:** OPEN
 
 ### GW-137 — A W-4 that could not be read stopped the headline but not the Post button
-- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 - **Why it matters:** The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.
 - **Recommendation:** An unreadable W-4 is a stop on that person's check, by name.
 - **Status:** FIXED (PR #2057)
 
 ### GW-140 — Hours are paid at today's rate, not the rate on the day worked
-- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 - **Recommendation:** Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398). Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
@@ -1400,14 +1400,14 @@
 - **Status:** FIXED (PR #2058)
 
 ### GW-144 — The bank file screen could change what a calculated paycheck comes to
-- **Where:** `src/lib/payroll/pay-run-persist-core.ts:249` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-persist-core.ts:252` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
 - **Why it matters:** The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.
 - **Recommendation:** The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there.
 - **Status:** FIXED (PR #2057)
 
 ### GW-145 — The Washington quarterly return charged WA Cares on people the state has exempted
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:601` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:234` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 - **Why it matters:** The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.
 - **Recommendation:** Use the WA Cares wages saved on each pay line, which are zero for an exempt person.
@@ -1435,7 +1435,7 @@
 - **Status:** PARTLY FIXED (with GW-154): codes TT and TP done; box 14b open
 
 ### GW-152 — The yearly unemployment return (Form 940) can never be finished on screen
-- **Where:** `src/lib/payroll/form-940-store.ts:136` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-940-store.ts:138` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
 - **Why it matters:** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
 - **Recommendation:** Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.

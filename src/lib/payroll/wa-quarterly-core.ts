@@ -160,6 +160,11 @@ export type WaQuarterSubject = {
    * when nobody was paid sick leave, and then it is the same as `hours`.
    */
   readonly esdHours?: number;
+  /**
+   * GW-101. An officer ESD does not cover: off the 5208A and 5208B, still on Paid
+   * Leave, WA Cares and L&I.
+   */
+  readonly officerNotCovered?: boolean;
 };
 
 /** The hours ESD is told about one person. */
@@ -370,7 +375,10 @@ export type WaQuarterReturn = {
   readonly subjectsEsdTaxableCents: number;
   /** Hours worked, which the L&I premium is charged on. The 5208B adds paid sick hours. */
   readonly totalHours: number;
+  /** Everybody paid, on or off the unemployment report. */
   readonly headcount: number;
+  /** Everybody's wages. `grossWagesCents` is the unemployment report's, without officers ESD does not cover. */
+  readonly allWagesCents?: number;
   readonly lines: readonly WaQuarterLine[];
   readonly wageDetail: readonly WageDetailRow[];
   /** Money leaving the business, by agency. */
@@ -596,7 +604,11 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
 
   const { rates: r, subjects } = req;
 
-  const grossWagesCents = subjects.reduce((a, s) => a + s.wagesCents, 0);
+  // GW-101. The unemployment report leaves out officers ESD does not cover. The other returns keep them.
+  const onEsd = subjects.filter((s) => s.officerNotCovered !== true);
+  const officersLeftOut = subjects.length - onEsd.length;
+  const allWagesCents = subjects.reduce((a, s) => a + s.wagesCents, 0);
+  const grossWagesCents = onEsd.reduce((a, s) => a + s.wagesCents, 0);
   const esdTaxableCents = subjects.reduce((a, s) => a + s.esdTaxableWagesCents, 0);
   const pfmlTaxableCents = subjects.reduce((a, s) => a + s.pfmlTaxableWagesCents, 0);
   const tipsCents = subjects.reduce((a, s) => a + (s.cashTipsCents ?? 0), 0);
@@ -622,7 +634,8 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
     shownAs:
       `${money(esdTaxableCents)} of taxable wages x ${pct(r.sutaUiMilliPct)} = ` +
       `${money(uiCents)}. Employer's own money: RCW 50.24.010 makes deducting any part of it ` +
-      `from a worker unlawful.`,
+      `from a worker unlawful.` +
+      (officersLeftOut === 0 ? "" : ` ${officersLeftOut} officer${officersLeftOut === 1 ? " is" : "s are"} left off this report: ESD does not cover them (RCW 50.04.165).`),
   });
 
   const eafCents = statutoryRoundCents(exactMilliPct(esdTaxableCents, r.sutaEafMilliPct));
@@ -714,9 +727,9 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
       `on GROSS wages with no ceiling at all - unlike Paid Leave, which stops at the Social ` +
       `Security wage base. All of it employee money.` +
       (tipsCents === 0 ? "" : ` ${money(tipsCents)} of cash tips is left out: tips are not WA Cares wages (RCW 50B.04.010).`) +
-      (waCaresTaxableCents === grossWagesCents - tipsCents
+      (waCaresTaxableCents === allWagesCents - tipsCents
         ? ""
-        : ` ${money(grossWagesCents - tipsCents - waCaresTaxableCents)} of wages is left out: those people have an ESD exemption.`),
+        : ` ${money(allWagesCents - tipsCents - waCaresTaxableCents)} of wages is left out: those people have an ESD exemption.`),
   });
 
   const pfmlWaCaresTotalCents = pfmlEmployeeCents + pfmlEmployerCents + waCaresCents;
@@ -788,7 +801,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
 
   /* ---- The 5208B detail -------------------------------------------------- */
 
-  const wageDetail: WageDetailRow[] = subjects.map((s) => ({
+  const wageDetail: WageDetailRow[] = onEsd.map((s) => ({
     subjectId: s.subjectId,
     displayName: s.displayName,
     wagesCents: s.wagesCents,
@@ -808,6 +821,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
       subjectsEsdTaxableCents: esdTaxableCents,
       totalHours,
       headcount: subjects.length,
+      allWagesCents,
       lines,
       wageDetail,
       esdTotalCents,

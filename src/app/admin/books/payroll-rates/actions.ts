@@ -6,9 +6,41 @@ import { revalidatePath } from "next/cache";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { recordAudit } from "@/lib/auth/audit";
 import { NOTICE_AGENCIES, NOTICE_SPEC, checkNotice, splitInForce, type NoticeEntry } from "@/lib/payroll/rate-notice-core";
+import { saveOfficerChoice } from "@/lib/payroll/officer-coverage-store";
 import { loadRateRegistry, saveRateNotice } from "@/lib/payroll/rate-notice-store";
 
 export type SaveNoticeResult = { ok: true; message: string } | { ok: false; errors: string[] };
+
+function refreshRateScreens() {
+  for (const p of ["/admin/books/payroll-rates", "/admin/books/net-pay", "/admin/books/pay-run", "/admin/books/wa-quarterly", "/admin/books/payroll-setup"]) {
+    revalidatePath(p);
+  }
+}
+
+/** GW-101: what ESD said about covering the officers. */
+export async function saveOfficerCoverageAction(form: FormData): Promise<SaveNoticeResult> {
+  const session = await requireBooksAccess();
+  const text = (k: string) => String(form.get(k) ?? "");
+  const saved = await saveOfficerChoice({
+    covered: text("covered"),
+    officerIds: form.getAll("officer").map(String),
+    fromPayday: text("fromPayday"),
+    answerDate: text("answerDate"),
+    answer: text("answer"),
+    actorId: session.profile.id,
+    actorName: session.profile.full_name ?? session.email,
+  });
+  if (!saved.ok) return { ok: false, errors: [saved.message] };
+  await recordAudit({
+    actorId: session.profile.id,
+    action: "payroll.officer_coverage.set",
+    entityType: "payroll_officer_coverage",
+    entityId: saved.fromPayday,
+    after: { covered: saved.covered, officerIds: saved.officerIds, fromPayday: saved.fromPayday, answerDate: saved.answerDate, answer: saved.answer },
+  }).catch(() => {});
+  refreshRateScreens();
+  return { ok: true, message: `Saved. Officers are ${saved.covered ? "charged" : "not charged"} state unemployment tax starting with the ${saved.fromPayday} payday.` };
+}
 
 export async function saveRateNoticeAction(raw: NoticeEntry): Promise<SaveNoticeResult> {
   const session = await requireBooksAccess();
@@ -41,14 +73,6 @@ export async function saveRateNoticeAction(raw: NoticeEntry): Promise<SaveNotice
     before: previous,
     after: check.notice,
   }).catch(() => {});
-  for (const p of [
-    "/admin/books/payroll-rates",
-    "/admin/books/net-pay",
-    "/admin/books/pay-run",
-    "/admin/books/wa-quarterly",
-    "/admin/books/payroll-setup",
-  ]) {
-    revalidatePath(p);
-  }
+  refreshRateScreens();
   return { ok: true, message: `${NOTICE_SPEC[entry.agency].title} for ${entry.rateYear} is on file. Pay runs and Washington returns use it from now on.` };
 }

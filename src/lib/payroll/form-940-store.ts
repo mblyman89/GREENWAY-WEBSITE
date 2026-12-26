@@ -111,7 +111,7 @@ export type Form940LoadResult = Form940Loaded | Form940StoreFailure;
  * Gross pay, tips, and the state unemployment wages. FUTA is charged on wages paid, and the engine applies the
  * $7,000 cap itself.
  */
-const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents, cash_tips_cents, wa_suta_wages_cents" as const;
+const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents, cash_tips_cents, wa_suta_wages_cents, wa_suta_excluded" as const;
 
 type LineRow = {
   readonly run_id: string;
@@ -120,6 +120,8 @@ type LineRow = {
   readonly gross_pay_cents: number | null;
   readonly cash_tips_cents: number;
   readonly wa_suta_wages_cents: number | string | null;
+  /** GW-101 (0409). */
+  readonly wa_suta_excluded: boolean;
 };
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -196,7 +198,7 @@ export async function loadForm940(
     };
   }
 
-  const byPerson = new Map<string, { name: string; cents: number; stateCents: number | null }>();
+  const byPerson = new Map<string, { name: string; cents: number; stateCents: number | null; leftOut: boolean }>();
   const byQuarter = [0, 0, 0, 0];
 
   for (const l of lines) {
@@ -209,6 +211,7 @@ export async function loadForm940(
       cents: (prior?.cents ?? 0) + gross,
       // One line with no state wages recorded makes the person's total unknown, not smaller.
       stateCents: l.wa_suta_wages_cents === null || prior?.stateCents === null ? null : (prior?.stateCents ?? 0) + Number(l.wa_suta_wages_cents),
+      leftOut: prior?.leftOut === true || l.wa_suta_excluded === true,
     });
 
     const payDate = payDateOf.get(l.run_id);
@@ -235,7 +238,8 @@ export async function loadForm940(
       exemptPaymentsCents: 0,
       // Covered when state wages were counted for them (GW-152). No state wages
       // all year is a question: null refuses, false would claim credit.
-      excludedFromStateUnemploymentTax: excludedFromState(v.stateCents),
+      excludedFromStateUnemploymentTax: excludedFromState(v.stateCents, v.leftOut),
+      partlyExcluded: v.leftOut && (v.stateCents ?? 0) > 0,
     }),
   );
 
