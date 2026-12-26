@@ -135,7 +135,7 @@ count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/202
 
 ### 🟠 GW-053: Accessory purchases never reach the ledger
 
-**Status:** OPEN
+**Status:** FIXED (GW-053 slice): an accessory invoice drafts its bill (inventory Dr, A/P Cr), payments clear it incl. shop card 7977, Books Health lists invoices with no bill and stock added by hand
 
 **Anchors**
 

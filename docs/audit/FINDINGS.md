@@ -1096,7 +1096,7 @@
 - **What:** Accessories are sold with a cost, but buying them does not add to the accessories inventory account.
 - **Why it matters:** The account is negative and accessory profit is unreliable. Accessories are the one line 280E may not touch, so the cost is worth recording well.
 - **Recommendation:** Use the existing vendor bill door for accessory suppliers. Or book the card purchase to accessories inventory when the vendor is a known supplier.
-- **Status:** OPEN
+- **Status:** FIXED (GW-053 slice): an accessory invoice drafts its bill (inventory Dr, A/P Cr), payments clear it incl. shop card 7977, Books Health lists invoices with no bill and stock added by hand
 
 ### GW-055 — No backup has ever been restored to prove it works
 - **Where:** `docs/audit`. Fix card: `bible/25-jobs-and-operations.md`.

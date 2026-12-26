@@ -195,7 +195,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-049 | Two $35,000 tax payments look like personal estimated tax | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-050 | Building bills are paid by the store for the landholding company | [20](20-bank-and-cards.md) | SETTLED (decision made; build is GW-096) |
 | 🟠 | GW-052 | S corporation papers are missing from the system | [22](22-taxes.md) | OPEN (owner) |
-| 🟠 | GW-053 | Accessory purchases never reach the ledger | [19](19-inventory-and-cogs.md) | OPEN |
+| 🟠 | GW-053 | Accessory purchases never reach the ledger | [19](19-inventory-and-cogs.md) | FIXED (GW-053 slice): an accessory invoice drafts its bill (inventory Dr, A/P Cr), payments clear it incl. shop card 7977, Books Health lists invoices with no bill and stock added by hand |
 | 🟠 | GW-055 | No backup has ever been restored to prove it works | [25](25-jobs-and-operations.md) | OPEN |
 | 🟠 | GW-056 | Reports did not open down to the entry behind a number | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2041; #2042 waiting) |
 | 🟠 | GW-057 | Payroll summary, payroll taxes and employer cost reports were missing | [21](21-payroll-audit.md) | FIXED (PR #2041) |
