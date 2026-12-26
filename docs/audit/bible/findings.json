@@ -311,7 +311,7 @@
     "severity": "MODERATE",
     "chapter": "19-inventory-and-cogs.md",
     "title": "Accessory purchases never reach the ledger",
-    "status": "OPEN",
+    "status": "FIXED (GW-053 slice): an accessory invoice drafts its bill (inventory Dr, A/P Cr), payments clear it incl. shop card 7977, Books Health lists invoices with no bill and stock added by hand",
     "anchors": [
       "src/lib/accounting/sage-alignment-core.ts",
       "src/lib/accounting/ledger-census-data.ts"
