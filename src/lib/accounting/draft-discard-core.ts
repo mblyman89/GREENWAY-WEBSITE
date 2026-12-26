@@ -34,6 +34,8 @@ const BY_PREFIX: readonly (readonly [string, RemakePlace])[] = [
   ["till-open:", { label: "Cash moves", href: "/admin/books/cash-moves", how: "Find the drawer opening and draft it again." }],
   ["atm-load:", { label: "Cash moves", href: "/admin/books/cash-moves", how: "Find the ATM load and draft it again." }],
   ["manifest:", { label: "Purchases", href: "/admin/books/purchases", how: "Fix the cost or category, find the delivery and press Retry bill." }],
+  ["nc-invoice:", { label: "Other Inventory", href: "/admin/inventory/noncannabis", how: "Nothing to do: the morning job writes this bill again from the saved invoice." }],
+  ["inventory-corrections:", { label: "Inventory counts", href: "/admin/inventory/cycle-counts", how: "Fix the lot's cost or category. The morning job writes that day again." }],
   ["bill:", { label: "Purchases", href: "/admin/books/purchases", how: "Fix the bill, then send it to the books again." }],
   ["freight:", { label: "Purchases", href: "/admin/books/purchases", how: "Fix the freight bill, then send it to the books again." }],
   ["vendor-pay:", { label: "Vendor payments", href: "/admin/books/vendor-payments", how: "Record the payment again with the right figures." }],

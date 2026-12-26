@@ -19,6 +19,7 @@
  * Pure. Integer cents. Read-only.
  */
 
+import { ACCESSORY_BILL_PREFIX } from "@/lib/accounting/accessory-bill-core";
 import { billKeyFromLine } from "@/lib/accounting/vendor-check-core";
 
 export const AP_ACCOUNT = "30000";
@@ -90,16 +91,21 @@ export function classifyApLine(l: ApLine): { key: string; kind: ApDocKind; vendo
     const m = BILL_MEMO.exec(memo);
     return { key: `manifest:${n}`, kind: "bill", vendor: m ? m[1].trim() : null, ref: n };
   }
-  if (ref.startsWith("vendor-pay:")) {
+  // GW-053: a paper invoice for accessories. Its reference is an id, so the number comes from the memo.
+  if (ref.startsWith(ACCESSORY_BILL_PREFIX)) {
+    const m = BILL_MEMO.exec(memo);
+    return { key: ref, kind: "bill", vendor: m ? m[1].trim() : null, ref: m ? m[2].trim() : "" };
+  }
+  const paid = billKeyFromLine(l.description);
+  if (ref.startsWith("vendor-pay:") && !paid) {
     const m = PAY_MEMO.exec(memo);
     if (m) return { key: `manifest:${m[2]}`, kind: "payment", vendor: m[1].trim(), ref: m[2] };
     return { key: ref, kind: "payment", vendor: null, ref: "" };
   }
-  const paid = billKeyFromLine(l.description);
   if (paid) {
     // Bills from before these books are one figure inside the opening balance.
     if (paid.startsWith("sage:")) return { key: OPENING_KEY, kind: "payment", vendor: BEFORE_BOOKS, ref: "" };
-    return { key: paid, kind: "payment", vendor: null, ref: paid.replace(/^manifest:/, "") };
+    return { key: paid, kind: "payment", vendor: null, ref: paid.startsWith(ACCESSORY_BILL_PREFIX) ? "" : paid.replace(/^manifest:/, "") };
   }
   if (ref === OPENING_KEY) return { key: ref, kind: "other", vendor: BEFORE_BOOKS, ref: "Opening balance" };
   if (ref.startsWith("freight:")) {
@@ -135,6 +141,7 @@ export function buildOpenBills(lines: readonly ApLine[], asOf: string): ApReport
     }
     // A bill's own memo names the vendor best; a payment fills in only if nothing else has.
     if (c.vendor && (!d.vendor || c.kind === "bill")) d.vendor = c.vendor;
+    if (c.ref && !d.ref) d.ref = c.ref;
     if (c.kind !== "payment" && d.kind === "payment") d.kind = c.kind;
     if (l.journal_date < d.firstAny) d.firstAny = l.journal_date;
     if (owed > 0) {
@@ -148,7 +155,7 @@ export function buildOpenBills(lines: readonly ApLine[], asOf: string): ApReport
 
   // A practice-month bill paid later is owed inside the opening balance, not a credit.
   const opening = docs.get(OPENING_KEY);
-  if (opening) for (const [k, d] of docs) if (d.kind === "payment" && d.billed === 0 && k.startsWith("manifest:")) { opening.paid += d.paid; docs.delete(k); }
+  if (opening) for (const [k, d] of docs) if (d.kind === "payment" && d.billed === 0 && (k.startsWith("manifest:") || k.startsWith(ACCESSORY_BILL_PREFIX))) { opening.paid += d.paid; docs.delete(k); }
 
   const out: ApDoc[] = [];
   for (const d of docs.values()) {

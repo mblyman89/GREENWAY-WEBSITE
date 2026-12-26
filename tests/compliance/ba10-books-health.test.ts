@@ -20,6 +20,7 @@ function green(): BooksHealthFacts {
     unreconciled: [],
     refundDaysMissing: { days: [], totalCents: 0 },
     correctionDaysMissing: [],
+    accessoryGaps: { invoices: [], byHand: { units: 0, lines: 0 } },
     refusedSales: { count: 0, totalCents: 0 },
     unbilledManifests: { count: 0, examples: [] },
     intercompanyOpen: { count: 0, oldest: null },
@@ -48,7 +49,13 @@ describe("BA-10 Books Health core", () => {
     expect(r.overall).toBe("ok");
     expect(r.criticalCount + r.warningCount + r.unknownCount).toBe(0);
     for (const c of r.checks) expect(c.steps).toEqual([]);
-    expect(r.checks.length).toBe(28); // GW-078 inventory corrections, GW-039 statements, BA-15 added 7, then GW-108 tax payments, GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
+    expect(r.checks.length).toBe(29); // GW-053 accessory bills, GW-078 inventory corrections, GW-039 statements, BA-15 added 7, then GW-108 tax payments, GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
+  });
+
+  it("GW-053: accessory stock added with no invoice is named", () => {
+    const f = green();
+    f.accessoryGaps = { invoices: [], byHand: { units: 4, lines: 1 } };
+    expect(find(f, "accessory_bills").summary).toContain("4 accessory units were added as Received with no invoice");
   });
 
   it("every check that is not green has numbered steps and at least one link to a books/admin screen", () => {

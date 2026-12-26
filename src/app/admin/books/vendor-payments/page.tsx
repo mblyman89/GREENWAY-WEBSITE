@@ -32,8 +32,8 @@ export default async function BooksVendorPaymentsPage({ searchParams }: { search
       <div>
         <h1 className="text-xl font-black text-white">Vendor payments → books</h1>
         <p className="mt-1 max-w-3xl text-xs text-white/60">
-          Each manifest payment recorded since {booksStart} becomes a draft: Dr 30000 Accounts Payable, Cr 10200 bank (or 10100
-          vault for cash). The manifest&apos;s bill has to be in the books first. When the ACH debit later shows in the bank feed,
+          Each vendor payment recorded since {booksStart} becomes a draft: Dr 30000 Accounts Payable, Cr 10200 bank (10100
+          vault for cash, 33000 for the shop card). The bill has to be in the books first. When the payment later shows in the bank or card feed,
           match it to this journal on Bank matching. Do not also record it as a bank expense, or the cost is counted twice.
         </p>
       </div>
@@ -41,9 +41,9 @@ export default async function BooksVendorPaymentsPage({ searchParams }: { search
       {sp.error ? <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] px-4 py-2 text-xs font-bold text-white/85">{sp.error}</div> : null}
       <ChecksSection board={board} picked={sp.check ?? null} />
       <h2 className="text-base font-semibold text-white">Payments made in this system</h2>
-      {rows.length === 0 ? <p className="text-sm text-white/50">No manifest payments recorded since {booksStart}.</p> : (
+      {rows.length === 0 ? <p className="text-sm text-white/50">No vendor payments recorded since {booksStart}.</p> : (
         <table className="w-full text-left text-xs text-white/75">
-          <thead className="text-white/45"><tr><th className="py-1">Paid</th><th>Vendor</th><th>Manifest</th><th>Method</th><th>Amount</th><th>Bill</th><th></th></tr></thead>
+          <thead className="text-white/45"><tr><th className="py-1">Paid</th><th>Vendor</th><th>Manifest or invoice</th><th>Method</th><th>Amount</th><th>Bill</th><th></th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-white/5">

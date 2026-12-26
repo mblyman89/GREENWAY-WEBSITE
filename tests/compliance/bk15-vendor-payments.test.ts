@@ -35,7 +35,8 @@ describe("BK15 vendor payment journal", () => {
 describe("BK15 wiring", () => {
   it("the service refuses unless the manifest bill is in the books, and drafts via submitJournal", () => {
     const s = read("src/lib/accounting/vendor-payment-service.ts");
-    expect(s).toContain("manifest:${manifestNumber}");
+    expect(s).toContain("manifest:${(r.manifest_number");
+    expect(s).toContain("refsInBooks([billRefOf(r)])");
     expect(s).toContain("is not in the books yet");
     expect(s).toContain("submitJournal(");
     expect(s).not.toContain("autoPost");
