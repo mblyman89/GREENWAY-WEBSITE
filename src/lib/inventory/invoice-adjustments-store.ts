@@ -30,6 +30,8 @@ import { isMissingColumnError } from "@/lib/inventory/coa-extract-core";
 import {
   describeAdjustments,
   formatUsdCents,
+  INFERRED_CREDIT_LABEL,
+  inferredCreditOf,
   invoiceAmountMinor,
   liveManualMinor,
   parseManualAdjustments,
@@ -39,6 +41,8 @@ import {
   type InvoiceAdjustment,
   type ManualAdjustment,
 } from "@/lib/inventory/invoice-adjustments-core";
+import { INVOICE_TOTAL_TYPED_EVENT, type InvoiceTotalFacts } from "@/lib/inventory/invoice-total-check-core";
+import { isMigrationKind, PAYLOAD_KIND_SELECT } from "@/lib/accounting/migration-stock-core";
 import { cleanVendorLabel, hasShippingFormLabel, isLabelLikeVendor, senderDisplayName, vendorNameFromText } from "@/lib/inventory/manifest-sibling-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
@@ -70,6 +74,96 @@ async function linesTotal(admin: Admin, manifestId: string): Promise<{ linesMino
   return { linesMinor, complete };
 }
 
+/** True when a person typed this delivery's invoice total (GW-095); null when that could not be read. */
+async function totalWasTyped(admin: Admin, manifestId: string): Promise<boolean | null> {
+  const { data, error } = await admin.from("manifest_events").select("id").eq("manifest_id", manifestId).eq("event_type", INVOICE_TOTAL_TYPED_EVENT).limit(1);
+  if (error) return null;
+  return ((data as { id: string }[] | null) ?? []).length > 0;
+}
+
+/**
+ * GW-095: what the Finalize step compares the invoice total with. Lines
+ * refused at the dock and samples are left out; short lines count at the
+ * counted quantity (received_qty). A credit that was only inferred from the
+ * machine-read total is left out: it was never on the paper.
+ */
+export async function loadInvoiceTotalFacts(manifestId: string): Promise<{ ok: true; facts: InvoiceTotalFacts } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "The database is not connected." };
+  const admin = createSupabaseAdminClient();
+  const [m, l] = await Promise.all([
+    admin.from("inbound_manifests").select(`invoice_total_minor, invoice_adjustments_minor, invoice_adjustments, invoice_manual_adjustments, ${PAYLOAD_KIND_SELECT}`).eq("id", manifestId).maybeSingle(),
+    admin.from("inventory_lots").select("received_qty, unit_cost_minor_units, status, disposition, is_sample").eq("manifest_id", manifestId),
+  ]);
+  if (m.error) return { ok: false, error: m.error.message };
+  if (l.error) return { ok: false, error: l.error.message };
+  if (!m.data) return { ok: false, error: "That delivery could not be found." };
+  const row = m.data as unknown as { invoice_total_minor: number | null; invoice_adjustments_minor: number | null; invoice_adjustments: unknown; invoice_manual_adjustments: unknown; payload_kind?: unknown };
+  let linesMinor = 0;
+  let unpriced = 0;
+  let billedLines = 0;
+  for (const x of (l.data as { received_qty: number | null; unit_cost_minor_units: number | null; status: string | null; disposition: string | null; is_sample: boolean | null }[] | null) ?? []) {
+    if (x.is_sample || x.disposition === "rejected_at_dock" || (x.status ?? "").toLowerCase() === "rejected") continue;
+    billedLines += 1;
+    if (x.unit_cost_minor_units === null || !Number.isFinite(Number(x.unit_cost_minor_units))) unpriced += 1;
+    else linesMinor += Math.round((Number(x.received_qty) || 0) * Number(x.unit_cost_minor_units));
+  }
+  const detected = Math.min(0, Number(row.invoice_adjustments_minor) || 0) - inferredCreditOf(row.invoice_adjustments);
+  return {
+    ok: true,
+    facts: {
+      linesMinor,
+      creditMinor: Math.min(0, detected) + Math.min(0, liveManualMinor(parseManualAdjustments(row.invoice_manual_adjustments))),
+      unpriced,
+      billedLines,
+      printedTotalMinor: row.invoice_total_minor === null ? null : Number(row.invoice_total_minor),
+      migrationStock: isMigrationKind(row.payload_kind),
+    },
+  };
+}
+
+/**
+ * GW-095: keep the total a person read off the invoice. A credit that was only
+ * inferred from the machine-read total is worked out again from this one, by
+ * the same rule (reconcileInvoice). The timeline row is
+ * what stops a later re-read from replacing the figure, so its failure is a
+ * failure of the save.
+ */
+export async function saveTypedInvoiceTotal(manifestId: string, totalMinor: number, facts: InvoiceTotalFacts, difference: string | null, actorId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "The database is not connected." };
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin.from("inbound_manifests").select("invoice_total_minor, invoice_adjustments, invoice_manual_adjustments").eq("id", manifestId).maybeSingle();
+  if (error) return { ok: false, error: error.message };
+  if (!data) return { ok: false, error: "That delivery could not be found." };
+  const cur = data as { invoice_total_minor: number | null; invoice_adjustments: unknown; invoice_manual_adjustments: unknown };
+  const stored = Array.isArray(cur.invoice_adjustments) ? (cur.invoice_adjustments as InvoiceAdjustment[]) : [];
+  const kept = stored.filter((a) => a.label !== INFERRED_CREDIT_LABEL);
+  const manual = parseManualAdjustments(cur.invoice_manual_adjustments).filter((x) => !x.voidedAt);
+  const rec = reconcileInvoice({ linesMinor: facts.linesMinor, adjustments: [...kept, ...manual], printedTotalMinor: totalMinor, linesComplete: facts.unpriced === 0 });
+  const all = rec.inferred ? [...kept, rec.inferred] : kept;
+  const { data: upd, error: uErr } = await admin
+    .from("inbound_manifests")
+    .update({
+      invoice_total_minor: totalMinor,
+      invoice_adjustments: all,
+      invoice_adjustments_minor: Math.min(0, all.reduce((a, x) => a + x.amountMinor, 0)),
+      invoice_adjustments_note: rec.note,
+      updated_by: actorId,
+    })
+    .eq("id", manifestId)
+    .select("id");
+  if (uErr) return { ok: false, error: uErr.message };
+  if (!Array.isArray(upd) || upd.length !== 1) return { ok: false, error: "The invoice total was not saved." };
+  const was = cur.invoice_total_minor === null ? "none was read" : `the system had read ${formatUsdCents(Number(cur.invoice_total_minor))}`;
+  const { error: eErr } = await admin.from("manifest_events").insert({
+    manifest_id: manifestId,
+    event_type: INVOICE_TOTAL_TYPED_EVENT,
+    note: `Invoice total checked by a person at finalize: ${formatUsdCents(totalMinor)} (${was}). ${difference ? `${difference} Seen and confirmed.` : facts.unpriced > 0 ? "Not compared: a line has no cost yet." : "It agrees with the lines."}`,
+    actor_id: actorId,
+  });
+  if (eErr) return { ok: false, error: eErr.message };
+  return { ok: true };
+}
+
 export type AdjustmentSaveOutcome = "saved" | "unchanged" | "none" | "missing-column" | "error";
 
 /**
@@ -87,10 +181,6 @@ export async function recordInvoiceAdjustments(
     const read = readInvoiceAdjustments(docs);
     if (read.adjustments.length === 0 && read.printedTotalMinor === null) return { outcome: "none", note: null };
     const admin = createSupabaseAdminClient();
-    const { linesMinor, complete } = await linesTotal(admin, manifestId);
-    const rec = reconcileInvoice({ linesMinor, adjustments: read.adjustments, printedTotalMinor: read.printedTotalMinor, linesComplete: complete });
-    const all: InvoiceAdjustment[] = rec.inferred ? [...read.adjustments, rec.inferred] : read.adjustments;
-    const sum = Math.min(0, all.reduce((a, x) => a + x.amountMinor, 0));
     const { data: cur, error: readErr } = await admin
       .from("inbound_manifests")
       .select("invoice_total_minor, invoice_adjustments_minor")
@@ -98,13 +188,22 @@ export async function recordInvoiceAdjustments(
       .maybeSingle();
     if (readErr) return { outcome: isMissingColumnError(readErr) ? "missing-column" : "error", note: null };
     const c = cur as { invoice_total_minor: number | null; invoice_adjustments_minor: number | null } | null;
-    if (c && Number(c.invoice_total_minor ?? NaN) === read.printedTotalMinor && Number(c.invoice_adjustments_minor ?? 0) === sum) {
+    // GW-095: a total a person typed off the invoice is never replaced by a
+    // machine re-read.
+    const typed = await totalWasTyped(admin, manifestId);
+    if (typed === null) return { outcome: "error", note: null };
+    const total = typed && c && c.invoice_total_minor !== null ? Number(c.invoice_total_minor) : read.printedTotalMinor;
+    const { linesMinor, complete } = await linesTotal(admin, manifestId);
+    const rec = reconcileInvoice({ linesMinor, adjustments: read.adjustments, printedTotalMinor: total, linesComplete: complete });
+    const all: InvoiceAdjustment[] = rec.inferred ? [...read.adjustments, rec.inferred] : read.adjustments;
+    const sum = Math.min(0, all.reduce((a, x) => a + x.amountMinor, 0));
+    if (c && Number(c.invoice_total_minor ?? NaN) === Number(total ?? NaN) && Number(c.invoice_adjustments_minor ?? 0) === sum) {
       return { outcome: "unchanged", note: null };
     }
     const { error } = await admin
       .from("inbound_manifests")
       .update({
-        invoice_total_minor: read.printedTotalMinor,
+        invoice_total_minor: total,
         invoice_adjustments: all,
         invoice_adjustments_minor: sum,
         invoice_adjustments_note: rec.note,
@@ -116,7 +215,7 @@ export async function recordInvoiceAdjustments(
       (all.length > 0
         ? `Invoice credits found (${read.source ?? "documents"}): ${describeAdjustments(all)}.`
         : "No credits or discounts printed on the invoice.") +
-      (read.printedTotalMinor !== null ? ` Printed invoice total ${formatUsdCents(read.printedTotalMinor)}.` : "") +
+      (total !== null ? ` ${typed ? "Invoice total typed by a person, kept:" : "Printed invoice total"} ${formatUsdCents(total)}.` : "") +
       (rec.note ? ` ${rec.note}` : "");
     await logEvent(admin, manifestId, "invoice_adjustments", note, actorId);
     return { outcome: "saved", note };

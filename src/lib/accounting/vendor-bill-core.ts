@@ -1851,10 +1851,11 @@ export function threeWayMatch(input: ThreeWayMatchInput): ThreeWayMatchResult {
  * gross to net turned every documented credit into a false "mismatch" and left
  * the bill as a draft. Here the order/receipt side is the lines PLUS the
  * documented credit, and the invoice side is the total the vendor PRINTED when
- * one was read (else the bill). So:
+ * one was read. So:
  *   - a credit printed in words, or one a manager added by hand, matches;
  *   - a credit only INFERRED from a lower printed total matches only when it
  *     is rounding (<= $1.00); anything larger is a human's call (draft);
+ *   - no printed total at all is never a match (GW-095);
  *   - a printed total that differs from the bill (tax, freight, a fee the
  *     lines do not carry) never auto-posts.
  * PURE.
@@ -1893,9 +1894,20 @@ export function creditAwareMatchInput(input: {
   const trustedCredit = -inferred > INFERRED_CREDIT_AUTO_LIMIT_CENTS ? credit - inferred : credit;
   const expected = input.linesCents + trustedCredit;
   const printed = input.printedTotalCents !== null && input.printedTotalCents > 0 ? input.printedTotalCents : null;
-  const invoiced = printed ?? billCents;
+  if (printed === null) {
+    // GW-095: with no total read, the bill used to be compared with itself
+    // and always agreed. Nothing to compare is not a match: a person decides.
+    return {
+      orderedCents: null,
+      receivedCents: null,
+      invoicedCents: billCents,
+      toleranceCents: 0,
+      note: `No total was read off the invoice, so the bill (${formatCents(billCents)}) was not checked against it. Compare it with the paper invoice before approving.`,
+    };
+  }
+  const invoiced = printed;
   let note: string | null = null;
-  if (printed !== null && printed !== billCents) {
+  if (printed !== billCents) {
     note = `The invoice prints ${formatCents(printed)} but the bill comes to ${formatCents(billCents)} (lines ${formatCents(input.linesCents)}${credit ? `, credits ${formatCents(credit)}` : ""}). Check the invoice before approving.`;
   } else if (trustedCredit !== credit) {
     note = `A ${formatCents(-inferred)} credit was inferred from the printed total (no credit was printed in words). Confirm it on the invoice before approving.`;

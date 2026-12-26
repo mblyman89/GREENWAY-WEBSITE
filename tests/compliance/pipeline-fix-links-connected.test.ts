@@ -585,8 +585,9 @@ const COLOUR_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
     'danger\u2192error === "aiextract"',
     'danger\u2192error === "sample_cap"',
     'danger\u2192notified === "failed"',
+    // GW-095 pin update (on purpose): the invoice total has its own banner.
     // Fix 3.2b pin update (on purpose): missing_lines has its own banner.
-    'danger\u2192error && error !== "sample_cap" && error !== "suspected_duplicate" && error !== "polink" && error !== "partial_note" && error !== "missing_lines" && !error.startsWith("notify_")',
+    'danger\u2192error && error !== "sample_cap" && error !== "suspected_duplicate" && error !== "polink" && error !== "partial_note" && error !== "missing_lines" && !error.startsWith("invoice_total") && !error.startsWith("notify_")',
     'danger\u2192error === "suspected_duplicate"', // D215: finalize refused because the delivery looks like a duplicate
     'danger\u2192error === "polink"',
     "gold\u2192transportSuggestion.usedUsual", // hint on the transport form

@@ -82,6 +82,11 @@ vi.mock("@/lib/inventory/intake-store", () => ({
   // D215: the duplicate-delivery guard reads this before finalize; no twin here.
   suspectedDuplicateOf: async () => null,
 }));
+// GW-095: nothing to compare here; gw095-invoice-total covers the check itself.
+vi.mock("@/lib/inventory/invoice-adjustments-store", () => ({
+  loadInvoiceTotalFacts: async () => ({ ok: true, facts: { linesMinor: 0, creditMinor: 0, unpriced: 0, billedLines: 0, printedTotalMinor: null, migrationStock: false } }),
+  saveTypedInvoiceTotal: vi.fn(),
+}));
 vi.mock("@/lib/accounting/receipt-evidence", () => ({
   findReceiptJournal: async () => {
     st.order.push("evidence");

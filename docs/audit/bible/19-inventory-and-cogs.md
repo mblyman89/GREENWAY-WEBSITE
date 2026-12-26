@@ -248,7 +248,7 @@ count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/202
 
 ### 🟠 GW-095: A few vendor bills do not match their invoices
 
-**Status:** OPEN
+**Status:** FIXED for new deliveries; two past bills need the owner
 
 **Anchors**
 

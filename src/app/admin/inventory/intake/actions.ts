@@ -19,6 +19,7 @@ import {
   suspectedDuplicateOf,
 } from "@/lib/inventory/intake-store";
 import { recordAudit } from "@/lib/auth/audit";
+import { checkInvoiceTotal } from "@/lib/inventory/invoice-total-check-core";
 import { duplicateDeliveryGuard } from "@/lib/inventory/duplicate-delivery-guard-core";
 import { normalizeOwnerVendorId } from "@/lib/compliance/ccrs-transfer-core";
 import { sendSampleCapVendorNotice } from "@/lib/compliance/sample-cap-notify";
@@ -1008,6 +1009,21 @@ export async function finalizeManifestAction(manifestId: string, formData?: Form
       entityId: manifestId,
       after: { confirmed_not_duplicate: true },
     });
+  }
+  // GW-095: a person reads the total off the invoice; a difference from the
+  // lines must be ticked. Checked and saved BEFORE any line is touched.
+  const { loadInvoiceTotalFacts, saveTypedInvoiceTotal } = await import("@/lib/inventory/invoice-adjustments-store");
+  const totalFacts = await loadInvoiceTotalFacts(manifestId);
+  if (!totalFacts.ok) redirect(`/admin/inventory/intake/${manifestId}?error=invoice_total_read`);
+  const totalCheck = checkInvoiceTotal({
+    facts: totalFacts.facts,
+    typed: (formData?.get("invoice_total") as string | null) ?? null,
+    confirmed: formData?.get("invoice_total_differs") === "1",
+  });
+  if (!totalCheck.ok) redirect(`/admin/inventory/intake/${manifestId}?error=${totalCheck.code}`);
+  if (totalCheck.totalMinor !== null) {
+    const saved = await saveTypedInvoiceTotal(manifestId, totalCheck.totalMinor, totalFacts.facts, totalCheck.difference, session.userId);
+    if (!saved.ok) redirect(`/admin/inventory/intake/${manifestId}?error=invoice_total_read`);
   }
   await markArrivedOnFinalize(manifestId, session.userId);
   // Fix Phase 3.2b (F-04-11): the "missing lines go back with the driver"

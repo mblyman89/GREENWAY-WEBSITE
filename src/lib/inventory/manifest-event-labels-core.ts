@@ -66,6 +66,8 @@ export const MANIFEST_EVENT_LABELS: Readonly<Record<string, ManifestEventLabel>>
   po_link: { label: "Purchase order link", group: "delivery", problem: false },
   po_auto_receive: { label: "Purchase order received", group: "delivery", problem: false },
   transport: { label: "Transport details", group: "delivery", problem: false },
+  // GW-095: written by invoice-adjustments-store at Finalize.
+  invoice_total_typed: { label: "Invoice total checked by a person", group: "accounting", problem: false },
   invoice_number_override: { label: "Invoice # corrected", group: "delivery", problem: false },
   invoice_number_detected: { label: "Invoice # found in the documents", group: "delivery", problem: false },
   // R36 (migration 0255 dismiss_duplicate_manifest writes both).
@@ -320,7 +322,7 @@ export function __runManifestEventLabelsCoreTests(): { passed: number; failed: n
   // Fix Phase 3.1a pin update (on purpose): +coa_attach, +coa_attach_incomplete, +coa_reread, +coa_linked_by_hand.
   // Fix Phase 3.1 pin update (on purpose): +count_short, +count_short_cleared.
   // Fix Phase 3.2b pin update (on purpose): +lot_insert_failed.
-  ok(Object.keys(MANIFEST_EVENT_LABELS).length === 46, "46 known types (D215 adds vendor_label_corrected + vendor_label_healed; R36 adds dismissed_duplicate + duplicate_merged; R50 S2a adds the two migration-stock rows; Fix 3.1a adds the four COA rows; Fix 3.1 adds the two dock-count rows; Fix 3.2b adds lot_insert_failed)");
+  ok(Object.keys(MANIFEST_EVENT_LABELS).length === 47, "47 known types (GW-095 adds invoice_total_typed; D215 adds vendor_label_corrected + vendor_label_healed; R36 adds dismissed_duplicate + duplicate_merged; R50 S2a adds the two migration-stock rows; Fix 3.1a adds the four COA rows; Fix 3.1 adds the two dock-count rows; Fix 3.2b adds lot_insert_failed)");
   ok(labelForEvent("lot_insert_failed").problem && labelForEvent("lot_insert_failed").group === "delivery", "Fix 3.2b: a line that did not save is a delivery problem");
   ok(isKnownEventType("count_short") && isKnownEventType("count_short_cleared") && !labelForEvent("count_short").problem && labelForEvent("count_short").group === "delivery", "Fix 3.1 dock count: known delivery labels, not problems");
   ok(labelForEvent("coa_attach_incomplete").problem && !labelForEvent("coa_attach").problem && labelForEvent("coa_attach").group === "delivery", "Fix 3.1a COA attach: incomplete is a delivery problem, complete is not");
