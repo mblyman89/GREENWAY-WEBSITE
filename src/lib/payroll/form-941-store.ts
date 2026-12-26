@@ -80,6 +80,8 @@ import { quarterDateRange, type QuarterRef } from "@/lib/payroll/payroll-deposit
 import { federalDepositsForQuarter, type FederalDeposits } from "@/lib/payroll/payroll-payment-store";
 import type { ScheduleBPayday } from "@/lib/payroll/form-941-schedule-b-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
+import type { LeftOutRun } from "@/lib/payroll/runs-in-books-core";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
@@ -106,13 +108,6 @@ const NOT_CONFIGURED =
  */
 const RUN_LINE_941_COLUMNS =
   "run_id, employee_id, employee_name, gross_pay_cents, federal_income_tax_cents, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, oasdi_wages_cents, medicare_wages_cents" as const;
-
-type RunRow = {
-  readonly id: string;
-  readonly pay_date: string;
-  readonly status: string;
-  readonly label: string | null;
-};
 
 type LineRow = {
   readonly run_id: string;
@@ -164,6 +159,10 @@ export type Form941Loaded = {
   readonly deposits: FederalDeposits;
   /** Runs excluded because they were voided. Shown so the count reconciles. */
   readonly voidedRunsExcluded: number;
+  /** Has people on it but is not in the books, so it is not on this return (GW-143). */
+  readonly leftOutRuns: readonly LeftOutRun[];
+  /** On this return, with its entry still waiting for approval. */
+  readonly waitingRuns: readonly LeftOutRun[];
 };
 
 export type Form941LoadResult = Form941Loaded | Form941StoreFailure;
@@ -225,24 +224,17 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
 
   /* ── 1. the runs, BY PAY DATE ─────────────────────────────────────────── */
 
-  const { data: runData, error: runError } = await admin
-    .from("payroll_runs")
-    .select("id, pay_date, status, label")
-    .gte("pay_date", range.start)
-    .lte("pay_date", range.end)
-    .order("pay_date", { ascending: true });
-
-  if (runError) {
+  // GW-143: only payrolls in the books count, by the one shared rule.
+  const runsRead = await loadRunsInBooks(admin, range.start, range.end);
+  if (!runsRead.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the pay runs for this quarter: ${runError.message}. The return cannot be assembled without them, and a partial return is worse than none.`,
+      message: `Could not read the pay runs for this quarter: ${runsRead.error} The return cannot be assembled without them, and a partial return is worse than none.`,
     };
   }
-
-  const allRuns = (runData ?? []) as unknown as RunRow[];
-  const runs = allRuns.filter((r) => r.status !== "void");
-  const voidedRunsExcluded = allRuns.length - runs.length;
+  const runs = runsRead.value.counted;
+  const voidedRunsExcluded = runsRead.value.voided;
 
   /* ── 2. the lines ─────────────────────────────────────────────────────── */
 
@@ -415,5 +407,7 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
     linesMissingTaxDetail,
     twelfthDay: { date: twelfth, periodFound },
     voidedRunsExcluded,
+    leftOutRuns: runsRead.value.leftOut,
+    waitingRuns: runsRead.value.waiting,
   };
 }

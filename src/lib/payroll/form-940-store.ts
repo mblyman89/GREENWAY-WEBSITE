@@ -65,6 +65,8 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
+import type { LeftOutRun } from "@/lib/payroll/runs-in-books-core";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
@@ -99,6 +101,10 @@ export type Form940Loaded = {
   readonly runCount: number;
   /** The pay dates that fed it, so Michael can tick them off against his diary. */
   readonly payDates: readonly string[];
+  /** Has people on it but is not in the books, so it is not on this return (GW-143). */
+  readonly leftOutRuns: readonly LeftOutRun[];
+  /** On this return, with its entry still waiting for approval. */
+  readonly waitingRuns: readonly LeftOutRun[];
   /**
    * The facts the database cannot know, listed for the screen.
    *
@@ -118,12 +124,6 @@ export type Form940LoadResult = Form940Loaded | Form940StoreFailure;
  * $7,000 cap itself.
  */
 const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents" as const;
-
-type RunRow = {
-  readonly id: string;
-  readonly pay_date: string;
-  readonly status: string;
-};
 
 type LineRow = {
   readonly run_id: string;
@@ -177,23 +177,16 @@ export async function loadForm940(
   /* ── 1. the runs, BY PAY DATE ────────────────────────────────────────
      FUTA follows the date the money moved. Same convention as the 941. */
 
-  const { data: runData, error: runError } = await admin
-    .from("payroll_runs")
-    .select("id, pay_date, status")
-    .gte("pay_date", start)
-    .lte("pay_date", end)
-    .order("pay_date", { ascending: true });
-
-  if (runError) {
+  // GW-143: only payrolls in the books count, by the one shared rule.
+  const runsRead = await loadRunsInBooks(admin, start, end);
+  if (!runsRead.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the pay runs for ${year}: ${runError.message}. The return cannot be assembled without them, and a partial return is worse than none.`,
+      message: `Could not read the pay runs for ${year}: ${runsRead.error} The return cannot be assembled without them, and a partial return is worse than none.`,
     };
   }
-
-  // A void run never happened. Same rule as the 941.
-  const runs = ((runData ?? []) as readonly RunRow[]).filter((r) => r.status !== "void");
+  const runs = runsRead.value.counted;
   const runIds = runs.map((r) => r.id);
   const payDateOf = new Map(runs.map((r) => [r.id, r.pay_date] as const));
 
@@ -298,6 +291,8 @@ export async function loadForm940(
     result: buildForm940(request),
     runCount: runs.length,
     payDates: runs.map((r) => r.pay_date),
+    leftOutRuns: runsRead.value.leftOut,
+    waitingRuns: runsRead.value.waiting,
     factsOnlyMichaelKnows: FORM_940_FACTS_ONLY_MICHAEL_KNOWS,
   };
 }

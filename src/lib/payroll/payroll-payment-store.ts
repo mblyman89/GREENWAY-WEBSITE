@@ -19,6 +19,7 @@ import { GARNISHMENT_ACCOUNT } from "@/lib/accounting/payroll-cogs-core";
 import { submitJournal } from "@/lib/accounting/posting-service";
 import { readAll, type Read } from "@/lib/accounting/vendor-rule-store";
 import { quarterOf } from "@/lib/payroll/pay-schedule-core";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
 import { PAYMENT_REF_PREFIX, parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
 import {
   PAYROLL_STARTS,
@@ -106,19 +107,11 @@ type RunLine = { id: string; run_id: string; bank_routing: string | null; bank_a
 
 /** The pay runs in the books, in the shape the core adds up. */
 async function loadPostedRuns(db: Admin): Promise<Read<PostedRun[]>> {
-  const runs = await readAll<{ id: string; pay_date: string; gl_journal_id: string }>("the pay runs", (from, to) =>
-    db.from("payroll_runs").select("id,pay_date,gl_journal_id").gte("pay_date", PAYROLL_STARTS).neq("status", "void").not("gl_journal_id", "is", null).order("id").range(from, to),
-  );
-  if (!runs.ok || runs.value.length === 0) return runs.ok ? { ok: true, value: [] } : runs;
+  const runs = await loadRunsInBooks(db, PAYROLL_STARTS, null);
+  if (!runs.ok) return no(runs.error);
+  const kept = runs.value.counted.flatMap((r) => (r.gl_journal_id ? [{ id: r.id, pay_date: r.pay_date, gl_journal_id: r.gl_journal_id }] : []));
+  if (kept.length === 0) return { ok: true, value: [] };
   try {
-    const journalIds = runs.value.map((r) => r.gl_journal_id);
-    const live = await chunkedIn<string, { id: string }>(journalIds, async (chunk, from, to) => {
-      const { data, error } = await db.from("gl_journals").select("id").in("id", chunk).neq("status", "reversed").order("id").range(from, to);
-      if (error) throw new Error(`the payroll entries: ${error.message}`);
-      return (data ?? []) as { id: string }[];
-    });
-    const inBooks = new Set(live.map((j) => j.id));
-    const kept = runs.value.filter((r) => inBooks.has(r.gl_journal_id));
     const entry = await linesByJournal(db, kept.map((r) => r.gl_journal_id));
     const lines = await chunkedIn<string, RunLine>(kept.map((r) => r.id), async (chunk, from, to) => {
       const { data, error } = await db.from("payroll_run_lines").select(LINE_COLUMNS).in("run_id", chunk).order("id").range(from, to);

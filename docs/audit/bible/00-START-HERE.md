@@ -71,7 +71,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 13 | Card refunds, personal charges, checks, card refresh | GW-097, GW-098, GW-099, GW-048, GW-115 | Needed before the first card reconciliation |
 | 14 | Doors: reports, cron, forms, sign-in link, webhook key | GW-083, GW-084, GW-085, GW-086, GW-124, GW-125 | Hardening |
 | 15 | Job alarm and a restore test | GW-116, GW-055 | So a stop is noticed |
-| 16 | Payroll after the first payday: which runs count and how to void one, dated raises, holiday paydays and final checks, yearly exempt W-4 | GW-143, GW-140, GW-142, GW-141, GW-147, GW-148 | GW-143 before the first 941 (due 4/30/2027). GW-141 before 2/15/2027 |
+| 16 | Payroll after the first payday: which runs count and how to void one (done), dated raises, holiday paydays and final checks, yearly exempt W-4 | GW-143, GW-140, GW-142, GW-141, GW-147, GW-148 | GW-141 before 2/15/2027 |
 | 17 | Everything left | The table below | Batches |
 
 ## 5. The numbers that must match
@@ -186,7 +186,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-136 | Payroll could be posted for hours nobody approved, and hours could change after they were paid | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-138 | The pay run never compared a wage with the minimum wage | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-139 | Consumer debt and student loan orders could be entered but were never taken from the check | [21](21-payroll-audit.md) | FIXED (PR #2057) |
-| 🔴 | GW-143 | A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed | [21](21-payroll-audit.md) | OPEN |
+| 🔴 | GW-143 | A wrong payroll run could not be voided, and the tax returns counted runs that were never posted or were reversed | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
 | 🟠 | GW-043 | 79 draft entries have waited since November | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-044 | Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days | [18](18-drawers-and-cash.md) | OPEN |

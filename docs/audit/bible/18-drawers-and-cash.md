@@ -84,7 +84,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 4. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.
 5. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.
 6. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name.
-7. Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit.
+7. Owner, corrected later on 12/25: bag DG62640576 is probably still at home with nothing taken out. He will check. An earlier note here said it was opened and used; do not rely on that. If it is whole: recount it, then seal it on the Deposit bags screen. If cash is missing: record the amount and what for, then seal what is left. Do not force a match either way.
 8. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one.
 9. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
 
@@ -94,7 +94,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 - After seal, clear and load for a test day, vault equals the counted safe.
 - A bag of $3,000.00 with $400.00 taken out and $2,600.00 deposited leaves nothing in 10400 and names where the $400.00 went.
 
-**Owner does.** Say how much came out of DG62640576 and what it paid for, with receipts if business. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week.
+**Owner does.** Check bag DG62640576. If it is whole, recount it and seal it on the screen. If anything was taken, write down how much and what for. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week.
 
 ---
 

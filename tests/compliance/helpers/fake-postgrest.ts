@@ -272,10 +272,10 @@ function parseFilters(url: URL): Array<(r: Row) => boolean> {
       const set = new Set(parseList(val.replace(/^\{/, "(").replace(/\}$/, ")")));
       out.push((r) => Array.isArray(r[col]) && (r[col] as unknown[]).some((x) => set.has(String(x))));
     } else if (op === "like") {
-      // BA-14: only a plain prefix ("abc%" or "abc*"), which is all the code sends.
-      const m = /^([^%*]*)[%*]$/.exec(val);
-      if (!m || m[1].includes("_")) throw new Error(`like ${val} not emulated`);
-      out.push((r) => typeof r[col] === "string" && (r[col] as string).startsWith(m[1]));
+      // BA-14: a plain prefix ("abc%"), or GW-143 "contains" ("%abc%"), which is all the code sends.
+      const m = /^([%*]?)([^%*]*)[%*]$/.exec(val);
+      if (!m || m[2].includes("_")) throw new Error(`like ${val} not emulated`);
+      out.push((r) => typeof r[col] === "string" && (m[1] ? (r[col] as string).includes(m[2]) : (r[col] as string).startsWith(m[2])));
     } else if (op === "lt" || op === "lte" || op === "gt" || op === "gte") {
       out.push((r) => {
         const a = r[col];

@@ -229,7 +229,7 @@
 - **Where:** `src/lib/accounting/cash-moves-service.ts:51` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.
 - **Why it matters:** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
-- **Recommendation:** Fix the deposit door (GW-080) first. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since). New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name. Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
+- **Recommendation:** Fix the deposit door (GW-080) first. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since). New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name. Owner, corrected later on 12/25: bag DG62640576 is probably still at home with nothing taken out. He will check. An earlier note here said it was opened and used; do not rely on that. If it is whole: recount it, then seal it on the Deposit bags screen. If cash is missing: record the amount and what for, then seal what is left. Do not force a match either way. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
 - **Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait
 
 ### GW-080 — The bank deposit clearing screen can never work
@@ -309,12 +309,12 @@
 - **Recommendation:** Both kinds are now calculated. An order is taken only between its dates. A kind the engine cannot price stops the check. Still open, small: the 60-day expiry warning on the entry form does not cover student loans.
 - **Status:** FIXED (PR #2057)
 
-### GW-143 — A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed
-- **Where:** `src/lib/payroll/form-941-store.ts`; `src/lib/payroll/form-940-store.ts`; `src/lib/payroll/form-w2-store.ts`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`; `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`; `src/lib/payroll/ytd-store.ts:579` · `unapplyRunFromYtd`; `src/lib/payroll/payroll-payment-store.ts`. Fix card: `bible/21-payroll-audit.md`.
-- **What:** Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.
+### GW-143 — A wrong payroll run could not be voided, and the tax returns counted runs that were never posted or were reversed
+- **Where:** `src/lib/payroll/runs-in-books-core.ts:32` · `sortRuns`; `src/lib/payroll/runs-in-books-store.ts:18` · `loadRunsInBooks`; `src/lib/payroll/payroll-void-core.ts:25` · `checkPayrollVoid`; `src/lib/accounting/payroll-void-service.ts:54` · `voidPayrollRun`; `src/components/admin/payroll/VoidPayrollCard.tsx`; `src/components/admin/payroll/RunsNotCountedNote.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Many messages said to void a run, but no button or code did it. The 941, 940, W-2, state returns and year-to-date totals left out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counted as wages. The tax payments page counted only posted runs, so the two disagreed.
 - **Why it matters:** Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.
-- **Recommendation:** One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments. A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry. Show drafts on the return screens as 'not counted', by name.
-- **Status:** OPEN
+- **Recommendation:** One rule decides which runs count: it has an entry in the books and that entry is not reversed. The 941, 940, W-2, state returns, ESD file, year to date, sick leave, holiday hours and payments all use it. The return screens name every payroll left out and why, and every payroll counted whose entry still waits for approval. The ESD file stops if a payroll was left out. Payroll, open the run, 'Void this payroll' (owner only, with a reason). It voids an unsent bank file, takes the entry out of the books, gives back sick days and staff tabs, rebuilds year to date, and marks the run void last. If it stops half way, pressing it again carries on. It refuses when the bank has the file, when a payment is recorded, when a later payday is in the books, or when that quarter's 941 is filed. Each message says what to do instead. Posting the payday again makes a new run. The void one stays as a record.
+- **Status:** FIXED (PR #2058)
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1344,7 +1344,7 @@
 - **Status:** OPEN
 
 ### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
 - **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
@@ -1400,14 +1400,14 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-145 — The Washington quarterly return charged WA Cares on people the state has exempted
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 - **Why it matters:** The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.
 - **Recommendation:** Use the WA Cares wages saved on each pay line, which are zero for an exempt person.
 - **Status:** FIXED (PR #2057)
 
 ### GW-146 — The Paid Leave upload stopped reporting wages above the Social Security limit
-- **Where:** `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`; `src/lib/payroll/esd-paid-leave-csv-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/esd-upload-store.ts:184` · `buildEsdUpload`; `src/lib/payroll/esd-paid-leave-csv-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The GrossWages column carried the capped Paid Leave wages. Once somebody passed $192,300 the rest of their pay was left out.
 - **Why it matters:** ESD's Toolkit v26.1 page 19: over the cap you 'must stop withholding premiums' but 'continue to report their wages'. WA Cares has no cap, so its premium would have been too low.
 - **Recommendation:** Send all gross wages. ESD applies the cap itself.

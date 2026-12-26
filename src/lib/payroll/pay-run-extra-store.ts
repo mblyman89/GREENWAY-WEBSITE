@@ -10,6 +10,7 @@ import "server-only";
 import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { ExtraKind, ExtraLine } from "./pay-run-extra-core";
+import { loadRunsInBooks } from "./runs-in-books-store";
 
 export const EXTRA_PAY_MIGRATION_MISSING =
   "The table that keeps bonuses and holiday pay is not in the database yet. Run migration 0397_pay_extra_lines.sql in the Supabase SQL editor, then come back.";
@@ -53,25 +54,21 @@ export async function loadExtraPay(periodId: string): Promise<ExtraPayLoad> {
   return { linesByEmployee: by, migrationApplied: true, readFailed: null };
 }
 
-/** Paid holiday minutes per person on these paydays, for the ESD hours. */
+/** Paid holiday minutes per person on these paydays, for the ESD hours. The caller passes only paydays in the books. */
 export async function loadHolidayMinutes(
   periodIds: readonly string[],
 ): Promise<{ readonly ok: true; readonly rows: readonly { employee_id: string; minutes: number }[] } | { readonly ok: false; readonly error: string }> {
   const db = createSupabaseAdminClient();
   const probe = await db.from("pay_extra_lines").select("id").limit(1);
   if (probe.error) return isMissingTable(probe.error) ? { ok: true, rows: [] } : { ok: false, error: probe.error.message };
-  // Only paydays in the books: a run is saved under its pay period's id.
-  const posted = await db.from("payroll_runs").select("id").in("id", [...periodIds]).neq("status", "void").not("gl_journal_id", "is", null);
-  if (posted.error) return { ok: false, error: posted.error.message };
-  const ids = ((posted.data ?? []) as { id: string }[]).map((r) => r.id);
-  if (ids.length === 0) return { ok: true, rows: [] };
+  if (periodIds.length === 0) return { ok: true, rows: [] };
   const read = await readAll<{ employee_id: string; minutes: number }>("the holiday pay", (from, to) =>
     db
       .from("pay_extra_lines")
       .select("employee_id, minutes, id")
       .eq("kind", "holiday_pay")
       .is("voided_at", null)
-      .in("pay_period_id", ids)
+      .in("pay_period_id", [...periodIds])
       .order("id", { ascending: true })
       .range(from, to),
   );
@@ -84,15 +81,10 @@ async function openPeriod(periodId: string): Promise<Saved> {
   const period = await db.from("pay_periods").select("id, pay_date").eq("id", periodId).maybeSingle();
   if (period.error) return { ok: false, message: `The pay period could not be read: ${period.error.message}` };
   if (!period.data) return { ok: false, message: "That pay period was not found. Reload the page." };
-  const posted = await db
-    .from("payroll_runs")
-    .select("id")
-    .eq("pay_date", period.data.pay_date)
-    .neq("status", "void")
-    .not("gl_journal_id", "is", null)
-    .limit(1);
-  if (posted.error) return { ok: false, message: `The posted payrolls could not be read: ${posted.error.message}` };
-  if ((posted.data ?? []).length > 0) {
+  const payDate = String(period.data.pay_date).slice(0, 10);
+  const posted = await loadRunsInBooks(db, payDate, payDate);
+  if (!posted.ok) return { ok: false, message: `The posted payrolls could not be read: ${posted.error}` };
+  if (posted.value.counted.length > 0) {
     return { ok: false, message: "This payday is already in the books, so its pay can't change. Add the line to the next pay period instead." };
   }
   return { ok: true };

@@ -75,6 +75,7 @@
 
 import Link from "next/link";
 import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 
 import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
@@ -213,6 +214,7 @@ export default async function WaQuarterlySheetPage({
           readFailed={readFailed}
         />
         {loaded?.ok ? <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" /> : null}
+        {loaded?.ok ? <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="Washington quarter" /> : null}
 
         <div className="mt-4">
           <FormScopeBar

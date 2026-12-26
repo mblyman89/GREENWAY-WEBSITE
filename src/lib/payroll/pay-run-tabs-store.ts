@@ -81,3 +81,17 @@ export async function markTabsDeducted(input: {
   }
   return { ok: true };
 }
+
+/** GW-143. Open the tabs this payday took again, because nobody was paid from it. */
+export async function reopenTabs(periodId: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly message: string }> {
+  const db = createSupabaseAdminClient();
+  const tag = payTag(periodId);
+  const taken = await readAll<{ id: string; settle_note: string | null }>("the staff tabs this payday took", (from, to) =>
+    db.from("employee_product_loans").select("id, settle_note").eq("status", "deducted").like("settle_note", `%${periodId}%`).order("id", { ascending: true }).range(from, to),
+  );
+  if (!taken.ok) return { ok: false, message: taken.error };
+  const ids = taken.value.filter((t) => t.settle_note?.includes(tag)).map((t) => t.id);
+  if (ids.length === 0) return { ok: true };
+  const { error } = await db.from("employee_product_loans").update({ status: "open", settled_at: null, settled_by: null, settle_note: null }).in("id", ids).eq("status", "deducted");
+  return error ? { ok: false, message: error.message } : { ok: true };
+}

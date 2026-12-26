@@ -55,9 +55,10 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { requiredBigint } from "@/lib/supabase/pg-bigint";
-import { chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
+import { chunkedIn } from "@/lib/supabase/chunked-in";
 import { GREENWAY_RATES } from "./payroll-rates-2026";
 
 import {
@@ -267,7 +268,7 @@ function toContribution(l: RunLineRaw): RunContribution {
  * The one read under `reconcileEmployeeYtd`, `loadYtdBeforePayDate` and
  * `rebuildYtdFromLines`, so what is checked, what the next check is built on
  * and what is stored can never come from three different ideas of "the year".
- * By PAY DATE, void runs left out - the same rule the 941 uses. Lines with no
+ * By PAY DATE, only runs in the books (GW-143) - the same rule the 941 uses. Lines with no
  * tax detail (typed on the ACH screen, or older than migration 0199) do not
  * know their own split and are skipped rather than counted as zero.
  */
@@ -278,18 +279,10 @@ async function readContributions(
 ): Promise<YtdStoreResult<ReadonlyMap<string, readonly RunContribution[]>>> {
   const supabase = createSupabaseAdminClient();
   try {
-    const runs = await pagedAll<{ id: string; pay_date: string; status: string }>(async (from, to) => {
-      let q = supabase
-        .from("payroll_runs")
-        .select("id, pay_date, status")
-        .neq("status", "void")
-        .gte("pay_date", `${taxYear}-01-01`)
-        .lte("pay_date", `${taxYear}-12-31`);
-      if (beforePayDate !== null) q = q.lt("pay_date", beforePayDate);
-      const { data, error } = await q.order("pay_date", { ascending: true }).order("id", { ascending: true }).range(from, to);
-      if (error) throw new Error(`Could not read the ${taxYear} pay runs: ${error.message}.`);
-      return data ?? [];
-    });
+    const last = beforePayDate !== null && beforePayDate <= `${taxYear}-12-31` ? beforePayDate : `${taxYear}-12-31`;
+    const read = await loadRunsInBooks(supabase, `${taxYear}-01-01`, last);
+    if (!read.ok) throw new Error(`Could not read the ${taxYear} pay runs: ${read.error}`);
+    const runs = read.value.counted.filter((r) => beforePayDate === null || r.pay_date < beforePayDate);
     const wanted = new Set(employeeIds);
     const lines = await chunkedIn<string, RunLineRaw>(runs.map((r) => r.id), async (ids, from, to) => {
       const { data, error } = await supabase

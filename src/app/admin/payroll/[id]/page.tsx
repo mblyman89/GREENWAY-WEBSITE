@@ -21,7 +21,9 @@ import { PayrollSourceDocPanel } from "@/components/admin/payroll/PayrollSourceD
 import { PayrollGuardrailPanel } from "@/components/admin/payroll/PayrollGuardrailPanel";
 import { OriginatorNotReady } from "@/components/admin/payroll/OriginatorNotReady";
 import { payDateLine } from "@/lib/payments/pay-date-line-core";
-import { saveRunLinesAction, generateRunAction, uploadSourceDocAction } from "../actions";
+import { canReadBooks } from "@/lib/accounting/books-view-core";
+import { VoidPayrollCard } from "@/components/admin/payroll/VoidPayrollCard";
+import { saveRunLinesAction, generateRunAction, uploadSourceDocAction, voidRunAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +54,7 @@ export default async function PayrollRunPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ msg?: string; error?: string }>;
 }) {
-  await requirePermission("settings.manage");
+  const session = await requirePermission("settings.manage");
   const { id } = await params;
   const { msg, error } = await searchParams;
 
@@ -236,9 +238,13 @@ export default async function PayrollRunPage({
         <span className="text-xs text-[var(--admin-text-faint)]">
           {run.status === "draft"
             ? "Attach the payroll source document, clear the guardrails, then generate the file. Generating locks the run."
-            : "This run is locked. Download the file above, or the file has already been submitted."}
+            : run.status === "void"
+              ? "This payroll is void. It is kept here as a record and counts nowhere."
+              : "This run is locked. Download the file above, or the file has already been submitted."}
         </span>
       </div>
+
+      {run.status !== "void" && canReadBooks(session.profile.role) ? <VoidPayrollCard action={voidRunAction.bind(null, id)} /> : null}
 
       <HelpPanel
         id="payroll-run-help"

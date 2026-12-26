@@ -53,6 +53,7 @@
 
 import Link from "next/link";
 import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 
 import { FiledForm941ConfirmationPanel } from "@/components/admin/books/FiledForm941ConfirmationPanel";
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
@@ -219,6 +220,7 @@ export default async function Form941Page({
           {statusMeaning(status)}
         </p>
         <LinesLeftOutNote count={loaded.linesMissingTaxDetail} form="941" />
+        <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="941" />
         <MissingDepositsNote deposits={loaded.deposits} />
       </section>
 

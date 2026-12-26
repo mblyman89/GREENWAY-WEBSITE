@@ -66,6 +66,7 @@ import { loadForm940 } from "@/lib/payroll/form-940-store";
 import { futaForYear } from "@/lib/payroll/payroll-payment-store";
 import { formatCents } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 import { readScope, scopeHref, scopeYears, type FormScope } from "@/lib/payroll/form-scope-core";
 import { AnnualComparePanel } from "@/components/admin/books/AnnualComparePanel";
 import { oursFrom940 } from "@/lib/payroll/annual-compare-core";
@@ -160,6 +161,7 @@ export default async function Form940Page({
             </div>
           }
         />
+        <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="940" />
         <div className="mt-3 rounded-[var(--admin-radius-sm)] border border-[var(--admin-gold)]/40 bg-[var(--admin-gold-soft)] p-3">
           <p className="text-xs font-semibold text-[var(--admin-gold)]">
             Every cent of FUTA is your money.

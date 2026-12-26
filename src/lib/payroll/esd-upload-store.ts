@@ -60,6 +60,7 @@
  * page anything can render.
  */
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { decideWaCares } from "@/lib/payroll/wa-cares-exemption-core";
@@ -200,24 +201,26 @@ export async function buildEsdUpload(
 
   /* ── the runs in the quarter, BY PAY DATE ─────────────────────────────── */
 
-  const { data: runData, error: runError } = await admin
-    .from("payroll_runs")
-    .select("id, pay_date, status")
-    .gte("pay_date", range.start)
-    .lte("pay_date", range.end);
-
-  if (runError) {
+  // GW-143: only payrolls in the books count, by the one shared rule.
+  const runsRead = await loadRunsInBooks(admin, range.start, range.end);
+  if (!runsRead.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the pay runs for this quarter: ${runError.message}.`,
+      message: `Could not read the pay runs for this quarter: ${runsRead.error}`,
       blockers: [],
     };
   }
-
-  const runIds = ((runData ?? []) as { id: string; status: string | null }[])
-    .filter((r) => r.status !== "void")
-    .map((r) => r.id);
+  // A payroll that is not in the books would be missing from the file, so it stops the file.
+  const notInBooks: EsdUploadBlocker[] = runsRead.value.leftOut.map((r) => ({
+    subject: `${r.label} (paid ${r.payDate})`,
+    missing: `a place in the books: ${r.why}`,
+    whatToDo: "If people were paid from it, post it under Accounting, Pay Run. If it was a mistake, open it under Payroll and void it. Then build the upload again.",
+  }));
+  const runIds = runsRead.value.counted.map((r) => r.id);
+  if (notInBooks.length > 0) {
+    return { ok: false, code: "INCOMPLETE_RECORDS", message: "A payroll in this quarter is not in the books, so its wages would be missing from the file.", blockers: notInBooks };
+  }
 
   if (runIds.length === 0) {
     return {

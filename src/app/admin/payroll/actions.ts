@@ -6,6 +6,7 @@ import { requirePermission, type StaffSession } from "@/lib/auth/session";
 import { achGate } from "@/lib/payments/ach-gate";
 import type { RedirectOutcome } from "@/lib/payments/ach-gate-core";
 import { recordAudit } from "@/lib/auth/audit";
+import { voidPayrollRun } from "@/lib/accounting/payroll-void-service";
 import { createHash } from "node:crypto";
 import {
   createPayrollRun,
@@ -170,4 +171,15 @@ async function generateRunBody(session: StaffSession, runId: string, formData: F
   // single-account fallback or a shared account is never silent (rule 48).
   const okMsg = ["ACH file ready to download.", ...(res.ok ? res.notes : [])].join(" ");
   redirect(res.ok ? `${ROOT}/${runId}?msg=${encodeURIComponent(okMsg)}` : `${ROOT}/${runId}?error=${encodeURIComponent(res.error)}`);
+}
+
+/** GW-143. Owner only: the service checks the role and every rule again. */
+export async function voidRunAction(runId: string, formData: FormData): Promise<void> {
+  const session = await requirePermission("settings.manage");
+  const reason = String(formData.get("reason") ?? "");
+  const nobodyPaid = formData.get("nobody_paid") === "on";
+  const res = await voidPayrollRun({ runId, reason, nobodyPaid });
+  await recordAudit({ actorId: session.profile.id, action: "payroll.run.void", entityType: "payroll_run", entityId: runId, after: { ok: res.ok, reason, message: res.message } }).catch(() => {});
+  for (const path of [ROOT, `${ROOT}/${runId}`, "/admin/books/pay-run", "/admin/books/drafts", "/admin/books/ytd"]) revalidatePath(path);
+  redirect(`${ROOT}/${encodeURIComponent(runId)}?${res.ok ? "msg" : "error"}=${encodeURIComponent(res.message)}`);
 }

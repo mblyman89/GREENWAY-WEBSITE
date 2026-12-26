@@ -62,6 +62,7 @@ import { FormSheet } from "@/components/admin/books/FormSheet";
 import { FormFacsimile } from "@/components/admin/books/FormFacsimile";
 import { FormPrintBar } from "@/components/admin/books/FormPrintBar";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 import { FORM_940_LESSONS } from "@/lib/payroll/form-box-lessons-940";
 import { nine40IdentityText, type W2Employer } from "@/lib/payroll/form-facsimile-core";
 import { form940Boxes, FORM_ID_940 } from "@/lib/payroll/form-box-adapters";
@@ -165,6 +166,8 @@ export default async function Form940SheetPage({
             below is the blank IRS artwork &mdash; no figure on it is yours.
           </p>
         ) : null}
+
+        {loaded.ok ? <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="940" /> : null}
 
         {missingIdentity.length > 0 ? (
           <p className="mt-3 rounded-md border border-[var(--admin-gold)]/40 bg-[var(--admin-gold-soft)] p-3 text-xs">

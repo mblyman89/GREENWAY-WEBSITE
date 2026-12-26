@@ -100,6 +100,8 @@ import { esdHours } from "@/lib/payroll/pay-run-sick-core";
 import { loadPaidSickMinutes } from "@/lib/payroll/pay-run-sick-store";
 import { quarterDateRange, type QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
+import type { LeftOutRun } from "@/lib/payroll/runs-in-books-core";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 
@@ -126,13 +128,6 @@ const NOT_CONFIGURED =
  */
 const RUN_LINE_WA_COLUMNS =
   "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours" as const;
-
-type RunRow = {
-  readonly id: string;
-  readonly pay_date: string;
-  readonly status: string;
-  readonly label: string | null;
-};
 
 type LineRow = {
   readonly run_id: string;
@@ -165,6 +160,10 @@ export type WaQuarterLoaded = {
   readonly linesMissingWaDetail: number;
   /** Runs excluded because they were voided. Shown so the count reconciles. */
   readonly voidedRunsExcluded: number;
+  /** Has people on it but is not in the books, so it is not on this return (GW-143). */
+  readonly leftOutRuns: readonly LeftOutRun[];
+  /** On this return, with its entry still waiting for approval. */
+  readonly waitingRuns: readonly LeftOutRun[];
   /**
    * The quarter's hours before conversion, in hundredths.
    *
@@ -243,24 +242,17 @@ export async function loadWaQuarter(
 
   /* ── 1. the runs, BY PAY DATE ─────────────────────────────────────────── */
 
-  const { data: runData, error: runError } = await admin
-    .from("payroll_runs")
-    .select("id, pay_date, status, label")
-    .gte("pay_date", range.start)
-    .lte("pay_date", range.end)
-    .order("pay_date", { ascending: true });
-
-  if (runError) {
+  // GW-143: only payrolls in the books count, by the one shared rule.
+  const runsRead = await loadRunsInBooks(admin, range.start, range.end);
+  if (!runsRead.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the pay runs for this quarter: ${runError.message}. The returns cannot be assembled without them, and a partial return is worse than none.`,
+      message: `Could not read the pay runs for this quarter: ${runsRead.error} The returns cannot be assembled without them, and a partial return is worse than none.`,
     };
   }
-
-  const allRuns = (runData ?? []) as unknown as RunRow[];
-  const runs = allRuns.filter((r) => r.status !== "void");
-  const voidedRunsExcluded = allRuns.length - runs.length;
+  const runs = runsRead.value.counted;
+  const voidedRunsExcluded = runsRead.value.voided;
 
   /* ── 2. the lines ─────────────────────────────────────────────────────── */
 
@@ -367,6 +359,8 @@ export async function loadWaQuarter(
     payDates: runs.map((r) => r.pay_date),
     linesMissingWaDetail,
     voidedRunsExcluded,
+    leftOutRuns: runsRead.value.leftOut,
+    waitingRuns: runsRead.value.waiting,
     totalHundredthHours,
   };
 }
