@@ -377,6 +377,8 @@ export type WaQuarterReturn = {
   readonly totalHours: number;
   /** Everybody paid, on or off the unemployment report. */
   readonly headcount: number;
+  /** People on the unemployment report. */
+  readonly esdHeadcount?: number;
   /** Everybody's wages. `grossWagesCents` is the unemployment report's, without officers ESD does not cover. */
   readonly allWagesCents?: number;
   readonly lines: readonly WaQuarterLine[];
@@ -821,6 +823,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
       subjectsEsdTaxableCents: esdTaxableCents,
       totalHours,
       headcount: subjects.length,
+      esdHeadcount: onEsd.length,
       allWagesCents,
       lines,
       wageDetail,
