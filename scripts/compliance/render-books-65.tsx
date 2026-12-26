@@ -177,6 +177,7 @@ for (const [i, s] of STATES.entries()) {
             employeeId="00000000-0000-0000-0000-0000000000aa"
             employeeName="Alyssa Lyman"
             maskedSsnOnFile="XXX-XX-1234"
+            legalNameOnFile={null}
             socCodeOnFile={s.onFile}
             defaultFormYear={2026}
             todayYmd="2026-08-26"
