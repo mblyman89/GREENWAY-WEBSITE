@@ -43,6 +43,7 @@ vi.mock("@/lib/accounting/posting-service", () => ({
 const { federalDepositsForQuarter, futaForYear, loadPayrollOwing, loadPayrollPaymentScreen, recordPayrollPayment } = await import("@/lib/payroll/payroll-payment-store");
 const { alreadyExplained } = await import("@/lib/accounting/bank-expense-service");
 const { eventKindForSourceRef } = await import("@/lib/accounting/bank-match-service");
+const { loadForm940Filled } = await import("@/lib/payroll/form-940-facts-store");
 const { loadForm941 } = await import("@/lib/payroll/form-941-store");
 const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
 
@@ -60,7 +61,7 @@ function payRun(id: string, payDate: string) {
   rows("gl_journal_lines").push({ id: `l-${id}`, journal_id: `j-${id}`, account_id: "a-31300", amount_cents: -15_212 });
   rows("payroll_run_lines").push({
     id: `rl-${id}`, run_id: id, employee_id: "e1", employee_name: "Pat", net_pay_cents: 150_000, bank_routing: null, bank_account_number: null,
-    gross_pay_cents: 200_000, oasdi_wages_cents: 200_000, medicare_wages_cents: 200_000, futa_wages_cents: 200_000,
+    gross_pay_cents: 200_000, oasdi_wages_cents: 200_000, medicare_wages_cents: 200_000, futa_wages_cents: 200_000, wa_suta_wages_cents: 200_000,
     federal_income_tax_cents: 14_700, oasdi_employee_cents: 12_400, medicare_employee_cents: 2_900, addl_medicare_employee_cents: 0,
     oasdi_employer_cents: 12_400, medicare_employer_cents: 2_900, futa_employer_cents: 1_200, wa_suta_employer_cents: 800,
     wa_pfml_employee_cents: 1_500, wa_cares_employee_cents: 1_160, wa_lni_employee_cents: 1_300, wa_pfml_employer_cents: 0, wa_lni_employer_cents: 3_100,
@@ -175,8 +176,71 @@ describe("the returns", () => {
   });
 
   it("940 Part 5 comes from the pay runs", async () => {
-    expect(await futaForYear(2027)).toEqual({ depositedCents: null, quarterly: { q1Cents: 2_400, q2Cents: 0, q3Cents: 0, q4Cents: 0 } });
+    expect(await futaForYear(2027)).toMatchObject({ error: null, depositedCents: null, quarterly: { q1Cents: 2_400, q2Cents: 0, q3Cents: 0, q4Cents: 0 } });
     expect((await futaForYear(2028)).quarterly).toBeNull();
+  });
+
+  describe("GW-152: the yearly 940 can be finished", () => {
+    const codes = async () => {
+      const f = await loadForm940Filled(2027);
+      if (!f.ok) throw new Error(f.message);
+      return f.result.ok ? [] : f.result.refusals.map((r) => r.code);
+    };
+    const line = async (l: string) => {
+      const f = await loadForm940Filled(2027);
+      if (!f.ok || !f.result.ok) throw new Error(JSON.stringify(f));
+      return f.result.ret.lines.find((x) => x.line === l)!.amountCents;
+    };
+    beforeEach(async () => {
+      st.today = "2028-01-10";
+      rows("form_940_facts");
+      rows("payroll_rate_notices").push({ agency: "esd", rate_year: 2027, revision: 1, total_rate: 400, part_a: 370, part_b: 30, notice_date: "2026-12-10", correction_reason: null, entered_at: "2026-12-20T00:00:00Z" });
+      txn("esd1", "ESD ACH 6 STATE OF WA-ESD CCD", 1_600, "2027-04-12");
+    });
+    const facts = () => rows("form_940_facts").push({ tax_year: 2027, credit_reduction_milli_pct: 0, other_deposits_cents: 0 });
+
+    it("a full year paid on time finishes with line 12 equal to line 8", async () => {
+      expect((await record({ transactionId: "esd1", choice: "wa_esd:2027Q1" })).ok).toBe(true);
+      facts();
+      expect(await codes()).toEqual([]);
+      expect(await line("12")).toBe(2_400);
+      expect(await line("8")).toBe(2_400);
+      expect(await line("14")).toBe(2_400);
+    });
+
+    it("a missing fact still stops the form and names it", async () => {
+      expect(await codes()).toEqual(["CREDIT_REDUCTION_UNKNOWN", "DEPOSITS_UNKNOWN"]);
+      facts();
+      rows("payroll_rate_notices").length = 0;
+      expect(await codes()).toEqual(["STATE_PAYMENTS_UNKNOWN", "EXPERIENCE_RATE_UNKNOWN"]);
+    });
+
+    it("does not finish before the year is over", async () => {
+      facts();
+      st.today = "2027-12-20";
+      expect(await codes()).toEqual(["STATE_PAYMENTS_UNKNOWN"]);
+    });
+
+    it("a person with no state wages is asked about, never assumed", async () => {
+      facts();
+      for (const l of rows("payroll_run_lines")) l.wa_suta_wages_cents = 0;
+      expect(await codes()).toEqual(["STATE_EXCLUSION_UNKNOWN"]);
+    });
+
+    it("a failed read stops it and says so", async () => {
+      facts();
+      st.db.before = (q) => (q.table === "form_940_facts" ? { status: 500, body: { message: "down" } } : undefined);
+      const f = await loadForm940Filled(2027);
+      expect(f.ok).toBe(false);
+      expect(!f.ok && f.message).toContain("down");
+    });
+
+    it("the save is gated and the table is locked down", () => {
+      expect(read("src/components/admin/books/form-940-actions.ts")).toContain("await requireBooksAccess()");
+      const sql = read("supabase/migrations/0408_form_940_facts.sql");
+      expect(sql).toContain("enable row level security");
+      expect(sql).toContain("grant select, insert, update on table public.form_940_facts to service_role;");
+    });
   });
 });
 
@@ -187,6 +251,6 @@ describe("the screen is wired", () => {
     expect(read("src/components/admin/admin-nav-data.ts")).toContain('"/admin/books/payroll-payments"');
     expect(read("src/app/admin/payroll-center/page.tsx")).toContain('"/admin/books/payroll-payments"');
     for (const f of ["form-941", "form-941/sheet"]) expect(read(`src/app/admin/books/${f}/page.tsx`)).toContain("<MissingDepositsNote deposits=");
-    for (const f of ["form-940", "form-940/sheet"]) expect(read(`src/app/admin/books/${f}/page.tsx`)).toContain("await futaForYear(year)");
+    for (const f of ["form-940", "form-940/sheet"]) expect(read(`src/app/admin/books/${f}/page.tsx`)).toContain("await loadForm940Filled(year)");
   });
 });

@@ -312,6 +312,12 @@ export type Form940Request = {
    * this engine skips the refusals that guard them.
    */
   readonly noPaymentsThisYear?: boolean;
+  /**
+   * GW-152: `quarterly` was worked out at 0.6% only. Lines 9, 10 and 11 are then
+   * added to the 4th quarter, as the instructions for line 16d say: line 12 less
+   * lines 16a to 16c.
+   */
+  readonly quarterlyIsBaseRateOnly?: boolean;
 };
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -746,12 +752,18 @@ export function buildForm940(req: Form940Request): Form940Result {
   // Checked BEFORE the dormant shortcut, because it is the reason a dormant
   // year has to file anything at all. Box c says "I'm not liable THIS year";
   // it does not say "I have no filing obligation".
+  // "If you answer Yes to EITHER one of these questions, you must file." So one known
+  // yes settles it, and a missing number only matters while nothing has said yes.
   const ft = req.filingTest;
+  const meetsQuarterlyWageTest = [ft.maxQuarterWagesThisYearCents, ft.maxQuarterWagesPriorYearCents].some((v) => v !== null && v >= FUTA_EMPLOYER_TEST_QUARTERLY_WAGES_CENTS);
+  const meetsTwentyWeekTest = [ft.weeksWithAnyEmployeeThisYear, ft.weeksWithAnyEmployeePriorYear].some((v) => v !== null && v >= FUTA_EMPLOYER_TEST_WEEKS);
   if (
-    ft.maxQuarterWagesThisYearCents === null ||
+    !meetsQuarterlyWageTest &&
+    !meetsTwentyWeekTest &&
+    (    ft.maxQuarterWagesThisYearCents === null ||
     ft.maxQuarterWagesPriorYearCents === null ||
     ft.weeksWithAnyEmployeeThisYear === null ||
-    ft.weeksWithAnyEmployeePriorYear === null
+    ft.weeksWithAnyEmployeePriorYear === null)
   ) {
     push(
       "FILING_TEST_UNKNOWN",
@@ -801,14 +813,6 @@ export function buildForm940(req: Form940Request): Form940Result {
   // payroll would be a refusal the form itself does not make.
   if (dormant && !anyoneWasPaid) {
     if (refusals.length > 0) return { ok: false, refusals };
-    const meetsQ =
-      (ft.maxQuarterWagesThisYearCents as number) >=
-        FUTA_EMPLOYER_TEST_QUARTERLY_WAGES_CENTS ||
-      (ft.maxQuarterWagesPriorYearCents as number) >=
-        FUTA_EMPLOYER_TEST_QUARTERLY_WAGES_CENTS;
-    const meetsW =
-      (ft.weeksWithAnyEmployeeThisYear as number) >= FUTA_EMPLOYER_TEST_WEEKS ||
-      (ft.weeksWithAnyEmployeePriorYear as number) >= FUTA_EMPLOYER_TEST_WEEKS;
     return {
       ok: true,
       ret: {
@@ -820,9 +824,9 @@ export function buildForm940(req: Form940Request): Form940Result {
         balanceDueCents: 0,
         overpaymentCents: 0,
         isZeroReturn: true,
-        meetsQuarterlyWageTest: meetsQ,
-        meetsTwentyWeekTest: meetsW,
-        mustFile: meetsQ || meetsW,
+        meetsQuarterlyWageTest,
+        meetsTwentyWeekTest,
+        mustFile: meetsQuarterlyWageTest || meetsTwentyWeekTest,
         notes: [
           "No wages were paid this year, so this is a box-c return: you tick box c in the " +
             "top right corner, go straight to Part 7, sign it and send it. Parts 2 through " +
@@ -995,7 +999,7 @@ export function buildForm940(req: Form940Request): Form940Result {
   const experienceRateBps = sp.experienceRateBps as number;
   const creditReduction = req.creditReductionMilliPct as number;
   const deposited = req.depositedCents as number;
-  const quarterly = req.quarterly as Form940Quarterly;
+  const givenQuarters = req.quarterly as Form940Quarterly;
 
   const notes: string[] = [];
 
@@ -1061,7 +1065,9 @@ export function buildForm940(req: Form940Request): Form940Result {
         "than 0.6% — ten times the tax. Lines 10 and 11 are left blank: the instructions " +
         "say that if line 9 applies, those two do not.",
     );
-  } else if (someExcluded || paidLate > 0) {
+    // GW-152: tax still NOT PAID needs it too. The full credit is only for an employer
+    // who "paid all state unemployment tax by the due date of your Form 940".
+  } else if (someExcluded || paidLate > 0 || notPaid > 0) {
     // "You must fill out the worksheet, later, if: Some of the taxable FUTA
     // wages you paid were excluded from state unemployment tax, or Any of your
     // payments of state unemployment tax were late."
@@ -1138,6 +1144,15 @@ export function buildForm940(req: Form940Request): Form940Result {
   }
 
   // ── Part 5 must foot to line 12 ───────────────────────────────────────────
+  const quarterly = req.quarterlyIsBaseRateOnly
+    ? { ...givenQuarters, q4Cents: givenQuarters.q4Cents + line9 + line10 + line11 }
+    : givenQuarters;
+  if (req.quarterlyIsBaseRateOnly && excludedWages > 0) {
+    notes.push(
+      "Some pay is not covered by Washington, which is taxed at 6.0% in the quarter it was paid. " +
+        "Lines 16a to 16c here use 0.6% and the rest is in the 4th quarter. Check lines 16a to 16c before filing.",
+    );
+  }
   const quarterlyTotal =
     quarterly.q1Cents + quarterly.q2Cents + quarterly.q3Cents + quarterly.q4Cents;
   if (quarterlyTotal !== line12) {
@@ -1200,13 +1215,6 @@ export function buildForm940(req: Form940Request): Form940Result {
   }
 
   // ── Who Must File, answered ───────────────────────────────────────────────
-  const meetsQuarterlyWageTest =
-    (ft.maxQuarterWagesThisYearCents as number) >= FUTA_EMPLOYER_TEST_QUARTERLY_WAGES_CENTS ||
-    (ft.maxQuarterWagesPriorYearCents as number) >= FUTA_EMPLOYER_TEST_QUARTERLY_WAGES_CENTS;
-  const meetsTwentyWeekTest =
-    (ft.weeksWithAnyEmployeeThisYear as number) >= FUTA_EMPLOYER_TEST_WEEKS ||
-    (ft.weeksWithAnyEmployeePriorYear as number) >= FUTA_EMPLOYER_TEST_WEEKS;
-
   const lines: Form940Line[] = [
     { line: "3", label: "Total payments to all employees", amountCents: line3, blank: false },
     { line: "4", label: "Payments exempt from FUTA tax", amountCents: line4, blank: false },

@@ -465,6 +465,16 @@ export function depositsFor(payments: readonly RecordedPayment[], kind: "federal
   return mine.length === 0 ? null : sum(mine.map((p) => p.towardCents));
 }
 
+/** GW-152: each quarter's ESD tax and what paid it. Penalties and rounding are not tax, so only the payable account counts. */
+export function esdQuarters(obligations: readonly Obligation[], payments: readonly RecordedPayment[], year: number) {
+  return obligations
+    .filter((o) => o.kind === "wa_esd" && o.target.startsWith(`${year}Q`))
+    .map((o) => ({
+      owedCents: o.owedCents,
+      payments: payments.filter((p) => p.kind === "wa_esd" && p.target === o.target).map((p) => ({ date: p.date, cents: p.byAccount[EMPLOYER_TAX_PAYABLE_ACCOUNT] ?? 0 })),
+    }));
+}
+
 /* ------------------------------------------------------------- self-tests --- */
 
 export function __runPayrollPaymentCoreTests(): { passed: number; failed: number } {

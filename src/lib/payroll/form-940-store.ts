@@ -18,17 +18,11 @@
  * smallest one that can be written truthfully.
  *
  * ─────────────────────────────────────────────────────────────────────────
- * THE HALF THIS FILE REFUSES TO INVENT
- * ─────────────────────────────────────────────────────────────────────────
+ * WHAT COMES FROM ELSEWHERE (GW-152)
  *
- * A Form 940 needs facts the payroll tables genuinely do not contain:
- *
- *   - what Michael actually PAID Washington in state unemployment tax, and
- *     whether each payment landed before or after the federal due date;
- *   - the experience rate Washington assigned him for the year;
- *   - the DOL credit reduction rate for the state;
- *   - FUTA already deposited;
- *   - whether any employee's wages were excluded from state unemployment tax.
+ * State payments and deposits come from Payroll Payments, the state rate from the ESD
+ * notice, and two typed facts from form_940_facts (0408). form-940-facts-store.ts
+ * gathers them and passes them in as `known`.
  *
  * Every one of those is `null` in the engine's request type, and every one of
  * them REFUSES rather than defaulting. That design is the whole reason this
@@ -69,12 +63,14 @@ import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
 import type { LeftOutRun } from "@/lib/payroll/runs-in-books-core";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
+import { excludedFromState } from "@/lib/payroll/form-940-facts-core";
 
 import {
   buildForm940,
   type Form940Employee,
   type Form940Request,
   type Form940Result,
+  type StateUnemploymentPayments,
 } from "@/lib/payroll/form-940-core";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -105,14 +101,6 @@ export type Form940Loaded = {
   readonly leftOutRuns: readonly LeftOutRun[];
   /** On this return, with its entry still waiting for approval. */
   readonly waitingRuns: readonly LeftOutRun[];
-  /**
-   * The facts the database cannot know, listed for the screen.
-   *
-   * Named rather than merely absent, because "the engine refused" is far less
-   * useful than "the engine refused and here is the short list of things only
-   * you can tell it".
-   */
-  readonly factsOnlyMichaelKnows: readonly string[];
 };
 
 export type Form940LoadResult = Form940Loaded | Form940StoreFailure;
@@ -120,10 +108,10 @@ export type Form940LoadResult = Form940Loaded | Form940StoreFailure;
 /**
  * The columns Form 940 needs off a pay run line.
  *
- * Gross pay only. FUTA is charged on wages paid, and the engine applies the
+ * Gross pay, tips, and the state unemployment wages. FUTA is charged on wages paid, and the engine applies the
  * $7,000 cap itself.
  */
-const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents, cash_tips_cents" as const;
+const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents, cash_tips_cents, wa_suta_wages_cents" as const;
 
 type LineRow = {
   readonly run_id: string;
@@ -131,24 +119,8 @@ type LineRow = {
   readonly employee_name: string;
   readonly gross_pay_cents: number | null;
   readonly cash_tips_cents: number;
+  readonly wa_suta_wages_cents: number | string | null;
 };
-
-/**
- * The facts no payroll table contains.
- *
- * Exported as DATA rather than typed into the page, so a test can assert the
- * list is non-empty and the screen cannot quietly drop one (standing rule 43).
- */
-export const FORM_940_FACTS_ONLY_MICHAEL_KNOWS: readonly string[] = [
-  "What you actually paid Washington in state unemployment tax this year, and how much of it was paid on or before the Form 940 due date. Money paid late still earns credit, but only 90 cents on the dollar; money never paid earns nothing at all.",
-  "The experience rate Washington assigned you for the year, in basis points. A rate below 5.4% is worth extra federal credit, so a good experience rating saves you money twice.",
-  "Your taxable state unemployment wages. This is NOT the federal figure - the federal base is $7,000 per person and Washington's is many times that.",
-  "The DOL credit reduction rate for Washington. It is zero today, but 'not this year' is a fact with an expiry date, so it is asked rather than assumed.",
-  "How much FUTA you have already deposited during the year. Record each deposit in Payroll Payments and this fills itself in.",
-  "Your FUTA liability incurred in each quarter, for Part 5. This fills itself in from the posted pay runs.",
-  "Whether any employee's wages were excluded from state unemployment tax.",
-  "How many different weeks had at least one employee, this year and last. The obligation is sticky: cross the threshold once and the following year is captured too.",
-];
 
 /* ═══════════════════════════════════════════════════════════════════════
  * THE READ
@@ -164,7 +136,9 @@ export const FORM_940_FACTS_ONLY_MICHAEL_KNOWS: readonly string[] = [
 export async function loadForm940(
   year: number,
   known?: Partial<
-    Pick<Form940Request, "statePayments" | "creditReductionMilliPct" | "depositedCents" | "quarterly">
+    Pick<Form940Request, "creditReductionMilliPct" | "depositedCents" | "quarterly"> & {
+      readonly statePayments: Omit<StateUnemploymentPayments, "taxableStateWagesCents">;
+    }
   >,
 ): Promise<Form940LoadResult> {
   if (!isSupabaseServiceConfigured) {
@@ -222,7 +196,7 @@ export async function loadForm940(
     };
   }
 
-  const byPerson = new Map<string, { name: string; cents: number }>();
+  const byPerson = new Map<string, { name: string; cents: number; stateCents: number | null }>();
   const byQuarter = [0, 0, 0, 0];
 
   for (const l of lines) {
@@ -233,6 +207,8 @@ export async function loadForm940(
     byPerson.set(key, {
       name: l.employee_name,
       cents: (prior?.cents ?? 0) + gross,
+      // One line with no state wages recorded makes the person's total unknown, not smaller.
+      stateCents: l.wa_suta_wages_cents === null || prior?.stateCents === null ? null : (prior?.stateCents ?? 0) + Number(l.wa_suta_wages_cents),
     });
 
     const payDate = payDateOf.get(l.run_id);
@@ -246,6 +222,7 @@ export async function loadForm940(
     }
   }
 
+  const people = [...byPerson.values()];
   const employees: readonly Form940Employee[] = [...byPerson.entries()].map(
     ([employeeId, v]): Form940Employee => ({
       employeeId,
@@ -256,35 +233,36 @@ export async function loadForm940(
       // payments have been recorded. If a fringe-benefit or retirement code is
       // added later this is the line that must read it.
       exemptPaymentsCents: 0,
-      // Nobody has recorded this. Null refuses; false would silently claim a
-      // credit that may not exist.
-      excludedFromStateUnemploymentTax: null,
+      // Covered when state wages were counted for them (GW-152). No state wages
+      // all year is a question: null refuses, false would claim credit.
+      excludedFromStateUnemploymentTax: excludedFromState(v.stateCents),
     }),
   );
 
   const request: Form940Request = {
     year,
     employees,
-    statePayments: known?.statePayments ?? {
-      paidOnTimeCents: null,
-      paidLateCents: null,
-      notPaidCents: null,
-      taxableStateWagesCents: null,
-      experienceRateBps: null,
+    statePayments: {
+      paidOnTimeCents: known?.statePayments?.paidOnTimeCents ?? null,
+      paidLateCents: known?.statePayments?.paidLateCents ?? null,
+      notPaidCents: known?.statePayments?.notPaidCents ?? null,
+      experienceRateBps: known?.statePayments?.experienceRateBps ?? null,
+      taxableStateWagesCents: people.length > 0 && people.every((p) => p.stateCents !== null) ? people.reduce((a, p) => a + (p.stateCents as number), 0) : null,
     },
     filingTest: {
       maxQuarterWagesThisYearCents: lines.length > 0 ? Math.max(...byQuarter) : null,
       // The prior year is a separate read this store does not perform, and a
       // zero here would answer "no" to half of a two-year test.
       maxQuarterWagesPriorYearCents: null,
-      // Weeks with any employee is not derivable from pay runs: a biweekly run
-      // covers two weeks and says nothing about which days had staff on hand.
+      // Weeks with any employee is not derivable from pay runs. It is only needed
+      // when the wage test has not already said yes.
       weeksWithAnyEmployeeThisYear: null,
       weeksWithAnyEmployeePriorYear: null,
     },
     creditReductionMilliPct: known?.creditReductionMilliPct ?? null,
     depositedCents: known?.depositedCents ?? null,
     quarterly: known?.quarterly ?? null,
+    quarterlyIsBaseRateOnly: true,
   };
 
   return {
@@ -295,6 +273,5 @@ export async function loadForm940(
     payDates: runs.map((r) => r.pay_date),
     leftOutRuns: runsRead.value.leftOut,
     waitingRuns: runsRead.value.waiting,
-    factsOnlyMichaelKnows: FORM_940_FACTS_ONLY_MICHAEL_KNOWS,
   };
 }

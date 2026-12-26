@@ -163,6 +163,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "excise_return_drafts",
   "faq_items",
   "filed_form_941_totals",
+  "form_940_facts",
   "gl_account_migration_map",
   "gl_account_proposals",
   "gl_account_rules",

@@ -4656,3 +4656,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Run live 12/26/2026 (Pacific).** 2 of 2 checks ok; 269 punches before and after, none changed.
 
 **Rollback:** `supabase/rollbacks/0407_meal_answers.rollback.sql` removes the answers. Export them first.
+
+## GW-152 — 0408 — The two Form 940 facts you look up
+
+**Why:** the yearly unemployment return could never be finished, because no screen saved its missing facts. The books now fill in all but two, and this table keeps those two.
+
+1. Run `supabase/migrations/0408_form_940_facts.sql`.
+
+**Verify:** the last result shows two rows, both `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0408_form_940_facts.rollback.sql` removes the table. Export it first.

@@ -2588,7 +2588,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The yearly unemployment return (Form 940) can never be finished on screen",
-    "status": "OPEN",
+    "status": "FIXED: the books fill in the form; the credit reduction and any other deposit are typed once a year (0408). State tax never paid now goes through the worksheet too.",
     "anchors": [
       "src/lib/payroll/form-940-store.ts#loadForm940",
       "src/app/admin/books/form-940/page.tsx"

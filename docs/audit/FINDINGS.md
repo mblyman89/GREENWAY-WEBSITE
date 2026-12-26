@@ -1435,11 +1435,11 @@
 - **Status:** PARTLY FIXED (with GW-154): codes TT and TP done; box 14b open
 
 ### GW-152 — The yearly unemployment return (Form 940) can never be finished on screen
-- **Where:** `src/lib/payroll/form-940-store.ts:164` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-940-store.ts:136` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
 - **Why it matters:** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
 - **Recommendation:** Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.
-- **Status:** OPEN
+- **Status:** FIXED: the books fill in the form; the credit reduction and any other deposit are typed once a year (0408). State tax never paid now goes through the worksheet too.
 
 ### GW-153 — Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two
 - **Where:** `src/lib/payroll/form-941-schedule-b-core.ts:98` · `scheduleBLiability`; `src/app/admin/books/form-941/sheet/page.tsx`. Fix card: `bible/21-payroll-audit.md`.

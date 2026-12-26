@@ -62,12 +62,12 @@ import { form940Boxes, FORM_ID_940 } from "@/lib/payroll/form-box-adapters";
 import { teachingBoxes } from "@/lib/payroll/form-box-teaching-core";
 import { FORM_940_LESSONS } from "@/lib/payroll/form-box-lessons-940";
 import { form940Checks } from "@/lib/payroll/form-940-checks";
-import { loadForm940 } from "@/lib/payroll/form-940-store";
-import { futaForYear } from "@/lib/payroll/payroll-payment-store";
+import { loadForm940Filled } from "@/lib/payroll/form-940-facts-store";
 import { formatCents } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
 import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 import { readScope, scopeHref, scopeYears, type FormScope } from "@/lib/payroll/form-scope-core";
+import { Form940FactsCard } from "@/components/admin/books/Form940FactsCard";
 import { AnnualComparePanel } from "@/components/admin/books/AnnualComparePanel";
 import { oursFrom940 } from "@/lib/payroll/annual-compare-core";
 
@@ -102,7 +102,7 @@ export default async function Form940Page({
   const scope: FormScope = readScope(sp, now, "year");
   const year = scope.year;
 
-  const loaded = await loadForm940(year, await futaForYear(year));
+  const loaded = await loadForm940Filled(year);
 
   if (!loaded.ok) {
     return (
@@ -199,7 +199,7 @@ export default async function Form940Page({
             title={`${result.refusals.length} ${
               result.refusals.length === 1 ? "thing has" : "things have"
             } to be answered before this return can be built`}
-            subtitle="Each one is a fact the payroll records genuinely do not contain. None of them is guessed at."
+            subtitle="Each one names what is missing and where to fix it. None of them is guessed at."
           />
           <div className="mt-3 space-y-2">
             {result.refusals.map((r) => (
@@ -219,23 +219,10 @@ export default async function Form940Page({
               </div>
             ))}
           </div>
-
-          <div className="mt-4 rounded-[var(--admin-radius-sm)] border border-white/12 bg-white/[0.03] p-3">
-            <h3 className="text-xs font-semibold">The short list, in one place</h3>
-            <ul className="mt-2 space-y-1.5 text-[0.72rem] text-[var(--admin-text-muted)]">
-              {loaded.factsOnlyMichaelKnows.map((f) => (
-                <li key={f}>• {f}</li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[0.68rem] text-[var(--admin-text-muted)]">
-              None of these is defaulted. A zero deposit figure would turn a fully
-              deposited year into a balance due you might actually pay; a 5.4% experience
-              rate assumed on your behalf would quietly change the tax. The engine refuses
-              instead, and names what it needs.
-            </p>
-          </div>
         </Card>
       ) : null}
+
+      <Form940FactsCard year={year} loaded={loaded} msg={sp.facts_msg} err={sp.facts_err} />
 
       {/* ── 3. the return, when it can be built ──────────────────────── */}
       {result.ok ? (
