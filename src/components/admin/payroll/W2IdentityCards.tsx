@@ -21,7 +21,7 @@ function Said({ result }: { result: W2SaveResult | null }) {
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
-export function W2NamesCard({ board }: { board: W2Board }) {
+export function NamesForW2Card({ board }: { board: W2Board }) {
   // A name not on file yet starts from the display name, unticked. It is only a start.
   const start = () =>
     board.people.map((p) => {
