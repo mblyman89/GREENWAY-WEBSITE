@@ -4600,7 +4600,7 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 ## GW-134 — 0403 — The year-end step
 
-**Run on 12/26/2026: 4 of 4 checks ok. 17,639 entries before and after.**
+**Run on 12/25/2026: 4 of 4 checks ok. 17,639 entries before and after.**
 
 **Why:** November and December are practice. On or after January 1 you press one button on Books, Conversion. It copies every practice entry to an archive, clears them, and sets the opening date to 12/31/2026. This file only makes the button. Running it clears nothing, and the database refuses the button before 1/1/2027.
 
