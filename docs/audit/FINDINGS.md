@@ -1421,14 +1421,14 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-150 — An owner's health premium had no screen, so it could not reach his W-2
-- **Where:** `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`; `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`; `src/lib/payroll/form-w2-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`; `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`; `src/lib/payroll/form-w2-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The W-2 reads an owner's company-paid health premium, but nothing could enter it or say which employee is an owner. An owner with a premium and no payday that year got no W-2. The HSA note said company HSA money is never taxable, which is wrong for an owner of more than 2%.
 - **Why it matters:** A premium the company pays for an owner of more than 2% is pay in box 1, not in boxes 3 and 5. He can deduct it on his own return only if the company paid it and it is on the W-2 (IRS Notice 2008-1). Company HSA money for him is also part of his pay (IRS Notice 2005-8).
 - **Recommendation:** A card on Payroll setup marks the owner and saves the yearly premium, with where the figure came from. It refuses a premium he paid himself. A W-2 is made for an owner with a premium even without a payday.
 - **Status:** FIXED (PR #2059)
 
 ### GW-151 — The W-2 does not show overtime premium or cash tips in box 12
-- **Where:** `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`; `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`; `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.
 - **Why it matters:** Employees use these figures to deduct overtime and tips on their own return (2026 IRS instructions for W-2 and W-3, codes TP and TT, box 14b).
 - **Recommendation:** Save the overtime premium and the cash tips with each pay run. Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3.
@@ -1440,6 +1440,13 @@
 - **Why it matters:** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
 - **Recommendation:** Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.
 - **Status:** OPEN
+
+### GW-153 — Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two
+- **Where:** `src/lib/payroll/form-941-schedule-b-core.ts:98` · `scheduleBLiability`; `src/app/admin/books/form-941/sheet/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Line 7 of the 941 rounds each person's taxes on their own. Schedule B rounded once for the whole store. The two could differ by a cent or two, and the schedule then refused to print and called it a real disagreement.
+- **Why it matters:** The daily tax sheet must match line 12 exactly. Without it, a semiweekly depositor's return is not complete.
+- **Recommendation:** The store's share of the tax is now what line 12 leaves after the money withheld. That is allowed only up to one cent per person plus one. A bigger gap still refuses.
+- **Status:** FIXED (PR #2063)
 <!-- AUDIT-2026-12:END -->
 
 ---
