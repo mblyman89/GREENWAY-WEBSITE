@@ -73,6 +73,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runLookupJobsTick } from "@/lib/catalog/lookup-job-server";
 import { runGeminiBatchTick } from "@/lib/ai/gemini-batch-server";
@@ -121,7 +122,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   const routeStart = Date.now();
@@ -181,6 +182,11 @@ export async function GET(req: NextRequest) {
     pdfRead = await runPdfGeminiRead({ budgetMs: PDF_READ_CRON_BUDGET_MS, trigger: "worker" });
   }
   return NextResponse.json({ ...result, batch, autoStart, mailRead, enrichBatch, bulkAi, mediaEmbed, restage, pdfRead }, { status: result.ok ? 200 : 500 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("lookup-jobs", req, run);
 }
 
 /**

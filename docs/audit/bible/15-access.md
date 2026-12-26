@@ -89,9 +89,9 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Anchors**
 
-- `src/app/api/cron/coa-trust-all/route.ts:26` · `authorize`
-- `src/app/api/cron/ach-notice-mail/route.ts:39` · `authorize`
-- `src/app/api/cron/ach-funding-8am/route.ts:50` · `authorize`
+- `src/app/api/cron/coa-trust-all/route.ts:27` · `authorize`
+- `src/app/api/cron/ach-notice-mail/route.ts:40` · `authorize`
+- `src/app/api/cron/ach-funding-8am/route.ts:51` · `authorize`
 
 **What happens.** Each of the 24 cron routes accepts either the cron secret or ANY active staff session. The second path was meant for a manual 'run now'. It does not check the role. POST does the same as GET.
 

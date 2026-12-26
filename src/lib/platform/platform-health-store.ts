@@ -36,6 +36,8 @@ import {
   type HealthReport,
 } from "./db-contract-core";
 import { MONEY_SMOKE_RPC, mergeSmokeIntoReport, parseSmokeResult } from "./money-smoke-core";
+import { addProblems } from "./job-watch-core";
+import { jobAndFeedProblems } from "./job-watch-store";
 import { mergeErrorDigest } from "./platform-errors-core";
 import { countErrorsSince } from "./platform-error-store";
 
@@ -144,7 +146,8 @@ export async function runPlatformHealthCheck(opts: { source: "cron" | "manual"; 
     };
   }
   const admin = createSupabaseAdminClient();
-  const report = await addErrorDigest(await runSmoke(admin, await runCheck(admin)));
+  // GW-116, GW-048: jobs that stopped and bank feeds that are old. Not itself: it is still running.
+  const report = addProblems(await addErrorDigest(await runSmoke(admin, await runCheck(admin))), await jobAndFeedProblems({ except: "platform-health" }));
 
   let saved = false;
   try {
@@ -234,4 +237,22 @@ export async function listRecentHealthRuns(limit = 30): Promise<{ rows: HealthRu
   } catch (e) {
     return { rows: [], error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * GW-116. No health email looks the same as good news, so a different daily
+ * job checks that the health job ran. One email per day.
+ */
+export async function warnIfHealthStopped(): Promise<{ problems: number; sent: boolean; note: string | null }> {
+  if (!isSupabaseServiceConfigured) return { problems: 0, sent: false, note: null };
+  const problems = await jobAndFeedProblems({ only: ["platform-health"] });
+  if (problems.length === 0) return { problems: 0, sent: false, note: null };
+  const to = staffEmails();
+  if (!process.env.RESEND_API_KEY || !process.env.ORDER_EMAIL_FROM || to.length === 0) return { problems: problems.length, sent: false, note: "email is not set up" };
+  const subject = "The morning health check did not run";
+  const claim = await claimDaily(createSupabaseAdminClient(), `job-watch:health-stopped:${pacificToday()}`, subject);
+  if (!shouldSend(claim)) return { problems: problems.length, sent: false, note: null };
+  const report: HealthReport = { status: "warn", problems, summary: "The daily health email has stopped, so nothing else is being checked." };
+  const r = await sendStaffAlertEmail({ apiKey: process.env.RESEND_API_KEY, from: process.env.ORDER_EMAIL_FROM, to, subject, html: alertHtml(report, `${publicSiteOrigin(process.env)}${PLATFORM_HEALTH_PAGE}`) });
+  return { problems: problems.length, sent: r.ok, note: r.ok ? null : `email failed: ${r.detail}` };
 }

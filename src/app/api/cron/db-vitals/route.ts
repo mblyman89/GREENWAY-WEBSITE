@@ -29,6 +29,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runDbVitalsTick } from "@/lib/platform/db-vitals-store";
 import { getPartnerLevel } from "@/lib/ai/partner-store";
@@ -60,13 +61,18 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   const level = await getPartnerLevel();
   const result = await runDbVitalsTick({ autoHeal: gateFor("clear_stuck_sessions", level) === "auto" });
   // 200 even when the database is unwell: the tick did its job (it looked and told).
   return NextResponse.json(result, { status: 200 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("db-vitals", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.

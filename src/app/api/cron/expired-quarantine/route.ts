@@ -22,6 +22,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { quarantineExpiredHardBlockLots } from "@/lib/inventory/expired-stock-store";
 import { pacificToday } from "@/lib/reports/timezone";
@@ -50,7 +51,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const refusal = await authorize(req);
   if (refusal) return refusal;
   const today = pacificToday();
@@ -62,6 +63,11 @@ export async function GET(req: NextRequest) {
     error: e instanceof Error ? e.message : String(e),
   }));
   return NextResponse.json({ storeDay: today, ...result }, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("expired-quarantine", req, run);
 }
 
 export async function POST(req: NextRequest) {

@@ -191,7 +191,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
 | 🟠 | GW-043 | 79 draft entries have waited since November | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-044 | Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days | [18](18-drawers-and-cash.md) | OPEN |
-| 🟠 | GW-048 | The business credit card is not updated by any scheduled job | [20](20-bank-and-cards.md) | OPEN |
+| 🟠 | GW-048 | The business credit card is not updated by any scheduled job | [20](20-bank-and-cards.md) | FIXED: refreshed every morning |
 | 🟠 | GW-049 | Two $35,000 tax payments look like personal estimated tax | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-050 | Building bills are paid by the store for the landholding company | [20](20-bank-and-cards.md) | SETTLED (decision made; build is GW-096) |
 | 🟠 | GW-052 | S corporation papers are missing from the system | [22](22-taxes.md) | OPEN (owner) |
@@ -226,7 +226,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
 | 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet |
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
-| 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | OPEN |
+| 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | FIXED: late and failing jobs are named in the daily email |
 | 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🟠 | GW-127 | The security migration 0392 is live, but its file is not on the main branch | [16](16-database.md) | FIXED (PR #2050, merged in #2054); its file reaches main with that PR |
 | 🟠 | GW-128 | Loans and equipment for the ATM or landholding company are booked to the store's bank account | [20](20-bank-and-cards.md) | FIXED (PR #2051, merged in #2054) |

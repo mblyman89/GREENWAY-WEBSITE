@@ -4576,6 +4576,8 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 ## GW-155 — 0401 — Lunch choices
 
+**Run on 12/25/2026: 3 of 3 checks ok.**
+
 **Why:** you asked for a switch for staff who want to work through lunch. This makes the place it is saved. It turns nothing on.
 
 1. Run `supabase/migrations/0401_lunch_choices.sql`.
@@ -4583,3 +4585,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows three rows, all `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0401_lunch_choices.rollback.sql` turns the switch off and locks it. The history stays.
+
+## GW-116 — 0402 — When each job last ran
+
+**Why:** 24 jobs run by themselves and nobody was told when one stopped. This makes the place each one writes its last run. The morning health email names any that are late.
+
+1. Run `supabase/migrations/0402_job_last_runs.sql`.
+
+**Verify:** the last result shows two rows, both `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0402_job_last_runs.rollback.sql` removes the table. It holds only run times.

@@ -22,6 +22,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
+import { warnIfHealthStopped } from "@/lib/platform/platform-health-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runComplianceReminders } from "@/lib/notifications/compliance-reminders";
 import { sweepStalePendingEvents } from "@/lib/pos/sync-store";
@@ -61,7 +63,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const refusal = await authorize(req);
   if (refusal) return refusal;
 
@@ -92,10 +94,19 @@ export async function GET(req: NextRequest) {
     (e: unknown) => ({ planned: 0, sent: 0, alreadyClaimed: 0, undelivered: 0, unsentNoChannel: 0, notes: [e instanceof Error ? e.message : String(e)] }),
   );
 
+  // GW-116: the health email reports every other job. This one reports the health email.
+  const healthWatch = await warnIfHealthStopped().catch((e: unknown) => ({ problems: 0, sent: false, note: e instanceof Error ? e.message : String(e) }));
+  if (healthWatch.note) console.error(`[cron/compliance-reminders] health watch: ${healthWatch.note}`);
+
   return NextResponse.json(
-    { ...result, posSweep, reservationSweep, ccrsWatchdog },
+    { ...result, posSweep, reservationSweep, ccrsWatchdog, healthWatch },
     { headers: { "Cache-Control": "no-store" } },
   );
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("compliance-reminders", req, run);
 }
 
 export async function POST(req: NextRequest) {

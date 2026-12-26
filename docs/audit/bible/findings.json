@@ -218,19 +218,22 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "The business credit card is not updated by any scheduled job",
-    "status": "OPEN",
+    "status": "FIXED: refreshed every morning",
     "anchors": [
-      "src/app/api/cron"
+      "src/app/api/cron/ach-bank-watch/route.ts",
+      "src/lib/platform/job-watch-core.ts#oldFeeds",
+      "src/lib/platform/job-watch-store.ts#loadBusinessFeeds"
     ],
     "what": "The card feed updates only when someone presses refresh.",
     "why": "A forgotten refresh leaves a gap in the card history.",
     "proof": "No cron route mentions it; checked all 24 on 12/25.",
     "fix": [
-      "Add it to the daily bank job.",
-      "Show 'last updated' on the bank page and warn after 3 days."
+      "Done: the morning bank job refreshes every connection that holds a business account, the card included.",
+      "Done: Platform health shows when each one last updated, and the daily email warns after 3 days."
     ],
     "tests": [
-      "The daily run fetches every connected account."
+      "The daily run fetches every business connection.",
+      "A feed over 3 days old, or never updated, is named."
     ]
   },
   {
@@ -1761,22 +1764,28 @@
     "severity": "MODERATE",
     "chapter": "25-jobs-and-operations.md",
     "title": "Nobody is told when a scheduled job stops running",
-    "status": "OPEN",
+    "status": "FIXED: late and failing jobs are named in the daily email",
     "anchors": [
       "src/app/api/cron/platform-health/route.ts",
-      "src/lib/platform/platform-health-store.ts"
+      "src/lib/platform/platform-health-store.ts",
+      "src/lib/platform/job-watch-core.ts#lateJobs",
+      "src/lib/platform/job-watch-store.ts#watchJob",
+      "supabase/migrations/0402_job_last_runs.sql"
     ],
     "what": "24 jobs run daily or more often. None writes 'I ran'. The health email does not list them, and if the health job itself stops, no email looks like good news.",
     "why": "ATM sync, CCRS mail, expired stock and bank notices could stop for weeks.",
     "proof": "Read all 24 routes 12/24. All have a schedule and a time limit.",
     "fix": [
-      "One table cron_runs (job, started, finished, ok, detail), written by the shared function from GW-084.",
-      "The daily health email lists each job's last good run and marks late ones.",
-      "Use an outside monitor (a free 'expect a ping' service) for the health email itself."
+      "Done: every job records when it last finished and when it last worked.",
+      "Done: the daily health email and the Platform health page name a job that is late or keeps failing. The limits come from the schedule itself.",
+      "Done: the reminders job checks the health job, so the health email stopping is noticed too.",
+      "Optional: an outside monitor. If every scheduled job stopped at once, nothing inside the site could say so."
     ],
     "tests": [
-      "A job silent for twice its interval appears in the email."
-    ]
+      "A job silent for longer than its limit is named.",
+      "Every job in the schedule is recorded."
+    ],
+    "owner": "Optional: sign up for a free outside monitor."
   },
   {
     "id": "GW-117",

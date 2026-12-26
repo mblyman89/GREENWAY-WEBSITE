@@ -98,6 +98,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { sweepUnacknowledgedLeaflyOrders } from "@/lib/leafly/auto-ack-server";
 
@@ -138,7 +139,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
 
@@ -187,6 +188,11 @@ export async function GET(req: NextRequest) {
     },
     { status },
   );
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("leafly-ack-sweep", req, run);
 }
 
 // Vercel Cron uses GET. POST is supported so the admin UI, an external

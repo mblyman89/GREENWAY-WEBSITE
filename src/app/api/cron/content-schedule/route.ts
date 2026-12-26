@@ -50,6 +50,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runContentScheduleTick } from "@/lib/cms/content-schedule-server";
 import { runNewsletterQueue } from "@/lib/cms/newsletter-queue-server";
@@ -82,7 +83,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   // Never throws. A change that fails is recorded on its own row (retried,
@@ -103,6 +104,11 @@ export async function GET(req: NextRequest) {
     error: e instanceof Error ? e.message : String(e),
   }));
   return NextResponse.json({ ...result, newsletterCadence, newsletterQueue }, { status: result.ok ? 200 : 500 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("content-schedule", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.

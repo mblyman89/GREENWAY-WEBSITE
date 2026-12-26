@@ -24,6 +24,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runAtmLiveSync } from "@/lib/atm/sync-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -97,7 +98,7 @@ async function syncAtmBankAccount(): Promise<{ attempted: number; ok: number; no
   return { attempted: ids.length, ok, note: ok === ids.length ? null : "One or more ATM bank connections did not sync." };
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
 
@@ -119,6 +120,11 @@ export async function GET(req: NextRequest) {
       ? { ok: true, message: result.message, summary: result.summary, atmBank: bank, atmBooks: books, atmLoads: loads }
       : { ok: false, error: result.error, atmBank: bank, atmBooks: books, atmLoads: loads },
   );
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("atm-sync", req, run);
 }
 
 // Vercel Cron uses GET; POST supported for manual triggers.

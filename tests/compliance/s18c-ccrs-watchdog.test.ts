@@ -554,7 +554,7 @@ describe("the daily cron asks whether the 5-minute cron stopped", () => {
     const R = read("src/app/api/cron/compliance-reminders/route.ts");
     expect(R).toContain('import { runCcrsWatchdogDaily } from "@/lib/compliance/ccrs-mail-store";');
     expect(R.indexOf("await runCcrsWatchdogDaily()")).toBeGreaterThan(R.indexOf("await runComplianceReminders()"));
-    expect(R).toMatch(/\{ \.\.\.result, posSweep, reservationSweep, ccrsWatchdog \}/);
+    expect(R).toMatch(/\{ \.\.\.result, posSweep, reservationSweep, ccrsWatchdog, healthWatch \}/);
   });
 });
 

@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { dailyReminderEmail } from "@/lib/auth/ach-authority-core";
 import { pacificWhen } from "@/lib/payments/ach-gate-core";
@@ -58,7 +59,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
 
@@ -85,6 +86,11 @@ export async function GET(req: NextRequest) {
   if (sent) await markReminded(today);
   // 500 when the email failed, so the Vercel log shows it (never silent).
   return NextResponse.json({ ok: sent, sent, day: today, pending: waiting.pending, toReview: waiting.toReview }, { status: sent ? 200 : 500 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("ach-approvals-reminder", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.
