@@ -308,8 +308,8 @@ export type PaymentHistory = {
   factsRead: boolean;
 };
 
-const PAY_MEMO = /^Vendor payment\s*\(([^)]*)\)\s+—\s+(.+?)\s+manifest\s+(\S+)\s*$/;
-const METHOD_TEXT: Record<string, string> = { ach: "ACH", check: "Check", wire: "Wire", cash: "Cash", other: "Other" };
+const PAY_MEMO = /^Vendor payment\s*\(([^)]*)\)\s+—\s+(.+?)\s+(?:manifest|invoice)\s+(.+?)\s*$/;
+const METHOD_TEXT: Record<string, string> = { ach: "ACH", check: "Check", wire: "Wire", cash: "Cash", card: "Shop card", other: "Other" };
 
 /** Who a payment went to, read from its memo. Shared with the 1099 report. */
 export function payeeFor(j: Journal, debits: HistLine[]): { payee: string; method: string } {

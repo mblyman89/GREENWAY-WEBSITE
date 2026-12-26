@@ -16,6 +16,7 @@ import { booksStartDay } from "@/lib/accounting/books-start";
 import { alreadyExplained } from "@/lib/accounting/bank-expense-service";
 import { ROLE_TO_CASH_ACCOUNT } from "@/lib/accounting/bank-expense-core";
 import { AP_ACCOUNT, classifyApLine } from "@/lib/accounting/reports/ap-core";
+import { ACCESSORY_BILL_PREFIX } from "@/lib/accounting/accessory-bill-core";
 import { billKeyFromLine, checkNumber, planVendorCheck, splitUnpaidByChecks, suggestBills, type BankCheck, type OpenBill } from "@/lib/accounting/vendor-check-core";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
@@ -49,7 +50,7 @@ async function apEntries(admin: Admin): Promise<ApEntry[]> {
   const old = await pagedAll<Old>(async (from, to) =>
     ((mustRead("the practice months' bills", await admin.from("gl_practice_archive").select("id, source_ref, entry_date, row_data, lines")
       .eq("kind", "entry").eq("entity_code", "greenway").in("status", ["draft", "posted", "reversed"])
-      .or("source_ref.like.manifest:%,source_ref.like.vendor-pay:%,source_ref.like.check-paid:%").order("id").range(from, to)) ?? []) as unknown as Old[]));
+      .or("source_ref.like.manifest:%,source_ref.like.nc-invoice:%,source_ref.like.vendor-pay:%,source_ref.like.check-paid:%").order("id").range(from, to)) ?? []) as unknown as Old[]));
   return [
     ...live.map((l) => ({ source_ref: l.gl_journals.source_ref, memo: l.gl_journals.memo, journal_date: String(l.gl_journals.journal_date).slice(0, 10), description: l.description, amount_cents: Number(l.amount_cents) })),
     ...old.flatMap((o) => o.lines.filter((l) => l.account_code === AP_ACCOUNT).map((l) => ({ source_ref: o.source_ref, memo: o.row_data?.memo ?? null, journal_date: String(o.entry_date).slice(0, 10), description: l.description, amount_cents: Number(l.amount_cents) }))),
@@ -64,8 +65,9 @@ function openBooksBills(entries: readonly ApEntry[]): { bills: OpenBill[]; usedS
     const direct = billKeyFromLine(e.description);
     if (direct?.startsWith("sage:")) { sageNet.set(direct, (sageNet.get(direct) ?? 0) + e.amount_cents); continue; }
     const c = classifyApLine({ ...e, journal_no: 0, debit_cents: 0, credit_cents: 0 });
-    if (!c.key.startsWith("manifest:")) continue;
+    if (!c.key.startsWith("manifest:") && !c.key.startsWith(ACCESSORY_BILL_PREFIX)) continue;
     const d = docs.get(c.key) ?? { key: c.key, from: "books" as const, vendor: "", ref: c.ref, date: e.journal_date, openCents: 0 };
+    if (c.ref && !d.ref) d.ref = c.ref;
     d.openCents -= e.amount_cents;
     if (c.kind === "bill" && c.vendor) { d.vendor = c.vendor; d.date = e.journal_date; }
     else if (!d.vendor && c.vendor) d.vendor = c.vendor;

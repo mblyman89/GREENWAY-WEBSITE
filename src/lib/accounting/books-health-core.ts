@@ -85,6 +85,8 @@ export type BooksHealthFacts = {
   refundDaysMissing: { days: string[]; totalCents: number } | Unread;
   /** GW-078: finished 2027 days with an inventory correction and no entry. */
   correctionDaysMissing: string[] | Unread;
+  /** GW-053: accessory invoices with no bill, and accessory stock received with no invoice. */
+  accessoryGaps: { invoices: { label: string; cents: number }[]; byHand: { units: number; lines: number } } | Unread;
   /** GW-039. Business accounts with a finished month and no signed-off statement. Practice months never count. */
   unreconciled: UnreconciledAccount[] | Unread;
   refusedSales: { count: number; totalCents: number } | Unread;
@@ -181,6 +183,7 @@ const LINK = {
     href: `/admin/books/ledger?entity=${entity}&account=${code}`,
   }),
   accounts: { label: "Chart of Accounts", href: "/admin/books/accounts" },
+  otherInventory: { label: "Other Inventory", href: "/admin/inventory/noncannabis" },
   purchases: { label: "Purchases → Bills to fix", href: "/admin/books/purchases" },
   receiving: { label: "Receiving", href: "/admin/inventory/intake" },
   unbooked: { label: "Sales not in the books", href: "/admin/books/unbooked-sales" },
@@ -589,6 +592,27 @@ function checkCorrections(f: BooksHealthFacts): BooksHealthCheck {
   };
 }
 
+function checkAccessoryBills(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "accessory_bills";
+  const title = "Every accessory purchase is in the books";
+  const links = [LINK.otherInventory, LINK.drafts];
+  if (isUnread(f.accessoryGaps)) return unknownCheck(key, title, f.accessoryGaps, links);
+  const { invoices, byHand } = f.accessoryGaps;
+  if (invoices.length === 0 && byHand.units === 0) return { key, title, level: "ok", summary: "Every accessory invoice entered here has its bill.", steps: [], links };
+  const what: string[] = [];
+  const steps: string[] = [];
+  if (invoices.length > 0) {
+    what.push(`${invoices.length} accessory invoice${invoices.length === 1 ? " has" : "s have"} no bill (${money(invoices.reduce((s, i) => s + i.cents, 0))}): ${invoices.slice(0, 3).map((i) => i.label).join(", ")}${invoices.length > 3 ? " and more" : ""}.`);
+    steps.push("An invoice with no bill: the morning job drafts it. Still here the next day? A product on the invoice was deleted, or the job failed. The morning health email says which.");
+  }
+  if (byHand.units > 0) {
+    what.push(`${byHand.units} accessory unit${byHand.units === 1 ? " was" : "s were"} added as Received with no invoice, so the shelf went up and the books did not.`);
+    steps.push("Units received with no invoice: take them back off with a Count correction, then enter the vendor's invoice on Other Inventory. Next time start with the invoice.");
+  }
+  steps.push("Then approve the bill on Waiting to Post.");
+  return { key, title, level: "warning", summary: what.join(" "), steps, links };
+}
+
 function checkSales(f: BooksHealthFacts): BooksHealthCheck {
   const title = "Every sale is in the books";
   if (isUnread(f.refusedSales)) return unknownCheck("sales", title, f.refusedSales, [LINK.unbooked]);
@@ -984,6 +1008,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkSales(f),
     checkRefunds(f),
     checkCorrections(f),
+    checkAccessoryBills(f),
     checkManifests(f),
     checkIntercompany(f),
     checkTaxRates(f),
@@ -1023,7 +1048,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "inventory_corrections", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "inventory_corrections", "accessory_bills", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched", "bank_reconciled"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

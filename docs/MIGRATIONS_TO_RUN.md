@@ -4632,3 +4632,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows four rows, all `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0405_reconcile_by_month_end.rollback.sql` puts the old functions back. No match or reconciliation is removed.
+
+## GW-053 — 0406 — Pay a vendor with the shop card
+
+**Why:** accessories are often bought on the shop card. A payment had no way to say so, and "other" came out of the bank account. Now "Shop card" goes to credit cards payable.
+
+1. Run `supabase/migrations/0406_shop_card_payments.sql`.
+
+**Verify:** the last result shows two rows, both `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0406_shop_card_payments.rollback.sql` takes it off the list. It refuses if a card payment is already recorded.

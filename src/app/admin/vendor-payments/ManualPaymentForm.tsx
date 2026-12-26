@@ -133,6 +133,7 @@ export function ManualPaymentForm() {
             <Select name="paymentMethod" value={method} onChange={(e) => setMethod(e.target.value)}>
               <option value="check">Check</option>
               <option value="cash">Cash</option>
+              <option value="card">Shop card</option>
               <option value="wire">Wire</option>
               <option value="other">Other</option>
             </Select>

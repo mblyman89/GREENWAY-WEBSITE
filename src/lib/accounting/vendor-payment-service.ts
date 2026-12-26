@@ -2,10 +2,11 @@ import "server-only";
 
 /**
  * src/lib/accounting/vendor-payment-service.ts   (BK15, bible D-36)
- * Recorded vendor payments (vendor_manifest_payments, manifest rows) carried
+ * Recorded vendor payments (vendor_manifest_payments) carried
  * into the books as DRAFTS (rule 3). Idempotent by vendor-pay:<id>.
  * Refuses unless the manifest's bill (manifest:<number>) is already drafted or
- * posted, so AP is never paid down for a payable the books never raised.
+ * posted, so AP is never paid down for a payable the books never raised. An
+ * accessory invoice (GW-053) works the same way; its bill is nc-invoice:<id>.
  */
 
 import { chunkedIn } from "@/lib/supabase/chunked-in";
@@ -14,6 +15,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
 import { booksStartIso, practiceEntries } from "@/lib/accounting/books-start";
+import { accessoryBillRef } from "@/lib/accounting/accessory-bill-core";
 import { planVendorPayment, vendorPaymentSourceRef } from "@/lib/accounting/vendor-payment-journal-core";
 
 export type VendorPaymentRow = {
@@ -27,7 +29,9 @@ export type VendorPaymentRow = {
   paymentInBooks: boolean;
 };
 
-type Raw = { id: string; created_at: string; amount_minor_units: number; payment_method: string | null; vendor_name: string | null; manifest_number: string | null; manifest_id: string | null };
+type Raw = { id: string; created_at: string; amount_minor_units: number; payment_method: string | null; vendor_name: string | null; manifest_number: string | null; manifest_id: string | null; noncannabis_invoice_id: string | null };
+
+const billRefOf = (r: Raw): string => (r.noncannabis_invoice_id ? accessoryBillRef(r.noncannabis_invoice_id) : `manifest:${(r.manifest_number ?? "").trim()}`);
 
 function dayOf(iso: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
@@ -47,13 +51,12 @@ export async function listVendorPaymentsForBooks(limit = 60): Promise<VendorPaym
   if (!isSupabaseServiceConfigured) return [];
   const data = mustRead("the vendor payments", await createSupabaseAdminClient()
     .from("vendor_manifest_payments")
-    .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id")
-    .not("manifest_id", "is", null)
+    .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id, noncannabis_invoice_id")
     .gte("created_at", await booksStartIso())
     .order("created_at", { ascending: false })
     .limit(limit));
   const raw = (data as Raw[] | null) ?? [];
-  const billRefs = raw.map((r) => `manifest:${(r.manifest_number ?? "").trim()}`);
+  const billRefs = raw.map(billRefOf);
   const payRefs = raw.map((r) => vendorPaymentSourceRef(r.id));
   const inBooks = await refsInBooks([...billRefs, ...payRefs]);
   return raw.map((r, i) => ({
@@ -76,16 +79,17 @@ async function draftPayment(paymentId: string): Promise<{ ok: boolean; message: 
   if (!isSupabaseServiceConfigured) return { ok: false, message: "Supabase isn't configured." };
   const data = mustRead("the vendor payments", await createSupabaseAdminClient()
     .from("vendor_manifest_payments")
-    .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id")
+    .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id, noncannabis_invoice_id")
     .eq("id", paymentId)
     .maybeSingle());
   const r = data as Raw | null;
-  if (!r || !r.manifest_id) return { ok: false, message: "That manifest payment could not be read." };
+  if (!r || (!r.manifest_id && !r.noncannabis_invoice_id)) return { ok: false, message: "That payment could not be read." };
+  const invoice = r.noncannabis_invoice_id !== null && r.noncannabis_invoice_id !== undefined;
   const manifestNumber = (r.manifest_number ?? "").trim();
-  if (!manifestNumber) return { ok: false, message: "That payment has no manifest number, so its bill cannot be found in the books." };
-  const bill = await refsInBooks([`manifest:${manifestNumber}`]);
-  if (!bill.size) return { ok: false, message: `The bill for manifest ${manifestNumber} is not in the books yet. Finalize the manifest (it drafts the bill) before booking its payment.` };
-  const planned = planVendorPayment({ id: r.id, paidDate: dayOf(r.created_at), amountCents: Number(r.amount_minor_units) || 0, method: r.payment_method ?? "ach", vendorName: r.vendor_name ?? "", manifestNumber });
+  if (!manifestNumber) return { ok: false, message: "That payment has no manifest or invoice number, so its bill cannot be found in the books." };
+  const bill = await refsInBooks([billRefOf(r)]);
+  if (!bill.size) return { ok: false, message: invoice ? `The bill for invoice ${manifestNumber} is not in the books yet. The morning job drafts it. Books Health says what is stopping it.` : `The bill for manifest ${manifestNumber} is not in the books yet. Finalize the manifest (it drafts the bill) before booking its payment.` };
+  const planned = planVendorPayment({ id: r.id, paidDate: dayOf(r.created_at), amountCents: Number(r.amount_minor_units) || 0, method: r.payment_method ?? "ach", vendorName: r.vendor_name ?? "", manifestNumber, invoiceBillKey: invoice ? billRefOf(r) : null });
   if (!planned.ok) return { ok: false, message: planned.message };
   const p = planned.plan;
   const res = await submitJournal({ entityCode: p.entityCode, journalDate: p.journalDate, sourceKind: p.sourceKind, sourceRef: p.sourceRef, memo: p.memo, lines: p.lines });

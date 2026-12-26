@@ -8,6 +8,7 @@ import "server-only";
 import { draftRefundsForDay } from "@/lib/accounting/refund-posting-service";
 import { REFUND_DAY_SOURCE_PREFIX } from "@/lib/accounting/refund-journal-core";
 import { refundDaysWithoutEntry, type RefundDayGap, type RefundEvent } from "@/lib/accounting/refund-catch-up-core";
+import { draftAccessoryBill, readAccessoryGaps } from "@/lib/accounting/accessory-bill-service";
 import { draftCorrectionsForDay, readCorrectionDaysWithoutEntry } from "@/lib/accounting/inventory-corrections-service";
 import { repostUnbooked } from "@/lib/accounting/unbooked-sales-store";
 import { booksStartIso } from "@/lib/accounting/books-start";
@@ -45,12 +46,12 @@ export async function readRefundDaysWithoutEntry(admin: Admin = createSupabaseAd
   return refundDaysWithoutEntry(events, new Set(refs.map((r) => r.source_ref ?? "")), today);
 }
 
-export type BooksCatchUp = { ok: boolean; refundDays: number; refundsDrafted: number; correctionsDrafted: number; salesPosted: number; problems: string[] };
+export type BooksCatchUp = { ok: boolean; refundDays: number; refundsDrafted: number; correctionsDrafted: number; accessoryBillsDrafted: number; salesPosted: number; problems: string[] };
 
 const MAX_DAYS = 40;
 
 export async function catchUpBooks(): Promise<BooksCatchUp> {
-  const out: BooksCatchUp = { ok: true, refundDays: 0, refundsDrafted: 0, correctionsDrafted: 0, salesPosted: 0, problems: [] };
+  const out: BooksCatchUp = { ok: true, refundDays: 0, refundsDrafted: 0, correctionsDrafted: 0, accessoryBillsDrafted: 0, salesPosted: 0, problems: [] };
   try {
     const days = await readRefundDaysWithoutEntry();
     out.refundDays = days.length;
@@ -70,6 +71,17 @@ export async function catchUpBooks(): Promise<BooksCatchUp> {
   } catch (e) {
     out.ok = false;
     out.problems.push(e instanceof Error ? e.message : "The sales catch-up failed.");
+  }
+  // GW-053: an accessory invoice whose bill was not written when it was saved.
+  try {
+    for (const inv of (await readAccessoryGaps()).invoices.slice(0, MAX_DAYS)) {
+      const r = await draftAccessoryBill(inv.id);
+      if (r.kind === "drafted") out.accessoryBillsDrafted += 1;
+      else if (r.kind === "refused" || r.kind === "failed") out.problems.push(`Accessory invoice ${inv.label}: ${r.message}`.slice(0, 240));
+    }
+  } catch (e) {
+    out.ok = false;
+    out.problems.push(e instanceof Error ? e.message : "The accessory bill catch-up failed.");
   }
   // GW-078: after the sales, so a day's shortage sits beside the cost it caused.
   try {

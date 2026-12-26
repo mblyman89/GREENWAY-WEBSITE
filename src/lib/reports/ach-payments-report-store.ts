@@ -36,7 +36,7 @@ export const REPORT_CAPS = { files: 1000, runs: 500, lines: 5000, payments: 3000
 
 const FILE_KINDS: ReadonlySet<string> = new Set(["payroll", "vendor", "prenote", "micro_entry"]);
 const FILE_STATUSES: ReadonlySet<string> = new Set(["released", "uploaded", "bank_approved", "voided"]);
-const METHODS: ReadonlySet<string> = new Set(["ach", "check", "cash", "wire", "other"]);
+const METHODS: ReadonlySet<string> = new Set(["ach", "check", "cash", "card", "wire", "other"]);
 
 function method(raw: unknown): VendorPaymentMethod {
   const m = String(raw ?? "ach").trim().toLowerCase();

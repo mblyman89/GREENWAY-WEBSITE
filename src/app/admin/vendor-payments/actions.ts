@@ -658,7 +658,7 @@ async function buildVendorAchBody(session: StaffSession, formData: FormData): Pr
 // non-accepted / fully-paid BLOCKED) via checkManifestPayment. Money is CENTS.
 // ---------------------------------------------------------------------------
 
-const MANUAL_METHODS = new Set<PaymentMethod>(["check", "cash", "wire", "other"]);
+const MANUAL_METHODS = new Set<PaymentMethod>(["check", "cash", "card", "wire", "other"]);
 
 export type ManualPaymentResult = {
   ok: boolean;
@@ -692,7 +692,7 @@ export async function recordManualPaymentAction(
 
   const method = methodRaw as PaymentMethod;
   if (!MANUAL_METHODS.has(method)) {
-    problems.push("Choose a payment method: check, cash, wire, or other.");
+    problems.push("Choose a payment method: check, cash, shop card, wire, or other.");
   }
 
   // A reference is required for check/wire (so the record is auditable); cash

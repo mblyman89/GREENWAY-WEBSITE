@@ -59,7 +59,7 @@ function usd(cents: number): string {
 }
 
 export function InvoiceBuilderForm({ products, types }: { products: InvoiceProductOption[]; types: { value: string; label: string }[] }) {
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }), []);
   const [rows, setRows] = useState<Row[]>([blankRow(1)]);
   const [nextId, setNextId] = useState(2);
   const [statedTotal, setStatedTotal] = useState("");

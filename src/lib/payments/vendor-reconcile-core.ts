@@ -76,7 +76,7 @@ import { bankPostingWindow } from "@/lib/atm/atm-core";
 // ---------------------------------------------------------------------------
 
 /** How a vendor payment was made (mirrors vendor-payables-store PaymentMethod). */
-export type VendorPaymentMethod = "ach" | "check" | "cash" | "wire" | "other";
+export type VendorPaymentMethod = "ach" | "check" | "cash" | "card" | "wire" | "other";
 
 /** A recorded vendor payment to reconcile (one vendor_manifest_payments row). */
 export type VendorPaymentRecord = {

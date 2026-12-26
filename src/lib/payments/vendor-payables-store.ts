@@ -237,7 +237,7 @@ export async function getVendorPayable(manifestId: string): Promise<VendorPayabl
 }
 
 /** How a manifest payment was made. 'ach' = generated NACHA batch. */
-export type PaymentMethod = "ach" | "check" | "cash" | "wire" | "other";
+export type PaymentMethod = "ach" | "check" | "cash" | "card" | "wire" | "other";
 
 /** Input for recording a payment against a manifest (CENTS). */
 export type RecordManifestPaymentInput = {

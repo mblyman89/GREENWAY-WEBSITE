@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
+import { draftAccessoryBill } from "@/lib/accounting/accessory-bill-service";
 import {
   createNonCannabisProduct,
   activateNonCannabisProduct,
@@ -372,6 +373,9 @@ export async function submitNonCannabisInvoiceAction(
   const res = await createNonCannabisInvoice(draft, session.userId);
   if (!res.ok) return { ok: false, problems: [res.error] };
 
+  // GW-053: the bill. A failure is told, never hidden; the morning job tries again.
+  const bill = await draftAccessoryBill(res.id);
+
   await recordAudit({
     actorId: session.userId,
     actorEmail: session.email,
@@ -386,6 +390,7 @@ export async function submitNonCannabisInvoiceAction(
       lineCount: draft.lines.length,
       stagedProducts: res.stagedProducts,
       restockedProducts: res.restockedProducts,
+      bill: bill.kind,
     },
   });
 
@@ -399,7 +404,7 @@ export async function submitNonCannabisInvoiceAction(
   return {
     ok: true,
     problems: [],
-    message: `Invoice #${res.invoiceNumber} from ${draft.vendorName} saved (${usd(res.totalMinorUnits)}). ${parts.join("; ")}${parts.length ? ". " : ""}It now appears on the Accounts Payable page as a payable.`,
+    message: `Invoice #${res.invoiceNumber} from ${draft.vendorName} saved (${usd(res.totalMinorUnits)}). ${parts.join("; ")}${parts.length ? ". " : ""}It is on the Accounts Payable page to be paid. ${bill.kind === "refused" || bill.kind === "failed" ? `The invoice is saved, but its bill is not in the books yet: ${bill.message} The morning job tries again.` : bill.message} Paid already? Record it on Accounts Payable, and pick Card if it went on the shop card.`,
     invoiceId: res.id,
   };
 }
