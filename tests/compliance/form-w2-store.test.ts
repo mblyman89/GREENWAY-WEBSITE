@@ -624,7 +624,8 @@ describe("the store never invents a fact it was not given", () => {
 
   it("excludes voided pay runs from the box 14 sum", () => {
     // A voided run is not a correction, it is a run that never happened.
-    expect(storeCode).toContain('r.status !== "void"');
+    // GW-143: one rule for every reader. See runs-in-books-core.
+    expect(storeCode).toContain("loadRunsInBooks(");
   });
 
   it("counts pay lines that cannot state their own Washington split", () => {

@@ -111,6 +111,8 @@ import {
 } from "@/lib/payroll/form-w2-core";
 import { emptyAccumulator, type YtdAccumulatorRow } from "@/lib/payroll/ytd-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { loadRunsInBooks } from "@/lib/payroll/runs-in-books-store";
+import type { LeftOutRun } from "@/lib/payroll/runs-in-books-core";
 import { readRunLines } from "@/lib/payroll/run-lines-read";
 import { requiredBigint as readRequiredBigint } from "@/lib/supabase/pg-bigint";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -535,6 +537,9 @@ export type W2Loaded = {
    */
   readonly reconciliation: ReconciliationResult | null;
   readonly filed: FiledNineFortyOnes | null;
+  /** Has people on it but is not in the books, so it is not on these forms (GW-143). */
+  readonly leftOutRuns: readonly LeftOutRun[];
+  readonly waitingRuns: readonly LeftOutRun[];
   /** Box 14 lines that could not state their own Washington split. */
   readonly linesMissingWaDetail: number;
   /** Employees with no accumulator row for the year: nobody paid them. */
@@ -673,26 +678,16 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
   const boxFourteen = new Map<string, BoxFourteenTotals>();
   let linesMissingWaDetail = 0;
 
-  const { data: runData, error: runError } = await admin
-    .from("payroll_runs")
-    .select("id, pay_date, status")
-    .gte("pay_date", `${taxYear}-01-01`)
-    .lte("pay_date", `${taxYear}-12-31`);
-
-  if (runError) {
+  // GW-143: only payrolls in the books count, by the rule the 941 uses.
+  const runsRead = await loadRunsInBooks(admin, `${taxYear}-01-01`, `${taxYear}-12-31`);
+  if (!runsRead.ok) {
     return {
       ok: false,
       code: "READ_FAILED",
-      message: `Could not read the ${taxYear} pay runs, which is where box 14's Washington figures come from: ${runError.message}.`,
+      message: `Could not read the ${taxYear} pay runs, which is where box 14's Washington figures come from: ${runsRead.error}`,
     };
   }
-
-  // A VOIDED RUN IS NOT A CORRECTION, IT IS A RUN THAT NEVER HAPPENED. Same
-  // filter `form-941-store.ts` applies, and for the same reason: including it
-  // would overstate every figure derived from it.
-  const runIds = ((runData ?? []) as unknown as { id: string; status: string }[])
-    .filter((r) => r.status !== "void")
-    .map((r) => r.id);
+  const runIds = runsRead.value.counted.map((r) => r.id);
 
   if (runIds.length > 0) {
     const read = await readRunLines<BoxFourteenRow>(admin, RUN_LINE_BOX_14_COLUMNS, runIds);
@@ -946,6 +941,8 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
     refusedPeople,
     reconciliation,
     filed,
+    leftOutRuns: runsRead.value.leftOut,
+    waitingRuns: runsRead.value.waiting,
     linesMissingWaDetail,
     employeesWithNoWages,
     inactiveWithWages,

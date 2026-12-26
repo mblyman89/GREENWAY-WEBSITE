@@ -88,6 +88,7 @@
 
 import Link from "next/link";
 import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 
 import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
@@ -311,6 +312,7 @@ export default async function FormNine41SheetPage({
         ) : null}
 
         {live && loaded.ok ? <LinesLeftOutNote count={loaded.linesMissingTaxDetail} form="941" /> : null}
+        {live && loaded.ok ? <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="941" /> : null}
         {live && loaded.ok ? <MissingDepositsNote deposits={loaded.deposits} /> : null}
 
         {/*

@@ -910,7 +910,7 @@
       "Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.",
       "Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.",
       "Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name.",
-      "Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit.",
+      "Owner, corrected later on 12/25: bag DG62640576 is probably still at home with nothing taken out. He will check. An earlier note here said it was opened and used; do not rely on that. If it is whole: recount it, then seal it on the Deposit bags screen. If cash is missing: record the amount and what for, then seal what is left. Do not force a match either way.",
       "New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one.",
       "Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself."
     ],
@@ -919,7 +919,7 @@
       "After seal, clear and load for a test day, vault equals the counted safe.",
       "A bag of $3,000.00 with $400.00 taken out and $2,600.00 deposited leaves nothing in 10400 and names where the $400.00 went."
     ],
-    "owner": "Say how much came out of DG62640576 and what it paid for, with receipts if business. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week."
+    "owner": "Check bag DG62640576. If it is whole, recount it and seal it on the screen. If anything was taken, write down how much and what for. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week."
   },
   {
     "id": "GW-080",
@@ -2349,32 +2349,31 @@
     "id": "GW-143",
     "severity": "CRITICAL",
     "chapter": "21-payroll-audit.md",
-    "title": "A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed",
-    "status": "OPEN",
+    "title": "A wrong payroll run could not be voided, and the tax returns counted runs that were never posted or were reversed",
+    "status": "FIXED (PR #2058)",
     "anchors": [
-      "src/lib/payroll/form-941-store.ts",
-      "src/lib/payroll/form-940-store.ts",
-      "src/lib/payroll/form-w2-store.ts",
-      "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter",
-      "src/lib/payroll/esd-upload-store.ts#buildEsdUpload",
-      "src/lib/payroll/ytd-store.ts#unapplyRunFromYtd",
-      "src/lib/payroll/payroll-payment-store.ts"
+      "src/lib/payroll/runs-in-books-core.ts#sortRuns",
+      "src/lib/payroll/runs-in-books-store.ts#loadRunsInBooks",
+      "src/lib/payroll/payroll-void-core.ts#checkPayrollVoid",
+      "src/lib/accounting/payroll-void-service.ts#voidPayrollRun",
+      "src/components/admin/payroll/VoidPayrollCard.tsx",
+      "src/components/admin/payroll/RunsNotCountedNote.tsx"
     ],
-    "what": "Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.",
+    "what": "Many messages said to void a run, but no button or code did it. The 941, 940, W-2, state returns and year-to-date totals left out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counted as wages. The tax payments page counted only posted runs, so the two disagreed.",
     "why": "Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.",
-    "proof": "Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing is wrong yet.",
+    "proof": "Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing was ever wrong on a return.",
     "touches": "Every payroll return, year to date, sick leave, bonuses, tabs and the bank file.",
     "fix": [
-      "One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments.",
-      "A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry.",
-      "Show drafts on the return screens as 'not counted', by name."
+      "One rule decides which runs count: it has an entry in the books and that entry is not reversed. The 941, 940, W-2, state returns, ESD file, year to date, sick leave, holiday hours and payments all use it.",
+      "The return screens name every payroll left out and why, and every payroll counted whose entry still waits for approval. The ESD file stops if a payroll was left out.",
+      "Payroll, open the run, 'Void this payroll' (owner only, with a reason). It voids an unsent bank file, takes the entry out of the books, gives back sick days and staff tabs, rebuilds year to date, and marks the run void last. If it stops half way, pressing it again carries on.",
+      "It refuses when the bank has the file, when a payment is recorded, when a later payday is in the books, or when that quarter's 941 is filed. Each message says what to do instead.",
+      "Posting the payday again makes a new run. The void one stays as a record."
     ],
     "tests": [
-      "Post, reverse, post again: the 941 counts one payroll.",
-      "A saved draft changes no return.",
-      "Tax owed on the payments page equals 941 line 12 for the same quarter."
+      "`gw143-void-payroll.test.ts`: post, void, post again counts once on the 941 and the year; a saved draft is on no return and is named; a stop half way is not called void and a second press finishes it; sent files, filed quarters and failed reads change nothing."
     ],
-    "owner": "Until this is built, do not reverse a payroll entry by hand. If a run is wrong, tell me first. Before filing the first 941 (due 4/30/2027) this must be fixed."
+    "owner": "Do not reverse a payroll entry by hand. Use the Void button on the run. If anyone was paid from it, do not void it: fix the difference on the next payday."
   },
   {
     "id": "GW-144",

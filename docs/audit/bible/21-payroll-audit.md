@@ -68,7 +68,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | Hours approved before posting | Not asked | code | **Finding** GW-136 |
 | Every kind of wage order is taken | 2 of the kinds on the form were skipped | form list against engine list | **Finding** GW-139 |
 | Rate on the day worked | Today's rate is used for every day | code | **Finding** GW-140 |
-| Which runs the returns count | Every run not voided, and nothing can void one | code, 6 files | **Finding** GW-143 |
+| Which runs the returns count | One rule: in the books and not reversed. The rest are named on the screen | code, 9 files; `gw143-void-payroll.test.ts` | **Fixed** GW-143 |
 | Paid Leave and WA Cares files | Column order, dates of birth and exemptions match ESD's CSV specification v8; wages over the cap were missing | ESD Toolkit v26.1, code | **Finding** GW-145, GW-146 |
 | Tax payment amounts and due dates | 941, FUTA $500 rule, ESD, L&I, support within 5 business days | code | Pass |
 | Bonus overtime | Spread over the weeks it was earned | 29 CFR 778.209(b), code | Pass |
@@ -353,41 +353,40 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
-### 🔴 GW-143: A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed
+### 🔴 GW-143: A wrong payroll run could not be voided, and the tax returns counted runs that were never posted or were reversed
 
-**Status:** OPEN
+**Status:** FIXED (PR #2058)
 
 **Anchors**
 
-- `src/lib/payroll/form-941-store.ts`
-- `src/lib/payroll/form-940-store.ts`
-- `src/lib/payroll/form-w2-store.ts`
-- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
-- `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`
-- `src/lib/payroll/ytd-store.ts:579` · `unapplyRunFromYtd`
-- `src/lib/payroll/payroll-payment-store.ts`
+- `src/lib/payroll/runs-in-books-core.ts:32` · `sortRuns`
+- `src/lib/payroll/runs-in-books-store.ts:18` · `loadRunsInBooks`
+- `src/lib/payroll/payroll-void-core.ts:25` · `checkPayrollVoid`
+- `src/lib/accounting/payroll-void-service.ts:54` · `voidPayrollRun`
+- `src/components/admin/payroll/VoidPayrollCard.tsx`
+- `src/components/admin/payroll/RunsNotCountedNote.tsx`
 
-**What happens.** Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.
+**What happens.** Many messages said to void a run, but no button or code did it. The 941, 940, W-2, state returns and year-to-date totals left out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counted as wages. The tax payments page counted only posted runs, so the two disagreed.
 
 **Why it matters.** Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.
 
-**Proof.** Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing is wrong yet.
+**Proof.** Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing was ever wrong on a return.
 
 **What a fix touches.** Every payroll return, year to date, sick leave, bonuses, tabs and the bank file.
 
 **Fix**
 
-1. One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments.
-2. A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry.
-3. Show drafts on the return screens as 'not counted', by name.
+1. One rule decides which runs count: it has an entry in the books and that entry is not reversed. The 941, 940, W-2, state returns, ESD file, year to date, sick leave, holiday hours and payments all use it.
+2. The return screens name every payroll left out and why, and every payroll counted whose entry still waits for approval. The ESD file stops if a payroll was left out.
+3. Payroll, open the run, 'Void this payroll' (owner only, with a reason). It voids an unsent bank file, takes the entry out of the books, gives back sick days and staff tabs, rebuilds year to date, and marks the run void last. If it stops half way, pressing it again carries on.
+4. It refuses when the bank has the file, when a payment is recorded, when a later payday is in the books, or when that quarter's 941 is filed. Each message says what to do instead.
+5. Posting the payday again makes a new run. The void one stays as a record.
 
 **Tests that must fail before the fix**
 
-- Post, reverse, post again: the 941 counts one payroll.
-- A saved draft changes no return.
-- Tax owed on the payments page equals 941 line 12 for the same quarter.
+- `gw143-void-payroll.test.ts`: post, void, post again counts once on the 941 and the year; a saved draft is on no return and is named; a stop half way is not called void and a second press finishes it; sent files, filed quarters and failed reads change nothing.
 
-**Owner does.** Until this is built, do not reverse a payroll entry by hand. If a run is wrong, tell me first. Before filing the first 941 (due 4/30/2027) this must be fixed.
+**Owner does.** Do not reverse a payroll entry by hand. Use the Void button on the run. If anyone was paid from it, do not void it: fix the difference on the next payday.
 
 ---
 
@@ -648,7 +647,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`
 
 **What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 
@@ -837,7 +836,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`
 
 **What happens.** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 
@@ -861,7 +860,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`
+- `src/lib/payroll/esd-upload-store.ts:184` · `buildEsdUpload`
 - `src/lib/payroll/esd-paid-leave-csv-core.ts`
 
 **What happens.** The GrossWages column carried the capped Paid Leave wages. Once somebody passed $192,300 the rest of their pay was left out.

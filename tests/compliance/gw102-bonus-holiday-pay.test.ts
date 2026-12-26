@@ -56,6 +56,7 @@ beforeEach(() => {
   st.db.tables.set("pay_periods", [{ ...PERIOD }]);
   st.db.tables.set("pay_extra_lines", []);
   st.db.tables.set("payroll_runs", []);
+  st.db.tables.set("gl_journals", [{ id: "j1", status: "posted" }]);
   st.db.tables.set("employees", [{ id: DANA, wa_cares_exempt: false, hire_date: "2025-01-01" }]);
   st.db.tables.set("employee_pay", [{ id: "pr", employee_id: DANA, pay_frequency: "biweekly", annual_salary_minor: null, effective_from: "2026-01-01", effective_to: null, is_current: true }]);
   st.db.tables.set("payroll_rate_notices", [
@@ -115,6 +116,8 @@ describe("GW-102", () => {
       st.db.tables.set("ach_files", []);
       const saved = await saveComputedPayRun({ periodId: P1, periodLabel: "Jan 8", payDateIso: "2027-01-08", fingerprint: "f", lines, actorId: OWNER });
       expect(saved).toMatchObject({ ok: true });
+      // The year counts what is in the books, so give it its entry (GW-143).
+      st.db.rows("payroll_runs")[0].gl_journal_id = "j1";
       expect(await rebuildYtdFromLines([DANA], 2027)).toMatchObject({ ok: true });
       const w2 = buildW2({
         taxYear: 2027,

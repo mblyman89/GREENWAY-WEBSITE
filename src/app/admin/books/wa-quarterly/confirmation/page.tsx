@@ -37,6 +37,7 @@
 
 import Link from "next/link";
 import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 
 import { pacificToday } from "@/lib/reports/timezone";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
@@ -322,6 +323,7 @@ export default async function EamsConfirmationPage({
       )}
       <div className="mx-auto w-full max-w-[1000px] px-4">
         <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" />
+        <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="Washington quarter" />
       </div>
       <EamsConfirmationSheet view={view} lessons={WA_QUARTERLY_LESSONS} />
     </main>

@@ -480,7 +480,7 @@ const REFUSALS: Record<
   GL_PAYROLL_RUN_CHANGED: {
     title: "This payroll was already posted, and the numbers have changed since.",
     whatToDo:
-      "Nothing is lost and nothing is wrong — the books are just refusing to quietly overwrite a payroll that is already in them, because overwriting is how a quarter of withholding disappears without a trace. Post a correcting entry instead: the original stays where it is, the correction sits next to it, and the pair of them shows exactly what changed and why. That is what a reviewer wants to see anyway.",
+      "Nothing is lost and nothing is wrong — the books are just refusing to quietly overwrite a payroll that is already in them, because overwriting is how a quarter of withholding disappears without a trace. If nobody was paid from it yet, open the run under Payroll, void it with the reason, and post it again: the old entry and its reversal both stay on the record. If people were already paid, fix the difference on the next payday.",
   },
 
   // --- intercompany -------------------------------------------------------

@@ -18,6 +18,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { loadHolidayMinutes } from "./pay-run-extra-store";
+import { loadRunsInBooks } from "./runs-in-books-store";
 import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { minutesEarned, type SickPayForPerson, type UsageRow } from "./pay-run-sick-core";
@@ -72,13 +73,8 @@ async function readPostedRun(
   db: ReturnType<typeof createSupabaseAdminClient>,
   payDate: string,
 ): Promise<{ ok: true; posted: boolean } | { ok: false; message: string }> {
-  const runs = await db.from("payroll_runs").select("gl_journal_id").eq("pay_date", payDate).neq("status", "void").not("gl_journal_id", "is", null).limit(100);
-  if (runs.error) return { ok: false, message: runs.error.message };
-  const ids = ((runs.data ?? []) as { gl_journal_id: string }[]).map((r) => r.gl_journal_id);
-  if (ids.length === 0) return { ok: true, posted: false };
-  const live = await db.from("gl_journals").select("id").in("id", ids).neq("status", "reversed").limit(1);
-  if (live.error) return { ok: false, message: live.error.message };
-  return { ok: true, posted: (live.data ?? []).length > 0 };
+  const runs = await loadRunsInBooks(db, payDate, payDate);
+  return runs.ok ? { ok: true, posted: runs.value.counted.length > 0 } : { ok: false, message: runs.error };
 }
 
 export async function loadSickFacts(
@@ -192,9 +188,15 @@ export async function loadPaidSickMinutes(range: {
 }): Promise<{ readonly ok: true; readonly minutesByEmployee: ReadonlyMap<string, number> } | { readonly ok: false; readonly error: string }> {
   const minutesByEmployee = new Map<string, number>();
   const db = createSupabaseAdminClient();
-  const periods = await db.from("pay_periods").select("id").gte("pay_date", range.start).lte("pay_date", range.end);
+  const [periods, runs] = await Promise.all([
+    db.from("pay_periods").select("id, pay_date").gte("pay_date", range.start).lte("pay_date", range.end),
+    loadRunsInBooks(db, range.start, range.end),
+  ]);
   if (periods.error) return { ok: false, error: periods.error.message };
-  const ids = ((periods.data ?? []) as { id: string }[]).map((p) => p.id);
+  if (!runs.ok) return { ok: false, error: runs.error };
+  // GW-143: only paydays in the books, the same ones the wages come from.
+  const paid = new Set(runs.value.counted.map((r) => r.pay_date));
+  const ids = ((periods.data ?? []) as { id: string; pay_date: string }[]).filter((p) => paid.has(p.pay_date)).map((p) => p.id);
   if (ids.length === 0) return { ok: true, minutesByEmployee };
   const read = await readAll<{ employee_id: string; minutes: number }>("the paid sick leave", (from, to) =>
     db
@@ -211,4 +213,20 @@ export async function loadPaidSickMinutes(range: {
   if (!holiday.ok) return holiday;
   for (const r of [...read.value, ...holiday.rows]) minutesByEmployee.set(r.employee_id, (minutesByEmployee.get(r.employee_id) ?? 0) + Math.abs(r.minutes));
   return { ok: true, minutesByEmployee };
+}
+
+/**
+ * GW-143. Give back what a payday took: the sick days it paid can be paid
+ * again, and the leave its hours earned is removed until it is posted again.
+ */
+export async function releaseSickLeave(periodId: string): Promise<SickWrite> {
+  const db = createSupabaseAdminClient();
+  const used = await db
+    .from("sick_leave_ledger")
+    .update({ pay_period_id: null, paid_rate_milli_cents_per_hour: null, paid_amount_cents: null })
+    .eq("pay_period_id", periodId)
+    .eq("entry_kind", "usage");
+  if (used.error) return { ok: false, message: used.error.message };
+  const earned = await db.from("sick_leave_ledger").delete().eq("pay_period_id", periodId).eq("entry_kind", "accrual");
+  return earned.error ? { ok: false, message: earned.error.message } : { ok: true };
 }

@@ -136,6 +136,7 @@ import {
 import { pacificToday } from "@/lib/reports/timezone";
 import type { ScreenTone } from "@/lib/ui/screen-tone-core";
 import { FormScopeBar } from "@/components/admin/books/FormScopeBar";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 import {
   readScope,
   scopeHref,
@@ -282,6 +283,7 @@ export default async function FormW2Page({
         <p className="mt-3 max-w-3xl text-sm text-[var(--admin-text-muted)]">
           {w2StatusMeaning(status)}
         </p>
+        <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="W-2" />
         {action.href ? (
           <Link
             href={action.href}

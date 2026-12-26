@@ -121,7 +121,9 @@ export async function saveComputedPayRun(input: {
 
   let runId = run?.id ?? null;
   if (runId === null) {
-    const made = await createPayrollRun({ id: input.periodId, label: input.periodLabel, payDate: input.payDateIso }, input.actorId);
+    // GW-143: a voided run keeps its id and its lines as the record of what was undone.
+    const idTaken = runs.some((r) => r.id === input.periodId);
+    const made = await createPayrollRun({ ...(idTaken ? {} : { id: input.periodId }), label: input.periodLabel, payDate: input.payDateIso }, input.actorId);
     if (!made.ok) return dbFail("Could not create the payroll run", made.error);
     runId = made.id;
   }

@@ -37,9 +37,17 @@ const save = (o: Partial<Parameters<typeof saveComputedPayRun>[0]> = {}) =>
   saveComputedPayRun({ periodId: P1, periodLabel: "Jan 8", payDateIso: "2027-01-08", fingerprint: "f1", lines: [line(DANA, "Dana"), line(LEE, "Lee")], actorId: OWNER, ...o });
 const rows = (t: string) => (st.db.tables.get(t) ?? []) as Record<string, unknown>[];
 
+/** Give every saved run its entry in the books, as posting does (GW-143). */
+const inBooks = () => {
+  for (const r of rows("payroll_runs")) {
+    r.gl_journal_id = `j-${r.id}`;
+    if (!rows("gl_journals").some((j) => j.id === r.gl_journal_id)) rows("gl_journals").push({ id: r.gl_journal_id, status: "posted" });
+  }
+};
+
 beforeEach(() => {
   st.db = new FakePostgrest();
-  for (const t of ["payroll_runs", "payroll_run_lines", "payroll_ytd_accumulators", "ach_files"]) st.db.tables.set(t, []);
+  for (const t of ["gl_journals", "payroll_runs", "payroll_run_lines", "payroll_ytd_accumulators", "ach_files"]) st.db.tables.set(t, []);
   st.db.defaults.set("payroll_runs", () => ({ status: "draft", gl_journal_id: null, gl_content_fingerprint: null }));
 });
 
@@ -78,6 +86,7 @@ describe("saving", () => {
 describe("the year", () => {
   it("counts only earlier paydays, so re-opening a posted payroll does not count itself", async () => {
     await save();
+    inBooks();
     const same = await loadYtdBeforePayDate([DANA], "2027-01-08");
     expect(same.ok && same.value.get(DANA)?.wages.oasdiWagesCents).toBe(0);
     const next = await loadYtdBeforePayDate([DANA], "2027-01-22");
@@ -87,6 +96,7 @@ describe("the year", () => {
   it("starts at zero in a new year and ignores void runs", async () => {
     await save();
     await save({ periodId: P2, payDateIso: "2027-01-22" });
+    inBooks();
     const nextYear = await loadYtdBeforePayDate([DANA], "2028-01-07");
     expect(nextYear.ok && nextYear.value.get(DANA)?.wages.oasdiWagesCents).toBe(0);
     rows("payroll_runs").find((r) => r.id === P2)!.status = "void";
@@ -97,6 +107,7 @@ describe("the year", () => {
   it("rebuilding twice lands on the same stored total", async () => {
     st.db.uniques.push({ table: "payroll_ytd_accumulators", name: "ytd_one", columns: ["employee_id", "tax_year"] });
     await save();
+    inBooks();
     await rebuildYtdFromLines([DANA, LEE], 2027);
     expect(await rebuildYtdFromLines([DANA, LEE], 2027)).toEqual({ ok: true, value: 2 });
     expect(rows("payroll_ytd_accumulators")).toHaveLength(2);

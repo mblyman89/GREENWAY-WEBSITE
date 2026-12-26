@@ -828,7 +828,8 @@ describe("architecture", () => {
 
   it("the store excludes voided runs", () => {
     const store = readFileSync(join(REPO, "src/lib/payroll/form-941-store.ts"), "utf8");
-    expect(store).toContain('r.status !== "void"');
+    // GW-143: one rule for every reader. See runs-in-books-core.
+    expect(store).toContain("loadRunsInBooks(");
   });
 });
 

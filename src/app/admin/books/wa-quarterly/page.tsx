@@ -72,6 +72,7 @@
 
 import Link from "next/link";
 import { LinesLeftOutNote } from "@/components/admin/payroll/LinesLeftOutNote";
+import { RunsNotCountedNote } from "@/components/admin/payroll/RunsNotCountedNote";
 
 import { FormBoxExplorer } from "@/components/admin/books/FormBoxExplorer";
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
@@ -308,6 +309,7 @@ export default async function WaQuarterlyPage({
           {waStatusMeaning(status)}
         </p>
         <LinesLeftOutNote count={loaded.linesMissingWaDetail} form="Washington quarter" />
+        <RunsNotCountedNote leftOut={loaded.leftOutRuns} waiting={loaded.waitingRuns} form="Washington quarter" />
       </section>
 
       {/* ── 2. THE DEADLINE, AND THE WASHINGTON TRAP ───────────────────── */}
