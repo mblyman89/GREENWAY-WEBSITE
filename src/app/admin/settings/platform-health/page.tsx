@@ -37,6 +37,8 @@ import { listRecentErrors, type ErrorEventListRow } from "@/lib/platform/platfor
 import { ALERT_THRESHOLD, ALERT_WINDOW_MINUTES, KIND_LABEL } from "@/lib/platform/platform-errors-core";
 import { ClearStuckButton } from "@/components/admin/platform/ClearStuckButton";
 import { readVitalsNow, vitalsHistory } from "@/lib/platform/db-vitals-store";
+import { loadJobRuns } from "@/lib/platform/job-watch-store";
+import { lateJobs } from "@/lib/platform/job-watch-core";
 import { healPlan, isStale } from "@/lib/platform/db-vitals-core";
 
 export const dynamic = "force-dynamic";
@@ -82,11 +84,13 @@ export default async function PlatformHealthPage() {
     );
   }
 
-  const [{ rows, error }, errs, vit, hist] = await Promise.all([listRecentHealthRuns(30), listRecentErrors(50), readVitalsNow(), vitalsHistory()]);
+  const [{ rows, error }, errs, vit, hist, jobs] = await Promise.all([listRecentHealthRuns(30), listRecentErrors(50), readVitalsNow(), vitalsHistory(), loadJobRuns()]);
   const vr = vit.report;
   const plan = healPlan(vr.vitals);
   // eslint-disable-next-line react-hooks/purity -- server component: one render per request
   const checkStale = isStale(vit.lastStoredAt, Date.now());
+  // eslint-disable-next-line react-hooks/purity -- server component: one render per request
+  const late = jobs.ok ? lateJobs(jobs.rows, new Date().toISOString()) : [];
   const latest = rows[0] ?? null;
   const today = pacificToday();
   const digest = reviewDigest(PLATFORM_CHANGES, today);
@@ -146,6 +150,36 @@ export default async function PlatformHealthPage() {
               : `Last 7 days: ${hist.restarts7d.count} restart${hist.restarts7d.count === 1 ? "" : "s"}${hist.restarts7d.count ? ` (${hist.restarts7d.at.map((a) => when(a)).join(", ")})` : ""}, ${hist.heals7d} self-heal${hist.heals7d === 1 ? "" : "s"}.`}{" "}
             {checkStale ? "The 10-minute check has not stored a reading in the last 30 minutes (normal right after setup, otherwise check Vercel crons)." : "Checked every 10 minutes; stuck app connections are cleared by themselves when Greenway Partner is on Level 2."}
           </p>
+        </Card>
+
+        {/* GW-116: when each scheduled job last ran. */}
+        <Card>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--admin-text-muted)]">Scheduled jobs</h2>
+          {!jobs.ok ? (
+            <p className="mt-3 text-sm text-[var(--admin-danger)]">{jobs.error}</p>
+          ) : jobs.rows.length === 0 ? (
+            <p className="mt-3 text-sm">No job has reported yet.</p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm">{late.length === 0 ? `${jobs.rows.length} jobs have reported. None is late.` : `${late.length} to look at.`}</p>
+              {late.map((p) => (
+                <p key={p.title} className="mt-2 text-sm text-[var(--admin-gold)]">
+                  {p.title}. {p.detail} {p.fix}
+                </p>
+              ))}
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer">Every job</summary>
+                <ul className="mt-2 text-xs text-[var(--admin-text-muted)]">
+                  {jobs.rows.map((r) => (
+                    <li key={r.job} className="py-0.5">
+                      {r.job}: {r.lastGoodAt ? `last good run ${when(r.lastGoodAt)}` : "no good run yet"}
+                      {r.lastOk ? "" : ` (last try failed: ${r.lastError ?? "no reason given"})`}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </>
+          )}
         </Card>
 
         {error ? (

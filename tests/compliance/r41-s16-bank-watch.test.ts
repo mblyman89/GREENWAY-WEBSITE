@@ -251,9 +251,10 @@ describe("S16 wiring", () => {
     expect(s.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\.limit\(/);
     expect(s).toContain('if (!tablesReady) problems.push("Migration 0289 is not applied yet');
   });
-  it("cron: daily, syncs only the Main connection, a failed read is never an all clear, the email is claimed once a week per finding set", () => {
+  it("cron: daily, syncs every business connection (GW-048), a failed read is never an all clear, the email is claimed once a week per finding set", () => {
     const c = read(CRON);
-    expect(c).toContain('.from("plaid_accounts").select("item_id, role, active").eq("role", "main")');
+    expect(c).toContain("for (const id of await businessItemIds())");
+    expect(c).toContain("loadBusinessFeeds()");
     expect(c).toContain("await runPlaidSyncForItem(id)");
     expect(c).toContain("Nothing was checked, so this is NOT an all clear.");
     expect(c).toContain("dedupeKey: `ach-bank-watch:${report.findingsKey.slice(0, 24)}:${weekKeyOf(day)}`");

@@ -36,6 +36,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runReconcile } from "@/lib/inbound-email/inbound-reconcile-store";
 
@@ -66,7 +67,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   // Never throws. "Not set up yet" is routine (200, shown on Receiving);
@@ -89,6 +90,11 @@ export async function GET(req: NextRequest) {
     },
     { status: failed ? 500 : 200 },
   );
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("inbound-reconcile", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.

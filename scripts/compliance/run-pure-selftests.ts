@@ -645,6 +645,7 @@ import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary
 import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
 import { __runPayRunChecksTests } from "../../src/lib/payroll/pay-run-checks-core"; // GW-136
 import { __runSameSitePathTests } from "../../src/lib/security/same-site-path-core";
+import { __runJobWatchCoreTests } from "../../src/lib/platform/job-watch-core";
 import { __runLunchChoiceCoreTests } from "../../src/lib/staffing/lunch-choice-core";
 import { __runTipSwitchCoreTests } from "../../src/lib/payroll/tip-switch-core";
 import { __runPaydayReadyCoreTests } from "../../src/lib/payroll/payday-ready-core";
@@ -3254,6 +3255,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("staff-tab-journal-core", __runStaffTabJournalTests(), 15); // GW-091: a staff tab is money owed, never till cash
   assertRan("pay-run-checks-core", { passed: __runPayRunChecksTests(), failed: 0 }, 23); // GW-136: may this be paid
   assertRan("same-site-path-core", __runSameSitePathTests(), 12); // GW-124: no link leaves our site after sign-in
+  assertRan("job-watch-core", __runJobWatchCoreTests(), 17); // GW-116: late jobs and old feeds
   assertRan("lunch-choice-core", __runLunchChoiceCoreTests(), 14); // GW-155: working through lunch
   assertRan("tip-switch-core", __runTipSwitchCoreTests(), 14); // GW-154: the cash tip switch
   assertRan("payday-ready-core", __runPaydayReadyCoreTests(), 15); // GW-104: ready for payday

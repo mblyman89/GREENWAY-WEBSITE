@@ -1064,11 +1064,11 @@
 - **Status:** OPEN
 
 ### GW-048 — The business credit card is not updated by any scheduled job
-- **Where:** `src/app/api/cron`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/app/api/cron/ach-bank-watch/route.ts`; `src/lib/platform/job-watch-core.ts:86` · `oldFeeds`; `src/lib/platform/job-watch-store.ts:53` · `loadBusinessFeeds`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The card feed updates only when someone presses refresh.
 - **Why it matters:** A forgotten refresh leaves a gap in the card history.
-- **Recommendation:** Add it to the daily bank job. Show 'last updated' on the bank page and warn after 3 days.
-- **Status:** OPEN
+- **Recommendation:** Done: the morning bank job refreshes every connection that holds a business account, the card included. Done: Platform health shows when each one last updated, and the daily email warns after 3 days.
+- **Status:** FIXED: refreshed every morning
 
 ### GW-049 — Two $35,000 tax payments look like personal estimated tax
 - **Where:** `src/lib/accounting`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1148,7 +1148,7 @@
 - **Status:** PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only
 
 ### GW-084 — Any staff login can start the scheduled jobs
-- **Where:** `src/app/api/cron/coa-trust-all/route.ts:26` · `authorize`; `src/app/api/cron/ach-notice-mail/route.ts:39` · `authorize`; `src/app/api/cron/ach-funding-8am/route.ts:50` · `authorize`. Fix card: `bible/15-access.md`.
+- **Where:** `src/app/api/cron/coa-trust-all/route.ts:27` · `authorize`; `src/app/api/cron/ach-notice-mail/route.ts:40` · `authorize`; `src/app/api/cron/ach-funding-8am/route.ts:51` · `authorize`. Fix card: `bible/15-access.md`.
 - **What:** Each of the 24 cron routes accepts either the cron secret or ANY active staff session. The second path was meant for a manual 'run now'. It does not check the role. POST does the same as GET.
 - **Why it matters:** A budtender's or content editor's login can start jobs that send bank notices, sync the ATM, trust lab results or resend CCRS mail. Most are safe to repeat, but the audit trail would say 'cron'.
 - **Recommendation:** Done 12/25: all 24 job routes take the secret, or an owner or admin login. A manager or budtender login is refused. Done 12/25: a job started by hand writes an audit row with the person who started it. Done 12/25: the secret is compared in constant time.
@@ -1309,11 +1309,11 @@
 - **Status:** OPEN
 
 ### GW-116 — Nobody is told when a scheduled job stops running
-- **Where:** `src/app/api/cron/platform-health/route.ts`; `src/lib/platform/platform-health-store.ts`. Fix card: `bible/25-jobs-and-operations.md`.
+- **Where:** `src/app/api/cron/platform-health/route.ts`; `src/lib/platform/platform-health-store.ts`; `src/lib/platform/job-watch-core.ts:65` · `lateJobs`; `src/lib/platform/job-watch-store.ts:32` · `watchJob`; `supabase/migrations/0402_job_last_runs.sql`. Fix card: `bible/25-jobs-and-operations.md`.
 - **What:** 24 jobs run daily or more often. None writes 'I ran'. The health email does not list them, and if the health job itself stops, no email looks like good news.
 - **Why it matters:** ATM sync, CCRS mail, expired stock and bank notices could stop for weeks.
-- **Recommendation:** One table cron_runs (job, started, finished, ok, detail), written by the shared function from GW-084. The daily health email lists each job's last good run and marks late ones. Use an outside monitor (a free 'expect a ping' service) for the health email itself.
-- **Status:** OPEN
+- **Recommendation:** Done: every job records when it last finished and when it last worked. Done: the daily health email and the Platform health page name a job that is late or keeps failing. The limits come from the schedule itself. Done: the reminders job checks the health job, so the health email stopping is noticed too. Optional: an outside monitor. If every scheduled job stopped at once, nothing inside the site could say so.
+- **Status:** FIXED: late and failing jobs are named in the daily email
 
 ### GW-126 — Every staff login can read customer birthdays, patient numbers and the Sage upload summaries
 - **Where:** `medical_exempt_sales` (database); `patient_auth_staff_all` (database); `sage_import_uploads_staff_read` (database); `sage_chat_messages_staff_read` (database). Fix card: `bible/16-database.md`.

@@ -9,8 +9,9 @@
  * agreement gives the company 30 calendar days after a statement to report a
  * discrepancy (WATCH_QUOTES.agreementStatement); a daily look keeps that easy.
  *
- * FIRST it refreshes the Main connection(s) only (one /transactions/sync per
- * Main connection, the same call the "Sync now" button makes). Plaid's Trial
+ * FIRST it refreshes every connection that holds a business account (one
+ * /transactions/sync each, the same call the "Sync now" button makes). Until
+ * GW-048 it was the Main connection only, so the business card could fall behind. Plaid's Trial
  * plan (mirror docs/authorities/ach/plaid-trial-plan.txt): "API calls against
  * your existing connected Items are not capped". It never creates or removes a
  * connection. A failed refresh is not fatal: the watch still runs on the data
@@ -35,6 +36,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { loadBusinessFeeds, watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -78,13 +80,15 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-async function mainItemIds(): Promise<string[]> {
-  const { data, error } = await createSupabaseAdminClient().from("plaid_accounts").select("item_id, role, active").eq("role", "main");
-  if (error) return [];
-  return [...new Set(((data ?? []) as { item_id: string; active: boolean | null }[]).filter((a) => a.active !== false).map((a) => a.item_id))];
+/** GW-048: every connection that holds a business account, so the business card is refreshed too. */
+async function businessItemIds(): Promise<string[]> {
+  const read = await loadBusinessFeeds();
+  if (read.ok) return read.feeds.map((f) => f.itemId);
+  console.error(`[cron/ach-bank-watch] ${read.error}`);
+  return [];
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   if (!isSupabaseServiceConfigured) return NextResponse.json({ ok: false, error: "Database not connected." }, { status: 503 });
@@ -92,9 +96,9 @@ export async function GET(req: NextRequest) {
   const day = pacificDayKey(new Date());
   const link = `${opsSiteUrl(process.env)}${PAGE}`;
 
-  // 1. refresh the Main connection(s) only
+  // 1. refresh every business connection: the bank and the business card
   const synced: { itemId: string; ok: boolean }[] = [];
-  for (const id of await mainItemIds()) {
+  for (const id of await businessItemIds()) {
     try {
       const r = await runPlaidSyncForItem(id);
       synced.push({ itemId: id.slice(0, 6), ok: r.ok });
@@ -158,6 +162,11 @@ export async function GET(req: NextRequest) {
     }
   }
   return NextResponse.json({ ...summary, emailed, emailError }, { status: emailError === null && vendorRules.ok && books.ok ? 200 : 500 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("ach-bank-watch", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.

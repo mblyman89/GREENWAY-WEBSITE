@@ -169,6 +169,7 @@
     "inventory_expiry_rules",
     "inventory_lots",
     "inventory_types",
+    "job_last_runs",
     "kb_banned_phrases",
     "kb_brands",
     "kb_cannabinoids",

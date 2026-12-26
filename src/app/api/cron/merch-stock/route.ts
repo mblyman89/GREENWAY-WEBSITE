@@ -23,6 +23,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runMerchStockCopy } from "@/lib/merch/merch-stock-server";
 import { runMerchCostCheck } from "@/lib/merch/merch-cost-server";
@@ -48,7 +49,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   const r = await runMerchStockCopy({ source: "cron:merch-stock" });
@@ -56,4 +57,9 @@ export async function GET(req: NextRequest) {
   const cost = new Date().getUTCHours() === 12 || req.nextUrl.searchParams.get("cost") === "1" ? await runMerchCostCheck() : null;
   if (cost && !cost.ok) console.error(`[cron/merch-stock] cost check: ${cost.problem}`);
   return NextResponse.json({ ...r, ...(cost ? { cost } : {}) }, { status: r.ok ? 200 : 502 });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("merch-stock", req, run);
 }

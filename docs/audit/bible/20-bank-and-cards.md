@@ -46,7 +46,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 | Checks linked to bills | 115, $289,950.34, none linked | `s6_chk` | **Finding** GW-099 |
 | **Tie-out 11.** Payables = unpaid bills | Report and ledger agree ($177,970.32), but payments are missing, so both overstate what is owed | `s6_vpay` | **Finding** GW-099 |
 | **Tie-out 18.** Owed between companies | $0.00 on both sides; nothing has been booked yet | `s6_ents` | Partly |
-| Card feed is refreshed daily | No job does it | cron list | **Finding** GW-048 |
+| Card feed is refreshed daily | Yes, since 12/25, by the morning bank job | code, test | OK (GW-048 fixed) |
 
 ## 4. What is right (do not break it)
 
@@ -157,11 +157,13 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-048: The business credit card is not updated by any scheduled job
 
-**Status:** OPEN
+**Status:** FIXED: refreshed every morning
 
 **Anchors**
 
-- `src/app/api/cron`
+- `src/app/api/cron/ach-bank-watch/route.ts`
+- `src/lib/platform/job-watch-core.ts:86` · `oldFeeds`
+- `src/lib/platform/job-watch-store.ts:53` · `loadBusinessFeeds`
 
 **What happens.** The card feed updates only when someone presses refresh.
 
@@ -171,12 +173,13 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Fix**
 
-1. Add it to the daily bank job.
-2. Show 'last updated' on the bank page and warn after 3 days.
+1. Done: the morning bank job refreshes every connection that holds a business account, the card included.
+2. Done: Platform health shows when each one last updated, and the daily email warns after 3 days.
 
 **Tests that must fail before the fix**
 
-- The daily run fetches every connected account.
+- The daily run fetches every business connection.
+- A feed over 3 days old, or never updated, is named.
 
 ---
 

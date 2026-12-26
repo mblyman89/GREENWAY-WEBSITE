@@ -28,6 +28,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
 import { getJobStarterSession } from "@/lib/auth/job-session";
+import { watchJob } from "@/lib/platform/job-watch-store";
 import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runCcrsMailTick } from "@/lib/compliance/ccrs-mail-store";
 import { autoUploadCronStep } from "@/lib/compliance/ccrs-auto-upload-store";
@@ -59,7 +60,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }
 
-export async function GET(req: NextRequest) {
+async function run(req: NextRequest) {
   const denied = await authorize(req);
   if (denied) return denied;
   // Never throws. "Not set up yet" is routine (200, recorded in the heartbeat);
@@ -71,6 +72,11 @@ export async function GET(req: NextRequest) {
   // check-ins). Never throws; its notes never change the tick's status.
   const autoUpload = await autoUploadCronStep();
   return NextResponse.json({ ...result, autoUpload }, { status });
+}
+
+/** GW-116: records when this job last finished, so a stopped job is noticed. */
+export async function GET(req: NextRequest) {
+  return watchJob("ccrs-mail", req, run);
 }
 
 // Vercel Cron uses GET. POST runs the same path.
