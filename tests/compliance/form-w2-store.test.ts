@@ -57,6 +57,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   boxFourteenEntries,
+  boxTwelveEntries,
   reconciliationReadiness,
   requiredBigint,
   summariseFiled,
@@ -306,7 +307,7 @@ describe("boxFourteenEntries", () => {
   const some: BoxFourteenTotals = {
     pfmlEmployeeCents: 12_345,
     caresEmployeeCents: 6_789,
-    linesMissingWaDetail: 0,
+    linesMissingWaDetail: 0, cashTipsCents: 0, oasdiTipsCents: 0, overtimePremiumCents: 0,
   };
 
   it("labels both Washington deductions, with their real amounts", () => {
@@ -323,7 +324,7 @@ describe("boxFourteenEntries", () => {
     // invites "why is this zero" on a form where the honest answer is better
     // conveyed by the box's absence.
     expect(
-      boxFourteenEntries({ pfmlEmployeeCents: 0, caresEmployeeCents: 0, linesMissingWaDetail: 0 }),
+      boxFourteenEntries({ pfmlEmployeeCents: 0, caresEmployeeCents: 0, linesMissingWaDetail: 0, cashTipsCents: 0, oasdiTipsCents: 0, overtimePremiumCents: 0 }),
     ).toHaveLength(0);
   });
 
@@ -333,7 +334,7 @@ describe("boxFourteenEntries", () => {
     const only = boxFourteenEntries({
       pfmlEmployeeCents: 500,
       caresEmployeeCents: 0,
-      linesMissingWaDetail: 0,
+      linesMissingWaDetail: 0, cashTipsCents: 0, oasdiTipsCents: 0, overtimePremiumCents: 0,
     });
     expect(only).toHaveLength(1);
     expect(only[0]?.label).toBe("WA PFML");
@@ -636,7 +637,9 @@ describe("the store never invents a fact it was not given", () => {
   });
 
   it("passes box 12 as empty rather than inventing a plan", () => {
-    expect(storeCode).toContain("box12: []");
+    // GW-151: only money the pay lines recorded can fill box 12.
+    expect(storeCode).toContain("box12: boxTwelveEntries(b14)");
+    expect(boxTwelveEntries({ pfmlEmployeeCents: 0, caresEmployeeCents: 0, linesMissingWaDetail: 0, cashTipsCents: 0, oasdiTipsCents: 0, overtimePremiumCents: 0 })).toEqual([]);
   });
 });
 

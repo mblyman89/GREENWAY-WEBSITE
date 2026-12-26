@@ -142,6 +142,8 @@ export type WaQuarterSubject = {
   readonly subjectId: string;
   readonly displayName: string;
   readonly wagesCents: number;
+  /** Reported cash tips inside `wagesCents`. Paid Leave and WA Cares leave tips out. */
+  readonly cashTipsCents?: number;
   /** Wages still under the annual ESD wage base. Equal to `wagesCents` until someone crosses it. */
   readonly esdTaxableWagesCents: number;
   /** Wages still under the PFML cap, which is the Social Security base by RCW 50A.10.030(4). */
@@ -597,7 +599,11 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
   const grossWagesCents = subjects.reduce((a, s) => a + s.wagesCents, 0);
   const esdTaxableCents = subjects.reduce((a, s) => a + s.esdTaxableWagesCents, 0);
   const pfmlTaxableCents = subjects.reduce((a, s) => a + s.pfmlTaxableWagesCents, 0);
-  const waCaresTaxableCents = subjects.reduce((a, s) => a + (s.waCaresTaxableWagesCents ?? s.wagesCents), 0);
+  const tipsCents = subjects.reduce((a, s) => a + (s.cashTipsCents ?? 0), 0);
+  const waCaresTaxableCents = subjects.reduce(
+    (a, s) => a + (s.waCaresTaxableWagesCents ?? s.wagesCents - (s.cashTipsCents ?? 0)),
+    0,
+  );
   const totalHours = subjects.reduce((a, s) => a + s.hours, 0);
 
   const lines: WaQuarterLine[] = [];
@@ -707,9 +713,10 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
       `${money(waCaresTaxableCents)} x ${pct(r.waCaresMilliPct)} = ${money(waCaresCents)}. Charged ` +
       `on GROSS wages with no ceiling at all - unlike Paid Leave, which stops at the Social ` +
       `Security wage base. All of it employee money.` +
-      (waCaresTaxableCents === grossWagesCents
+      (tipsCents === 0 ? "" : ` ${money(tipsCents)} of cash tips is left out: tips are not WA Cares wages (RCW 50B.04.010).`) +
+      (waCaresTaxableCents === grossWagesCents - tipsCents
         ? ""
-        : ` ${money(grossWagesCents - waCaresTaxableCents)} of wages is left out: those people have an ESD exemption.`),
+        : ` ${money(grossWagesCents - tipsCents - waCaresTaxableCents)} of wages is left out: those people have an ESD exemption.`),
   });
 
   const pfmlWaCaresTotalCents = pfmlEmployeeCents + pfmlEmployerCents + waCaresCents;

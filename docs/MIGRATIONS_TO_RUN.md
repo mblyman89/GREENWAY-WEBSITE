@@ -4570,4 +4570,6 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 **Verify:** the last result shows three rows, all `ok = true`.
 
+**Run on 12/25/2026 with the owner's approval:** all three rows said `ok = true`. The switch is off.
+
 **Rollback:** `supabase/rollbacks/0400_tip_switch.rollback.sql` turns the switch off and locks it. The history stays.

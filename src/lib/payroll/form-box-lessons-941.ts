@@ -455,7 +455,7 @@ export const FORM_941_LESSONS: readonly BoxLesson[] = [
       "Tips employees reported to you for the quarter. Not service charges \u2014 an amount the " +
       "business adds to a bill is revenue, and paying it out is a wage, not a tip.",
     howToReadIt:
-      "Blank at Greenway unless tipping starts. If a figure appears, it shares line 5a's annual " +
+      "Blank at Greenway while the tip switch on the pay run screen is off. If a figure appears, it shares line 5a's annual " +
       "ceiling: tips plus wages together stop at the Social Security base for each person.",
     commonMistake:
       "Two mistakes, and they pull in opposite directions. Putting service charges here, which " +
@@ -713,7 +713,7 @@ export const FORM_941_LESSONS: readonly BoxLesson[] = [
       "The gap between tax computed on reported tips and tax actually withheld. For former " +
       "employees, from the group-term life insurance premium records.",
     howToReadIt:
-      "Blank at Greenway today \u2014 no tips, and no group-term life for former employees. A negative " +
+      "Blank at Greenway today \u2014 tips are not taxed while the tip switch is off, and there is no group-term life for former employees. A negative " +
       "figure here is normal when it appears at all.",
     commonMistake:
       "Trying to fix the shortfall by reducing line 5b instead. That understates wages, which " +

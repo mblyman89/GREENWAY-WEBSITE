@@ -43,6 +43,11 @@ export type RunLineTaxColumns = {
   readonly wa_pfml_wages_cents: number;
   readonly wa_cares_wages_cents: number;
   readonly lni_hundredth_hours: number;
+  /** GW-102 (0400). Tips taxed on this check but never paid by it, so not in gross. */
+  readonly cash_tips_cents: number;
+  readonly oasdi_tips_cents: number;
+  /** GW-151 (0400). The extra half of overtime, inside gross. W-2 box 12 code TT. */
+  readonly overtime_premium_cents: number;
 };
 
 export type ComputedRunLine = RunLineTaxColumns & {
@@ -132,6 +137,9 @@ export function computedRunLine(line: PayRunLine): LineResult {
     wa_pfml_wages_cents: t.pfml.pfmlTaxableCents,
     wa_cares_wages_cents: t.waCares.waCaresTaxableCents,
     lni_hundredth_hours: lni.hundredthHours,
+    cash_tips_cents: t.cashTipsCents,
+    oasdi_tips_cents: t.oasdiTipsCents,
+    overtime_premium_cents: line.overtimePremiumCents ?? 0,
   };
   const parts =
     row.federal_income_tax_cents + row.oasdi_employee_cents + row.medicare_employee_cents + row.addl_medicare_employee_cents +
@@ -320,6 +328,8 @@ export function __fixturePayRunLine(over: Partial<PayRunLine> = {}): PayRunLine 
     breakdown: { requiredByLaw: { totalCents: 20_000 }, totalVoluntaryCents: 0 },
     taxes: {
       uncollectedEmployeeTaxCents: 0,
+      cashTipsCents: 0,
+      oasdiTipsCents: 0,
       federalIncomeTax: { line4b_withholdingCents: 10_914 },
       fica: { employeeOasdiCents: 6_200, employerOasdiCents: 6_200, oasdiTaxableCents: 100_000, employeeMedicareCents: 1_450, employerMedicareCents: 1_450, medicareTaxableCents: 100_000, employeeAdditionalMedicareCents: 0 },
       futa: { netFutaCents: 600, futaTaxableCents: 100_000 },

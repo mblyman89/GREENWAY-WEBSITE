@@ -127,13 +127,14 @@ const NOT_CONFIGURED =
  * cannot drift apart. Standing rule 25.
  */
 const RUN_LINE_WA_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours, cash_tips_cents" as const;
 
 type LineRow = {
   readonly run_id: string;
   readonly employee_id: string | null;
   readonly employee_name: string;
   readonly gross_pay_cents: number | null;
+  readonly cash_tips_cents: number;
   readonly wa_suta_wages_cents: number | null;
   readonly wa_pfml_wages_cents: number | null;
   readonly wa_cares_wages_cents: number | null;
@@ -289,6 +290,7 @@ export async function loadWaQuarter(
   type Bucket = {
     displayName: string;
     wagesCents: number;
+    cashTipsCents: number;
     esdTaxableWagesCents: number;
     pfmlTaxableWagesCents: number;
     waCaresTaxableWagesCents: number;
@@ -302,7 +304,9 @@ export async function loadWaQuarter(
     const existing = buckets.get(key);
     const add: Bucket = {
       displayName: l.employee_name,
-      wagesCents: num(l.gross_pay_cents),
+      // RCW 50.04.320(3): reported tips are state unemployment wages.
+      wagesCents: num(l.gross_pay_cents) + num(l.cash_tips_cents),
+      cashTipsCents: num(l.cash_tips_cents),
       esdTaxableWagesCents: num(l.wa_suta_wages_cents),
       pfmlTaxableWagesCents: num(l.wa_pfml_wages_cents),
       waCaresTaxableWagesCents: num(l.wa_cares_wages_cents),
@@ -314,6 +318,7 @@ export async function loadWaQuarter(
         ? {
             displayName: existing.displayName,
             wagesCents: existing.wagesCents + add.wagesCents,
+            cashTipsCents: existing.cashTipsCents + add.cashTipsCents,
             esdTaxableWagesCents: existing.esdTaxableWagesCents + add.esdTaxableWagesCents,
             pfmlTaxableWagesCents: existing.pfmlTaxableWagesCents + add.pfmlTaxableWagesCents,
             waCaresTaxableWagesCents: existing.waCaresTaxableWagesCents + add.waCaresTaxableWagesCents,
@@ -331,6 +336,7 @@ export async function loadWaQuarter(
     subjectId,
     displayName: b.displayName,
     wagesCents: b.wagesCents,
+    cashTipsCents: b.cashTipsCents,
     esdTaxableWagesCents: b.esdTaxableWagesCents,
     pfmlTaxableWagesCents: b.pfmlTaxableWagesCents,
     waCaresTaxableWagesCents: b.waCaresTaxableWagesCents,

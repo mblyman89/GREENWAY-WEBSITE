@@ -42,7 +42,7 @@ export type ExtraLine = {
 };
 
 export type ExtraPayPart = { readonly label: string; readonly cents: number; readonly hundredthHours: number };
-export type ExtraPay = { readonly cents: number; readonly parts: readonly ExtraPayPart[]; readonly notes: readonly string[] };
+export type ExtraPay = { readonly cents: number; /** The overtime part, inside `cents`. W-2 box 12 code TT. */ readonly overtimeCents: number; readonly parts: readonly ExtraPayPart[]; readonly notes: readonly string[] };
 export type ExtraPayResult =
   | { readonly ok: true; readonly value: ExtraPay }
   | { readonly ok: false; readonly message: string; readonly whatToDo: string };
@@ -66,6 +66,7 @@ export function priceExtraPay(input: {
   const parts: ExtraPayPart[] = [];
   const notes: string[] = [];
   let earned = 0;
+  let overtimeCents = 0;
   for (const l of input.lines) {
     if (!Number.isSafeInteger(l.amountCents) || l.amountCents <= 0) {
       return {
@@ -88,11 +89,12 @@ export function priceExtraPay(input: {
     }
     const extra = overtimeOnBonusCents(earned, input.totalHundredthHours, input.overtimeHundredthHours);
     if (extra > 0) {
+      overtimeCents = extra;
       parts.push({ label: "Overtime on the bonus", cents: extra, hundredthHours: 0 });
       notes.push(`Adds ${usd(extra)} because an earned bonus raises the overtime rate (29 CFR 778.209).`);
     }
   }
-  return { ok: true, value: { cents: parts.reduce((s, p) => s + p.cents, 0), parts, notes } };
+  return { ok: true, value: { cents: parts.reduce((s, p) => s + p.cents, 0), overtimeCents, parts, notes } };
 }
 
 /** The typed entry, checked. Dollars as typed; cents out. */

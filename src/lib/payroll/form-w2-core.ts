@@ -91,7 +91,7 @@ import {
  * Each carries the plain-English meaning Michael reads on screen.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-export type Box12Code = "D" | "DD" | "W" | "C" | "AA" | "EE";
+export type Box12Code = "D" | "DD" | "W" | "C" | "AA" | "EE" | "TP" | "TT";
 
 /**
  * WHERE A BOX 12 AMOUNT ALREADY SITS relative to the wage boxes.
@@ -193,6 +193,22 @@ export const BOX_12_CODE_SPECS: Readonly<Record<Box12Code, Box12CodeSpec>> = {
     box1Effect: "in_every_wage_box",
     inW3Box12a: true,
   },
+  TP: {
+    code: "TP",
+    label: "Total amount of cash tips reported to employer",
+    plain:
+      "The cash tips the employee reported to Greenway this year. They are already inside boxes 1 and 5, and in box 7 up to the Social Security ceiling. The employee uses this figure to work out the tip deduction, if they qualify. The IRS says tips from a business that is illegal under federal law do not qualify, so cannabis staff should ask before counting on it.",
+    box1Effect: "in_every_wage_box",
+    inW3Box12a: false,
+  },
+  TT: {
+    code: "TT",
+    label: "Total amount of qualified overtime compensation",
+    plain:
+      "Only the EXTRA half paid for overtime, not the whole overtime pay. It is already inside boxes 1, 3 and 5. The employee uses it to work out their overtime deduction on their own return.",
+    box1Effect: "in_every_wage_box",
+    inW3Box12a: false,
+  },
 };
 
 /** The same specs as a list, DERIVED from the Record so the two cannot diverge. */
@@ -262,6 +278,8 @@ export type W2EmployeeFacts = {
    * against an ordinary employee means somebody has the wrong person.
    */
   readonly scorpHealthPremiumCents: number;
+  /** GW-154. Reported tips under the Social Security ceiling. Box 7, taken out of box 3. */
+  readonly socialSecurityTipsCents?: number;
   readonly box12: readonly Box12Entry[];
   /** Box 14, free-text. Where PFML and WA Cares belong. */
   readonly box14: readonly { readonly label: string; readonly amountCents: number }[];
@@ -546,6 +564,7 @@ export function buildW2(req: W2Request): W2Result {
     ["Additional Medicare tax withheld", ytd.addlMedicareEmployeeCents],
     ["federal income tax withheld", ytd.federalIncomeTaxCents],
     ["S-corporation health premium", emp.scorpHealthPremiumCents],
+    ["Social security tips", emp.socialSecurityTipsCents ?? 0],
     ["state wages", state.stateWagesCents],
     ["state income tax", state.stateIncomeTaxCents],
   ];
@@ -634,6 +653,15 @@ export function buildW2(req: W2Request): W2Result {
       ),
     );
   }
+  if ((emp.socialSecurityTipsCents ?? 0) > ytd.wages.oasdiWagesCents) {
+    refusals.push(
+      refuse(
+        "W2_NEGATIVE_AMOUNT",
+        "The tips under Social Security are more than all the Social Security pay, so box 3 would be negative.",
+        "Tips are part of Social Security pay, never more than it. Check the tips on this person's pay runs for the year.",
+      ),
+    );
+  }
   const ceiling = box4CeilingCentsFor(req.taxYear);
   if (ceiling !== null && ytd.oasdiEmployeeCents > ceiling) {
     refusals.push(
@@ -670,7 +698,9 @@ export function buildW2(req: W2Request): W2Result {
   // is uncapped and therefore equals total FICA-able pay; starting from box 3
   // would silently truncate box 1 at the wage base for a high earner.
   const box1 = ytd.wages.medicareWagesCents + premium - electiveDeferrals;
-  const box3 = ytd.wages.oasdiWagesCents;
+  // Boxes 3 and 7 share one ceiling. Tips go in 7 only, never in both.
+  const box7 = emp.socialSecurityTipsCents ?? 0;
+  const box3 = ytd.wages.oasdiWagesCents - box7;
   const box5 = ytd.wages.medicareWagesCents;
   const box6 = ytd.medicareEmployeeCents + ytd.addlMedicareEmployeeCents;
 
@@ -730,6 +760,17 @@ export function buildW2(req: W2Request): W2Result {
           ? `${formatCentsForW2(ytd.medicareEmployeeCents)} at 1.45% plus ${formatCentsForW2(ytd.addlMedicareEmployeeCents)} of Additional Medicare Tax at 0.9% on pay over ${formatCentsForW2(ADDITIONAL_MEDICARE_WITHHOLDING_THRESHOLD_CENTS)}. Greenway matches the first part and none of the second.`
           : "Medicare withheld at 1.45%. No ceiling.",
     },
+    ...(box7 > 0
+      ? [
+          {
+            box: "7",
+            caption: "Social security tips",
+            amountCents: box7,
+            derivation:
+              "Cash tips reported to Greenway, up to the Social Security ceiling it shares with box 3. They are also inside boxes 1 and 5, but never inside box 3.",
+          },
+        ]
+      : []),
   ];
 
   const box12Entries = emp.box12.map((e, i) => ({
@@ -763,7 +804,7 @@ export function buildW2(req: W2Request): W2Result {
     },
   );
 
-  const box1MinusBox3 = box1 - box3;
+  const box1MinusBox3 = box1 - (box3 + box7);
   const deferralNote =
     electiveDeferrals > 0
       ? ` Separately, ${formatCentsForW2(electiveDeferrals)} of pre-tax elective deferrals pull box 1 back DOWN, because a 401(k) contribution escapes income tax now but never escapes Social Security and Medicare. The two adjustments move box 1 in opposite directions.`
@@ -858,6 +899,7 @@ export type W3Form = {
   readonly box4Cents: number;
   readonly box5Cents: number;
   readonly box6Cents: number;
+  readonly box7Cents: number;
   /**
    * BOX 12a - THE ONE BOX THAT IS NOT A TOTAL.
    *
@@ -916,6 +958,7 @@ export function buildW3(forms: readonly W2Form[], taxYear: number): W3Form {
     box4Cents: sum("4"),
     box5Cents: sum("5"),
     box6Cents: sum("6"),
+    box7Cents: sum("7"),
     box12aCents: box12a,
     box12ExcludedFromW3Cents: box12Excluded,
     // One state on the W-3, or null when the batch spans several - a single
@@ -1030,9 +1073,9 @@ export function reconcileW3To941s(args: {
     ),
     mk(
       "Social security wages",
-      w3.box3Cents,
+      w3.box3Cents + w3.box7Cents,
       q.socialSecurityWagesCents,
-      "W-3 box 3 against line 5a of the four 941s. Both are wages after the annual cap, so they must match exactly.",
+      "W-3 box 3 plus box 7 (tips) against lines 5a and 5b of the four 941s. Both are wages after the annual cap, so they must match exactly.",
     ),
     mk(
       "Medicare wages",
@@ -1240,6 +1283,7 @@ function zeroW3ForCheck(box6Cents: number): W3Form {
     box4Cents: 0,
     box5Cents: 0,
     box6Cents,
+    box7Cents: 0,
     box12aCents: 0,
     box12ExcludedFromW3Cents: 0,
     stateCode: "WA",

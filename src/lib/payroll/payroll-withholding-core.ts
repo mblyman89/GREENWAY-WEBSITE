@@ -2057,6 +2057,10 @@ export function computeLniForPeriod(args: {
 
 export type PaycheckTaxes = {
   grossWagesCents: number;
+  /** GW-102. Cash tips taxed with this check. The person already has the money, so it is never in gross or net. */
+  cashTipsCents: number;
+  /** The part of those tips still under the Social Security ceiling. Wages fill the ceiling first. */
+  oasdiTipsCents: number;
   federalIncomeTax: Worksheet1AResult;
   fica: FicaResult;
   futa: FutaResult;
@@ -2114,6 +2118,8 @@ export function computePaycheckTaxes(args: {
   w4: W4Record;
   payFrequency: PayFrequency;
   grossWagesCents: number;
+  /** Cash tips reported to the employer. Left out = none (the tip switch is off). */
+  cashTipsCents?: number;
   ytd: YtdWageAccumulators;
   hundredthHours: number;
   stateUnemploymentRateMilliPct: number | null;
@@ -2144,24 +2150,38 @@ export function computePaycheckTaxes(args: {
   sutaWageBaseCents?: number;
 }): PaycheckTaxes {
   const gross = args.grossWagesCents;
+  /*
+   * GW-102. Reported cash tips are taxed like wages for income tax, Social
+   * Security, Medicare and FUTA (26 USC 3102(c), 3121(a), 3306(b), 3401(f)) and
+   * for state unemployment (RCW 50.04.320(3)). Paid Leave (RCW 50A.05.010) and
+   * WA Cares (RCW 50B.04.010) leave tips out. The tax comes out of wages,
+   * because the tips are already in the person's pocket.
+   */
+  const cashTips = args.cashTipsCents ?? 0;
+  if (!Number.isSafeInteger(cashTips) || cashTips < 0) {
+    throw new Error("computePaycheckTaxes: cashTipsCents must be a non-negative integer");
+  }
+  const taxedPay = gross + cashTips;
 
   const federalIncomeTax = computeWorksheet1A({
     w4: args.w4,
     payFrequency: args.payFrequency,
-    wagesThisPeriodCents: gross,
+    wagesThisPeriodCents: taxedPay,
     taxYear: args.taxYear,
   });
   const fica = computeFicaForPeriod({
     ytd: args.ytd,
-    periodWagesCents: gross,
+    periodWagesCents: taxedPay,
     oasdiWageBaseCents: args.oasdiWageBaseCents,
   });
+
+  const oasdiTipsCents = fica.oasdiTaxableCents - Math.min(gross, fica.oasdiTaxableCents);
 
   // FUTA does not depend on our own state rate when the state is paid on time
   // (3302(b)), so a missing rate notice does not hold FUTA up. GW-070.
   const futa = computeFutaForPeriod({
     ytd: args.ytd,
-    periodWagesCents: gross,
+    periodWagesCents: taxedPay,
     stateUnemploymentRateMilliPct: args.stateUnemploymentRateMilliPct,
     stateContributionsPaidTimely: args.stateContributionsPaidTimely,
     creditReductionMilliPct: args.creditReductionMilliPct,
@@ -2187,7 +2207,7 @@ export function computePaycheckTaxes(args: {
 
   const suta = computeWaSutaForPeriod({
     ytd: args.ytd,
-    periodWagesCents: gross,
+    periodWagesCents: taxedPay,
     combinedRateMilliPct: args.stateUnemploymentRateMilliPct,
     rateNoticeDocumentId: args.sutaRateNoticeDocumentId,
     wageBaseCents: args.sutaWageBaseCents,
@@ -2343,6 +2363,8 @@ export function computePaycheckTaxes(args: {
 
   return {
     grossWagesCents: gross,
+    cashTipsCents: cashTips,
+    oasdiTipsCents,
     federalIncomeTax,
     fica,
     futa,

@@ -77,6 +77,9 @@ import { loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadPayRun } from "@/lib/payroll/pay-run-store";
 import { EXTRA_PAY_MIGRATION_MISSING } from "@/lib/payroll/pay-run-extra-store";
 import { ExtraPayCard } from "./ExtraPayCard";
+import { TipSwitchCard } from "./TipSwitchCard";
+import { tipSwitchOn } from "@/lib/payroll/tip-switch-core";
+import { loadOpenPaydays, loadTipSwitch } from "@/lib/payroll/tip-switch-store";
 import { PAY_RUN_RECOVERIES } from "@/lib/payroll/pay-run-mentor";
 import { previewPayrollPosting } from "@/lib/accounting/payroll-posting-service";
 import { PostPayrollButton } from "./PostPayrollButton";
@@ -215,7 +218,8 @@ export default async function PayRunPage({
     );
   }
 
-  const load = await loadPayRun(selectedId);
+  const [load, tipSwitch, openPaydays] = await Promise.all([loadPayRun(selectedId), loadTipSwitch(), loadOpenPaydays()]);
+  const payday = periods.find((p) => p.id === selectedId)?.pay_date ?? "";
 
   /*
    * WHAT WOULD HAPPEN IF THE BUTTON WERE PRESSED.
@@ -537,6 +541,18 @@ export default async function PayRunPage({
           </Card>
         </>
       ) : null}
+
+      {/* GW-154: outside the block above, so it can still be turned off when missing tip counts stop the run. */}
+      <Card>
+        <CardHeader title="Tax cash tips" subtitle="Your choice, from the payday you pick. Tips are counted and tracked either way." />
+        <TipSwitchCard
+          payday={payday}
+          on={tipSwitch.ok ? tipSwitchOn(tipSwitch.rows, payday).on : null}
+          paydays={openPaydays.ok ? openPaydays.paydays : []}
+          history={tipSwitch.ok ? tipSwitch.rows : []}
+          problem={!tipSwitch.ok ? tipSwitch.error : !openPaydays.ok ? openPaydays.error : null}
+        />
+      </Card>
 
       {/* ══ 6) THE RECOVERY LADDER ══════════════════════════════════════════
           Shown whether or not the run loaded, because the moment Michael needs

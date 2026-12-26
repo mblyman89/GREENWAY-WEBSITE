@@ -110,7 +110,7 @@ const EMPLOYEE_COLUMNS =
 
 /** The pay-line figures, summed per person over the quarter. */
 const LINE_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, lni_hundredth_hours" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, lni_hundredth_hours, cash_tips_cents" as const;
 
 type EmployeeRow = {
   readonly id: string;
@@ -244,6 +244,7 @@ export async function buildEsdUpload(
     readonly wa_suta_wages_cents: number | string | null;
     readonly wa_pfml_wages_cents: number | string | null;
     readonly lni_hundredth_hours: number | string | null;
+    readonly cash_tips_cents: number | string;
   };
 
   const read = await readRunLines<LineRow>(admin, LINE_COLUMNS, runIds);
@@ -268,7 +269,7 @@ export async function buildEsdUpload(
    * at all, and quietly bucketing it under a display name would produce a file
    * that silently omits somebody's wages.
    */
-  type Bucket = { grossCents: number; sutaCents: number; hundredthHours: number };
+  type Bucket = { grossCents: number; tipsCents: number; sutaCents: number; hundredthHours: number };
   const buckets = new Map<string, Bucket>();
   const orphanNames = new Set<string>();
 
@@ -292,11 +293,13 @@ export async function buildEsdUpload(
     }
     const b = buckets.get(l.employee_id) ?? {
       grossCents: 0,
+      tipsCents: 0,
       sutaCents: 0,
       hundredthHours: 0,
     };
     buckets.set(l.employee_id, {
       grossCents: b.grossCents + num(l.gross_pay_cents),
+      tipsCents: b.tipsCents + num(l.cash_tips_cents),
       sutaCents: b.sutaCents + num(l.wa_suta_wages_cents),
       hundredthHours: b.hundredthHours + num(l.lni_hundredth_hours),
     });
@@ -448,7 +451,8 @@ export async function buildEsdUpload(
          * equal only because nobody had passed $78,200 yet, and the wage detail
          * rows sum to exactly that gross.
          */
-        grossWagesCents: b.grossCents,
+        // Reported tips are unemployment wages, RCW 50.04.320(3).
+        grossWagesCents: b.grossCents + b.tipsCents,
         socCode: (e.soc_code ?? "").trim(),
       });
     } else {
@@ -499,7 +503,7 @@ export async function buildEsdUpload(
         exactHours,
         // GW-146: ALL the wages, never the capped figure. ESD applies the Social
         // Security cap to Paid Leave itself: "continue to report their wages".
-        // WA Cares has no cap. (Employer Toolkit v26.1, Dec 2026, p. 19.)
+        // WA Cares has no cap. (Employer Toolkit v26.1, Dec 2026, p. 19.) Tips stay out: RCW 50A.05.010 and 50B.04.010.
         grossWagesCents: b.grossCents,
         /*
          * FALSE MEANS "GREENWAY HOLDS NO EXEMPTION LETTER", WHICH IS A CLAIM.

@@ -152,6 +152,8 @@ export type Form941Subject = {
   readonly wagesCents: number;
   /** Line 5a basis: wages subject to Social Security, after the annual cap. */
   readonly oasdiTaxableWagesCents: number;
+  /** GW-154. The part of `oasdiTaxableWagesCents` that is reported cash tips: line 5b, not 5a. */
+  readonly oasdiTipsCents?: number;
   /** Line 5c basis: wages subject to Medicare. Uncapped, so normally = wages. */
   readonly medicareTaxableWagesCents: number;
   /** Line 3 contribution: federal income tax actually withheld this quarter. */
@@ -461,6 +463,8 @@ export type Form941Return = {
    * into `applyMilliPct`, not a reconstruction of them.
    */
   readonly oasdiTaxableWagesCents: number;
+  /** Line 5b COLUMN 1 - taxable social security tips. Zero while tips are not taxed. */
+  readonly oasdiTipsCents: number;
   /** Line 5c COLUMN 1 - the Medicare wage base. Uncapped, so normally = wages. */
   readonly medicareTaxableWagesCents: number;
 };
@@ -510,6 +514,7 @@ export function buildForm941(req: Form941Request): Form941Result {
     if (
       s.wagesCents < 0 ||
       s.oasdiTaxableWagesCents < 0 ||
+      (s.oasdiTipsCents ?? 0) < 0 ||
       s.medicareTaxableWagesCents < 0 ||
       s.federalIncomeTaxWithheldCents < 0 ||
       s.actualEmployeeFicaWithheldCents < 0
@@ -521,6 +526,15 @@ export function buildForm941(req: Form941Request): Form941Result {
           `Look at ${s.displayName}'s pay history for this quarter. A negative usually means a ` +
           `correction was entered as a negative paycheque instead of as an adjustment - fix it at ` +
           `the source rather than here.`,
+        subjectId: s.subjectId,
+      });
+    }
+
+    if ((s.oasdiTipsCents ?? 0) > s.oasdiTaxableWagesCents) {
+      refusals.push({
+        code: "OASDI_EXCEEDS_WAGES",
+        what: `${s.displayName} has more tips subject to Social Security than Social Security pay in total, which cannot happen.`,
+        fix: `Open ${s.displayName}'s pay runs for this quarter and check the tips on each payday.`,
         subjectId: s.subjectId,
       });
     }
@@ -613,13 +627,16 @@ export function buildForm941(req: Form941Request): Form941Result {
 
   const wages = req.subjects.reduce((a, s) => a + s.wagesCents, 0);
   const fit = req.subjects.reduce((a, s) => a + s.federalIncomeTaxWithheldCents, 0);
-  const oasdiBase = req.subjects.reduce((a, s) => a + s.oasdiTaxableWagesCents, 0);
+  // Tips have a line of their own (5b), so they are taken out of 5a's base.
+  const tipsBase = req.subjects.reduce((a, s) => a + (s.oasdiTipsCents ?? 0), 0);
+  const oasdiBase = req.subjects.reduce((a, s) => a + s.oasdiTaxableWagesCents, 0) - tipsBase;
   const medicareBase = req.subjects.reduce((a, s) => a + s.medicareTaxableWagesCents, 0);
 
   const line5a = applyMilliPct(oasdiBase, OASDI_COMBINED_MILLI_PCT);
+  const line5b = applyMilliPct(tipsBase, OASDI_COMBINED_MILLI_PCT);
   const line5c = applyMilliPct(medicareBase, MEDICARE_COMBINED_MILLI_PCT);
-  const line5e = line5a + line5c;
-  const line6 = fit + line5a + line5c;
+  const line5e = line5a + line5b + line5c;
+  const line6 = fit + line5e;
   const line7 = fractions.adjustmentCents;
   const line10 = line6 + line7;
   const line12 = line10;
@@ -667,6 +684,20 @@ export function buildForm941(req: Form941Request): Form941Result {
         `The 12.4% is both halves together - Greenway's and the employees' - which is why this is ` +
         `larger than what came out of the paycheques.`,
     },
+    // Printed only when there are tips, so a quarter without them reads as before.
+    ...(tipsBase > 0
+      ? [
+          {
+            line: "5b",
+            caption: "Taxable social security tips x 0.124",
+            amountCents: line5b,
+            isCount: false,
+            derivation:
+              `${formatCents(tipsBase)} of cash tips reported to Greenway x 12.4% = ${formatCents(line5b)}. ` +
+              `Both halves together, the same as line 5a. Tips are kept off line 5a and are counted in line 5c.`,
+          },
+        ]
+      : []),
     {
       line: "5c",
       caption: "Taxable Medicare wages & tips x 0.029",
@@ -681,7 +712,7 @@ export function buildForm941(req: Form941Request): Form941Result {
       caption: "Total social security and Medicare taxes",
       amountCents: line5e,
       isCount: false,
-      derivation: `${formatCents(line5a)} + ${formatCents(line5c)} = ${formatCents(line5e)}.`,
+      derivation: `${formatCents(line5a)} + ${tipsBase > 0 ? `${formatCents(line5b)} + ` : ""}${formatCents(line5c)} = ${formatCents(line5e)}.`,
     },
     {
       line: "6",
@@ -689,7 +720,7 @@ export function buildForm941(req: Form941Request): Form941Result {
       amountCents: line6,
       isCount: false,
       derivation:
-        `Line 3 + line 5a + line 5c = ${formatCents(fit)} + ${formatCents(line5a)} + ` +
+        `Line 3 + line 5a + ${tipsBase > 0 ? "line 5b + " : ""}line 5c = ${formatCents(fit)} + ${formatCents(line5a)} + ${tipsBase > 0 ? `${formatCents(line5b)} + ` : ""}` +
         `${formatCents(line5c)} = ${formatCents(line6)}.`,
     },
     {
@@ -791,6 +822,7 @@ export function buildForm941(req: Form941Request): Form941Result {
     // See the field comments on Form941Return for why recovering these by
     // dividing column 2 by the rate would be quietly wrong.
     oasdiTaxableWagesCents: oasdiBase,
+    oasdiTipsCents: tipsBase,
     medicareTaxableWagesCents: medicareBase,
   };
 }

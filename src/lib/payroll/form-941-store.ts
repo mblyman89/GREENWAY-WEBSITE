@@ -107,7 +107,7 @@ const NOT_CONFIGURED =
  * month read, so the two cannot drift apart. Standing rule 25.
  */
 const RUN_LINE_941_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, federal_income_tax_cents, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, oasdi_wages_cents, medicare_wages_cents" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, federal_income_tax_cents, oasdi_employee_cents, medicare_employee_cents, addl_medicare_employee_cents, oasdi_wages_cents, medicare_wages_cents, cash_tips_cents, oasdi_tips_cents" as const;
 
 type LineRow = {
   readonly run_id: string;
@@ -120,6 +120,8 @@ type LineRow = {
   readonly addl_medicare_employee_cents: number | null;
   readonly oasdi_wages_cents: number | null;
   readonly medicare_wages_cents: number | null;
+  readonly cash_tips_cents: number;
+  readonly oasdi_tips_cents: number;
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -292,6 +294,7 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
     displayName: string;
     wagesCents: number;
     oasdiTaxableWagesCents: number;
+    oasdiTipsCents: number;
     medicareTaxableWagesCents: number;
     federalIncomeTaxWithheldCents: number;
     actualEmployeeFicaWithheldCents: number;
@@ -306,6 +309,7 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
       displayName: l.employee_name,
       wagesCents: 0,
       oasdiTaxableWagesCents: 0,
+      oasdiTipsCents: 0,
       medicareTaxableWagesCents: 0,
       federalIncomeTaxWithheldCents: 0,
       actualEmployeeFicaWithheldCents: 0,
@@ -315,8 +319,12 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
     // the closest stored figure. When it is missing, Medicare wages are the
     // honest substitute: Medicare has no ceiling, so for everybody at Greenway
     // it equals the same base, and it is a STORED figure rather than a guess.
-    bucket.wagesCents += cents(l.gross_pay_cents ?? l.medicare_wages_cents);
+    // Tips are taxed but never in gross, so they are added here (GW-154).
+    // Medicare wages already hold them.
+    bucket.wagesCents +=
+      l.gross_pay_cents === null ? cents(l.medicare_wages_cents) : cents(l.gross_pay_cents) + cents(l.cash_tips_cents);
     bucket.oasdiTaxableWagesCents += cents(l.oasdi_wages_cents);
+    bucket.oasdiTipsCents += cents(l.oasdi_tips_cents);
     bucket.medicareTaxableWagesCents += cents(l.medicare_wages_cents);
     bucket.federalIncomeTaxWithheldCents += cents(l.federal_income_tax_cents);
     // Additional Medicare is withheld from the employee and is part of what was
@@ -375,6 +383,7 @@ export async function loadForm941(quarter: QuarterRef): Promise<Form941LoadResul
     displayName: b.displayName,
     wagesCents: b.wagesCents,
     oasdiTaxableWagesCents: b.oasdiTaxableWagesCents,
+    oasdiTipsCents: b.oasdiTipsCents,
     medicareTaxableWagesCents: b.medicareTaxableWagesCents,
     federalIncomeTaxWithheldCents: b.federalIncomeTaxWithheldCents,
     actualEmployeeFicaWithheldCents: b.actualEmployeeFicaWithheldCents,

@@ -264,6 +264,7 @@ export default async function FormNine41SheetPage({
     live && loaded.ok && loaded.result.ok
       ? {
           "5a": loaded.result.oasdiTaxableWagesCents,
+          ...(loaded.result.oasdiTipsCents > 0 ? { "5b": loaded.result.oasdiTipsCents } : {}),
           "5c": loaded.result.medicareTaxableWagesCents,
         }
       : {};

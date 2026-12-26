@@ -123,13 +123,14 @@ export type Form940LoadResult = Form940Loaded | Form940StoreFailure;
  * Gross pay only. FUTA is charged on wages paid, and the engine applies the
  * $7,000 cap itself.
  */
-const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents" as const;
+const RUN_LINE_940_COLUMNS = "run_id, employee_id, employee_name, gross_pay_cents, cash_tips_cents" as const;
 
 type LineRow = {
   readonly run_id: string;
   readonly employee_id: string | null;
   readonly employee_name: string;
   readonly gross_pay_cents: number | null;
+  readonly cash_tips_cents: number;
 };
 
 /**
@@ -225,7 +226,8 @@ export async function loadForm940(
   const byQuarter = [0, 0, 0, 0];
 
   for (const l of lines) {
-    const gross = l.gross_pay_cents as number;
+    // Reported tips are FUTA wages too, 26 USC 3306(s). They are never in gross.
+    const gross = (l.gross_pay_cents as number) + Number(l.cash_tips_cents ?? 0);
     const key = l.employee_id ?? `name:${l.employee_name}`;
     const prior = byPerson.get(key);
     byPerson.set(key, {

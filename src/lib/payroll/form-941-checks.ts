@@ -157,7 +157,7 @@ export function form941Checks(
   /* ── 2. Social security wages ──────────────────────────────────────────── */
   rows.push(
     checkRow({
-      title: "Line 5a column 1 — social security wages",
+      title: ret.oasdiTipsCents > 0 ? "Lines 5a and 5b column 1 — social security wages and tips" : "Line 5a column 1 — social security wages",
       question:
         "Does the social security wage base match? This is wages after the annual cap, so both " +
         "sides should be counting the same thing.",
@@ -166,7 +166,9 @@ export function form941Checks(
       // base would be a cent or two out and this row would report a phantom
       // difference every quarter.
       leftLabel: "Computed from pay runs",
-      leftCents: ret.oasdiTaxableWagesCents,
+      // The books keep one social security figure per quarter, so 5a and 5b are
+      // compared together. While tips are not taxed, 5b is zero.
+      leftCents: ret.oasdiTaxableWagesCents + ret.oasdiTipsCents,
       rightLabel: "As filed",
       rightCents: filed?.line5aSsWagesCents ?? null,
       agreesMeaning:
@@ -187,12 +189,12 @@ export function form941Checks(
      naming it turns "these do not match" into "you copied the employee half". */
   rows.push(
     checkRow({
-      title: "Line 5a column 2 — social security tax, both halves",
+      title: ret.oasdiTipsCents > 0 ? "Lines 5a and 5b column 2 — social security tax, both halves" : "Line 5a column 2 — social security tax, both halves",
       question:
         "The 941 carries BOTH halves of social security tax - the employees' 6.2% and Greenway's " +
         "matching 6.2%, so 12.4% in total. Does the filed figure match the computation?",
       leftLabel: "Computed at 12.4%",
-      leftCents: computed(ret, "5a"),
+      leftCents: ret.oasdiTipsCents > 0 ? (computed(ret, "5a") ?? 0) + (computed(ret, "5b") ?? 0) : computed(ret, "5a"),
       rightLabel: "As filed",
       rightCents: filed?.line5aSsTaxCents ?? null,
       agreesMeaning:

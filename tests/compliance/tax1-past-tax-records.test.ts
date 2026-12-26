@@ -53,7 +53,7 @@ describe("past tax records", () => {
   });
 
   it("our own W-2 names the owner's health premium in box 14", () => {
-    const none = { pfmlEmployeeCents: 0, caresEmployeeCents: 0, linesMissingWaDetail: 0 };
+    const none = { pfmlEmployeeCents: 0, caresEmployeeCents: 0, linesMissingWaDetail: 0, cashTipsCents: 0, oasdiTipsCents: 0, overtimePremiumCents: 0 };
     expect(boxFourteenEntries(none, 800_000)).toEqual([{ label: "S CORP HEALTH", amountCents: 800_000 }]);
     expect(boxFourteenEntries(none)).toEqual([]);
   });

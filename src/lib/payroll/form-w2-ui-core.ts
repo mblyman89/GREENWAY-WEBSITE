@@ -702,6 +702,17 @@ export function w3Rows(w3: W3Form): readonly W3Row[] {
       note: "Includes the extra 0.9% Additional Medicare Tax, which has no employer match. That is why the 941 is only APPROXIMATELY double this box.",
       tone: "neutral",
     },
+    ...(w3.box7Cents > 0
+      ? [
+          {
+            box: "7",
+            caption: "Social security tips",
+            display: formatCentsForW2(w3.box7Cents),
+            note: "Compare to line 5b of the four 941s. Boxes 3 and 7 together match lines 5a and 5b.",
+            tone: "neutral" as const,
+          },
+        ]
+      : []),
     {
       box: "12a",
       caption: "Deferred compensation",

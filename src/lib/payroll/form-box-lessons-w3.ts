@@ -1122,30 +1122,30 @@ export const FORM_W3_BOX_LESSONS: readonly BoxLesson[] = [
   {
     formId: "form_w3",
     box: "7",
-    headline: "Total Social Security tips — the fourth reconciled box, and blank for Greenway",
+    headline: "Total Social Security tips — the fourth reconciled box, and blank while tips are not taxed",
     plainEnglish:
       "Box 7 of every W-2, added up: tips employees reported to the employer that are subject to " +
-      "Social Security tax. Greenway is a retailer that does not take tips, so this is blank — and " +
+      "Social Security tax. Greenway tracks cash tips but does not tax them while the tip switch is off, so this is blank — and " +
       "a blank here is a reported figure of zero for reconciliation purposes.",
     whereItComesFrom:
-      "A sum of reported Social Security tips across the W-2s. Greenway's payroll has no tip " +
-      "category, so every W-2's box 7 is empty and so is the total.",
+      "A sum of reported Social Security tips across the W-2s. While the tip " +
+      "switch on the pay run screen is off, every W-2's box 7 is empty and so is the total.",
     howToReadIt:
       "This is the fourth of the four boxes the IRS reconciles automatically. Blank is a perfectly " +
-      "good answer, but it is an answer: it says no tips were reported, and the 941s must say the " +
+      "good answer, but it is an answer: it says no tips were reported to Greenway, and the 941s must say the " +
       "same.",
     commonMistake:
       "Assuming a blank box is exempt from reconciliation. It is one of the four compared figures. " +
       "If any 941 reported tips on line 5b for the year while this box is blank, that is a " +
       "discrepancy in exactly the way a wrong number would be.",
     whatToDo:
-      "Leave blank while Greenway has no tips, and confirm line 5b of every 941 for the year is " +
+      "Leave blank for a year when the tip switch was off all year, and confirm line 5b of every 941 for the year is " +
       "also blank. Two blanks that agree are a completed check, not a skipped one.",
     examples: [
       {
         title: "A blank box that still gets reconciled",
         steps: [
-          "Greenway takes no tips, so no W-2 has a box 7 figure.",
+          "The tip switch was off all year, so no W-2 has a box 7 figure.",
           "Box 7 of the W-3 is therefore blank.",
           "The instructions name boxes 2, 3, 5 and 7 as the reconciled set.",
           "So the check is: 941 line 5b, all four quarters, must also be nil.",
@@ -1165,8 +1165,8 @@ export const FORM_W3_BOX_LESSONS: readonly BoxLesson[] = [
         sourceUrl: FORM_W3_SOURCE_URL,
         soWhat:
           "Box 7 is named explicitly in the reconciled set, alongside boxes 2, 3 and 5. That is " +
-          "the authority for checking a box that will be empty every year Greenway operates as " +
-          "it does now — the check is cheap and its absence is invisible.",
+          "the authority for checking a box that is empty in every year the tip " +
+          "switch stays off — the check is cheap and its absence is invisible.",
       },
     ],
     tiesTo: [

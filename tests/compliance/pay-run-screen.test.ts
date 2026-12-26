@@ -140,6 +140,7 @@ function loaded(over: Partial<Extract<PayRunLoadResult, { ok: true }>> = {}) {
     },
     extra: { paidByEmployeeId: new Map(), linesByEmployeeId: new Map(), migrationApplied: true },
     tabs: { takenByEmployeeId: new Map() },
+    tipsTaxed: false,
     ...over,
   };
 }
