@@ -68,7 +68,7 @@ describe("GW-079 Books Health", () => {
     buildBooksHealth({
       todayIso: "2027-01-05", trialBalance: u, chartFlags: u, drafts: u, unmatchedBank: u, unreconciled: u, refusedSales: u, unbilledManifests: u, intercompanyOpen: u, shelf: u, taxRates: u,
       cutover: { cutoverDate: "2026-11-01", parallelEnd: "2026-12-31", greenwayOpeningPosted: true }, drawers: u, payeesToSetUp: u, payrollSetup: u, payrollRates: u, payRuns: u, payrollPayments: u, salesTaxPayments: u, openMonths: u,
-      refundDaysMissing: u, correctionDaysMissing: u, staffTabs: u, reversedOpen: u, ccrs: u,
+      refundDaysMissing: u, correctionDaysMissing: u, accessoryGaps: u, staffTabs: u, reversedOpen: u, ccrs: u,
       cashOnHand: { vaultCents: 300_000, safeCountCents: 100_000, unsealedBagCents: 200_000, bagsToSeal: 0, oldestBag: null, atm: null, ...cashOnHand },
     }).checks.find((c) => c.key === "cash_on_hand")!;
   it("is green when the vault is the safe count plus the unsealed bags", () => expect(at({}).level).toBe("ok"));
