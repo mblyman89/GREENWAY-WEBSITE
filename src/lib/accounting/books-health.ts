@@ -1,3 +1,4 @@
+import { statementAccounts, unreconciledMonths } from "./bank-reconcile-core";
 import "server-only";
 
 /**
@@ -126,6 +127,21 @@ async function readCashOnHand(db: Admin, tb: TbRow[] | Unread, todayIso: string)
             inTransitCents: settled.reduce((s, r) => s + Number(r.settlement_total_cents), 0),
           },
   };
+}
+
+/** GW-039. Statements still to be signed off. */
+async function readUnreconciled(db: Admin, cutover: string, todayIso: string) {
+  const { data: accts, error } = await db.from("plaid_accounts").select("account_id, name, custom_name, mask, role, books_entity, active");
+  if (error) throw new Error(error.message);
+  const signed = await allRows<{ plaid_account_id: string; period_end: string }>((a, b) =>
+    db.from("gl_bank_reconciliations").select("plaid_account_id, period_end").not("signed_off_at", "is", null).order("id").range(a, b),
+  );
+  const rows = (accts ?? []) as { account_id: string; name: string | null; custom_name: string | null; mask: string | null; role: string | null; books_entity: string | null; active: boolean }[];
+  return unreconciledMonths({
+    accounts: statementAccounts(rows.map((a) => ({ accountId: a.account_id, name: a.custom_name ?? a.name ?? "Account", mask: a.mask, role: a.role, booksEntity: a.books_entity, active: a.active }))),
+    signed: signed.map((r) => ({ accountId: r.plaid_account_id, periodEnd: r.period_end })),
+    cutover, today: todayIso, graceDays: CLOSE_AFTER_DAYS,
+  });
 }
 
 async function readChartFlags(db: Admin) {
@@ -374,7 +390,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps, salesTaxPayments] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps, salesTaxPayments, unreconciled] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -389,6 +405,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readRefundDaysWithoutEntry(db, todayIso)),
     // An unread start date must not be replaced by a guess here.
     "error" in conversion ? Promise.resolve(conversion) : safe(() => readSalesTaxPayments(db, since, todayIso)),
+    "error" in conversion ? Promise.resolve(conversion) : safe(() => readUnreconciled(db, since, todayIso)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -397,6 +414,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     chartFlags,
     drafts,
     unmatchedBank,
+    unreconciled,
     refundDaysMissing: "error" in refundGaps ? refundGaps : { days: refundGaps.map((g) => g.day), totalCents: refundGaps.reduce((s, g) => s + g.refundCents, 0) },
     refusedSales: "error" in refused ? refused : { count: refused.length, totalCents: refused.reduce((s, r) => s + r.totalCents, 0) },
     unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },

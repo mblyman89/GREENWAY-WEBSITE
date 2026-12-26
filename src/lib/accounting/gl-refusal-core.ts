@@ -807,7 +807,16 @@ const REFUSALS: Record<
   GL_BANK_DOES_NOT_TIE: {
     title: "This month is out by an amount nobody has explained.",
     whatToDo:
-      "You are allowed to sign this off — but only with a note saying what the difference is and what you are doing about it, and that note is the whole point. An unexplained gap is a question, and a question you write down is one you can still answer next month. What must never happen is the other route: creating an entry that simply forces the two sides to agree. That entry is a plug, and a plug is a lie that balances. It is exactly the $4,624,697.31 inventory adjustment in the old books — one number invented to make a page tie, sitting there for years looking completely ordinary because nothing about it was ever out of balance. Find the cause first: a transposed figure, a duplicate deposit, a cheque cut but never sent, an entry in the wrong month. If you genuinely cannot find it, say so in the note and sign off honestly. Washington's audit manual expects the difference to be resolved rather than absorbed (BARS §3.1.9.15(5)): \"After adjusting for reconciling items, there should be no further differences between bank statements and accounting records.\"",
+      "It cannot be signed off until the difference is found. What must never happen is the shortcut: creating an entry that simply forces the two sides to agree. That entry is a plug, and a plug is a lie that balances. It is exactly the $4,624,697.31 inventory adjustment in the old books — one number invented to make a page tie, sitting there for years looking completely ordinary because nothing about it was ever out of balance. Find the cause first: a transposed figure, a duplicate deposit, a cheque cut but never sent, an entry in the wrong month. If you cannot find it, leave the month unsigned and come back to it. Washington's audit manual expects the difference to be resolved rather than absorbed (BARS §3.1.9.15(5)): \"After adjusting for reconciling items, there should be no further differences between bank statements and accounting records.\"",
+  },
+  GL_BANK_CHANGED: {
+    title: "Something changed since you compared this statement.",
+    whatToDo:
+      "An entry was posted or matched, or a bank line arrived, after the comparison was run. Press Compare again, look at the new result, then sign off. That way your signature is on the numbers as they are now.",
+  },
+  GL_BANK_NOT_POSTED: {
+    title: "That entry is still a draft.",
+    whatToDo: "A draft counts in no balance, so it can't explain a bank line yet. Approve it on Waiting to Post, then match it.",
   },
   GL_BANK_ALREADY_SIGNED_OFF: {
     title: "That month has already been signed off.",
@@ -1249,6 +1258,8 @@ export function __runGlRefusalCoreTests(): void {
     "GL_BANK_UNRECORDED_ITEMS",
     "GL_BANK_DOES_NOT_TIE",
     "GL_BANK_ALREADY_SIGNED_OFF",
+    "GL_BANK_CHANGED",
+    "GL_BANK_NOT_POSTED",
   ]) {
     ok(codes.includes(c), `${c} is explained in plain English`);
     ok(explainGlRefusal(`${c}: raw database detail`).recognised, `${c} is recognised`);

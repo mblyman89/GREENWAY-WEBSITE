@@ -77,6 +77,7 @@ import RecordBankExpensesPanel from "@/components/admin/books/RecordBankExpenses
 import ClearBankDepositsPanel from "@/components/admin/books/ClearBankDepositsPanel";
 import { loadAccountChoices } from "@/lib/accounting/vendor-rule-store";
 import VendorRulesTab from "./VendorRulesTab";
+import ReconcileTab from "./ReconcileTab";
 import { depositSince } from "@/lib/compliance/catch-up-core";
 import {
   listDepositCandidates,
@@ -190,7 +191,7 @@ const COST_CLASS_PLAIN: Record<string, string> = {
 export default async function BankBooksPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ ok?: string; error?: string; tab?: string; deposits_from?: string; payee?: string; account?: string; entity?: string; kind?: string }>;
+  searchParams?: Promise<{ ok?: string; error?: string; tab?: string; deposits_from?: string; payee?: string; account?: string; entity?: string; kind?: string; bank_account?: string; day?: string }>;
 }) {
   await requireBooksAccess();
   const sp = (await searchParams) ?? {};
@@ -244,6 +245,7 @@ export default async function BankBooksPage({
     { key: "charges", label: "Bank charges" },
     { key: "rules", label: "Vendor rules" },
     { key: "deposits", label: "Cash deposits", count: pendingDeposits },
+    { key: "reconcile", label: "Reconcile" },
     { key: "help", label: "Help" },
   ];
   const tab = resolveTab(tabs, { tab: sp.tab }, "match");
@@ -325,6 +327,8 @@ export default async function BankBooksPage({
       ) : null}
 
       {tab === "rules" ? <VendorRulesTab payee={sp.payee} account={sp.account} entity={sp.entity} kind={sp.kind} /> : null}
+
+      {tab === "reconcile" ? <ReconcileTab bankAccount={sp.bank_account} day={sp.day} /> : null}
 
       {tab === "deposits" ? (
       <>

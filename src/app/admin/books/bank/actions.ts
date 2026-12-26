@@ -50,6 +50,8 @@ import {
   describeDepositOutcome,
   type DepositClearOutcome,
 } from "@/lib/accounting/deposit-clearing-service";
+import { runReconcile, signOffReconcile, type Did } from "@/lib/accounting/bank-reconcile-service";
+import { orRefuse } from "@/lib/supabase/must-read";
 import { recordAudit } from "@/lib/auth/audit";
 import { dollarsToCents } from "@/lib/accounting/ledger-core";
 import { asRuleEntity } from "@/lib/accounting/vendor-rule-core";
@@ -258,4 +260,31 @@ export async function stopAutoPostAction(fd: FormData) {
   const session = await requireBooksAccess();
   const id = String(fd.get("rule_id") ?? "");
   await finishRule(session, "books.vendor_rule.autopost_stopped", id, {}, await stopAutoPost(id));
+}
+
+// ---------------------------------------------------------------------------
+// GW-039: one statement compared with the books, and the sign-off.
+// ---------------------------------------------------------------------------
+
+async function finishReconcile(session: { userId: string | null }, action: string, fd: FormData, after: Record<string, unknown>, run: () => Promise<Did>): Promise<never> {
+  const accountId = String(fd.get("bank_account") ?? "");
+  const day = String(fd.get("day") ?? "");
+  const r = await orRefuse(run);
+  await recordAudit({ actorId: session.userId, actorEmail: null, action, entityType: "gl_bank_reconciliations", entityId: null, after: { accountId, day, ...after, ok: r.ok, message: r.message } });
+  revalidatePath("/admin/books/bank");
+  revalidatePath("/admin/books/health");
+  redirect(`/admin/books/bank?tab=reconcile&bank_account=${encodeURIComponent(accountId)}&day=${encodeURIComponent(day)}&${r.ok ? "ok" : "error"}=${encodeURIComponent(r.message)}`);
+}
+
+export async function runReconcileAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const closing = String(fd.get("closing") ?? "");
+  await finishReconcile(session, "books.bank_reconcile.run", fd, { closing }, () => runReconcile(String(fd.get("bank_account") ?? ""), String(fd.get("day") ?? ""), closing));
+}
+
+export async function signOffReconcileAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const id = String(fd.get("id") ?? "");
+  const notes = String(fd.get("notes") ?? "").slice(0, 500);
+  await finishReconcile(session, "books.bank_reconcile.sign_off", fd, { reconciliationId: id, notes }, () => signOffReconcile(id, notes));
 }

@@ -4621,3 +4621,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows four rows, all `ok = true`. After step 2 each report says "In the database".
 
 **Rollback:** `supabase/rollbacks/0404_sage_records.rollback.sql` removes the rows. The files stay.
+
+## GW-039 — 0405 — Reconcile statements month after month
+
+**Why:** the bank reconciliation counted only one month at a time, so an uncashed check from November broke December. Now it counts everything up to the statement date. ATM days and cash deposits can be matched line by line. Signing off checks the numbers again first.
+
+1. Run `supabase/migrations/0405_reconcile_by_month_end.sql`.
+
+**Verify:** the last result shows four rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0405_reconcile_by_month_end.rollback.sql` puts the old functions back. No match or reconciliation is removed.

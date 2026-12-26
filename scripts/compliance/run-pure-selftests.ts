@@ -531,6 +531,7 @@ import { __runPayrollCogsCoreTests } from "../../src/lib/accounting/payroll-cogs
 // reconciliation that adjusts BOTH sides and refuses to plug the difference,
 // the three-way loan split, and the structuring pattern an examiner would see.
 import { __runBankMatchCoreTests } from "../../src/lib/accounting/bank-match-core";
+import { __runBankReconcileTests } from "../../src/lib/accounting/bank-reconcile-core";
 // Slice books-07: the guidance layer. The merged authority registry that every
 // books screen quotes from, the cross-registry DRIFT SCANNER that proves all
 // of those registries still agree with one another, the AS 2401.61 fingerprint
@@ -2495,6 +2496,8 @@ assertRan("refund-catch-up", __runRefundCatchUpTests(), 5);  assertRan("leafly-p
   __runCardPaymentTests();
   __runPayrollCogsCoreTests();
   __runBankMatchCoreTests();
+  __runBankReconcileTests();
+  console.log("bank-reconcile-core self-tests: all passed");
   console.log("bank-match-core self-tests: all passed");
   __runBooksGuidanceCoreTests();
   console.log("books-guidance-core self-tests: all passed");
