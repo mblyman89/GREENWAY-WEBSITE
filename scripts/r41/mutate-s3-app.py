@@ -43,7 +43,7 @@ M = [
     ("row-facts-not-rechecked", LS, "if (problems.length) return { ok: false, error: `The stored ACH file does not match its record", "if (false) return { ok: false, error: `The stored ACH file does not match its record"),
     ("voided-served-by-id", LS, 'if (row.status === "voided") return', "if (false) return"),
     ("voided-served-by-source", LS, '.neq("status", "voided")\n    .maybeSingle();\n  if (error) return', '.maybeSingle();\n  if (error) return'),
-    ("voided-found-live", LS, '.neq("status", "voided")\n    .maybeSingle();\n  if (error || !data) return null;', '.maybeSingle();\n  if (error || !data) return null;'),
+    ("voided-found-live", LS, '.neq("status", "voided")\n    .maybeSingle();\n  if (error) throw', '.maybeSingle();\n  if (error) throw'),
     # --- sealing ---
     # R41 S15: re-anchored. The old "const fileDate" anchor matched 0 times. The
     # key check in sealFile is backed by keyedHasher("achFileEntrySet") returning
