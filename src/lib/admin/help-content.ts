@@ -1061,7 +1061,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         q: "Can it predict demand?",
-        a: "Yes — the Forecast report uses AI to project demand so you can plan reorders. Like all AI here, it's guidance you review, not an automatic action.",
+        a: "Yes — the Forecast report (owner only) uses AI to project demand so you can plan reorders. Like all AI here, it's guidance you review, not an automatic action.",
         href: "/admin/reports/forecast",
       },
       {
@@ -1086,12 +1086,12 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         q: "How do I compare against local competitors?",
-        a: "The Benchmarks report (under Reports) is the local competitor view of pricing and assortment. For the statewide market view from CCRS data, use CCRS Benchmarks in the Product Intake tab.",
+        a: "The Benchmarks report (under Reports, owner only) is the local competitor view of pricing and assortment. For the statewide market view from CCRS data, use CCRS Benchmarks in the Product Intake tab.",
         href: "/admin/reports/benchmarks",
       },
       {
         q: "How much am I spending on AI?",
-        a: "AI Usage shows how much the AI helpers have been used, so there are no surprises.",
+        a: "AI Usage (owner only) shows how much the AI helpers have been used, so there are no surprises.",
         href: "/admin/ai-usage",
       },
     ],

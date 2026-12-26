@@ -59,8 +59,8 @@ export const CULTIVERA_BENCHMARK_TAB: ReportTab = { href: "/admin/reports/cultiv
 /** P4 (bible 16 §16.6): the standard books reports (P&L, balance sheet, TB, GL…). Owner-only, like the books. */
 export const BOOKS_REPORTS_TAB: ReportTab = { href: "/admin/books/reports", label: "Financial Reports (Books)", icon: "\ud83d\udcd1" };
 
-/** GW-083. Cost of goods and net income are the owner's alone. The pages, the export and the actions check it themselves. */
-export const OWNER_REPORT_HREFS: readonly string[] = ["/admin/reports/cogs", "/admin/reports/net-income"];
+/** GW-083. Cost of goods, net income, benchmarks and the forecast are the owner's alone. The pages, the export and the actions check it themselves. */
+export const OWNER_REPORT_HREFS: readonly string[] = ["/admin/reports/cogs", "/admin/reports/net-income", "/admin/reports/benchmarks", "/admin/reports/forecast"];
 
 export function reportTabsFor(showAchTab: boolean, showCultiveraTab = false, showBooksTab = false): ReportTab[] {
   return [

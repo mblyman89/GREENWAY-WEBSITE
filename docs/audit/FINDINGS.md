@@ -1144,8 +1144,8 @@
 - **Where:** `src/lib/auth/roles.ts:72` · `reports.view`; `src/app/admin/reports/benchmarks/page.tsx`; `src/app/admin/reports/cogs/actions.ts`; `src/app/admin/reports/actions.ts`. Fix card: `bible/15-access.md`.
 - **What:** The books screens are owner-only and correct (71 screens call requireBooksAccess). The older reports under /admin/reports use the permission `reports.view`, which owner, admin, manager and readonly all hold. Those pages include cost of goods, net income, taxes owed, benchmarks and AI cost.
 - **Why it matters:** The owner decided on 2026-08-17 that financials are owner-only and that an admin may only pay vendors and employees. Two doors to the same numbers have different locks.
-- **Recommendation:** Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else. Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183). Owner to decide: should managers keep benchmarks, forecast and AI cost?
-- **Status:** PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only
+- **Recommendation:** Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else. Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183). Done 12/25, owner decision: benchmarks (page and export), forecast (page and AI outlook) and AI cost are owner only. Tabs, menu row and links are hidden from everyone else.
+- **Status:** FIXED: cost, income, benchmarks, forecast and AI cost are owner only
 
 ### GW-084 — Any staff login can start the scheduled jobs
 - **Where:** `src/app/api/cron/coa-trust-all/route.ts:27` · `authorize`; `src/app/api/cron/ach-notice-mail/route.ts:40` · `authorize`; `src/app/api/cron/ach-funding-8am/route.ts:51` · `authorize`. Fix card: `bible/15-access.md`.

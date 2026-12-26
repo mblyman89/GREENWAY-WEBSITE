@@ -10,7 +10,7 @@
  *   - roster      : the verified WSLCB license roster (public data).
  *
  * When `sheet` is omitted, ALL sheets are exported together (the "full" workbook).
- * Staff-gated (reports.view). Money is emitted as real currency cells (minor units
+ * Owner only (financials.view, GW-083). Money is emitted as real currency cells (minor units
  * fed to the workbook helper, which divides by 100). Nothing is fabricated: figures
  * come only from transactions present in the uploaded CCRS extract.
  */
@@ -138,7 +138,7 @@ function rosterRows(
 }
 
 export async function GET(request: Request) {
-  await requirePermission("reports.view");
+  await requirePermission("financials.view");
   const url = new URL(request.url);
   const format = parseFormat(url.searchParams.get("format"));
   const datasetId = url.searchParams.get("dataset") ?? undefined;

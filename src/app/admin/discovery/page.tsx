@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/roles";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs, HelpPanel, BackLink as SharedBackLink } from "@/components/admin/ux";
 import { withBackParam } from "@/lib/admin/back-link-core";
@@ -43,7 +44,8 @@ function one(sp: SP, key: string): string | undefined {
 const CATEGORY_OPTIONS = ["flower", "preroll", "vape", "concentrate", "edible", "topical", "accessory"];
 
 export default async function DiscoveryPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePermission("inventory.manage");
+  const session = await requirePermission("inventory.manage");
+  const canSeeBenchmarks = can(session.profile.role, "financials.view"); // GW-083: owner only
   const sp = await searchParams;
 
   const snap = await getDiscoverySnapshot();
@@ -222,9 +224,11 @@ export default async function DiscoveryPage({ searchParams }: { searchParams: Pr
                 <Link href={withBackParam("/admin/discovery/ccrs", sp)}>
                   <Button variant="confirm" size="sm">Request &amp; upload data</Button>
                 </Link>
-                <Link href="/admin/reports/benchmarks">
-                  <Button variant="neutral" size="sm">View Benchmarks report →</Button>
-                </Link>
+                {canSeeBenchmarks ? (
+                  <Link href="/admin/reports/benchmarks">
+                    <Button variant="neutral" size="sm">View Benchmarks report →</Button>
+                  </Link>
+                ) : null}
               </div>
             </div>
           </Card>

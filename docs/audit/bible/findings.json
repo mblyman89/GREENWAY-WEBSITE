@@ -1002,7 +1002,7 @@
     "severity": "MODERATE",
     "chapter": "15-access.md",
     "title": "Managers and read-only logins can open financial reports the owner reserved for himself",
-    "status": "PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only",
+    "status": "FIXED: cost, income, benchmarks, forecast and AI cost are owner only",
     "anchors": [
       "src/lib/auth/roles.ts#reports.view",
       "src/app/admin/reports/benchmarks/page.tsx",
@@ -1016,7 +1016,7 @@
     "fix": [
       "Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else.",
       "Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183).",
-      "Owner to decide: should managers keep benchmarks, forecast and AI cost?"
+      "Done 12/25, owner decision: benchmarks (page and export), forecast (page and AI outlook) and AI cost are owner only. Tabs, menu row and links are hidden from everyone else."
     ],
     "tests": [
       "A manager session gets a refusal on each financial page, action and export route.",

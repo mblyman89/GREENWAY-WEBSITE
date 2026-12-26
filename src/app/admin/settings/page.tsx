@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth/session";
+import { can } from "@/lib/auth/roles";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Breadcrumbs } from "@/components/admin/ux";
 import { getStoreProfile } from "@/lib/admin/store-profile-store";
@@ -20,7 +21,8 @@ type SettingsLink = {
 type SettingsGroup = { name: string; blurb: string; links: SettingsLink[] };
 
 export default async function SettingsHomePage() {
-  await requirePermission("settings.manage");
+  const session = await requirePermission("settings.manage");
+  const isFinancialOwner = can(session.profile.role, "financials.view"); // GW-083: AI cost is owner only
 
   // Cheap live status for the cards that own their own data. Everything is
   // best-effort — the hub still renders if any read fails.
@@ -225,7 +227,7 @@ export default async function SettingsHomePage() {
               <p className="mt-0.5 text-xs text-white/40">{group.blurb}</p>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              {group.links.map((s) => (
+              {group.links.filter((s) => isFinancialOwner || s.href !== "/admin/ai-usage").map((s) => (
                 <Link
                   key={s.href}
                   href={s.href}

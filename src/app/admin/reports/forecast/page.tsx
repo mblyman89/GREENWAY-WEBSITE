@@ -81,7 +81,7 @@ export default async function ForecastPage({
 }: {
   searchParams: Promise<{ horizon?: string; source?: string }>;
 }) {
-  const session = await requirePermission("reports.view");
+  const session = await requirePermission("financials.view");
   const sp = await searchParams;
   const horizon = [7, 14, 30].includes(Number(sp.horizon)) ? Number(sp.horizon) : 14;
   // CVB-9: the Cultivera choices are owner-only (cultivera.benchmark); everyone else sees Greenway only.

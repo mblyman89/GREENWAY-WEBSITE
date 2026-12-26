@@ -78,7 +78,7 @@ function Section({
 }
 
 export default async function BenchmarksReportPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requirePermission("reports.view");
+  await requirePermission("financials.view");
   const sp = await searchParams;
 
   if (!isSupabaseServiceConfigured) {

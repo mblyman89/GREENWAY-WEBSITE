@@ -43,9 +43,9 @@ describe("GW-084: starting a scheduled job by hand", () => {
   });
 });
 
-describe("GW-083: cost of goods and net income are the owner's", () => {
+describe("GW-083: cost, income, benchmarks, forecast and AI cost are the owner's", () => {
   it("the pages, the export and the AI actions check it themselves", () => {
-    for (const f of ["net-income/page.tsx", "cogs/page.tsx", "cogs/export/route.ts", "cogs/actions.ts", "actions.ts"]) {
+    for (const f of ["net-income/page.tsx", "cogs/page.tsx", "cogs/export/route.ts", "cogs/actions.ts", "actions.ts", "benchmarks/page.tsx", "benchmarks/export/route.ts", "forecast/page.tsx", "forecast/actions.ts", "../ai-usage/page.tsx"]) {
       const s = src(`src/app/admin/reports/${f}`);
       expect(s, f).toContain('requirePermission("financials.view")');
       expect(s, f).not.toContain('requirePermission("reports.view")');
@@ -60,6 +60,7 @@ describe("GW-083: cost of goods and net income are the owner's", () => {
       expect(owner).toContain(h);
       expect(manager).not.toContain(h);
     }
+    expect(OWNER_REPORT_HREFS).toEqual(expect.arrayContaining(["/admin/reports/benchmarks", "/admin/reports/forecast"]));
     expect(manager).toContain("/admin/reports/sales");
     expect(manager).toContain("/admin/reports/expiration");
   });
