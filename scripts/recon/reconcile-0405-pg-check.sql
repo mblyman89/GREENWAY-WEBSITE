@@ -80,6 +80,19 @@ begin
   assert (r->>'complete')::boolean and (r->>'in_books_not_bank_cents')::bigint = 118000, 'the machine holds 1,180.00: ' || r::text;
   assert not exists (select 1 from public.gl_audit_bank_wiring() w where w::text like '%live matches%'), 'the self check accepts it';
 
+  -- Opening day: the statement said 1,000.00 and check 7 for 250.00 had not been cashed.
+  insert into public.plaid_accounts (account_id, item_id, name, role, mask, books_entity) values ('rc_land', 'item_test', 'l', 'main', '0', 'landholding');
+  insert into public.plaid_transactions (transaction_id, account_id, amount_cents, date, name, pending, removed) values ('rc_seven', 'rc_land', 25000, public.gl_cutover_date() + 4, 'CHECK 7', false, false);
+  a := (public.gl_submit_journal('landholding', public.gl_opening_balance_date(), 'opening_balance', 'opening-balance:landholding', 'open',
+    '[{"account_code":"10200","amount_cents":100000,"cost_class":"none","description":"bank_statement: October"},{"account_code":"10200","amount_cents":-25000,"cost_class":"none","description":"other: Check 7"},{"account_code":"40400","amount_cents":-75000,"cost_class":"none"}]')->>'journal_id')::uuid;
+  perform public.gl_post_journal(a);
+  r := public.gl_bank_reconcile('landholding', 'rc_land', '10200', public.gl_opening_balance_date(), public.gl_opening_balance_date(), 100000);
+  assert (r->>'complete')::boolean and (r->>'in_books_not_bank_cents')::bigint = -25000, 'opening day: ' || r::text;
+  assert (select label = 'Opening: Check 7' and journal_id = a from public.gl_bank_rec_items('landholding', 'rc_land', '10200', public.gl_opening_balance_date())), 'it is named';
+  perform public.gl_post_bank_match('rc_seven', a, 'vendor_payment');
+  r := public.gl_bank_reconcile('landholding', 'rc_land', '10200', public.gl_cutover_date(), public.gl_cutover_date() + 29, 75000);
+  assert (r->>'complete')::boolean and (r->>'in_books_not_bank_cents')::bigint = 0, 'and it clears: ' || r::text;
+
   -- Refusals.
   insert into public.plaid_transactions (transaction_id, account_id, amount_cents, date, name, pending, removed) values ('rc_dis2', 'rc_atm', -1082000, '2026-11-04', 'SETTLE', false, false), ('rc_x', 'rc_main', -9900, '2026-11-08', 'X', false, false);
   msg := pg_temp.refused(format('select public.gl_post_bank_match(%L, %L, %L)', 'rc_dis2', s, 'atm_vault'));
