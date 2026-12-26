@@ -26,7 +26,9 @@ import { listAchFiles, releasePayrollAchFile } from "@/lib/payments/ach-file-led
 import { creditEffectiveDateFor, payrollDeadlineFor } from "@/lib/payments/timberland-deadline-core";
 import { originatorReadiness, type OriginatorReadiness, type TimberlandStamp } from "@/lib/payments/timberland-originator-core";
 import { listEmployeeDepositPlans } from "@/lib/payroll/employee-deposit-plans-store";
+import { addCalendarDays } from "@/lib/payments/ach-authorization-core";
 import {
+  CADENCE_DAYS,
   evaluatePayrollGuardrails,
   guardrailsPermitGeneration,
   type EmployeePaymentHistory,
@@ -237,18 +239,14 @@ export type PayrollRunRow = {
 
 export async function listPayrollRuns(limit = 100): Promise<PayrollRunRow[]> {
   if (!isSupabaseServiceConfigured) return [];
-  try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("payroll_runs")
-      .select("id,label,pay_date,status,total_net_cents,entry_count,nacha_filename,generated_at,created_at")
-      .order("created_at", { ascending: false })
-      .limit(limit);
-    if (error || !data) return [];
-    return data as PayrollRunRow[];
-  } catch {
-    return [];
-  }
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from("payroll_runs")
+    .select("id,label,pay_date,status,total_net_cents,entry_count,nacha_filename,generated_at,created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`The pay runs could not be read: ${error.message}`);
+  return (data ?? []) as PayrollRunRow[];
 }
 
 export type PayrollRunFull = {
@@ -272,6 +270,7 @@ export type PayrollRunFull = {
   guardrail_override?: boolean | null;
   guardrail_override_reason?: string | null;
   created_by?: string | null;
+  gl_journal_id?: string | null;
 };
 
 export type PayrollLineRow = {
@@ -531,6 +530,15 @@ function isPaidByCheck(l: PayrollLineRow): boolean {
   return l.oasdi_wages_cents !== null && !l.bank_routing && !l.bank_account_number;
 }
 
+/** GW-142: worked out by the Pay Run for everybody on it, and standing in the books. */
+async function isPostedPayRun(admin: ReturnType<typeof createSupabaseAdminClient>, detail: NonNullable<PayrollRunDetail>): Promise<boolean> {
+  const journal = detail.run.gl_journal_id;
+  if (!journal || detail.lines.length === 0 || detail.lines.some((l) => l.oasdi_wages_cents === null)) return false;
+  const { data, error } = await admin.from("gl_journals").select("status").eq("id", journal).maybeSingle();
+  if (error) throw new Error(`The payroll entry could not be read: ${error.message}`);
+  return (data as { status: string } | null)?.status === "posted";
+}
+
 /**
  * Gather the recent-history facts the PURE guardrail evaluator needs, then run
  * it. Used both by the UI (to preview findings) and by generatePayrollNacha (to
@@ -540,7 +548,7 @@ function isPaidByCheck(l: PayrollLineRow): boolean {
 export async function evaluateRunGuardrails(
   runId: string,
   opts: { releaserId?: string | null } = {},
-): Promise<{ report: GuardrailReport } | null> {
+): Promise<{ report: GuardrailReport; isPayRun: boolean } | null> {
   if (!isSupabaseServiceConfigured) return null;
   const detail = await getPayrollRun(runId);
   if (!detail) return null;
@@ -589,8 +597,18 @@ export async function evaluateRunGuardrails(
     });
   }
 
+  // GW-142: only the paydays that could be too close matter.
+  const { data: calendar, error: calendarError } = await admin
+    .from("pay_periods")
+    .select("pay_date")
+    .gte("pay_date", addCalendarDays(detail.run.pay_date, -CADENCE_DAYS))
+    .lte("pay_date", addCalendarDays(detail.run.pay_date, CADENCE_DAYS));
+  if (calendarError) throw new Error(`The pay calendar could not be read: ${calendarError.message}`);
+
+  const isPayRun = await isPostedPayRun(admin, detail);
   const report = evaluatePayrollGuardrails({
     payDate: detail.run.pay_date,
+    calendarPayDates: ((calendar ?? []) as { pay_date: string }[]).map((p) => p.pay_date),
     // People paid by check are not in the bank file, so the file's checks skip them.
     lines: detail.lines.filter((l) => !isPaidByCheck(l)).map((l) => ({
       employeeId: l.employee_id ?? l.id,
@@ -599,14 +617,14 @@ export async function evaluateRunGuardrails(
       routing: l.bank_routing ?? "",
       accountNumber: l.bank_account_number ?? "",
     })),
-    hasSourceDocument: !!detail.run.source_document_id,
+    hasSourceDocument: !!detail.run.source_document_id || isPayRun,
     otherGeneratedRunDates,
     history,
     releaserIsCreator:
       !!opts.releaserId && !!detail.run.created_by && opts.releaserId === detail.run.created_by,
   });
 
-  return { report };
+  return { report, isPayRun };
 }
 
 export type GenerateResult =
@@ -634,7 +652,7 @@ export type GenerateResult =
 export async function generatePayrollNacha(
   runId: string,
   actorId: string | null,
-  opts: { overrideWarnings?: boolean; overrideReason?: string | null } = {},
+  opts: { overrideWarnings?: boolean; overrideReason?: string | null; extraCheckReason?: string | null } = {},
 ): Promise<GenerateResult> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not connected." };
   const got = await runForAction(runId);
@@ -690,10 +708,13 @@ export async function generatePayrollNacha(
   } catch (e) {
     return { ok: false, error: `The safety checks on this bank file could not be run, so no file was made. ${e instanceof Error ? e.message : String(e)}. Try again.` };
   }
+  let extraCheck: string | null = null;
   if (guard) {
     const { report } = guard;
-    if (!guardrailsPermitGeneration(report, !!opts.overrideWarnings)) {
-      const block = report.findings.find((f) => f.severity === "block" && !f.overridable);
+    if (report.canBeExtraCheck) extraCheck = opts.extraCheckReason?.trim() || null;
+    if (!guardrailsPermitGeneration(report, !!opts.overrideWarnings, extraCheck)) {
+      const released = guardrailsPermitGeneration(report, true, extraCheck);
+      const block = released ? undefined : (report.findings.find((f) => f.severity === "block" && !f.extraCheck) ?? report.findings.find((f) => f.severity === "block"));
       const warn = report.findings.find((f) => f.severity === "warn");
       const msg = block
         ? block.message
@@ -738,8 +759,8 @@ export async function generatePayrollNacha(
     now,
     effectiveDate: bankEffective,
     filename,
-    overrideWarnings: !!opts.overrideWarnings,
-    overrideReason: opts.overrideWarnings ? (opts.overrideReason ?? null) : null,
+    overrideWarnings: !!opts.overrideWarnings || extraCheck !== null,
+    overrideReason: [extraCheck ? `Extra check: ${extraCheck}` : null, opts.overrideWarnings ? opts.overrideReason : null].filter(Boolean).join(" | ") || null,
     build: (fileIdModifier) => {
       const b = buildNachaFile({
         originator,
@@ -806,7 +827,9 @@ export async function getPayrollReconcileInputs(
   const runRows = await listPayrollRuns(runLimit);
   // The bank debits what was in the FILE. Anyone paid by check is on the run but
   // not in the file, so the run's own total would never match the debit.
-  const fileFor = new Map((await listAchFiles(200)).rows.filter((f) => f.kind === "payroll" && f.status !== "voided").map((f) => [f.source_id, f]));
+  const released = await listAchFiles(200);
+  if (released.error) throw new Error(`The released bank files could not be read: ${released.error}`);
+  const fileFor = new Map(released.rows.filter((f) => f.kind === "payroll" && f.status !== "voided").map((f) => [f.source_id, f]));
   const runs: ReconcileRun[] = runRows
     .filter((r) => r.status === "file_generated" || r.status === "submitted")
     .map((r) => ({

@@ -156,15 +156,16 @@ export async function generateRunAction(runId: string, formData: FormData): Prom
 async function generateRunBody(session: StaffSession, runId: string, formData: FormData): Promise<void> {
   const overrideWarnings = String(formData.get("override_warnings") ?? "") === "on";
   const overrideReason = String(formData.get("override_reason") ?? "").trim() || null;
-  const res = await generatePayrollNacha(runId, session.profile.id, { overrideWarnings, overrideReason });
+  const extraCheckReason = String(formData.get("extra_check_reason") ?? "").trim() || null;
+  const res = await generatePayrollNacha(runId, session.profile.id, { overrideWarnings, overrideReason, extraCheckReason });
   await recordAudit({
     actorId: session.profile.id,
     action: "payroll.run.generate",
     entityType: "payroll_run",
     entityId: runId,
     after: res.ok
-      ? { entryCount: res.entryCount, totalCents: res.totalCents, overrideWarnings, overrideReason, splitsReady: res.splitsReady, notes: res.notes }
-      : { error: res.error, overrideWarnings },
+      ? { entryCount: res.entryCount, totalCents: res.totalCents, overrideWarnings, overrideReason, extraCheckReason, splitsReady: res.splitsReady, notes: res.notes }
+      : { error: res.error, overrideWarnings, extraCheckReason },
   }).catch(() => {});
   revalidatePath(`${ROOT}/${runId}`);
   // R39 S3: split-deposit notes ride along with the success message so a

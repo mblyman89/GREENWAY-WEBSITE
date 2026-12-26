@@ -669,6 +669,8 @@ export type TimesheetSetupFacts = {
   readonly selectedPeriodApproved: boolean | null;
   /** Punch problems found in the selected period. Null when nothing has been checked yet. */
   readonly punchProblemCount: number | null;
+  /** Why the punches could not be checked, when a check was tried and failed (GW-148). */
+  readonly punchCheckFailure?: string | null;
 };
 
 export type TimesheetStepStatus = {
@@ -771,7 +773,9 @@ export function evaluateTimesheetSetup(
         break;
       }
       case "punches_clean": {
-        if (facts.punchProblemCount === null) {
+        if (facts.punchCheckFailure) {
+          outstanding.push(`The punches for this period could not be checked: ${facts.punchCheckFailure}`);
+        } else if (facts.punchProblemCount === null) {
           outstanding.push(
             "The punches for this period have not been checked yet. Not checked is not the same as clean.",
           );

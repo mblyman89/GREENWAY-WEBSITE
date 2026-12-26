@@ -474,7 +474,7 @@ export async function readLiveFileForSource(kind: AchFileKind, sourceId: string)
   return bytesOf(data as AchFileRow & { body_enc: string });
 }
 
-/** The live row for one source, without the bytes (for pages). null when none. */
+/** The live row for one source, without the bytes. null when none; throws when it cannot be read. */
 export async function findLiveFile(kind: AchFileKind, sourceId: string): Promise<AchFileRow | null> {
   if (!isSupabaseServiceConfigured) return null;
   const { data, error } = await createSupabaseAdminClient()
@@ -484,8 +484,8 @@ export async function findLiveFile(kind: AchFileKind, sourceId: string): Promise
     .eq("source_id", sourceId)
     .neq("status", "voided")
     .maybeSingle();
-  if (error || !data) return null;
-  return data as AchFileRow;
+  if (error) throw new Error(ledgerDbErrorMessage(error.message));
+  return (data as AchFileRow | null) ?? null;
 }
 
 /** The newest files first, without the bytes. tableReady false before 0273. */

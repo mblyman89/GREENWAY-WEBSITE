@@ -2957,13 +2957,13 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2956,6 Payroll,Calculation or rule file,new-hire-report-core.ts,src/lib/payroll/new-hire-report-core.ts,,Pass,Read through 12/25: 20-day deadline,,2026-12-25
 2957,6 Payroll,Calculation or rule file,offboarding-core.ts,src/lib/staffing/offboarding-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2958,6 Payroll,Calculation or rule file,pay-preview-core.ts,src/lib/payroll/pay-preview-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2959,6 Payroll,Calculation or rule file,pay-run-core.ts,src/lib/payroll/pay-run-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-141,2026-12-25
+2959,6 Payroll,Calculation or rule file,pay-run-core.ts,src/lib/payroll/pay-run-core.ts,,Fixed,"Read through 12/25, calculations and reads followed; fixed in PR #2058",GW-141,2026-12-25
 2960,6 Payroll,Calculation or rule file,pay-run-persist-core.ts,src/lib/payroll/pay-run-persist-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-144,2026-12-25
 2961,6 Payroll,Calculation or rule file,pay-run-ui-core.ts,src/lib/payroll/pay-run-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2962,6 Payroll,Calculation or rule file,pay-schedule-core.ts,src/lib/payroll/pay-schedule-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2963,6 Payroll,Calculation or rule file,payroll-core.ts,src/lib/payroll/payroll-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2964,6 Payroll,Calculation or rule file,payroll-deposit-schedule-core.ts,src/lib/payroll/payroll-deposit-schedule-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2965,6 Payroll,Calculation or rule file,payroll-guardrails-core.ts,src/lib/payroll/payroll-guardrails-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-142,2026-12-25
+2965,6 Payroll,Calculation or rule file,payroll-guardrails-core.ts,src/lib/payroll/payroll-guardrails-core.ts,,Fixed,"Read through 12/25, calculations and reads followed; fixed in PR #2058",GW-142,2026-12-25
 2966,6 Payroll,Calculation or rule file,payroll-onboarding-core.ts,src/lib/payroll/payroll-onboarding-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2967,6 Payroll,Calculation or rule file,payroll-onboarding-ui-core.ts,src/lib/payroll/payroll-onboarding-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2968,6 Payroll,Calculation or rule file,payroll-payee-core.ts,src/lib/payroll/payroll-payee-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3161,12 +3161,12 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3160,6 Payroll,Supporting code file,sick-leave-mentor.ts,src/lib/payroll/sick-leave-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3161,6 Payroll,Supporting code file,sick-leave-store.ts,src/lib/payroll/sick-leave-store.ts,,Finding,Read for its finding,GW-071,2026-12-24
 3162,6 Payroll,Supporting code file,store.ts,src/lib/staffing/store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3163,6 Payroll,Supporting code file,time-card-store.ts,src/lib/payroll/time-card-store.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-148,2026-12-25
+3163,6 Payroll,Supporting code file,time-card-store.ts,src/lib/payroll/time-card-store.ts,,Fixed,"Read through 12/25, calculations and reads followed; fixed in PR #2058",GW-148,2026-12-25
 3164,6 Payroll,Supporting code file,time.ts,src/lib/staffing/time.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3165,6 Payroll,Supporting code file,timesheet-authorities.ts,src/lib/payroll/timesheet-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3166,6 Payroll,Supporting code file,timesheet-mentor-gates.ts,src/lib/payroll/timesheet-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3167,6 Payroll,Supporting code file,timesheet-mentor.ts,src/lib/payroll/timesheet-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3168,6 Payroll,Supporting code file,timesheet-store.ts,src/lib/payroll/timesheet-store.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-148,2026-12-25
+3168,6 Payroll,Supporting code file,timesheet-store.ts,src/lib/payroll/timesheet-store.ts,,Fixed,"Read through 12/25, calculations and reads followed; fixed in PR #2058",GW-148,2026-12-25
 3169,6 Payroll,Supporting code file,tips-store.ts,src/lib/staffing/tips-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3170,6 Payroll,Supporting code file,wa-compare-store.ts,src/lib/payroll/wa-compare-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3171,6 Payroll,Supporting code file,wa-quarterly-authorities.ts,src/lib/payroll/wa-quarterly-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24

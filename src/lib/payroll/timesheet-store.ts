@@ -50,7 +50,6 @@ import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { tooEarlyToApprove } from "./pay-run-checks-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { isMissingColumn } from "@/lib/payments/payee-banking-store";
 import { dayBreakFlags, type BreakPunch, type DayBreakFlag } from "@/lib/staffing/break-clock-core";
 
 import {
@@ -485,23 +484,23 @@ export async function computeTimesheetForPeriod(
     punchesByEmployee.set(row.employee_id, list);
   }
 
-  // D211 — break reasons for the meal checks. A separate read so the pay read
-  // above never depends on migration 0348; before 0348 every break counts as Other.
+  // D211: break reasons for the meal checks (migration 0348).
   const breakReasonById = new Map<string, string | null>();
   {
-    const { data: brData, error: brErr } = await admin
-      .from("time_punches")
-      .select("id, break_reason")
-      .eq("punch_kind", "break")
-      .gte("clock_in_at", pacificWallTimeToUtcISO(period.start_date, "start"))
-      .lt("clock_in_at", pacificWallTimeToUtcISO(nextDay(period.end_date), "start"));
-    if (!brErr) {
-      for (const r of (brData ?? []) as unknown as { id: string; break_reason: string | null }[]) {
-        breakReasonById.set(r.id, r.break_reason);
-      }
-    } else if (!isMissingColumn(brErr)) {
-      // Not fatal: the flags are advisory. Pay is computed from the read above.
-    }
+    const reasons = await readAll<{ id: string; break_reason: string | null }>("the break reasons", (from, to) =>
+      admin
+        .from("time_punches")
+        .select("id, break_reason")
+        .eq("punch_kind", "break")
+        .gte("clock_in_at", pacificWallTimeToUtcISO(period.start_date, "start"))
+        .lt("clock_in_at", pacificWallTimeToUtcISO(nextDay(period.end_date), "start"))
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    // GW-148: without the reasons every break reads as "not a lunch", so the
+    // meal warnings would be wrong. Stop and say so.
+    if (!reasons.ok) return { ok: false, code: "READ_FAILED", message: reasons.error };
+    for (const r of reasons.value) breakReasonById.set(r.id, r.break_reason);
   }
   const breakFlags = dayBreakFlags(
     punches.value
@@ -640,6 +639,7 @@ export async function loadTimesheetProgress(
 
   let selectedApproved: boolean | null = null;
   let punchProblems: number | null = null;
+  let punchCheckFailure: string | null = null;
   if (selectedPeriodId) {
     const sel = periodsRes.periods.find((p) => p.id === selectedPeriodId);
     if (sel) {
@@ -647,6 +647,8 @@ export async function loadTimesheetProgress(
       const computed = await computeTimesheetForPeriod(selectedPeriodId);
       if (computed.ok) {
         punchProblems = computed.sheets.reduce((s, x) => s + x.refusals.length, 0);
+      } else {
+        punchCheckFailure = computed.message;
       }
     }
   }
@@ -669,6 +671,7 @@ export async function loadTimesheetProgress(
     expectedPayPeriodCount: expected,
     selectedPeriodApproved: selectedApproved,
     punchProblemCount: punchProblems,
+    punchCheckFailure,
   };
 
   return { ok: true, progress: evaluateTimesheetSetup(facts), facts };

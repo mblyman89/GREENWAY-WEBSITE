@@ -2325,26 +2325,25 @@
     "id": "GW-142",
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
-    "title": "A holiday payday or a final check is refused by the bank file, with no way past it",
-    "status": "OPEN",
+    "title": "A holiday payday or a final check was refused by the bank file, with no way past it",
+    "status": "FIXED (PR #2058)",
     "anchors": [
       "src/lib/payroll/payroll-guardrails-core.ts#CADENCE_DAYS",
       "src/lib/payroll/payroll-guardrails-core.ts#evaluatePayrollGuardrails",
       "src/lib/payroll/payroll-store.ts#generatePayrollNacha"
     ],
-    "what": "The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.",
+    "what": "The bank file needed 14 full days between paydays, for the run and for each person, and nobody could override it. Paying a day early because of a bank holiday made 13. A final check a few days after a payday was refused too. It also demanded an uploaded Sage register even for a payroll this system worked out itself.",
     "why": "RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.",
     "proof": "Read 12/25: `gap < CADENCE_DAYS` is a block with `overridable: false`. 1/8/2027 is 15 days after 12/24/2026, so the first payday is not affected.",
     "fix": [
-      "Compare with the pay calendar: one payment per person per pay period, on that period's payday.",
-      "Let the owner release a final or corrected check with a written reason.",
-      "For a calculated run, the saved run is the source document."
+      "Two paydays that are both on the pay calendar may be as close as 10 days, so a holiday move passes. The same period twice, or an off-calendar payment, is still refused.",
+      "The owner can release a final or corrected check for up to 3 people by typing a reason. The reason is kept with the bank file.",
+      "A posted payroll this system calculated is its own source document. No Sage register is needed."
     ],
     "tests": [
-      "A Friday payday moved to Thursday passes.",
-      "The same period twice is still refused."
+      "`gw142-holiday-and-final-check.test.ts`: a Friday payday moved to Thursday passes; the same period twice is refused; an extra check needs a reason and 3 people or fewer."
     ],
-    "owner": "None now. If somebody leaves before this is built, pay the final check on paper."
+    "owner": "If somebody leaves, type the reason on the payroll page when it asks, then make the bank file."
   },
   {
     "id": "GW-143",
@@ -2461,22 +2460,23 @@
     "id": "GW-148",
     "severity": "LOW",
     "chapter": "21-payroll-audit.md",
-    "title": "Some payroll screens hide a read that failed, or leave out people who left",
-    "status": "OPEN",
+    "title": "Some payroll screens hid a read that failed, or left out people who left",
+    "status": "FIXED (PR #2058)",
     "anchors": [
       "src/lib/payroll/timesheet-store.ts#loadTimesheetProgress",
       "src/lib/payroll/time-card-store.ts",
       "src/app/admin/staffing/actions.ts"
     ],
-    "what": "The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.",
+    "what": "The timesheet progress panel hid a failed calculation. A failed read of a break reason was ignored. The time card page read active employees only and did not read in pages. The time clock treated a failed check for an open shift as no open shift, so it could have opened a second one. The bank file list treated a failed read as no file.",
     "why": "A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.",
     "proof": "Read 12/25.",
     "fix": [
-      "Say in words what could not be read. Include people who worked in the period. Read in pages."
+      "Each screen now says in words what it could not read. The clock refuses to punch until it can check for an open shift.",
+      "Time cards include people who left but worked in the period, and read in pages.",
+      "The search for a live bank file, and the list of payrolls, stop on a failed read."
     ],
     "tests": [
-      "A failed read shows a message, never an empty list.",
-      "Somebody who left mid-period has a time card."
+      "`gw148-failed-reads-say-so.test.ts`: a failed read never opens a second shift or looks like an empty list; somebody who left mid-period has a time card."
     ]
   }
 ]

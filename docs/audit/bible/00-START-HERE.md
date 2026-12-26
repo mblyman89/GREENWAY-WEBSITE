@@ -71,7 +71,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 13 | Card refunds, personal charges, checks, card refresh | GW-097, GW-098, GW-099, GW-048, GW-115 | Needed before the first card reconciliation |
 | 14 | Doors: reports, cron, forms, sign-in link, webhook key | GW-083, GW-084, GW-085, GW-086, GW-124, GW-125 | Hardening |
 | 15 | Job alarm and a restore test | GW-116, GW-055 | So a stop is noticed |
-| 16 | Payroll after the first payday: which runs count and how to void one (done), dated raises, holiday paydays and final checks, yearly exempt W-4 (done) | GW-143, GW-140, GW-142, GW-141, GW-147, GW-148 | GW-142 before the first holiday payday or final check |
+| 16 | Payroll after the first payday: which runs count and how to void one (done), holiday paydays and final checks (done), yearly exempt W-4 (done), failed reads (done), dated raises | GW-143, GW-142, GW-141, GW-148, GW-140, GW-147 | GW-140 before the first raise in the middle of a pay period |
 | 17 | Everything left | The table below | Batches |
 
 ## 5. The numbers that must match
@@ -139,12 +139,12 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
 | 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
-| 6 Payroll | 366 | 8 | 41 | 4 | 0 | 7 | 179 | 127 |
+| 6 Payroll | 366 | 8 | 37 | 8 | 0 | 7 | 179 | 127 |
 | 7 Taxes and returns | 121 | 4 | 19 | 1 | 0 | 3 | 44 | 50 |
 | 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,056 | 584 | 299 | 8 | 0 | 23 | 1,849 | 2,293 |
+| **All** | 5,056 | 584 | 295 | 12 | 0 | 23 | 1,849 | 2,293 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -237,7 +237,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-137 | A W-4 that could not be read stopped the headline but not the Post button | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-141 | A W-4 claiming exemption never ran out | [21](21-payroll-audit.md) | FIXED (PR #2058) |
-| 🟠 | GW-142 | A holiday payday or a final check is refused by the bank file, with no way past it | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-142 | A holiday payday or a final check was refused by the bank file, with no way past it | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-144 | The bank file screen could change what a calculated paycheck comes to | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-145 | The Washington quarterly return charged WA Cares on people the state has exempted | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-146 | The Paid Leave upload stopped reporting wages above the Social Security limit | [21](21-payroll-audit.md) | FIXED (PR #2057) |
@@ -262,7 +262,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-121 | Crypto prices are never saved | [25](25-jobs-and-operations.md) | OPEN |
 | 🟡 | GW-125 | The Leafly webhook key is stored without encryption | [15](15-access.md) | OPEN |
 | 🟡 | GW-147 | Form 941 has no line for the extra Medicare tax on pay over $200,000 | [21](21-payroll-audit.md) | OPEN |
-| 🟡 | GW-148 | Some payroll screens hide a read that failed, or leave out people who left | [21](21-payroll-audit.md) | OPEN |
+| 🟡 | GW-148 | Some payroll screens hid a read that failed, or left out people who left | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🔵 | GW-077 | The completion check does not look at lab results | [17](17-sales-to-ledger.md) | OPEN |
 | 🔵 | GW-086 | A deactivated owner email could become owner again by itself | [15](15-access.md) | OPEN |
 | 🔵 | GW-112 | The duplicate check for offline voids looks at a column that does not exist | [17](17-sales-to-ledger.md) | OPEN |

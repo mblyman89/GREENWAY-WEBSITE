@@ -194,8 +194,12 @@ export default async function PayrollRunPage({
         readOnly={readOnly}
       />
 
-      {/* Source document — required before a file can be generated. */}
-      {run.status === "draft" ? (
+      {/* Source document: needed for a payroll typed by hand. A posted Pay Run is its own (GW-142). */}
+      {run.status === "draft" && guard?.isPayRun ? (
+        <p className="rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-4 py-3 text-sm text-[var(--admin-text)]">
+          This payroll came from the Pay Run and is posted in the books, so there is nothing to upload.
+        </p>
+      ) : run.status === "draft" ? (
         <PayrollSourceDocPanel
           runId={id}
           hasDocument={!!run.source_document_id}
@@ -210,6 +214,7 @@ export default async function PayrollRunPage({
           findings={report.findings}
           hasHardBlock={report.hasHardBlock}
           hasWarnings={report.hasWarnings}
+          canBeExtraCheck={report.canBeExtraCheck}
           settingsComplete={originatorReady}
           generateAction={generateRunAction}
         />
@@ -237,7 +242,7 @@ export default async function PayrollRunPage({
 
         <span className="text-xs text-[var(--admin-text-faint)]">
           {run.status === "draft"
-            ? "Attach the payroll source document, clear the guardrails, then generate the file. Generating locks the run."
+            ? "Clear the guardrails, then generate the file. Generating locks the run."
             : run.status === "void"
               ? "This payroll is void. It is kept here as a record and counts nowhere."
               : "This run is locked. Download the file above, or the file has already been submitted."}

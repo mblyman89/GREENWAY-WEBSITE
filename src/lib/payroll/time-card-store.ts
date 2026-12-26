@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pacificDayKey, pacificParts, pacificToday, pacificWallTimeToUtcISO, addPacificDays } from "@/lib/reports/timezone";
@@ -74,12 +75,11 @@ export async function loadTimeCards(periodId: string, admin: Admin = createSupab
   const hi = pacificWallTimeToUtcISO(addPacificDays(period.end_date, 1), "start");
 
   const [emps, pay, cp] = await Promise.all([
-    admin.from("employees").select("id, full_name").eq("active", true).order("full_name", { ascending: true }),
+    admin.from("employees").select("id, full_name, active").order("full_name", { ascending: true }),
     admin.from("employee_pay").select("employee_id, basis, hourly_rate_milli_cents").eq("is_current", true),
     admin.from("company_profile").select("workweek_starts_on").eq("id", true).maybeSingle(),
   ]);
   for (const r of [emps, pay, cp]) if (r.error) throw new Error(`Time cards could not be read: ${short(r.error)}`);
-  const people = (emps.data ?? []) as { id: string; full_name: string }[];
   const rateBy = new Map(
     ((pay.data ?? []) as { employee_id: string; basis: string; hourly_rate_milli_cents: number | null }[]).map((p) => [
       p.employee_id,
@@ -89,28 +89,21 @@ export async function loadTimeCards(periodId: string, admin: Admin = createSupab
   const wsRaw = (cp.data as { workweek_starts_on?: number | null } | null)?.workweek_starts_on;
   const workweekStartsOn = typeof wsRaw === "number" && wsRaw >= 0 && wsRaw <= 6 ? (wsRaw as WeekdayIndex) : null;
 
-  // Punches - with break_reason when migration 0348 is applied, without it otherwise.
-  let rows: PunchRow[];
-  {
-    const full = await admin
+  const punchRead = await readAll<PunchRow>("the time punches", (from, to) =>
+    admin
       .from("time_punches")
       .select("id, employee_id, punch_kind, clock_in_at, clock_out_at, source, notes, break_reason")
       .gte("clock_in_at", lo)
       .lt("clock_in_at", hi)
-      .order("clock_in_at", { ascending: true });
-    if (full.error) {
-      const basic = await admin
-        .from("time_punches")
-        .select("id, employee_id, punch_kind, clock_in_at, clock_out_at, source, notes")
-        .gte("clock_in_at", lo)
-        .lt("clock_in_at", hi)
-        .order("clock_in_at", { ascending: true });
-      if (basic.error) throw new Error(`Time punches could not be read: ${short(basic.error)}`);
-      rows = (basic.data ?? []) as PunchRow[];
-    } else {
-      rows = (full.data ?? []) as PunchRow[];
-    }
-  }
+      .order("clock_in_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  if (!punchRead.ok) throw new Error(punchRead.error);
+  const rows = punchRead.value;
+  // GW-148: somebody who left during the period is still paid for it, so they have a card.
+  const worked = new Set(rows.map((r) => r.employee_id));
+  const people = ((emps.data ?? []) as { id: string; full_name: string; active: boolean }[]).filter((e) => e.active || worked.has(e.id));
   const punches: CardPunch[] = rows
     .filter((r) => r.clock_in_at)
     .map((r) => ({

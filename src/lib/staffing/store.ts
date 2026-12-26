@@ -277,19 +277,29 @@ export async function openWorkPunch(employeeId: string): Promise<TimePunch | nul
   return rows[0] ?? null;
 }
 
-/** D211: the employee's open punch of EITHER kind (work or break), newest first. */
+/** D211: the employee's open punch of EITHER kind (work or break), newest first. For screens. */
 export async function openPunchAny(employeeId: string): Promise<TimePunch | null> {
-  if (!isSupabaseServiceConfigured) return null;
+  const read = await readOpenPunch(employeeId);
+  return read.ok ? read.punch : null;
+}
+
+/**
+ * GW-148: the same read for the clock itself. A failed read must not look like
+ * "not clocked in": the next tap would open a second shift beside the first.
+ */
+export async function readOpenPunch(employeeId: string): Promise<{ ok: true; punch: TimePunch | null } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: true, punch: null };
   const admin = createSupabaseAdminClient();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("time_punches")
     .select("*")
     .eq("employee_id", employeeId)
     .is("clock_out_at", null)
     .order("clock_in_at", { ascending: false })
     .limit(1);
+  if (error) return { ok: false, error: `The time clock could not be read, so nothing was changed: ${error.message}. Try again.` };
   const rows = (data as TimePunch[] | null) ?? [];
-  return rows[0] ?? null;
+  return { ok: true, punch: rows[0] ?? null };
 }
 
 /** D211: everyone out on a break right now (an open break punch each). */
@@ -384,7 +394,9 @@ export async function startBreak(employeeId: string, req: BreakRequest, source: 
   const admin = createSupabaseAdminClient();
   const emp = await getEmployee(employeeId);
   if (!emp || !emp.active) return { ok: false, error: "Employee not found or inactive." };
-  const open = await openPunchAny(employeeId);
+  const now = await readOpenPunch(employeeId);
+  if (!now.ok) return now;
+  const open = now.punch;
   if (!open) return { ok: false, error: "Not clocked in, so there is no shift to take a break from. Clock in first." };
   if (open.punch_kind === "break") return { ok: false, error: "Already on a break. Tap Back from break first." };
 
@@ -431,7 +443,9 @@ export async function startBreak(employeeId: string, req: BreakRequest, source: 
 export async function endBreak(employeeId: string, source: ClockSource): Promise<ClockResult> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not configured." };
   const admin = createSupabaseAdminClient();
-  const open = await openPunchAny(employeeId);
+  const now = await readOpenPunch(employeeId);
+  if (!now.ok) return now;
+  const open = now.punch;
   if (!open || open.punch_kind !== "break") return { ok: false, error: "Not on a break." };
   const nowISO = new Date().toISOString();
   const { data: work, error: workErr } = await admin
@@ -469,7 +483,9 @@ export async function toggleClock(
   const emp = await getEmployee(employeeId);
   if (!emp || !emp.active) return { ok: false, error: "Employee not found or inactive." };
 
-  const open = await openPunchAny(employeeId);
+  const now = await readOpenPunch(employeeId);
+  if (!now.ok) return now;
+  const open = now.punch;
   const nowISO = new Date().toISOString();
 
   // D211: a plain toggle while on a break means "I'm back".
@@ -776,11 +792,12 @@ export async function listPunchesForDayAll(businessDay: string): Promise<PunchWi
 }
 
 /** Fetch a single punch by id (for edit forms / validation). */
-export async function getPunch(id: string): Promise<TimePunch | null> {
-  if (!isSupabaseServiceConfigured) return null;
+export async function getPunch(id: string): Promise<{ ok: true; punch: TimePunch } | { ok: false; error: string }> {
+  if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not configured." };
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("time_punches").select("*").eq("id", id).maybeSingle();
-  return (data as TimePunch | null) ?? null;
+  const { data, error } = await admin.from("time_punches").select("*").eq("id", id).maybeSingle();
+  if (error) return { ok: false, error: `The punch could not be read, so nothing was changed: ${error.message}. Try again.` };
+  return data ? { ok: true, punch: data as TimePunch } : { ok: false, error: "Punch not found." };
 }
 
 type PunchWrite = { clock_in_at: string; clock_out_at: string | null; notes: string };
