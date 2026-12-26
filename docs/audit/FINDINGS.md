@@ -1285,7 +1285,7 @@
 - **What:** The doors to book the LIQ-1295 payment, the DOR payment and the B&O accrual exist and are correct, but none has been used. The November LIQ-1295 has no payment confirmation number, and the door waits for one.
 - **Why it matters:** The balance sheet shows every dollar of excise and sales tax since 11/1 as still owed, even after it is paid.
 - **Recommendation:** No code change needed to use the doors. Enter the confirmation numbers and book them. Add a Books Health line: 'a filed return has no payment entry' after 5 days.
-- **Status:** OPEN
+- **Status:** FIXED (PR #2078): Books Health names every excise and DOR payment due more than 5 days ago with no entry
 
 ### GW-110 — Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date
 - **Where:** `src/lib/compliance/ccrs-week-store.ts:35` · `on_time`; `src/lib/compliance/ccrs-late-weeks-core.ts`. Fix card: `bible/24-ccrs-audit.md`.

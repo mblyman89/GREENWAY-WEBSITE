@@ -33,6 +33,7 @@ function green(): BooksHealthFacts {
     payrollRates: { payday: "2027-01-08", missing: [], note: null },
     payRuns: { nextPayday: "2027-01-08", missing: [] },
     payrollPayments: { late: [], due: [] },
+    salesTaxPayments: [],
     openMonths: [],
     cashOnHand: { vaultCents: 100_000, safeCountCents: 100_000, unsealedBagCents: 0, bagsToSeal: 0, oldestBag: null, atm: null },
   };
@@ -45,7 +46,7 @@ describe("BA-10 Books Health core", () => {
     expect(r.overall).toBe("ok");
     expect(r.criticalCount + r.warningCount + r.unknownCount).toBe(0);
     for (const c of r.checks) expect(c.steps).toEqual([]);
-    expect(r.checks.length).toBe(25); // BA-15 added 7, then GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
+    expect(r.checks.length).toBe(26); // BA-15 added 7, then GW-108 tax payments, GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
   });
 
   it("every check that is not green has numbered steps and at least one link to a books/admin screen", () => {

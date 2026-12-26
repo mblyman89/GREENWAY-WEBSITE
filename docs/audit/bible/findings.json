@@ -1588,7 +1588,7 @@
     "severity": "MODERATE",
     "chapter": "22-taxes.md",
     "title": "No tax payment has ever been booked, so the tax liability only grows",
-    "status": "OPEN",
+    "status": "FIXED (PR #2078): Books Health names every excise and DOR payment due more than 5 days ago with no entry",
     "anchors": [
       "src/lib/accounting/excise-remit-service.ts",
       "src/lib/accounting/wa-dor-service.ts#fileDorPayment",
@@ -1602,7 +1602,7 @@
       "Add a Books Health line: 'a filed return has no payment entry' after 5 days."
     ],
     "tests": [],
-    "owner": "Enter the check number on the November LIQ-1295. Record the DOR payment when it clears."
+    "owner": "Enter the check number on the November LIQ-1295. Record the October and November DOR payments on WA taxes."
   },
   {
     "id": "GW-109",

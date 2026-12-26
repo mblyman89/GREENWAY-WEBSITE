@@ -13,6 +13,7 @@ import "server-only";
 
 import { readSoldNotReported } from "@/lib/compliance/ccrs-completeness-store";
 import { getWeeklyOverview } from "@/lib/compliance/ccrs-week-store";
+import { dorDueDate, liqDueDate } from "@/lib/compliance/taxes-owed-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
 import { readRefundDaysWithoutEntry } from "@/lib/accounting/refund-catch-up-service";
@@ -36,7 +37,7 @@ import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { tillCloseSourceRef } from "@/lib/registers/drawer-posting-service";
 import { chunkedIn } from "@/lib/supabase/chunked-in";
 import {
-  buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS,
+  buildBooksHealth, CLOSE_AFTER_DAYS, DRAWER_RECONCILE_DAYS, taxPaymentsMissing,
   type BooksHealthFacts, type BooksHealthReport, type CashOnHand, type DrawerRef, type PaymentDue, type TbRow, type Unread,
 } from "./books-health-core";
 
@@ -356,6 +357,14 @@ async function readReversedOpen(db: Admin): Promise<{ examples: string[]; count:
   return { count: open.size, examples: [...open.values()].slice(0, 3).map((r) => `#${r.journal_no ?? "?"} ${r.memo}`.slice(0, 70)) };
 }
 
+/** GW-108. Which tax payments the books have, by the return they paid. */
+async function readSalesTaxPayments(db: Admin, booksStart: string, todayIso: string) {
+  const rows = await allRows<{ source_ref: string }>((a, b) =>
+    db.from("gl_journals").select("source_ref").in("status", ["draft", "posted"]).or("source_ref.like.excise-remit:%,source_ref.like.dor-remit:%").order("id").range(a, b),
+  );
+  return taxPaymentsMissing({ todayIso, booksStart, refs: rows.map((r) => r.source_ref), liqDue: liqDueDate, dorDue: dorDueDate });
+}
+
 export async function getBooksHealth(): Promise<BooksHealthReport> {
   const db = createSupabaseAdminClient();
   const todayIso = pacificToday();
@@ -373,7 +382,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps, salesTaxPayments] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -386,6 +395,8 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readReversedOpen(db)),
     safe(() => readCashOnHand(db, trialBalance, todayIso)),
     safe(() => readRefundDaysWithoutEntry(db, todayIso)),
+    // An unread start date must not be replaced by a guess here.
+    "error" in conversion ? Promise.resolve(conversion) : safe(() => readSalesTaxPayments(db, since, todayIso)),
   ]);
 
   const facts: BooksHealthFacts = {
@@ -427,6 +438,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     payrollRates,
     payRuns: "error" in payrollMoney ? payrollMoney : payrollMoney.payRuns,
     payrollPayments: "error" in payrollMoney ? payrollMoney : payrollMoney.payrollPayments,
+    salesTaxPayments,
     openMonths,
     cashOnHand,
   };
