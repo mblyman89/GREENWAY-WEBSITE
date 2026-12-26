@@ -122,6 +122,7 @@ export function explainRelationError(message: string): string | null {
  * allowed to edit .github/workflows.
  */
 export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] = [
+  { file: "scripts/recon/tip-switch-0400-pg-check.sql", mustPrint: "TIP SWITCH 0400 CHECK PASSED" }, // GW-154 tip switch (server only, never edited, starts off)
   { file: "scripts/recon/tax-records-0399-pg-check.sql", mustPrint: "TAX RECORDS 0399 CHECK PASSED" }, // TAX-1 past tax records (server only, never deleted, private bucket)
   { file: "scripts/recon/entry-attachments-0393-pg-check.sql", mustPrint: "ENTRY ATTACHMENTS 0393 CHECK PASSED" }, // GAPS-1 C receipts on entries (service role only, never deleted, private bucket)
   { file: "scripts/recon/pairs-and-card-matching-0396-pg-check.sql", mustPrint: "PAIRS AND CARD MATCHING 0396 CHECK PASSED" }, // GW-114 GW-113

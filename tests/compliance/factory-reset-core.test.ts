@@ -1386,7 +1386,8 @@ describe("D-65 — the connections survive the reset", () => {
     // GAPS-1 C: +1 KEEP gl_entry_attachments (0393; receipts, no FK to wiped data).
     // GW-102: +1 KEEP pay_extra_lines (0397; bonuses and holiday pay, no FK to wiped data).
     // TAX-1: +2 KEEP tax_record_files, tax_record_figures (0399; past returns, no FK to wiped data).
-    expect(plan.keep.length).toBe(247);
+    // GW-154: +1 KEEP payroll_tip_switch (0400; no FKs).
+    expect(plan.keep.length).toBe(248);
     expect(plan.wipe.length).toBe(139);
   });
 
