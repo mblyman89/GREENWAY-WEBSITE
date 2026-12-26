@@ -1651,9 +1651,9 @@
     "severity": "LOW",
     "chapter": "17-sales-to-ledger.md",
     "title": "The website price estimator shows medical prices when its settings cannot be read",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
-      "src/app/api/estimator/route.ts#endorsed: true"
+      "src/app/api/estimator/route.ts#endorsed: false, exciseActive: false"
     ],
     "what": "If the settings read fails, the fallback says the store IS medically endorsed and the excise exemption is active. The normal path says the opposite, correctly.",
     "why": "The store is not endorsed. A customer could be shown a price without excise that the store cannot give.",
@@ -1960,7 +1960,7 @@
     "severity": "LOW",
     "chapter": "15-access.md",
     "title": "The Leafly webhook key is stored without encryption",
-    "status": "OPEN",
+    "status": "FIXED 12/25 (owner: press Save once on Integrations)",
     "anchors": [
       "src/lib/integrations/integration-credentials-store.ts#SECRET_COLUMNS"
     ],
@@ -1968,7 +1968,7 @@
     "why": "That key proves an online order really came from Leafly. Anyone who can read the row could forge orders. An admin login can read the row.",
     "proof": "Read live 12/25, first letters only: the menu key begins with the encryption mark, the webhook key does not. The list in code has five columns and leaves this one out.",
     "fix": [
-      "Add `leafly_hmac_key` to `SECRET_COLUMNS`. Reading already accepts both forms.",
+      "Done: `leafly_hmac_key` and `leafly_order_integration_key` are in `SECRET_COLUMNS`. Reading accepts both forms.",
       "Save the integrations page once so the stored value is encrypted.",
       "Add a test that every key column in the row type is either in the list or named as not secret."
     ],

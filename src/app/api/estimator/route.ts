@@ -71,7 +71,9 @@ export async function POST(request: Request) {
     // Fail SOFT with defaults — the estimator hides itself rather than erroring.
     const context: EstimatorContext = {
       loyalty: DEFAULT_ESTIMATOR_LOYALTY,
-      medical: { endorsed: true, exciseActive: true },
+      // GW-111: unread settings are not a yes. The store is not endorsed, and a
+      // price without excise is only shown when the settings were really read.
+      medical: { endorsed: false, exciseActive: false },
       registry: {},
     };
     return NextResponse.json({ ok: true, context, fallback: true });

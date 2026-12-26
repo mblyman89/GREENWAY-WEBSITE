@@ -37,7 +37,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 | Public forms are limited | No limiter in code | code search | **Finding** GW-085 |
 | Active staff logins are expected people | 2 owners, 1 admin, 3 managers, 1 content editor, 1 inactive readonly; 8 logins, 0 without a profile | `s2_staff` | Pass |
 | Sign-in links stay on our site | All crafted forms go to the default page | same-site-path-core.ts | Fixed GW-124 |
-| Integration keys are encrypted | One of the stored keys is not | live, first letters only | **Finding** GW-125 |
+| Integration keys are encrypted | One stored key was not; fixed in code 12/25, press Save once | live, first letters only | **Finding** GW-125 |
 | Changes leave a trail | 104,898 audit rows; 32,063 have no person because the system made them | `s2_hist` | Partly |
 
 ## 4. What is right (do not break it)
@@ -174,7 +174,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🟡 GW-125: The Leafly webhook key is stored without encryption
 
-**Status:** OPEN
+**Status:** FIXED 12/25 (owner: press Save once on Integrations)
 
 **Anchors**
 
@@ -188,7 +188,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Fix**
 
-1. Add `leafly_hmac_key` to `SECRET_COLUMNS`. Reading already accepts both forms.
+1. Done: `leafly_hmac_key` and `leafly_order_integration_key` are in `SECRET_COLUMNS`. Reading accepts both forms.
 2. Save the integrations page once so the stored value is encrypted.
 3. Add a test that every key column in the row type is either in the list or named as not secret.
 

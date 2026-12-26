@@ -1864,11 +1864,11 @@
 - **Status:** OPEN
 
 ### GW-111 — The website price estimator shows medical prices when its settings cannot be read
-- **Where:** `src/app/api/estimator/route.ts:74` · `endorsed: true`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/app/api/estimator/route.ts:76` · `endorsed: false, exciseActive: false`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** If the settings read fails, the fallback says the store IS medically endorsed and the excise exemption is active. The normal path says the opposite, correctly.
 - **Why it matters:** The store is not endorsed. A customer could be shown a price without excise that the store cannot give.
 - **Recommendation:** Set both fallback values to false.
-- **Status:** OPEN
+- **Status:** FIXED 12/25
 
 ### GW-114 — One half of an entry between two companies can be approved without the other
 - **Where:** `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `gl_submit_intercompany_pair` (database); `src/app/admin/books/drafts/actions.ts:80` · `postDraftAction`; `src/app/admin/books/drafts/actions.ts:39` · `bulkPostDraftsAction`. Fix card: `bible/23-ledger-and-reports.md`.
@@ -1916,8 +1916,8 @@
 - **Where:** `src/lib/integrations/integration-credentials-store.ts:45` · `SECRET_COLUMNS`. Fix card: `bible/15-access.md`.
 - **What:** The other integration keys are encrypted in the database. `leafly_hmac_key` was added later (migration 0225) and was never added to the list of secret columns.
 - **Why it matters:** That key proves an online order really came from Leafly. Anyone who can read the row could forge orders. An admin login can read the row.
-- **Recommendation:** Add `leafly_hmac_key` to `SECRET_COLUMNS`. Reading already accepts both forms. Save the integrations page once so the stored value is encrypted. Add a test that every key column in the row type is either in the list or named as not secret.
-- **Status:** OPEN
+- **Recommendation:** Done: `leafly_hmac_key` and `leafly_order_integration_key` are in `SECRET_COLUMNS`. Reading accepts both forms. Save the integrations page once so the stored value is encrypted. Add a test that every key column in the row type is either in the list or named as not secret.
+- **Status:** FIXED 12/25 (owner: press Save once on Integrations)
 
 ### GW-147 — Form 941 has no line for the extra Medicare tax on pay over $200,000
 - **Where:** `src/lib/payroll/form-941-core.ts:286` · `fractionsOfCents`; `src/lib/payroll/form-941-store.ts`. Fix card: `bible/21-payroll-audit.md`.
