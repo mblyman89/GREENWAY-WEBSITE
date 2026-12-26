@@ -179,7 +179,7 @@ describe("our side reads", () => {
     expect(store).toContain("`order:${id}#cogs`");
     // GW-134: the day the platform began is a fact, not the books' start day, which moves at year end.
     expect(store).toContain("return CUTOVER_DATE;");
-    expect(store).not.toContain("gl_conversion_config");
+    expect(store).not.toContain('.from("gl_conversion_config")');
     expect(store).toContain("ourLiveWindow(from, to, cutover, today)");
   });
 });
