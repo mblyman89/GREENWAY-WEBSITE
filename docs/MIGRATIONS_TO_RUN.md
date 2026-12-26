@@ -4642,3 +4642,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows two rows, both `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0406_shop_card_payments.rollback.sql` takes it off the list. It refuses if a card payment is already recorded.
+
+## GW-105 — 0407 — Did you get your 30-minute meal?
+
+**Why:** almost nobody clocks a lunch, and there was no record of whether they got one. Now a clock-out after more than 5 hours with no lunch asks, and keeps the answer on the punch.
+
+1. Run `supabase/migrations/0407_meal_answers.sql`.
+
+**Verify:** the last result shows two rows, both `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0407_meal_answers.rollback.sql` removes the answers. Export them first.

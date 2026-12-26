@@ -308,6 +308,7 @@ import type { PosCardCapture } from "@/lib/pos/medical-pos-core";
 import { pacificDayKey } from "@/lib/reports/timezone";
 import { PriceLookupScreen, SaleFlow, type PosMemberHit } from "./SaleFlow";
 import { RegisterBreakModal } from "./RegisterBreakModal";
+import { RegisterLunchDue, RegisterMealQuestion } from "./RegisterMeal";
 import { breakReasonLabel, type BreakRequest } from "@/lib/staffing/break-clock-core";
 import { parseProductDetailsResponse, type ProductDetailsFn } from "@/lib/pos/product-detail-view-core";
 // D170 O11 — lot details saved on the iPad so the info card works offline.
@@ -422,6 +423,8 @@ type UnlockedEmployee = {
    */
   onBreak?: boolean;
   breakReason?: string | null;
+  /** GW-105 — when to say a lunch is due. */
+  mealWarnAt?: string | null;
   /** Slice 6 — SAW username ONLY (shown at the medical-verify step). May be null. */
   sawUsername?: string | null;
   /**
@@ -501,6 +504,8 @@ export function RegisterShell({
   const [breakOpen, setBreakOpen] = useState(false);
   const [breakBusy, setBreakBusy] = useState(false);
   const [breakError, setBreakError] = useState<string | null>(null);
+  // GW-105 — the server asked about the meal; `send` clocks out with the answer.
+  const [mealAsk, setMealAsk] = useState<{ send: (answer: "yes" | "no") => void } | null>(null);
   const [drawer, setDrawer] = useState<DrawerInfo>(null);
   const [queue, setQueue] = useState<QueuedPosEvent[]>([]);
   const [rejected, setRejected] = useState<QueuedPosEvent[]>([]);
@@ -3196,7 +3201,7 @@ export function RegisterShell({
           // enforced by the server (toggleClock); its words are shown here,
           // never hidden in the sync queue. Only a network failure falls back
           // to the offline queue.
-          void (async () => {
+          const send = async (meal: "yes" | "no" | null) => {
             let answered = false;
             try {
               const res = await posFetch("/api/pos/clock", {
@@ -3206,16 +3211,16 @@ export function RegisterShell({
                   "x-pos-device-id": creds.deviceId,
                   "x-pos-device-key": creds.deviceKey,
                 },
-                body: JSON.stringify({ employeeId: employee.id, intent }),
+                body: JSON.stringify({ employeeId: employee.id, intent, meal }),
               });
               const b = (await res.json().catch(() => null)) as
-                | { ok?: boolean; action?: "in" | "out" | "break_start" | "break_end"; at?: string | null; message?: string; error?: string; employee?: { clockedIn: boolean; onBreak?: boolean; breakReason?: string | null } }
+                | { ok?: boolean; action?: "in" | "out" | "break_start" | "break_end"; at?: string | null; message?: string; error?: string; needMeal?: boolean; mealWarnAt?: string | null; employee?: { clockedIn: boolean; onBreak?: boolean; breakReason?: string | null } }
                 | null;
               answered = b !== null;
               if (b?.ok && b.employee) {
                 setEmployee((cur) =>
                   cur && cur.id === employee.id
-                    ? { ...cur, clockedIn: b.employee!.clockedIn, onBreak: !!b.employee!.onBreak, breakReason: b.employee!.breakReason ?? null }
+                    ? { ...cur, clockedIn: b.employee!.clockedIn, onBreak: !!b.employee!.onBreak, breakReason: b.employee!.breakReason ?? null, mealWarnAt: b.mealWarnAt ?? null }
                     : cur,
                 );
                 void noteOfflineClock(employee.id, b.employee.clockedIn);
@@ -3224,6 +3229,10 @@ export function RegisterShell({
                     ? punchSuccessMessage(employee.fullName, b.action, b.at)
                     : (b.message ?? "Done."),
                 );
+                return;
+              }
+              if (b?.needMeal) {
+                setMealAsk({ send: (answer) => void send(answer) });
                 return;
               }
               if (answered) {
@@ -3245,9 +3254,19 @@ export function RegisterShell({
               );
               void flush();
             }
-          })();
+          };
+          void send(null);
         }}
       />
+      {mealAsk ? (
+        <RegisterMealQuestion
+          onCancel={() => setMealAsk(null)}
+          onAnswer={(answer) => {
+            setMealAsk(null);
+            mealAsk.send(answer);
+          }}
+        />
+      ) : null}
       {/* D211 — clock out for lunch / other WITHOUT closing the drawer. The
           server records a break punch (no D84 guard); on success the register
           locks so nobody sells on the cashier's drawer while they are away.
@@ -3924,17 +3943,19 @@ function LockScreen({
   // D161 — offline clock: the PIN was checked on this iPad. The punch is
   // queued with an EXPLICIT intent (the replay asserts it, never toggles).
   const [offlineClockFor, setOfflineClockFor] = useState<{ rec: OfflineRecord; reason: OfflineReason } | null>(null);
-  const submitClock = async () => {
-    if (pin.length < 4 || busy) return;
+  // GW-105 — the PIN is held only while the meal question is on the screen.
+  const [mealPin, setMealPin] = useState<string | null>(null);
+  const submitClock = async (meal: "yes" | "no" | null = null, again: string | null = null) => {
+    if ((again ?? pin).length < 4 || busy) return;
     setBusy(true);
     setError(null);
     setClockNotice(null);
     setOfflineClockFor(null);
-    const typed = pin;
+    const typed = again ?? pin;
     try {
-      const r = await postPinRequest("/api/pos/clock", creds, { pin: typed });
+      const r = await postPinRequest("/api/pos/clock", creds, { pin: typed, meal });
       const b = r.body as
-        | { ok?: boolean; action?: "in" | "out" | "break_start" | "break_end"; at?: string | null; message?: string; error?: string; employee?: { fullName: string; clockedIn?: boolean }; offline?: unknown }
+        | { ok?: boolean; action?: "in" | "out" | "break_start" | "break_end"; at?: string | null; message?: string; error?: string; needMeal?: boolean; employee?: { fullName: string; clockedIn?: boolean }; offline?: unknown }
         | null;
       if (r.res && !offlineFallbackAllowed({ threw: false, status: r.res.status })) {
         setPin("");
@@ -3948,6 +3969,10 @@ function LockScreen({
           setClockNotice({ ok: true, text });
           onPunched(text);
           setMode("unlock");
+          return;
+        }
+        if (b?.needMeal) {
+          setMealPin(typed);
           return;
         }
         const who = b?.employee?.fullName ? `${b.employee.fullName}: ` : "";
@@ -4097,6 +4122,16 @@ function LockScreen({
           {clockNotice.ok ? "✅ " : "⚠️ "}
           {clockNotice.text} <span className="text-sm font-normal underline">ok</span>
         </button>
+      ) : null}
+      {mealPin ? (
+        <RegisterMealQuestion
+          onCancel={() => setMealPin(null)}
+          onAnswer={(answer) => {
+            const held = mealPin;
+            setMealPin(null);
+            void submitClock(answer, held);
+          }}
+        />
       ) : null}
       {offlineClockFor ? (
         <div role="dialog" aria-label="Offline clock" className="mb-4 w-full max-w-md rounded-2xl border-2 border-[var(--pos-warn)] bg-[var(--pos-warn-soft)] p-4 text-center">
@@ -4713,6 +4748,7 @@ function HomeScreen({
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 gap-6 p-6 lg:grid-cols-[1fr_330px]">
         <div className="flex flex-col">
+          {employee.clockedIn ? <RegisterLunchDue warnAt={employee.mealWarnAt} /> : null}
           {/* D181 — drop reminder. Tapping opens the Cash drop flow. */}
           {dropDue && drawer ? (
             <button

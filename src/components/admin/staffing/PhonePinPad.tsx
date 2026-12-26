@@ -8,15 +8,19 @@
  * works even without JS; the on-screen keypad just fills the hidden PIN field.
  */
 import { useState } from "react";
+import { MealAnswerField } from "./MealAnswerField";
 import { BREAK_NOTE_MAX, type BreakReason } from "@/lib/staffing/break-clock-core";
 
 export function PhonePinPad({
   action,
   breakOption = false,
+  askMeal = false,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   /** D211 — show "Lunch" / "Other" so a phone punch can be a break clock-out. */
   breakOption?: boolean;
+  /** GW-105 — the server asked about the meal; the next clock-out carries the answer. */
+  askMeal?: boolean;
 }) {
   const [pin, setPin] = useState("");
   const [breakReason, setBreakReason] = useState<BreakReason | "">("");
@@ -44,6 +48,13 @@ export function PhonePinPad({
           <input type="hidden" name="break_reason" value={breakReason} />
           <input type="hidden" name="break_note" value={breakNote} />
         </>
+      ) : null}
+
+      {askMeal ? (
+        <div className="mb-6 space-y-2">
+          <p className="text-sm text-[var(--admin-text)]">You are still clocked in. You worked more than 5 hours with no lunch on the clock. Answer, then enter your PIN again.</p>
+          <MealAnswerField />
+        </div>
       ) : null}
 
       {/* PIN display dots */}

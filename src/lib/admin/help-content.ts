@@ -290,7 +290,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         q: "Where do I see breaks and meal-break checks?",
-        a: "Time Clock, the phone clock, Register Activity and the dashboard list who is On break now. Hours shows each break with its reason and lets a manager add a Break punch. Reports \u2192 Employees (and its export) shows lunch and other break minutes per person and the meal-break checks: more than 5 hours without a lunch, a lunch under 30 minutes, a lunch after the 5th hour, a short Other break, or a break never ended (WAC 296-126-092). Timesheets in Books show the same checks beside the payroll numbers. They are reminders only; fix a punch on Hours with a reason. Break time is unpaid. A person who asked to work through lunch is left out of the no-lunch checks.",
+        a: "Time Clock, the phone clock, Register Activity and the dashboard list who is On break now. Hours shows each break with its reason and lets a manager add a Break punch. Reports \u2192 Employees (and its export) shows lunch and other break minutes per person and the meal-break checks: more than 5 hours without a lunch, a lunch under 30 minutes, a lunch after the 5th hour, a short Other break, or a break never ended (WAC 296-126-092). Timesheets in Books show the same checks beside the payroll numbers. They are reminders only; fix a punch on Hours with a reason. Break time is unpaid. A person who asked to work through lunch is left out of the no-lunch checks. Anyone else who worked more than 5 hours with no lunch must answer \"Did you get your 30-minute meal?\" to clock out. Yes clears the warning. No keeps it and says 30 more minutes of pay may be owed.",
         href: "/admin/reports/employees",
       },
       {

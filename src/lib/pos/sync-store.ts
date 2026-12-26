@@ -1709,7 +1709,7 @@ async function processPunch(
       return markException(admin, ledgerId, envelope.clientUuid, resolution.reason);
     case "clock_in":
     case "clock_out": {
-      const result = await toggleClock(envelope.employeeId, "register");
+      const result = await toggleClock(envelope.employeeId, "register", "not_asked");
       if (!result.ok) {
         return markException(admin, ledgerId, envelope.clientUuid, `Punch replay failed: ${result.error}`);
       }

@@ -287,8 +287,8 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/vendor-payment-service.ts:71` · `draftVendorPayment`
-- `src/lib/accounting/vendor-payment-service.ts:46` · `listVendorPaymentsForBooks`
+- `src/lib/accounting/vendor-payment-service.ts:74` · `draftVendorPayment`
+- `src/lib/accounting/vendor-payment-service.ts:50` · `listVendorPaymentsForBooks`
 
 **What happens.** The vendor payment door books payments made in the app. The store pays most vendors by check from Sage, so there is no payment record. The door also dates a payment by when it was typed, not by the check date.
 

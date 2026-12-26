@@ -281,8 +281,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`
 - `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`
 - `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`
-- `src/lib/staffing/store.ts:809` · `updatePunchTimes`
-- `src/lib/staffing/store.ts:846` · `createManualPunch`
+- `src/lib/staffing/store.ts:821` · `updatePunchTimes`
+- `src/lib/staffing/store.ts:858` · `createManualPunch`
 - `src/app/admin/staffing/actions.ts`
 
 **What happens.** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
@@ -589,7 +589,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-105: Long shifts show almost no meal breaks, and some punches are clearly wrong
 
-**Status:** PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open
+**Status:** FIXED (GW-105 slice): a clock-out after more than 5 hours with no lunch needs a yes or no, kept on the punch; the register and Time Clock say when lunch is due
 
 **Anchors**
 

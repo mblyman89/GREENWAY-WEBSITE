@@ -16,6 +16,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { authenticateDevice } from "@/lib/pos/sync-store";
+import { mealWarnTimes } from "@/lib/staffing/lunch-choice-store";
 import { getEmployeeByPin, openPunchAny, openDrawersOwnedBy } from "@/lib/staffing/store";
 import { clockOutBlockedMessage } from "@/lib/registers/shift-end-core";
 import { openSessionForRegister, getRegister } from "@/lib/registers/store";
@@ -140,6 +141,8 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
     after: { employeeId: employee.id, deviceId: auth.device.id, deviceName: auth.device.name, client },
   });
 
+  const mealWarnAt = openPunch?.punch_kind === "work" ? ((await mealWarnTimes([employee.id], new Date().toISOString())).get(employee.id) ?? null) : null;
+
   return NextResponse.json({
     employee: {
       id: employee.id,
@@ -149,6 +152,8 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
       // D211: out on a lunch / other break (not on the clock; the drawer stays theirs).
       onBreak: !!openPunch && openPunch.punch_kind === "break",
       breakReason: openPunch && openPunch.punch_kind === "break" ? (openPunch.break_reason ?? null) : null,
+      // GW-105: when to say a lunch is due.
+      mealWarnAt,
       // Slice 6: username ONLY, so the register can show the right SAW login at
       // the medical-verification step. Never a password.
       sawUsername: employee.saw_username ?? null,

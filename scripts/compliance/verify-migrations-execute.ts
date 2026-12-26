@@ -123,6 +123,7 @@ export function explainRelationError(message: string): string | null {
  */
 export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] = [
   { file: "scripts/recon/shop-card-0406-pg-check.sql", mustPrint: "SHOP CARD 0406 CHECK PASSED" }, // GW-053 pay a vendor with the shop card
+  { file: "scripts/recon/meal-answers-0407-pg-check.sql", mustPrint: "MEAL ANSWERS 0407 CHECK PASSED" }, // GW-105 the meal answer at clock-out
   { file: "scripts/recon/reconcile-0405-pg-check.sql", mustPrint: "RECONCILE 0405 CHECK PASSED" }, // GW-039 bank and card statements
   { file: "scripts/recon/sage-records-0404-pg-check.sql", mustPrint: "SAGE RECORDS 0404 CHECK PASSED" }, // the owner's Sage data as rows
   { file: "scripts/recon/year-end-step-0403-pg-check.sql", mustPrint: "YEAR END STEP 0403 CHECK PASSED" }, // GW-134 start the 2027 books clean

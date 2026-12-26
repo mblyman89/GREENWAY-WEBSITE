@@ -1514,7 +1514,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Long shifts show almost no meal breaks, and some punches are clearly wrong",
-    "status": "PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open",
+    "status": "FIXED (GW-105 slice): a clock-out after more than 5 hours with no lunch needs a yes or no, kept on the punch; the register and Time Clock say when lunch is due",
     "anchors": [
       "src/lib/payroll/timesheet-core.ts#computePeriodHours",
       "src/lib/payroll/timesheet-core.ts#LONGEST_PUNCH_MINUTES"
