@@ -38,7 +38,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 | Check | Result | Evidence | Verdict |
 |---|---|---|---|
-| **Tie-out 8.** Ledger = statement | Cannot be done yet: 0 of about 5,900 lines matched | `s6_lines`, `s6_rules` | **Finding** GW-039 |
+| **Tie-out 8.** Ledger = statement | Cannot be done yet: 0 of about 5,900 lines matched | `s6_lines`, `s6_rules` | Screen built 12/26 (PR pending). First real statement: 12/31/2026 |
 | Card payment 11/12 | $10,000.00 to 33000 and $6,507.66 to 41000, as the owner confirmed | `s6_citipay` | Pass |
 | Deposit clearing | Query asks for a column that does not exist | `s4_plaidcols`, code | **Finding** GW-080 |
 | Bills paid for the landholding company | Refused by design, no other door | `s6_out` | **Finding** GW-096 |
@@ -61,7 +61,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🔴 GW-039: No bank or card account has been reconciled
 
-**Status:** OPEN
+**Status:** PARTLY FIXED; the screen, the database and the Books Health check work. It closes when the 12/31/2026 statements are signed off
 
 **Anchors**
 
@@ -83,7 +83,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 - A complete test month reconciles to $0.00 with every kind of line in it.
 
-**Owner does.** Save every December statement as PDF. Do not start matching until the doors are fixed.
+**Owner does.** Save the 12/31/2026 statements for 6048, 6228 and card 7977. After the opening balance is posted, compare each one on Bank, Reconcile.
 
 ---
 
@@ -313,7 +313,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-113: Bank matching has a fixed start date and leaves out the credit card
 
-**Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
+**Status:** FIXED; card statements have a screen on Bank, Reconcile
 
 **Anchors**
 

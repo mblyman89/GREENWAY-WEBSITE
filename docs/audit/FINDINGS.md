@@ -125,7 +125,7 @@
 - **What:** Every feed line since 11/1 is unmatched, no rules exist, no opening balance is entered and no reconciliation has been started.
 - **Why it matters:** Until the bank agrees to the books, nothing else in the books is proven.
 - **Recommendation:** Fix the doors in order: GW-080, GW-096, GW-097, GW-098, GW-099, then GW-113. Then the owner enters opening balances and reconciles month by month, 12/31/2026 first.
-- **Status:** OPEN
+- **Status:** PARTLY FIXED; the screen, the database and the Books Health check work. It closes when the 12/31/2026 statements are signed off
 
 ### GW-040 — The November LIQ-1295 is not marked as filed
 - **Where:** `src/lib/compliance/excise-return.ts`. Fix card: `bible/22-taxes.md`.
@@ -1299,7 +1299,7 @@
 - **What:** The database function has 2026-01-01 written in it, and it only accepts four cash accounts (10200, 10300, 10400, 10900). The Citi card account 33000 is not among them.
 - **Why it matters:** The card can never be reconciled, although it holds many of the expenses.
 - **Recommendation:** Read the date from gl_cutover_date(). Accept 33000 with the sign turned around, because a card is money owed. Same change in bank-match-core.ts, tested against the same cases.
-- **Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
+- **Status:** FIXED; card statements have a screen on Bank, Reconcile
 
 ### GW-115 — The known unbooked bank lines since 11/1
 - **Where:** `src/lib/accounting/bank-expense-service.ts:173` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:435` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.

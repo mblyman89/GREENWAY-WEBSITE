@@ -464,6 +464,8 @@ describe("refusal-code drift against gl-refusal-core", () => {
     for (const c of [
       "GL_BANK_UNRECORDED_ITEMS",
       "GL_BANK_DOES_NOT_TIE",
+      "GL_BANK_CHANGED", // 0405
+      "GL_BANK_NOT_POSTED", // 0405
       "GL_BANK_ALREADY_SIGNED_OFF",
     ]) {
       expect(translated.has(c)).toBe(true);
