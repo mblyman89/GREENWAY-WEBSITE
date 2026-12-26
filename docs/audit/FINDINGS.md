@@ -1144,15 +1144,15 @@
 - **Where:** `src/lib/auth/roles.ts:72` · `reports.view`; `src/app/admin/reports/benchmarks/page.tsx`; `src/app/admin/reports/cogs/actions.ts`; `src/app/admin/reports/actions.ts`. Fix card: `bible/15-access.md`.
 - **What:** The books screens are owner-only and correct (71 screens call requireBooksAccess). The older reports under /admin/reports use the permission `reports.view`, which owner, admin, manager and readonly all hold. Those pages include cost of goods, net income, taxes owed, benchmarks and AI cost.
 - **Why it matters:** The owner decided on 2026-08-17 that financials are owner-only and that an admin may only pay vendors and employees. Two doors to the same numbers have different locks.
-- **Recommendation:** List every page and export under /admin/reports with its guard and decide each: operational (keep reports.view) or financial (move to financials.view, owner only). Financial at least: cogs, net income, taxes owed, B&O, benchmarks, ai-usage, accounting/Sage exports. Change the page, its actions AND its export route together. A page guard alone leaves the CSV route open. Hide the links in the navigation for people who cannot open them.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else. Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183). Owner to decide: should managers keep benchmarks, forecast and AI cost?
+- **Status:** PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only
 
 ### GW-084 — Any staff login can start the scheduled jobs
-- **Where:** `src/app/api/cron/coa-trust-all/route.ts:25` · `authorize`; `src/app/api/cron/ach-notice-mail/route.ts:38` · `authorize`; `src/app/api/cron/ach-funding-8am/route.ts:49` · `authorize`. Fix card: `bible/15-access.md`.
+- **Where:** `src/app/api/cron/coa-trust-all/route.ts:26` · `authorize`; `src/app/api/cron/ach-notice-mail/route.ts:39` · `authorize`; `src/app/api/cron/ach-funding-8am/route.ts:50` · `authorize`. Fix card: `bible/15-access.md`.
 - **What:** Each of the 24 cron routes accepts either the cron secret or ANY active staff session. The second path was meant for a manual 'run now'. It does not check the role. POST does the same as GET.
 - **Why it matters:** A budtender's or content editor's login can start jobs that send bank notices, sync the ATM, trust lab results or resend CCRS mail. Most are safe to repeat, but the audit trail would say 'cron'.
-- **Recommendation:** Write ONE shared `authorizeCron(req, permission)` and use it in all 24 routes. Staff path: require settings.manage (or books access for ACH and ATM jobs). Use the existing constantTimeEqual. Record who started it in the run record (GW-116).
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: all 24 job routes take the secret, or an owner or admin login. A manager or budtender login is refused. Done 12/25: a job started by hand writes an audit row with the person who started it. Done 12/25: the secret is compared in constant time.
+- **Status:** FIXED 12/25
 
 ### GW-085 — Public forms have no speed limit in the code
 - **Where:** `src/app/api/orders/route.ts`; `src/app/api/loyalty-signup/route.ts`; `src/app/api/unsubscribe`; `src/app/api/announcer`; `src/app/api/estimator/route.ts`; `src/app/api/vitals`; `src/app/api/clicks`; `src/lib/security/pin-throttle-store.ts`. Fix card: `bible/15-access.md`.
@@ -2133,11 +2133,11 @@
 - **Status:** OPEN
 
 ### GW-086 — A deactivated owner email could become owner again by itself
-- **Where:** `src/lib/auth/session.ts:134` · `shouldBootstrap`. Fix card: `bible/15-access.md`.
+- **Where:** `src/lib/auth/session.ts:170` · `staff.first_owner_created`. Fix card: `bible/15-access.md`.
 - **What:** On every page load, if the signed-in email is on the bootstrap list and its profile is missing, inactive or not owner, the session code sets it to active owner. A deliberate deactivation of that person can be undone by their next sign-in.
 - **Why it matters:** It matters only if a bootstrap email account is lost or stolen.
-- **Recommendation:** Only bootstrap when NO active owner exists at all. Never re-activate a profile someone deactivated. Write an audit row when it happens.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: the first-owner setup runs only when the staff table was read and has no active owner at all. Done 12/25: it writes an audit row when it happens.
+- **Status:** FIXED 12/25
 
 ### GW-112 — The duplicate check for offline voids looks at a column that does not exist
 - **Where:** `src/lib/pos/offline-reversal-store.ts:94` · `after->>clientUuid`. Fix card: `bible/17-sales-to-ledger.md`.
@@ -2154,11 +2154,11 @@
 - **Status:** OPEN
 
 ### GW-124 — A crafted sign-in link can send a person to another website
-- **Where:** `src/app/auth/callback/route.ts:25` · `safeNext`; `src/app/api/admin/preview/disable/route.ts:12` · `safePath`; `src/app/api/admin/preview/enable/route.ts:17` · `safePath`. Fix card: `bible/15-access.md`.
+- **Where:** `src/lib/security/same-site-path-core.ts:8` · `sameSitePath`; `src/app/auth/callback/route.ts:21` · `sameSitePath`; `src/app/api/admin/preview/disable/route.ts:7` · `sameSitePath`; `src/app/api/admin/preview/enable/route.ts:11` · `sameSitePath`. Fix card: `bible/15-access.md`.
 - **What:** After sign-in the system goes to the address in `next`. The check refuses addresses that begin with two slashes, but browsers treat slash-backslash and slash-tab-slash the same way, and those get through.
 - **Why it matters:** Someone could send staff a real-looking link that ends on a copy of the login page.
-- **Recommendation:** Write one shared helper: build the URL against our own origin, and refuse it when the origin changes. Use it in the three routes. `link-target-core.ts` already refuses backslashes; reuse that rule.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: one shared check (same-site-path-core.ts) builds the address against our own site and refuses anything that leaves it. All three routes use it.
+- **Status:** FIXED 12/25
 <!-- AUDIT-2026-12:END -->
 
 ---

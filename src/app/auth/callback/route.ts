@@ -18,22 +18,17 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { sameSitePath } from "@/lib/security/same-site-path-core";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
-
-function safeNext(raw: string | null): string {
-  // Only allow same-origin relative paths to avoid open-redirects.
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/admin";
-  return raw;
-}
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
-  const next = safeNext(url.searchParams.get("next"));
+  const next = sameSitePath(url.searchParams.get("next"), "/admin");
 
   // Build the redirect response up front so the Supabase client can write the
   // session cookies onto it.

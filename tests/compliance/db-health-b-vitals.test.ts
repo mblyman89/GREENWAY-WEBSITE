@@ -79,7 +79,7 @@ describe("D193 the 10-minute check", () => {
     expect(v.crons.find((c) => c.path === "/api/cron/db-vitals")?.schedule).toBe("9-59/10 * * * *");
     const r = read("src/app/api/cron/db-vitals/route.ts");
     expect(r).toMatch(/shouldRefuseWhenSecretMissing\(secret\)/);
-    expect(r).toMatch(/header === `Bearer \$\{secret\}`/);
+    expect(r).toMatch(/constantTimeEqual\(header, `Bearer \$\{secret\}`\)/);
   });
 
   it("only heals by itself when the Partner level lets a touches-nothing fix run (Level 2)", () => {

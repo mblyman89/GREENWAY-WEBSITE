@@ -22,7 +22,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
-import { getStaffSession } from "@/lib/auth/session";
+import { getJobStarterSession } from "@/lib/auth/job-session";
+import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runMerchStockCopy } from "@/lib/merch/merch-stock-server";
 import { runMerchCostCheck } from "@/lib/merch/merch-cost-server";
 
@@ -33,16 +34,16 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
   const secret = process.env.CRON_SECRET ?? "";
   if (secret) {
     const header = req.headers.get("authorization") ?? "";
-    if (header === `Bearer ${secret}`) return null;
+    if (constantTimeEqual(header, `Bearer ${secret}`)) return null;
   } else if (shouldRefuseWhenSecretMissing(secret)) {
-    const session = await getStaffSession().catch(() => null);
+    const session = await getJobStarterSession(req).catch(() => null);
     if (session) return null;
     return NextResponse.json({ error: "CRON_SECRET is not configured; refusing unauthenticated cron calls." }, { status: 503 });
   } else {
     console.warn("[cron/merch-stock] CRON_SECRET unset, allowing (dev only).");
     return null;
   }
-  const session = await getStaffSession().catch(() => null);
+  const session = await getJobStarterSession(req).catch(() => null);
   if (session) return null;
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }

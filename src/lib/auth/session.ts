@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { bootstrapAdminEmails, isSupabaseConfigured, isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { queryDeadline, SESSION_READ_TIMEOUT_MS } from "@/lib/supabase/query-deadline";
 import type { StaffProfile } from "@/lib/supabase/types";
+import { recordAudit } from "./audit";
 import { can, type Permission } from "./roles";
 
 export type StaffSession = {
@@ -128,39 +129,56 @@ async function loadStaffSession(): Promise<StaffSession | null> {
     .abortSignal(queryDeadline(SESSION_READ_TIMEOUT_MS))
     .maybeSingle<StaffProfile>();
 
-  // Bootstrap: if this email is a configured owner and the profile isn't owner
-  // yet (or is inactive), promote it using the service-role client.
+  // Bootstrap: the very first owner. Only when NO active owner exists, so a
+  // person somebody deactivated cannot make himself owner again (GW-086).
   const email = (user.email ?? "").toLowerCase();
-  const shouldBootstrap =
+  const mayBootstrap =
     isSupabaseServiceConfigured &&
     bootstrapAdminEmails.includes(email) &&
     (!profile || profile.role !== "owner" || !profile.active);
 
-  if (shouldBootstrap) {
+  if (mayBootstrap) {
     try {
       const admin = createSupabaseAdminClient();
-      await admin
+      const { data: owners, error: ownersError } = await admin
         .from("staff_profiles")
-        .upsert(
-          {
-            id: user.id,
-            email: user.email ?? email,
-            full_name: profile?.full_name ?? user.email ?? email,
-            role: "owner",
-            active: true,
-          },
-          { onConflict: "id" },
-        )
-        // SLICE L-25. Bounded. Bootstrap is best-effort (see the catch
-        // below) but a best-effort write still must not block forever.
+        .select("id")
+        .eq("role", "owner")
+        .eq("active", true)
+        .limit(1)
         .abortSignal(queryDeadline(SESSION_READ_TIMEOUT_MS));
-      const { data: refreshed } = await admin
-        .from("staff_profiles")
-        .select("*")
-        .eq("id", user.id)
-        .abortSignal(queryDeadline(SESSION_READ_TIMEOUT_MS))
-        .maybeSingle<StaffProfile>();
-      if (refreshed) profile = refreshed;
+      // A read that failed is not "no owner".
+      if (!ownersError && owners.length === 0) {
+        const before = profile ? { role: profile.role, active: profile.active } : null;
+        const { error: writeError } = await admin
+          .from("staff_profiles")
+          .upsert(
+            {
+              id: user.id,
+              email: user.email ?? email,
+              full_name: profile?.full_name ?? user.email ?? email,
+              role: "owner",
+              active: true,
+            },
+            { onConflict: "id" },
+          )
+          // SLICE L-25. Bounded. Bootstrap is best-effort (see the catch
+          // below) but a best-effort write still must not block forever.
+          .abortSignal(queryDeadline(SESSION_READ_TIMEOUT_MS));
+        if (!writeError) {
+          await recordAudit({
+            actorId: user.id, actorEmail: user.email ?? email, action: "staff.first_owner_created", entityType: "staff_profile", entityId: user.id,
+            before, after: { role: "owner", active: true },
+          });
+        }
+        const { data: refreshed } = await admin
+          .from("staff_profiles")
+          .select("*")
+          .eq("id", user.id)
+          .abortSignal(queryDeadline(SESSION_READ_TIMEOUT_MS))
+          .maybeSingle<StaffProfile>();
+        if (refreshed) profile = refreshed;
+      }
     } catch {
       // bootstrap is best-effort
     }

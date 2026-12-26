@@ -667,7 +667,7 @@ describe("cron route and schedule (AGENTS rule 12)", () => {
   });
   it("fail-closed auth copied from cutover-watch; GET and POST; 500 only for a configured failure", () => {
     expect(ROUTE).toMatch(/shouldRefuseWhenSecretMissing\(secret\)/);
-    expect(ROUTE).toMatch(/header === `Bearer \$\{secret\}`/);
+    expect(ROUTE).toMatch(/constantTimeEqual\(header, `Bearer \$\{secret\}`\)/);
     expect(ROUTE).toMatch(/export async function GET/);
     expect(ROUTE).toMatch(/export async function POST/);
     expect(ROUTE).toMatch(/result\.ok \|\| !result\.configured \? 200 : 500/);

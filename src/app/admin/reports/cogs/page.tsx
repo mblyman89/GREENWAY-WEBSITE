@@ -118,7 +118,7 @@ export default async function CogsReportPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string; range?: string; year?: string }>;
 }) {
-  await requirePermission("reports.view");
+  await requirePermission("financials.view");
   const sp = await searchParams;
   const range = resolveRange(sp);
 

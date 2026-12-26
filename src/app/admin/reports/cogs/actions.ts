@@ -23,7 +23,7 @@ export type MissingCostInsightsResult =
 export async function generateMissingCostInsightsAction(
   arg: number | { from?: string; to?: string; range?: string; year?: string },
 ): Promise<MissingCostInsightsResult> {
-  const session = await requirePermission("reports.view");
+  const session = await requirePermission("financials.view");
 
   if (!isAiConfigured) {
     return {

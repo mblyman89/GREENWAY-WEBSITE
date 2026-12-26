@@ -19,7 +19,7 @@ browser ── Supabase login ──► src/lib/auth/session.ts#getStaffSession 
                                    └─ requireBooksAccess()     ──► src/lib/accounting/books-access  (owner only)
 
 iPad  ── device key + employee PIN ──► /api/pos/*  (pin-throttle-store.ts limits guesses)
-cron  ── Bearer CRON_SECRET, OR any staff session (GW-084) ──► /api/cron/*
+cron  ── Bearer CRON_SECRET, OR an owner/admin session ──► /api/cron/*
 public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimator, announcer/pair, vitals, clicks
 ```
 
@@ -32,11 +32,11 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 |---|---|---|---|
 | Every admin page, action and route has a guard | 3 without their own: set-password, content/carousel, settings/payees. All three are by design | atlas, scan.cjs | Pass |
 | Books screens are owner only | 71 screens call requireBooksAccess | atlas | Pass |
-| Older financial reports are owner only | They use reports.view: owner, admin, manager, readonly | roles.ts | **Finding** GW-083 |
-| Cron routes need the secret | Secret or any staff session, 24 of 24 | code | **Finding** GW-084 |
+| Older financial reports are owner only | Cost of goods, net income and the AI briefing: owner only since 12/25. Benchmarks, forecast, AI cost and the tax pages still use reports.view | roles.ts, access-2.test.ts | **Partly fixed** GW-083 |
+| Cron routes need the secret | Secret, or an owner or admin login, 24 of 24 | code, access-2.test.ts | Fixed GW-084 |
 | Public forms are limited | No limiter in code | code search | **Finding** GW-085 |
 | Active staff logins are expected people | 2 owners, 1 admin, 3 managers, 1 content editor, 1 inactive readonly; 8 logins, 0 without a profile | `s2_staff` | Pass |
-| Sign-in links stay on our site | Two crafted forms get through | Node test, code | **Finding** GW-124 |
+| Sign-in links stay on our site | All crafted forms go to the default page | same-site-path-core.ts | Fixed GW-124 |
 | Integration keys are encrypted | One of the stored keys is not | live, first letters only | **Finding** GW-125 |
 | Changes leave a trail | 104,898 audit rows; 32,063 have no person because the system made them | `s2_hist` | Partly |
 
@@ -45,7 +45,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 - One permission matrix, in one file. No page invents its own rule.
 - `requireBooksAccess` on all 71 books screens, and `gl_*` functions check for the owner again inside the database (migration 0392).
 - PIN entry is limited per device and per person.
-- Secrets are compared in constant time on the POS routes. Copy that into cron (GW-084).
+- Secrets are compared in constant time on the POS routes. Cron does the same since 12/25 (GW-084).
 
 ## 5. Findings and fix cards
 
@@ -53,7 +53,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🟠 GW-083: Managers and read-only logins can open financial reports the owner reserved for himself
 
-**Status:** OPEN
+**Status:** PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only
 
 **Anchors**
 
@@ -72,10 +72,9 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Fix**
 
-1. List every page and export under /admin/reports with its guard and decide each: operational (keep reports.view) or financial (move to financials.view, owner only).
-2. Financial at least: cogs, net income, taxes owed, B&O, benchmarks, ai-usage, accounting/Sage exports.
-3. Change the page, its actions AND its export route together. A page guard alone leaves the CSV route open.
-4. Hide the links in the navigation for people who cannot open them.
+1. Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else.
+2. Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183).
+3. Owner to decide: should managers keep benchmarks, forecast and AI cost?
 
 **Tests that must fail before the fix**
 
@@ -86,13 +85,13 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🟠 GW-084: Any staff login can start the scheduled jobs
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/app/api/cron/coa-trust-all/route.ts:25` · `authorize`
-- `src/app/api/cron/ach-notice-mail/route.ts:38` · `authorize`
-- `src/app/api/cron/ach-funding-8am/route.ts:49` · `authorize`
+- `src/app/api/cron/coa-trust-all/route.ts:26` · `authorize`
+- `src/app/api/cron/ach-notice-mail/route.ts:39` · `authorize`
+- `src/app/api/cron/ach-funding-8am/route.ts:50` · `authorize`
 
 **What happens.** Each of the 24 cron routes accepts either the cron secret or ANY active staff session. The second path was meant for a manual 'run now'. It does not check the role. POST does the same as GET.
 
@@ -102,10 +101,9 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Fix**
 
-1. Write ONE shared `authorizeCron(req, permission)` and use it in all 24 routes.
-2. Staff path: require settings.manage (or books access for ACH and ATM jobs).
-3. Use the existing constantTimeEqual.
-4. Record who started it in the run record (GW-116).
+1. Done 12/25: all 24 job routes take the secret, or an owner or admin login. A manager or budtender login is refused.
+2. Done 12/25: a job started by hand writes an audit row with the person who started it.
+3. Done 12/25: the secret is compared in constant time.
 
 **Tests that must fail before the fix**
 
@@ -205,11 +203,11 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🔵 GW-086: A deactivated owner email could become owner again by itself
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/lib/auth/session.ts:134` · `shouldBootstrap`
+- `src/lib/auth/session.ts:170` · `staff.first_owner_created`
 
 **What happens.** On every page load, if the signed-in email is on the bootstrap list and its profile is missing, inactive or not owner, the session code sets it to active owner. A deliberate deactivation of that person can be undone by their next sign-in.
 
@@ -219,9 +217,8 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Fix**
 
-1. Only bootstrap when NO active owner exists at all.
-2. Never re-activate a profile someone deactivated.
-3. Write an audit row when it happens.
+1. Done 12/25: the first-owner setup runs only when the staff table was read and has no active owner at all.
+2. Done 12/25: it writes an audit row when it happens.
 
 **Tests that must fail before the fix**
 
@@ -232,13 +229,14 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🔵 GW-124: A crafted sign-in link can send a person to another website
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/app/auth/callback/route.ts:25` · `safeNext`
-- `src/app/api/admin/preview/disable/route.ts:12` · `safePath`
-- `src/app/api/admin/preview/enable/route.ts:17` · `safePath`
+- `src/lib/security/same-site-path-core.ts:8` · `sameSitePath`
+- `src/app/auth/callback/route.ts:21` · `sameSitePath`
+- `src/app/api/admin/preview/disable/route.ts:7` · `sameSitePath`
+- `src/app/api/admin/preview/enable/route.ts:11` · `sameSitePath`
 
 **What happens.** After sign-in the system goes to the address in `next`. The check refuses addresses that begin with two slashes, but browsers treat slash-backslash and slash-tab-slash the same way, and those get through.
 
@@ -248,8 +246,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 **Fix**
 
-1. Write one shared helper: build the URL against our own origin, and refuse it when the origin changes.
-2. Use it in the three routes. `link-target-core.ts` already refuses backslashes; reuse that rule.
+1. Done 12/25: one shared check (same-site-path-core.ts) builds the address against our own site and refuses anything that leaves it. All three routes use it.
 
 **Tests that must fail before the fix**
 

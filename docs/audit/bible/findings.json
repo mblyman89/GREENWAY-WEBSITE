@@ -999,7 +999,7 @@
     "severity": "MODERATE",
     "chapter": "15-access.md",
     "title": "Managers and read-only logins can open financial reports the owner reserved for himself",
-    "status": "OPEN",
+    "status": "PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only",
     "anchors": [
       "src/lib/auth/roles.ts#reports.view",
       "src/app/admin/reports/benchmarks/page.tsx",
@@ -1011,10 +1011,9 @@
     "proof": "Read in roles.ts and in every page guard under src/app/admin/reports on 12/25. Live staff: 2 owners, 1 admin, 3 managers, 1 content editor, 1 inactive readonly.",
     "touches": "Managers may be using sales reports daily. Do not move those.",
     "fix": [
-      "List every page and export under /admin/reports with its guard and decide each: operational (keep reports.view) or financial (move to financials.view, owner only).",
-      "Financial at least: cogs, net income, taxes owed, B&O, benchmarks, ai-usage, accounting/Sage exports.",
-      "Change the page, its actions AND its export route together. A page guard alone leaves the CSV route open.",
-      "Hide the links in the navigation for people who cannot open them."
+      "Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else.",
+      "Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183).",
+      "Owner to decide: should managers keep benchmarks, forecast and AI cost?"
     ],
     "tests": [
       "A manager session gets a refusal on each financial page, action and export route.",
@@ -1026,7 +1025,7 @@
     "severity": "MODERATE",
     "chapter": "15-access.md",
     "title": "Any staff login can start the scheduled jobs",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
       "src/app/api/cron/coa-trust-all/route.ts#authorize",
       "src/app/api/cron/ach-notice-mail/route.ts#authorize",
@@ -1036,10 +1035,9 @@
     "why": "A budtender's or content editor's login can start jobs that send bank notices, sync the ATM, trust lab results or resend CCRS mail. Most are safe to repeat, but the audit trail would say 'cron'.",
     "proof": "Read in all 24 routes 12/25: same `authorize` copied 24 times. Secret comparison is a plain `===`; `constantTimeEqual` already exists in the project.",
     "fix": [
-      "Write ONE shared `authorizeCron(req, permission)` and use it in all 24 routes.",
-      "Staff path: require settings.manage (or books access for ACH and ATM jobs).",
-      "Use the existing constantTimeEqual.",
-      "Record who started it in the run record (GW-116)."
+      "Done 12/25: all 24 job routes take the secret, or an owner or admin login. A manager or budtender login is refused.",
+      "Done 12/25: a job started by hand writes an audit row with the person who started it.",
+      "Done 12/25: the secret is compared in constant time."
     ],
     "tests": [
       "Each cron route returns 403 for a manager session and 200 for the secret.",
@@ -1080,17 +1078,16 @@
     "severity": "HARDENING",
     "chapter": "15-access.md",
     "title": "A deactivated owner email could become owner again by itself",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
-      "src/lib/auth/session.ts#shouldBootstrap"
+      "src/lib/auth/session.ts#staff.first_owner_created"
     ],
     "what": "On every page load, if the signed-in email is on the bootstrap list and its profile is missing, inactive or not owner, the session code sets it to active owner. A deliberate deactivation of that person can be undone by their next sign-in.",
     "why": "It matters only if a bootstrap email account is lost or stolen.",
     "proof": "Read in code 12/25. Not tried live.",
     "fix": [
-      "Only bootstrap when NO active owner exists at all.",
-      "Never re-activate a profile someone deactivated.",
-      "Write an audit row when it happens."
+      "Done 12/25: the first-owner setup runs only when the staff table was read and has no active owner at all.",
+      "Done 12/25: it writes an audit row when it happens."
     ],
     "tests": [
       "Deactivated bootstrap profile signs in: stays deactivated.",
@@ -1929,18 +1926,18 @@
     "severity": "HARDENING",
     "chapter": "15-access.md",
     "title": "A crafted sign-in link can send a person to another website",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
-      "src/app/auth/callback/route.ts#safeNext",
-      "src/app/api/admin/preview/disable/route.ts#safePath",
-      "src/app/api/admin/preview/enable/route.ts#safePath"
+      "src/lib/security/same-site-path-core.ts#sameSitePath",
+      "src/app/auth/callback/route.ts#sameSitePath",
+      "src/app/api/admin/preview/disable/route.ts#sameSitePath",
+      "src/app/api/admin/preview/enable/route.ts#sameSitePath"
     ],
     "what": "After sign-in the system goes to the address in `next`. The check refuses addresses that begin with two slashes, but browsers treat slash-backslash and slash-tab-slash the same way, and those get through.",
     "why": "Someone could send staff a real-looking link that ends on a copy of the login page.",
     "proof": "Run in Node 12/25: `new URL('/\\\\evil.example', site)` gives `https://evil.example/`, and the check passes it. The redirect only happens after a valid code or token, or from the preview switch, so the risk is small. Not tried on the live site.",
     "fix": [
-      "Write one shared helper: build the URL against our own origin, and refuse it when the origin changes.",
-      "Use it in the three routes. `link-target-core.ts` already refuses backslashes; reuse that rule."
+      "Done 12/25: one shared check (same-site-path-core.ts) builds the address against our own site and refuses anything that leaves it. All three routes use it."
     ],
     "tests": [
       "`/\\\\evil.example`, `/\\t/evil.example` and `//evil.example` all return the default page.",

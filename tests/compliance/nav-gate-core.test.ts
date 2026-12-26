@@ -268,6 +268,10 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       "/admin/reports/cultivera-benchmark",
       // D260: the average-day comparison, reached from a button on the Cultivera Benchmark page.
       "/admin/reports/cultivera-benchmark/weekday",
+      // GW-083: cost of goods and net income became owner-only on 12/25. Both are reached through the
+      // Reports tab strip, which hides them from everyone else.
+      "/admin/reports/cogs",
+      "/admin/reports/net-income",
       // books-23: the "new audit" form. Owner-only by design and deliberately
       // NOT a menu item -- it is reached from a button on the audit hub, which
       // IS in the menu. Giving "start a new audit" its own top-level link would

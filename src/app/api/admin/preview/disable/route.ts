@@ -4,20 +4,15 @@
  *
  * GET /api/admin/preview/disable?path=/menu
  */
+import { sameSitePath } from "@/lib/security/same-site-path-core";
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-function safePath(raw: string | null): string {
-  if (!raw) return "/";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
-  return raw;
-}
-
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const path = safePath(url.searchParams.get("path"));
+  const path = sameSitePath(url.searchParams.get("path"), "/");
 
   const dm = await draftMode();
   dm.disable();

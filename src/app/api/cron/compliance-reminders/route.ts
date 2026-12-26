@@ -21,7 +21,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
-import { getStaffSession } from "@/lib/auth/session";
+import { getJobStarterSession } from "@/lib/auth/job-session";
+import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runComplianceReminders } from "@/lib/notifications/compliance-reminders";
 import { sweepStalePendingEvents } from "@/lib/pos/sync-store";
 import { expireStaleReservations } from "@/lib/orders/orders-store";
@@ -37,11 +38,11 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
 
   if (secret) {
     const header = req.headers.get("authorization") ?? "";
-    if (header === `Bearer ${secret}`) return null; // cron OK
+    if (constantTimeEqual(header, `Bearer ${secret}`)) return null; // cron OK
   } else if (shouldRefuseWhenSecretMissing(secret)) {
     // Production with no secret: check for a staff session before refusing,
     // so the manual admin trigger still works.
-    const session = await getStaffSession().catch(() => null);
+    const session = await getJobStarterSession(req).catch(() => null);
     if (session) return null;
     return NextResponse.json(
       { error: "CRON_SECRET is not configured; refusing unauthenticated cron calls." },
@@ -55,7 +56,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
 
   // Secret set but header didn't match — fall back to a staff session
   // (manual trigger from the Command Center).
-  const session = await getStaffSession().catch(() => null);
+  const session = await getJobStarterSession(req).catch(() => null);
   if (session) return null;
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }

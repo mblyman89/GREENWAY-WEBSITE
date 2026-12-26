@@ -202,8 +202,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-061 | The system description has no accounting chapters | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
 | 🟠 | GW-078 | Inventory corrections never reach the ledger | [19](19-inventory-and-cogs.md) | OPEN |
-| 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | OPEN |
-| 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | OPEN |
+| 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only |
+| 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | FIXED 12/25 |
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
 | 🟠 | GW-087 | Sick leave requests and the inbound email log can be read by any signed-in account | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | OPEN |
@@ -270,9 +270,9 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-147 | Form 941 has no line for the extra Medicare tax on pay over $200,000 | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-148 | Some payroll screens hid a read that failed, or left out people who left | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🔵 | GW-077 | The completion check does not look at lab results | [17](17-sales-to-ledger.md) | OPEN |
-| 🔵 | GW-086 | A deactivated owner email could become owner again by itself | [15](15-access.md) | OPEN |
+| 🔵 | GW-086 | A deactivated owner email could become owner again by itself | [15](15-access.md) | FIXED 12/25 |
 | 🔵 | GW-112 | The duplicate check for offline voids looks at a column that does not exist | [17](17-sales-to-ledger.md) | OPEN |
 | 🔵 | GW-122 | Some database calls cannot be checked by the scripts | [25](25-jobs-and-operations.md) | OPEN |
-| 🔵 | GW-124 | A crafted sign-in link can send a person to another website | [15](15-access.md) | OPEN |
+| 🔵 | GW-124 | A crafted sign-in link can send a person to another website | [15](15-access.md) | FIXED 12/25 |
 
 <!-- FINDINGS:END -->
