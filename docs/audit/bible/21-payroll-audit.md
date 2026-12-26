@@ -1,6 +1,6 @@
 # Audit chapter 21: Payroll, employees and payroll taxes
 
-> **Read live:** 12/24 and 12/25/2026 (UTC), code at `d618d52` (same product code as main `89e3eb5`).
+> **Read live:** 12/24 and 12/25/2026 (UTC), code at `d618d52` (same product code as main `89e3eb5`). Second read on 12/25: the pay run, hours, payments, bank file and return files, at `45e0eb9`.
 > **Evidence names** such as `s3_tie1` are queries in [`evidence/queries.md`](evidence/queries.md).
 > **Fix cards are generated.** Edit `findings.json`, then run `node scripts/audit-bible/findings.cjs`.
 
@@ -36,6 +36,10 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | Year-to-date before the pay date | `ytd-store.ts#loadYtdBeforePayDate` |
 | Apply and undo year-to-date | `ytd-store.ts#applyRunToYtd`, `#unapplyRunFromYtd` |
 | Deposit due dates | `payroll-deposit-schedule-core.ts#determineDepositSchedule` |
+| Approve hours, change a punch | `timesheet-store.ts`, `hours-edit-store.ts#openHoursForEdit` |
+| Stops before a check may be paid | `pay-run-checks-core.ts` |
+| Bank file | `payroll-store.ts#generatePayrollNacha`, `payroll-guardrails-core.ts` |
+| State upload files | `esd-upload-store.ts#buildEsdUpload` |
 | Rates | `payroll-rates-2026.ts`, `payroll-rate-registry-core.ts` |
 | Sick leave | `sick-leave-core.ts`, `sick-leave-store.ts` |
 | Preview and post to the ledger | `src/lib/accounting/payroll-posting-service.ts#previewPayrollPosting`, `#postPayrollRun` |
@@ -60,7 +64,15 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | Paid sick leave | Never earned, never paid | call search, `s7_sick` | **Finding** GW-071 |
 | The payroll entry can post | Refused for any manager with a split; no screen to enter one | `s7_alloc` (0 rows), `s7_split` | **Finding** GW-082 |
 | Setup for the first run | 9 of 9 without bank details, 9 of 9 without a W-2 name, 10 W-4s on file | `s7_emp`, `s7_counts` | **Finding** GW-104 |
-| 2027 minimum wage | 4 of 8 hourly rates are below $17.73 | `s7_pay` | **Finding** GW-104 |
+| 2027 minimum wage | 4 of 8 hourly rates are below $17.73. The pay run now stops on them | `s7_pay` | **Finding** GW-104, GW-138 |
+| Hours approved before posting | Not asked | code | **Finding** GW-136 |
+| Every kind of wage order is taken | 2 of the kinds on the form were skipped | form list against engine list | **Finding** GW-139 |
+| Rate on the day worked | Today's rate is used for every day | code | **Finding** GW-140 |
+| Which runs the returns count | Every run not voided, and nothing can void one | code, 6 files | **Finding** GW-143 |
+| Paid Leave and WA Cares files | Column order, dates of birth and exemptions match ESD's CSV specification v8; wages over the cap were missing | ESD Toolkit v26.1, code | **Finding** GW-145, GW-146 |
+| Tax payment amounts and due dates | 941, FUTA $500 rule, ESD, L&I, support within 5 business days | code | Pass |
+| Bonus overtime | Spread over the weeks it was earned | 29 CFR 778.209(b), code | Pass |
+| Double posting | The run uses the pay period's own id, so a second post finds the first | code | Pass |
 
 ## 4. What is right (do not break it)
 
@@ -69,6 +81,12 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - Year-to-date totals are read **before the pay date**, so a late run does not count itself.
 - Pay periods for 2026 were loaded and every dated period passed the date check (`s7_per`).
 - Rates are chosen by pay date, which is the correct federal rule: wages are taxed when paid.
+
+- A pay run is saved before it is posted, and its lines keep their ids, so a retry never makes a second paycheck.
+- A missing state or L&I rate refuses to save. It never becomes zero.
+- The bank file is released once, after the bank's cut-off is checked, and names everyone who must be paid by paper check.
+- Sick leave is never earned at less than the state minimum, and part minutes go the employee's way.
+- Only the owner can open the payroll books.
 
 ## 5. Findings and fix cards
 
@@ -194,8 +212,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`
-- `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`
+- `src/lib/payroll/timesheet-core.ts:172` · `SALARY_WITH_PUNCHES`
+- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
 - `src/lib/payroll/pay-run-store.ts`
 
 **What happens.** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
@@ -225,7 +243,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/accounting/payroll-posting-service.ts:152` · `readAllocations`
-- `src/lib/accounting/payroll-posting-core.ts:234` · `PayrollPostingRefusal`
+- `src/lib/accounting/payroll-posting-core.ts:237` · `PayrollPostingRefusal`
 - `gl_payroll_allocations` (database)
 
 **What happens.** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
@@ -245,6 +263,131 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - No document: refused with a link to the screen.
 
 **Owner does.** Write down how each manager's hours divide between receiving stock and everything else, and how you measured it.
+
+---
+
+### 🔴 GW-136: Payroll could be posted for hours nobody approved, and hours could change after they were paid
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`
+- `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`
+- `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`
+- `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`
+- `src/lib/staffing/store.ts:792` · `updatePunchTimes`
+- `src/lib/staffing/store.ts:829` · `createManualPunch`
+- `src/app/admin/staffing/actions.ts`
+
+**What happens.** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
+
+**Why it matters.** Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.
+
+**Proof.** Read of the posting service and both punch edit paths 12/25: no read of the period status. No code writes the `locked` status the design describes. Live 12/25: period 12/7 to 12/20 approved, 12/21 to 1/3 planned.
+
+**Fix**
+
+1. Posting stops unless the period is approved.
+2. Approval is refused until the day after the period ends.
+3. A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again.
+4. The change log now keeps the old times beside the new ones.
+
+**Tests that must fail before the fix**
+
+- `gw136-pay-run-checks.test.ts`: both edit paths ask the pay period before they write.
+- `payroll-posting-core.test.ts`: a period that is not approved cannot post.
+
+---
+
+### 🔴 GW-138: The pay run never compared a wage with the minimum wage
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`
+- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+
+**What happens.** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
+
+**Why it matters.** RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.
+
+**Proof.** Read of the pay run 12/25: no use of the minimum wage. Live (`s7_pay`): 4 of 8 hourly rates are below $17.73.
+
+**Fix**
+
+1. Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed.
+
+**Tests that must fail before the fix**
+
+- `gw102-bonus-holiday-pay.test.ts`: $17.13 pays December days and stops on a January day; $17.73 passes.
+
+**Owner does.** Raise the four wages to at least $17.73 before posting the 1/8 payroll. Until GW-140 is built the new rate pays the whole period 12/21 to 1/3, so the December days are paid at the higher rate too. That is allowed and costs a little more.
+
+---
+
+### 🔴 GW-139: Consumer debt and student loan orders could be entered but were never taken from the check
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/garnishment-store.ts:273` · `WAGE_ORDER_KINDS_PRICED`
+- `src/lib/payroll/pay-run-checks-core.ts:72` · `orderOnPayday`
+
+**What happens.** The order form offers both kinds. The pay run left them out without a message. It also ignored an order's own start and end dates.
+
+**Why it matters.** A court can make an employer that does not answer a writ pay the debt itself (RCW 6.27.200, opened 12/25). Taking money before or after the order's dates is a wage claim. RCW 6.27.150 and 6.27.350(1).
+
+**Proof.** The form's list and the pay run's list were compared 12/25: two kinds were missing. The calculation for both already existed. Live: 0 wage orders, so nobody was affected.
+
+**Fix**
+
+1. Both kinds are now calculated. An order is taken only between its dates. A kind the engine cannot price stops the check.
+2. Still open, small: the 60-day expiry warning on the entry form does not cover student loans.
+
+**Tests that must fail before the fix**
+
+- `gw136-pay-run-checks.test.ts`: every kind the form offers can be priced.
+
+---
+
+### 🔴 GW-143: A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/form-941-store.ts`
+- `src/lib/payroll/form-940-store.ts`
+- `src/lib/payroll/form-w2-store.ts`
+- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+- `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`
+- `src/lib/payroll/ytd-store.ts:579` · `unapplyRunFromYtd`
+- `src/lib/payroll/payroll-payment-store.ts`
+
+**What happens.** Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.
+
+**Why it matters.** Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.
+
+**Proof.** Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing is wrong yet.
+
+**What a fix touches.** Every payroll return, year to date, sick leave, bonuses, tabs and the bank file.
+
+**Fix**
+
+1. One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments.
+2. A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry.
+3. Show drafts on the return screens as 'not counted', by name.
+
+**Tests that must fail before the fix**
+
+- Post, reverse, post again: the 941 counts one payroll.
+- A saved draft changes no return.
+- Tax owed on the payments page equals 941 line 12 for the same quarter.
+
+**Owner does.** Until this is built, do not reverse a payroll entry by hand. If a run is wrong, tell me first. Before filing the first 941 (due 4/30/2027) this must be fixed.
 
 ---
 
@@ -403,11 +546,12 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-105: Long shifts show almost no meal breaks, and some punches are clearly wrong
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`
+- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
+- `src/lib/payroll/timesheet-core.ts:162` · `LONGEST_PUNCH_MINUTES`
 
 **What happens.** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 
@@ -420,6 +564,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 1. Warn the employee and manager at 4.5 hours.
 2. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer.
 3. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it.
+4. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
 
 **Tests that must fail before the fix**
 
@@ -471,7 +616,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:210` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -502,8 +647,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:578` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:230` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
 
 **What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 
@@ -529,7 +674,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:373` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`
 
 **What happens.** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 
@@ -544,6 +689,194 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Tests that must fail before the fix**
 
 - A person who left on day 3 is on the timesheet with 3 days of hours; a person who left before the period is not.
+
+---
+
+### 🟠 GW-137: A W-4 that could not be read stopped the headline but not the Post button
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+
+**What happens.** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
+
+**Why it matters.** The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.
+
+**Proof.** Read of `loadPayRun` 12/25: the unreadable list fed the summary only. Live: every active employee has a W-4 on file.
+
+**Fix**
+
+1. An unreadable W-4 is a stop on that person's check, by name.
+
+**Tests that must fail before the fix**
+
+- `gw136-pay-run-checks.test.ts` holds the wiring.
+
+---
+
+### 🟠 GW-140: Hours are paid at today's rate, not the rate on the day worked
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
+- `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`
+
+**What happens.** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
+
+**Why it matters.** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
+
+**Proof.** Read of the pay save and the timesheet 12/25.
+
+**Fix**
+
+1. Add an effective date to the rate form. Close the old rate the day before.
+2. Pay each day at its own rate, with weighted overtime in a week that has two.
+3. Make the replacement one database step.
+4. Print pay statements from the saved run, never from a new calculation.
+
+**Tests that must fail before the fix**
+
+- A raise on Wednesday pays Monday and Tuesday at the old rate.
+- A week of 44 hours at two rates pays overtime on the weighted average.
+
+**Owner does.** Until this is built, make raises start on the first day of a pay period (a Monday).
+
+---
+
+### 🟠 GW-141: A W-4 claiming exemption never runs out
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-core.ts:127` · `chooseW4`
+
+**What happens.** An exempt W-4 is used for good. Nothing asks for a new one each year.
+
+**Why it matters.** IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.
+
+**Proof.** Read of `chooseW4` 12/25. Live: 0 exempt W-4s, so nobody is affected today.
+
+**Fix**
+
+1. From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1.
+
+**Tests that must fail before the fix**
+
+- An exempt W-4 from 2026 withholds nothing on 2/12/2027 and as single on 2/26/2027.
+
+**Owner does.** If anyone gives you a W-4 marked exempt, ask for a new one every January.
+
+---
+
+### 🟠 GW-142: A holiday payday or a final check is refused by the bank file, with no way past it
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/payroll-guardrails-core.ts:29` · `CADENCE_DAYS`
+- `src/lib/payroll/payroll-guardrails-core.ts:126` · `evaluatePayrollGuardrails`
+- `src/lib/payroll/payroll-store.ts:634` · `generatePayrollNacha`
+
+**What happens.** The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.
+
+**Why it matters.** RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.
+
+**Proof.** Read 12/25: `gap < CADENCE_DAYS` is a block with `overridable: false`. 1/8/2027 is 15 days after 12/24/2026, so the first payday is not affected.
+
+**Fix**
+
+1. Compare with the pay calendar: one payment per person per pay period, on that period's payday.
+2. Let the owner release a final or corrected check with a written reason.
+3. For a calculated run, the saved run is the source document.
+
+**Tests that must fail before the fix**
+
+- A Friday payday moved to Thursday passes.
+- The same period twice is still refused.
+
+**Owner does.** None now. If somebody leaves before this is built, pay the final check on paper.
+
+---
+
+### 🟠 GW-144: The bank file screen could change what a calculated paycheck comes to
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`
+- `src/lib/payroll/payroll-store.ts:447` · `savePayrollLines`
+
+**What happens.** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
+
+**Why it matters.** The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.
+
+**Proof.** Read of `achEditRefusal` 12/25: net was not compared.
+
+**Fix**
+
+1. The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there.
+
+**Tests that must fail before the fix**
+
+- `gw144-gw145-net-and-wa-cares.test.ts`
+
+---
+
+### 🟠 GW-145: The Washington quarterly return charged WA Cares on people the state has exempted
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+
+**What happens.** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
+
+**Why it matters.** The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.
+
+**Proof.** Read of the return 12/25: 0.58% of all gross wages. Live: 0 employees marked exempt, so no figure changes today.
+
+**Fix**
+
+1. Use the WA Cares wages saved on each pay line, which are zero for an exempt person.
+
+**Tests that must fail before the fix**
+
+- `gw144-gw145-net-and-wa-cares.test.ts`: two people with $10,000.00 each, one exempt, owe $58.00 and not $116.00.
+
+---
+
+### 🟠 GW-146: The Paid Leave upload stopped reporting wages above the Social Security limit
+
+**Status:** FIXED (PR #2057)
+
+**Anchors**
+
+- `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`
+- `src/lib/payroll/esd-paid-leave-csv-core.ts`
+
+**What happens.** The GrossWages column carried the capped Paid Leave wages. Once somebody passed $192,300 the rest of their pay was left out.
+
+**Why it matters.** ESD's Toolkit v26.1 page 19: over the cap you 'must stop withholding premiums' but 'continue to report their wages'. WA Cares has no cap, so its premium would have been too low.
+
+**Proof.** Read of the upload 12/25, against the ESD CSV specification v8 ('Employee's total gross wages paid to them this quarter') and the Toolkit. Only somebody paid over $192,300 a year is affected, which today could only be the owner's yearly pay.
+
+**Fix**
+
+1. Send all gross wages. ESD applies the cap itself.
+
+**Tests that must fail before the fix**
+
+- `gw144-gw145-net-and-wa-cares.test.ts` keeps the capped figure out of the file.
 
 ---
 
@@ -569,6 +902,60 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - The project does not compile when the year is missing.
 
+---
+
+### 🟡 GW-147: Form 941 has no line for the extra Medicare tax on pay over $200,000
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/form-941-core.ts:284` · `fractionsOfCents`
+- `src/lib/payroll/form-941-store.ts`
+
+**What happens.** The pay run withholds the extra 0.9% correctly. The 941 has no line 5d, so the amount looks like a rounding error too large to accept, and the return refuses.
+
+**Why it matters.** It refuses rather than files a wrong figure, so it is safe, but the return cannot be finished in that quarter.
+
+**Proof.** Read 12/25: line 5e is 5a plus 5c only, while the withheld total includes the extra tax. Matters only if one person is paid more than $200,000 in a year.
+
+**Fix**
+
+1. Add line 5d: Medicare wages above $200,000 in the calendar year times 0.9%, and include it in 5e and in the line 7 comparison.
+
+**Tests that must fail before the fix**
+
+- Pay of $250,000 in one check gives line 5d $450.00 and line 7 within rounding.
+
+**Owner does.** Tell me if your yearly pay will be over $200,000.
+
+---
+
+### 🟡 GW-148: Some payroll screens hide a read that failed, or leave out people who left
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/timesheet-store.ts:608` · `loadTimesheetProgress`
+- `src/lib/payroll/time-card-store.ts`
+- `src/app/admin/staffing/actions.ts`
+
+**What happens.** The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.
+
+**Why it matters.** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
+
+**Proof.** Read 12/25.
+
+**Fix**
+
+1. Say in words what could not be read. Include people who worked in the period. Read in pages.
+
+**Tests that must fail before the fix**
+
+- A failed read shows a message, never an empty list.
+- Somebody who left mid-period has a time card.
+
 <!-- FINDINGS:END -->
 
 ## 6. Not checked, or only partly
@@ -578,6 +965,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - **UNVERIFIED: Forms 941, 940, W-2, W-3 and the state quarterlies line by line.** They need pay runs. FUTA (GW-070) already makes the 940 wrong.
 - **UNVERIFIED: whether officers are covered** by state unemployment (GW-101). Only ESD can say.
 - **UNVERIFIED: pay runs voided after payment, pay in a new quarter for old work, and reaching a wage limit mid-run.** Write these as tests with the FUTA fix.
+- **Files still to read line by line:** Schedule B, Forms 940, W-2 and W-3, the rest of net pay and garnishments, the cost-of-goods split, new-hire report, tips, final pay, and the printed pay statement.
 - The `owner_officer` pay role was seen in live data but its cost-of-goods treatment was not traced.
 
 ## 7. What SHOULD never happen
@@ -587,4 +975,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - A pay run posts with an undocumented cost-of-goods split.
 - A rate is used for a pay date it does not cover.
 - A payroll fix edits a posted run instead of reversing it.
+- A payroll posts for hours nobody approved, or hours change after they were paid.
+- A wage is below the minimum on any day worked.
+- A return counts a payroll that is not in the books.
+- The bank pays a different net from the one in the books.
 - Any person's name, pay or tax number is written into this repository.

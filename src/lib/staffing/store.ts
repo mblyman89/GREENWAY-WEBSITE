@@ -6,6 +6,7 @@
  * employee and stamps worked minutes on clock-out.
  */
 import "server-only";
+import { openHoursForEdit } from "@/lib/payroll/hours-edit-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -801,6 +802,11 @@ export async function updatePunchTimes(
     }
     minutes = punchMinutes(write.clock_in_at, write.clock_out_at);
   }
+  // GW-136. Both days: where the punch is now, and where it is going.
+  const was = await admin.from("time_punches").select("clock_in_at").eq("id", id).maybeSingle();
+  if (was.error || !was.data) return { ok: false, error: was.error?.message ?? "Punch not found." };
+  const open = await openHoursForEdit([(was.data as { clock_in_at: string }).clock_in_at, write.clock_in_at]);
+  if (!open.ok) return open;
   const { error } = await admin
     .from("time_punches")
     .update({
@@ -840,6 +846,8 @@ export async function createManualPunch(input: {
     }
     minutes = punchMinutes(input.clockInUtc, input.clockOutUtc);
   }
+  const open = await openHoursForEdit([input.clockInUtc]);
+  if (!open.ok) return open;
 
   const businessDay = businessDayFor(input.clockInUtc);
   let shiftId: string;

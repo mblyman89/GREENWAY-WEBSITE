@@ -202,14 +202,14 @@
 - **What:** 122 tables have a policy that lets any active staff profile read, add, change and delete rows (`for all using (is_staff())`). `is_staff()` is true for every active profile, including readonly. The app's own screens check permissions, but the public database key is in the browser, so a signed-in person can skip the screens.
 - **Why it matters:** A cashier's login could delete an order, change its total, or edit an inventory count, with no permission check and usually no audit row. An auditor would call this a missing control over the sales records themselves.
 - **Recommendation:** One migration, written as a loop over pg_policies: for each `for all ... is_staff()` policy, drop it and create `for select using (is_staff())` with the same name plus `_read`. Revoke insert, update, delete, truncate on all public tables from anon and authenticated. Grant back only the three tables above, plus loyalty_signups insert for anon if it is still used. Leave service_role as is, except for the truncate change in GW-089. Before writing it, re-run the user-write scan: `node scripts/audit-bible/scan.cjs` and look for a session client followed by insert, update, upsert or delete. Add a selftest that fails when a new migration creates a `for all using (is_staff())` policy.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-073 — An admin can make himself owner
 - **Where:** `staff_admin_write` (database); `supabase/migrations/0001_slice1_foundation.sql:175` · `staff_admin_write`. Fix card: `bible/16-database.md`.
 - **What:** The policy on staff_profiles lets an admin change any row, including the `role` on his own.
 - **Why it matters:** It defeats the rule that financials are owner-only. Every ledger guard trusts that role.
 - **Recommendation:** Replace the policy: SELECT only for sessions; role changes go through the server action, which already checks who is asking. Add a trigger: a role may only be changed to or from 'owner' by an owner or by the service role. Same treatment for any table that grants authority (ACH approvers, cash custodians).
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-074 — Refunds have never reached the ledger
 - **Where:** `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
@@ -229,8 +229,8 @@
 - **Where:** `src/lib/accounting/cash-moves-service.ts:51` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.
 - **Why it matters:** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
-- **Recommendation:** Fix the deposit door (GW-080) first. Old loads and bags: docs/sql/ba5c_draft_atm_loads.sql and ba5b_seal_and_bank_old_bags.sql are written and not run. They use the same keys as the screens. ba5c expects 91 loads for $238,540.00; there were 94 for $247,100 on 12/24, so update its expected figure first. New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.
-- **Status:** PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner
+- **Recommendation:** Fix the deposit door (GW-080) first. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since). New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name. Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
+- **Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait
 
 ### GW-080 — The bank deposit clearing screen can never work
 - **Where:** `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/deposit-clearing-service.ts:93` · `UNDEPOSITED_ACCOUNT`. Fix card: `bible/20-bank-and-cards.md`.
@@ -240,14 +240,14 @@
 - **Status:** FIXED (PR #2049, merged in #2054)
 
 ### GW-081 — A salaried person is paid $0.00 with no warning
-- **Where:** `src/lib/payroll/timesheet-core.ts:169` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:172` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 - **Why it matters:** An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.
 - **Recommendation:** Add the salary per period to the pay record and use it as gross. Until then refuse the run with a plain message naming the person.
 - **Status:** FIXED (PR #2045)
 
 ### GW-082 — The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one
-- **Where:** `src/lib/accounting/payroll-posting-service.ts:152` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:234` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/accounting/payroll-posting-service.ts:152` · `readAllocations`; `src/lib/accounting/payroll-posting-core.ts:237` · `PayrollPostingRefusal`; `gl_payroll_allocations` (database). Fix card: `bible/21-payroll-audit.md`.
 - **What:** An employee whose cost-of-goods share is not 0% or 100% needs a documented split in `gl_payroll_allocations`. The table is empty and no screen writes to it. The refusal itself is right: an undocumented split would not survive a 280E audit.
 - **Why it matters:** The first payroll on 1/8 can be paid but not booked.
 - **Recommendation:** Build one screen: employee, role, percent, start date, document, how it was measured. Reuse the attachment feature from PR #2042 for the study. Show the missing splits on the payroll checklist before the run, not after it.
@@ -258,7 +258,7 @@
 - **What:** The guard on ledger lines looks only at the NEW journal number when a line is changed. If a posted line is moved to a draft entry, the new number is a draft, so the guard lets it go. The posted entry is then short a line.
 - **Why it matters:** The one promise of the ledger is that posted entries never change. This breaks it. It needs the server key or a bug to happen, not a staff login.
 - **Recommendation:** In gl_guard_posted_lines, on UPDATE and DELETE check OLD.journal_id as well as NEW.journal_id. Refuse if either is posted, reversed or in a closed period.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-096 — Bills paid for the landholding company cannot be recorded at all
 - **Where:** `src/lib/accounting/bank-expense-core.ts:173` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
@@ -272,14 +272,14 @@
 - **What:** Each automatic entry has a key that stops it from posting twice. Reversing an entry leaves its key in use. If the corrected version has the same amounts, the system answers 'already recorded' and returns the reversed entry. If the amounts are different, it refuses with GL_POST_CONFLICT and tells you to reverse the original, which you already did.
 - **Why it matters:** The normal way to fix a mistake, reverse and post again, leaves the sale or bill out of the books, silently when the amounts are the same.
 - **Recommendation:** In gl_submit_journal, when the found journal is reversed, allow a new one with the key plus `#r2`, `#r3` and so on, and link it to the reversed one. Do not clear the key from the reversed entry. Every service that looks up an entry by source_ref must take the one that is not reversed. Check: alreadyExplained, sale posting, refund posting, purchase bills, payroll. Report 'reversed and not replaced' on Books Health.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-123 — Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads
 - **Where:** `coa_bucket_staff_write` (database); `intake_docs_staff_write` (database); `pos_raw_staff_write` (database); `sage_imports_staff_write` (database); `medforms_bucket_staff_write` (database). Fix card: `bible/16-database.md`.
 - **What:** File storage has its own rules, separate from the tables. Seven private or public folders let every active staff login, including read-only, add, change and delete files: lab certificates (coa), delivery paperwork (intake-docs), old register data (pos-raw), Sage uploads (sage-imports), medical forms, media and announcer sounds. The Sage folder should be owner only.
 - **Why it matters:** Lab certificates and delivery paperwork are records the state can ask for, for five years. One bad or stolen login could erase them. The Sage folder holds the owner's own accounting files, which staff must not see.
 - **Recommendation:** In one migration, drop the staff write rule on every folder. The server key does the writing. Change `sage-imports` reads to `is_owner()`. Keep staff read on coa and intake-docs only if a screen reads them with the person's own login. Otherwise drop it too. Ship it with GW-072; it is the same mistake in a second place.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-134 — Posting the opening balances on top of the November and December entries would count them twice
 - **Where:** `src/lib/accounting/cutover-inventory-core.ts:731` · `openingPostBlockers`; `src/lib/accounting/opening-balance-service.ts:147` · `readOpeningBlockers`; `supabase/migrations/0186_cutover_config.sql:175` · `gl_opening_balance_date`; `docs/accounting-bible/15-master-plan.md`. Fix card: `bible/19-inventory-and-cogs.md`.
@@ -287,6 +287,34 @@
 - **Why it matters:** The 12/31 balances already contain every November and December purchase, sale and payment. With both in the books, inventory, cash, equity and cost of goods would be wrong from the first day of 2027, and the entry would carry the wrong date.
 - **Recommendation:** Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026. Next: build the year-end step with a preview the owner reads before pressing. It must clear practice entries in the books only, keep every sale, count and delivery, keep the staged opening rows, and move the date in the same transaction.
 - **Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
+
+### GW-136 — Payroll could be posted for hours nobody approved, and hours could change after they were paid
+- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:792` · `updatePunchTimes`; `src/lib/staffing/store.ts:829` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
+- **Why it matters:** Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.
+- **Recommendation:** Posting stops unless the period is approved. Approval is refused until the day after the period ends. A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again. The change log now keeps the old times beside the new ones.
+- **Status:** FIXED (PR #2057)
+
+### GW-138 — The pay run never compared a wage with the minimum wage
+- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
+- **Why it matters:** RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.
+- **Recommendation:** Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed.
+- **Status:** FIXED (PR #2057)
+
+### GW-139 — Consumer debt and student loan orders could be entered but were never taken from the check
+- **Where:** `src/lib/payroll/garnishment-store.ts:273` · `WAGE_ORDER_KINDS_PRICED`; `src/lib/payroll/pay-run-checks-core.ts:72` · `orderOnPayday`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The order form offers both kinds. The pay run left them out without a message. It also ignored an order's own start and end dates.
+- **Why it matters:** A court can make an employer that does not answer a writ pay the debt itself (RCW 6.27.200, opened 12/25). Taking money before or after the order's dates is a wage claim. RCW 6.27.150 and 6.27.350(1).
+- **Recommendation:** Both kinds are now calculated. An order is taken only between its dates. A kind the engine cannot price stops the check. Still open, small: the 60-day expiry warning on the entry form does not cover student loans.
+- **Status:** FIXED (PR #2057)
+
+### GW-143 — A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed
+- **Where:** `src/lib/payroll/form-941-store.ts`; `src/lib/payroll/form-940-store.ts`; `src/lib/payroll/form-w2-store.ts`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`; `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`; `src/lib/payroll/ytd-store.ts:579` · `unapplyRunFromYtd`; `src/lib/payroll/payroll-payment-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.
+- **Why it matters:** Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.
+- **Recommendation:** One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments. A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry. Show drafts on the return screens as 'not counted', by name.
+- **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1131,7 +1159,7 @@
 - **What:** Both have a read policy for `authenticated`, which means any account in the login system, not only active staff.
 - **Why it matters:** Sick leave reasons are private employee information. The email log holds vendor and state mail.
 - **Recommendation:** Change both to is_manager() (or the employee's own row for sick leave). Search every policy for `auth.role() = 'authenticated'` or `to authenticated using (true)` and list each with a reason.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-090 — A drawer that closes below its starting float is never booked
 - **Where:** `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`. Fix card: `bible/18-drawers-and-cash.md`.
@@ -1225,11 +1253,11 @@
 - **Status:** OPEN
 
 ### GW-105 — Long shifts show almost no meal breaks, and some punches are clearly wrong
-- **Where:** `src/lib/payroll/timesheet-core.ts:438` · `computePeriodHours`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-core.ts:162` · `LONGEST_PUNCH_MINUTES`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 - **Why it matters:** WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.
-- **Recommendation:** Warn the employee and manager at 4.5 hours. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it.
-- **Status:** OPEN
+- **Recommendation:** Warn the employee and manager at 4.5 hours. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
+- **Status:** PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
 - **Where:** `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:425` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:278` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
@@ -1264,7 +1292,7 @@
 - **What:** The database function has 2026-01-01 written in it, and it only accepts four cash accounts (10200, 10300, 10400, 10900). The Citi card account 33000 is not among them.
 - **Why it matters:** The card can never be reconciled, although it holds many of the expenses.
 - **Recommendation:** Read the date from gl_cutover_date(). Accept 33000 with the sign turned around, because a card is money owed. Same change in bank-match-core.ts, tested against the same cases.
-- **Status:** PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet
+- **Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
 
 ### GW-115 — The known unbooked bank lines since 11/1
 - **Where:** `src/lib/accounting/bank-expense-service.ts:171` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:428` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1285,7 +1313,7 @@
 - **What:** The read rule on 193 tables is 'any active staff', which includes the content editor and read-only roles. Most are shop data. These are not: `customers` and `orders` (birthdays), `loyalty_signups` (birthdays and unsubscribe tokens), `patient_authorizations` and `medical_exempt_sales` (patient numbers), `sage_import_uploads` and `sage_chat_messages` (the owner's accounting files and questions).
 - **Why it matters:** Private customer and medical data should be seen only by people who need it. Accounting is owner only by your decision.
 - **Recommendation:** In the GW-072 migration, give these tables narrower read rules: owner for the two Sage tables, manager for customers and medical. Check that no browser code reads them with the person's own login before narrowing. Review the full list of 193 in the same slice, using `coverage.csv` pass 1.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-127 — The security migration 0392 is live, but its file is not on the main branch
 - **Where:** `supabase/migrations/0391_discard_draft.sql`; `docs/MIGRATIONS_TO_RUN.md`. Fix card: `bible/16-database.md`.
@@ -1309,21 +1337,21 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:210` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
 - **Status:** OPEN
 
 ### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:578` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:230` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
 - **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
 - **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
-- **Where:** `src/lib/payroll/timesheet-store.ts:373` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 - **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
 - **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
@@ -1335,6 +1363,55 @@
 - **Why it matters:** Most of the seven are about cached pages being shown to the wrong visitor, and the store site does use that cache. An old menu on the iPads means wrong prices and stock.
 - **Recommendation:** Send the register menu in pieces that fit without its own compression, prove it on one iPad, then take the newest 16.4 release.
 - **Status:** OPEN
+
+### GW-137 — A W-4 that could not be read stopped the headline but not the Post button
+- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
+- **Why it matters:** The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.
+- **Recommendation:** An unreadable W-4 is a stop on that person's check, by name.
+- **Status:** FIXED (PR #2057)
+
+### GW-140 — Hours are paid at today's rate, not the rate on the day worked
+- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
+- **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
+- **Recommendation:** Add an effective date to the rate form. Close the old rate the day before. Pay each day at its own rate, with weighted overtime in a week that has two. Make the replacement one database step. Print pay statements from the saved run, never from a new calculation.
+- **Status:** OPEN
+
+### GW-141 — A W-4 claiming exemption never runs out
+- **Where:** `src/lib/payroll/pay-run-core.ts:127` · `chooseW4`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** An exempt W-4 is used for good. Nothing asks for a new one each year.
+- **Why it matters:** IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.
+- **Recommendation:** From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1.
+- **Status:** OPEN
+
+### GW-142 — A holiday payday or a final check is refused by the bank file, with no way past it
+- **Where:** `src/lib/payroll/payroll-guardrails-core.ts:29` · `CADENCE_DAYS`; `src/lib/payroll/payroll-guardrails-core.ts:126` · `evaluatePayrollGuardrails`; `src/lib/payroll/payroll-store.ts:634` · `generatePayrollNacha`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.
+- **Why it matters:** RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.
+- **Recommendation:** Compare with the pay calendar: one payment per person per pay period, on that period's payday. Let the owner release a final or corrected check with a written reason. For a calculated run, the saved run is the source document.
+- **Status:** OPEN
+
+### GW-144 — The bank file screen could change what a calculated paycheck comes to
+- **Where:** `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:447` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
+- **Why it matters:** The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.
+- **Recommendation:** The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there.
+- **Status:** FIXED (PR #2057)
+
+### GW-145 — The Washington quarterly return charged WA Cares on people the state has exempted
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
+- **Why it matters:** The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.
+- **Recommendation:** Use the WA Cares wages saved on each pay line, which are zero for an exempt person.
+- **Status:** FIXED (PR #2057)
+
+### GW-146 — The Paid Leave upload stopped reporting wages above the Social Security limit
+- **Where:** `src/lib/payroll/esd-upload-store.ts:183` · `buildEsdUpload`; `src/lib/payroll/esd-paid-leave-csv-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The GrossWages column carried the capped Paid Leave wages. Once somebody passed $192,300 the rest of their pay was left out.
+- **Why it matters:** ESD's Toolkit v26.1 page 19: over the cap you 'must stop withholding premiums' but 'continue to report their wages'. WA Cares has no cap, so its premium would have been too low.
+- **Recommendation:** Send all gross wages. ESD applies the cap itself.
+- **Status:** FIXED (PR #2057)
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1735,7 +1812,7 @@
 - **What:** The guard on posted entries protects amounts, date and status, but not source_ref, idempotency_key, assumption_note, intercompany_ref or line_fingerprint. The service role also has TRUNCATE on audit_logs, gl_journals and gl_journal_lines. Row triggers do not fire on TRUNCATE.
 - **Why it matters:** Changing source_ref or the idempotency key would let the same sale post twice, or hide where an entry came from.
 - **Recommendation:** Add the five columns to the immutable list. Revoke truncate on audit_logs, gl_journals, gl_journal_lines, gl_accounts and gl_periods from service_role; add a statement trigger that refuses TRUNCATE.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-092 — Many cash drops have no witness recorded
 - **Where:** `src/lib/atm/atm-drop-match-core.ts:85` · `witnessPolicy`. Fix card: `bible/18-drawers-and-cash.md`.
@@ -1756,7 +1833,7 @@
 - **What:** Creating the pair is safe: the database writes both drafts in one transaction. But the Drafts screen approves each entry by itself, and gl_post_journal does not look for the partner. If the second approval is refused or forgotten, one company has the entry and the other does not.
 - **Why it matters:** The companies would then disagree about what they owe each other (tie-out 18).
 - **Recommendation:** Approving one half approves both, in one database transaction. Discarding already works this way (0391); copy it. Reversing one half reverses both. Books Health: list any intercompany_ref whose halves have different statuses.
-- **Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+- **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-117 — The Social Security wage limit defaults to 2026 when the year is not passed
 - **Where:** `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1798,6 +1875,20 @@
 - **What:** The other integration keys are encrypted in the database. `leafly_hmac_key` was added later (migration 0225) and was never added to the list of secret columns.
 - **Why it matters:** That key proves an online order really came from Leafly. Anyone who can read the row could forge orders. An admin login can read the row.
 - **Recommendation:** Add `leafly_hmac_key` to `SECRET_COLUMNS`. Reading already accepts both forms. Save the integrations page once so the stored value is encrypted. Add a test that every key column in the row type is either in the list or named as not secret.
+- **Status:** OPEN
+
+### GW-147 — Form 941 has no line for the extra Medicare tax on pay over $200,000
+- **Where:** `src/lib/payroll/form-941-core.ts:284` · `fractionsOfCents`; `src/lib/payroll/form-941-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The pay run withholds the extra 0.9% correctly. The 941 has no line 5d, so the amount looks like a rounding error too large to accept, and the return refuses.
+- **Why it matters:** It refuses rather than files a wrong figure, so it is safe, but the return cannot be finished in that quarter.
+- **Recommendation:** Add line 5d: Medicare wages above $200,000 in the calendar year times 0.9%, and include it in 5e and in the line 7 comparison.
+- **Status:** OPEN
+
+### GW-148 — Some payroll screens hide a read that failed, or leave out people who left
+- **Where:** `src/lib/payroll/timesheet-store.ts:608` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.
+- **Why it matters:** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
+- **Recommendation:** Say in words what could not be read. Include people who worked in the period. Read in pages.
 - **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 

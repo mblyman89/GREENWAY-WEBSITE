@@ -221,18 +221,22 @@ export type AchTypedLine = {
   readonly grossPayCents?: number | null;
   readonly taxesCents?: number | null;
   readonly deductionsCents?: number | null;
+  readonly netPayCents?: number;
 };
 export type SavedPayLine = {
   readonly employee_id: string | null;
+  readonly net_pay_cents?: number;
   readonly gross_pay_cents: number | null;
   readonly taxes_cents: number | null;
   readonly deductions_cents: number | null;
 };
 
 /**
- * The ACH screen may change what is DEPOSITED on a computed line, never what
- * was earned or withheld: those figures feed the 941 and the W-2. Returns the
- * sentence to show, or null when the edit is fine.
+ * The ACH screen may change WHERE a computed check is deposited, never what was
+ * earned, withheld or owed: those figures feed the 941 and the W-2, and the net
+ * is what the ledger says the employee is owed (GW-144). A saved net that was
+ * already wrong may only be put back to gross less taxes and deductions.
+ * Returns the sentence to show, or null when the edit is fine.
  */
 export function achEditRefusal(typed: readonly AchTypedLine[], computed: readonly SavedPayLine[]): string | null {
   const byId = new Map(computed.map((c) => [c.employee_id, c]));
@@ -248,6 +252,10 @@ export function achEditRefusal(typed: readonly AchTypedLine[], computed: readonl
       if (now != null && was != null && now !== was) {
         return `${t.employeeName}'s ${label} was ${dollars(was)} on the calculated pay run and cannot be changed to ${dollars(now)} here, because the 941 and W-2 are built from it. Change net pay only, or correct the hours. Nothing was saved.`;
       }
+    }
+    const right = c.gross_pay_cents == null ? null : c.gross_pay_cents - (c.taxes_cents ?? 0) - (c.deductions_cents ?? 0);
+    if (t.netPayCents != null && c.net_pay_cents != null && t.netPayCents !== c.net_pay_cents && t.netPayCents !== right) {
+      return `${t.employeeName}'s net pay was ${dollars(c.net_pay_cents)} on the calculated pay run and cannot be changed to ${dollars(t.netPayCents)} here: the books and the pay statement would no longer match what the bank paid. To take money out of a check or add to it, do it on the Pay Run, then post again. Nothing was saved.`;
     }
   }
   return null;
@@ -289,6 +297,10 @@ export function __runPayRunPersistCoreTests(): { passed: number; failed: number 
   const c = [{ employee_id: "e1", gross_pay_cents: 100, taxes_cents: 20, deductions_cents: 0 }];
   ok(achEditRefusal([{ employeeId: "e1", employeeName: "Dana", grossPayCents: 100, taxesCents: 20 }], c) === null, "unchanged figures pass");
   ok(/taxes was \$0\.20/.test(achEditRefusal([{ employeeId: "e1", employeeName: "Dana", taxesCents: 21 }], c) ?? ""), "changed taxes refuse");
+  const n = [{ employee_id: "e1", net_pay_cents: 83, gross_pay_cents: 100, taxes_cents: 20, deductions_cents: 0 }];
+  const net = (netPayCents: number) => achEditRefusal([{ employeeId: "e1", employeeName: "Dana", netPayCents }], n);
+  ok(net(83) === null && net(80) === null, "the saved net, or the right net, passes");
+  ok(/net pay was \$0\.83/.test(net(90) ?? ""), "any other net refuses");
   return { passed, failed };
 }
 

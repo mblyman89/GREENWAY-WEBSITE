@@ -1296,3 +1296,21 @@ select e.code ent, a.code, a.name, a.type::text t, coalesce(sum(l.amount_cents) 
 ```sql
 select a.code,a.name,count(*) n from gl_journal_lines l join gl_accounts a on a.id=l.account_id where a.code like '404%' or a.code like '89%' or a.name ~* 'suspense|plug|rounding' group by 1,2
 ```
+
+## Payroll, second read, and the 12/25 data fixes (chapters 18 and 21)
+
+### s9_payroll_state
+
+Read 12/25: 0 exempt, 0 runs, 0 lines.
+
+```sql
+select (select count(*) from employees where wa_cares_exempt) cares_exempt,(select count(*) from payroll_runs) runs,(select count(*) from payroll_run_lines) lines;
+```
+
+### s9_cash_entries
+
+Read 12/25 after ba5b: 0 ATM loads, 16 sealed bags.
+
+```sql
+select (select count(*) from gl_journals where source_ref like 'atm-load:%') loads,(select count(*) from gl_journals where source_ref like 'seal-bag:%') seals;
+```

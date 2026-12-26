@@ -308,6 +308,7 @@ function buildPlan(
     periodEndDate: run.periodEndDate,
     payDateIso: run.payDateIso,
     canPay: run.result.canPay,
+    periodStatus: run.periodStatus,
     lines,
   };
 
@@ -322,10 +323,8 @@ function buildPlan(
     roles,
     activitiesFor(roleCodes),
     isOwner,
-    // The minimum wage is not in this codebase and this file is not going to be
-    // the first place that invents one. Null means "cannot check", and the
-    // §280E engine skips the wage-floor test rather than comparing against a
-    // fabricated figure (standing rule 62d).
+    // Null: the minimum wage is already tested per day worked, before a check
+    // can be ready (pay-run-checks-core#belowMinimumWage, GW-138).
     null,
   );
 }

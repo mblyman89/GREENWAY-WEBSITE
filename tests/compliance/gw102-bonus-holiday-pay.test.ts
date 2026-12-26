@@ -69,6 +69,7 @@ beforeEach(() => {
       employee: { employeeId: DANA, fullName: "Dana Reed", basis: "hourly", hourlyRateMilliCents: 2_000_000 },
       hours: { totalHundredthHours: 8_800, regularHundredthHours: 8_000, overtimeHundredthHours: 800, straightTimeCents: 176_000, overtimePremiumCents: 8_000, grossCents: 184_000, weeks: [{}, {}] },
       refusals: [],
+      workDays: ["2026-12-28"],
     },
   ];
 });
@@ -76,6 +77,22 @@ beforeEach(() => {
 describe("GW-102", () => {
   it("the rules in the pure core hold", () => {
     expect(__runPayRunExtraTests().failed).toBe(0);
+  });
+
+  it("GW-138: $17.13 pays December days and stops once a January day is worked", async () => {
+    const at = async (rate: number, workDays: string[]) => {
+      const sheet = st.sheets[0] as { employee: { hourlyRateMilliCents: number }; workDays: string[] };
+      sheet.employee.hourlyRateMilliCents = rate;
+      sheet.workDays = workDays;
+      const run = await loadPayRun(P1);
+      if (!run.ok) throw new Error(run.message);
+      return run.result.lines[0];
+    };
+    expect((await at(1_713_000, ["2026-12-28", "2026-12-31"])).status).not.toBe("blocked");
+    const low = await at(1_713_000, ["2026-12-31", "2027-01-02"]);
+    expect(low.status).toBe("blocked");
+    expect(low.refusals[0].message).toContain("$17.73");
+    expect((await at(1_773_000, ["2026-12-31", "2027-01-02"])).status).not.toBe("blocked");
   });
 
   it("a $100 bonus is taxed and lands in W-2 boxes 1, 3 and 5", async () => {

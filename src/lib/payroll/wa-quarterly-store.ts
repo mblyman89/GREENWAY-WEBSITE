@@ -125,7 +125,7 @@ const NOT_CONFIGURED =
  * cannot drift apart. Standing rule 25.
  */
 const RUN_LINE_WA_COLUMNS =
-  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, lni_hundredth_hours" as const;
+  "run_id, employee_id, employee_name, gross_pay_cents, wa_suta_wages_cents, wa_pfml_wages_cents, wa_cares_wages_cents, lni_hundredth_hours" as const;
 
 type RunRow = {
   readonly id: string;
@@ -141,6 +141,7 @@ type LineRow = {
   readonly gross_pay_cents: number | null;
   readonly wa_suta_wages_cents: number | null;
   readonly wa_pfml_wages_cents: number | null;
+  readonly wa_cares_wages_cents: number | null;
   readonly lni_hundredth_hours: number | null;
 };
 
@@ -194,6 +195,7 @@ function usable(line: LineRow): boolean {
     line.gross_pay_cents !== null &&
     line.wa_suta_wages_cents !== null &&
     line.wa_pfml_wages_cents !== null &&
+    line.wa_cares_wages_cents !== null &&
     line.lni_hundredth_hours !== null
   );
 }
@@ -297,6 +299,7 @@ export async function loadWaQuarter(
     wagesCents: number;
     esdTaxableWagesCents: number;
     pfmlTaxableWagesCents: number;
+    waCaresTaxableWagesCents: number;
     hundredthHours: number;
   };
 
@@ -310,6 +313,7 @@ export async function loadWaQuarter(
       wagesCents: num(l.gross_pay_cents),
       esdTaxableWagesCents: num(l.wa_suta_wages_cents),
       pfmlTaxableWagesCents: num(l.wa_pfml_wages_cents),
+      waCaresTaxableWagesCents: num(l.wa_cares_wages_cents),
       hundredthHours: num(l.lni_hundredth_hours),
     };
     buckets.set(
@@ -320,6 +324,7 @@ export async function loadWaQuarter(
             wagesCents: existing.wagesCents + add.wagesCents,
             esdTaxableWagesCents: existing.esdTaxableWagesCents + add.esdTaxableWagesCents,
             pfmlTaxableWagesCents: existing.pfmlTaxableWagesCents + add.pfmlTaxableWagesCents,
+            waCaresTaxableWagesCents: existing.waCaresTaxableWagesCents + add.waCaresTaxableWagesCents,
             hundredthHours: existing.hundredthHours + add.hundredthHours,
           }
         : add,
@@ -336,6 +341,7 @@ export async function loadWaQuarter(
     wagesCents: b.wagesCents,
     esdTaxableWagesCents: b.esdTaxableWagesCents,
     pfmlTaxableWagesCents: b.pfmlTaxableWagesCents,
+    waCaresTaxableWagesCents: b.waCaresTaxableWagesCents,
     // Divided and rounded once, on the person's quarter total.
     hours: wholeHours(b.hundredthHours / 100),
     esdHours: wholeHours(esdHours(b.hundredthHours, sick.minutesByEmployee.get(subjectId) ?? 0)),

@@ -265,7 +265,7 @@ export async function buildEsdUpload(
    * at all, and quietly bucketing it under a display name would produce a file
    * that silently omits somebody's wages.
    */
-  type Bucket = { grossCents: number; sutaCents: number; pfmlCents: number; hundredthHours: number };
+  type Bucket = { grossCents: number; sutaCents: number; hundredthHours: number };
   const buckets = new Map<string, Bucket>();
   const orphanNames = new Set<string>();
 
@@ -290,13 +290,11 @@ export async function buildEsdUpload(
     const b = buckets.get(l.employee_id) ?? {
       grossCents: 0,
       sutaCents: 0,
-      pfmlCents: 0,
       hundredthHours: 0,
     };
     buckets.set(l.employee_id, {
       grossCents: b.grossCents + num(l.gross_pay_cents),
       sutaCents: b.sutaCents + num(l.wa_suta_wages_cents),
-      pfmlCents: b.pfmlCents + num(l.wa_pfml_wages_cents),
       hundredthHours: b.hundredthHours + num(l.lni_hundredth_hours),
     });
   }
@@ -496,10 +494,10 @@ export async function buildEsdUpload(
         // reason as above, and the sibling writer refuses anything longer.
         middleInitial: "",
         exactHours,
-        // PFML and WA Cares are charged on the PFML wage figure the engine
-        // already computed, which is not the same as gross: PFML has its own
-        // annual cap tied to the social security wage base.
-        grossWagesCents: b.pfmlCents,
+        // GW-146: ALL the wages, never the capped figure. ESD applies the Social
+        // Security cap to Paid Leave itself: "continue to report their wages".
+        // WA Cares has no cap. (Employer Toolkit v26.1, Dec 2026, p. 19.)
+        grossWagesCents: b.grossCents,
         /*
          * FALSE MEANS "GREENWAY HOLDS NO EXEMPTION LETTER", WHICH IS A CLAIM.
          *

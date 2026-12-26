@@ -200,6 +200,8 @@ export type PayRunFacts = {
   readonly payDateIso: string;
   /** PayRunResult.canPay — false when ANY line is blocked. */
   readonly canPay: boolean;
+  /** GW-136. Hours somebody checked and approved. Nothing else may be paid. */
+  readonly periodStatus: "planned" | "approved" | "locked";
   readonly lines: readonly PaycheckFacts[];
 };
 
@@ -218,6 +220,7 @@ export const PAYROLL_POSTING_REFUSAL_CODES = [
   "PAYROLL_NOT_OWNER",
   "PAYROLL_RUN_BLOCKED",
   "PAYROLL_NO_EMPLOYEES",
+  "PAYROLL_HOURS_NOT_APPROVED",
   "PAYROLL_NOTHING_TO_POST",
   "PAYROLL_LINE_NOT_COMPUTED",
   "PAYROLL_VOLUNTARY_DEDUCTION_UNMAPPED",
@@ -595,6 +598,27 @@ export function planPayrollPosting(
     };
   }
 
+  // GW-136. Nobody has said these hours are right.
+  if (run.periodStatus !== "approved") {
+    const locked = run.periodStatus === "locked";
+    return {
+      kind: "refuse",
+      verdict: null,
+      refusals: [
+        {
+          code: "PAYROLL_HOURS_NOT_APPROVED",
+          message: locked
+            ? "This pay period is locked, so its payroll cannot be posted again."
+            : "The hours for this pay period have not been approved, so this payroll cannot be posted.",
+          whatToDo: locked
+            ? "If something was wrong, reverse the payroll entry and correct it there."
+            : "Open Time Cards for this pay period, check the hours, press Approve, then come back here and post.",
+          employeeIds: [],
+        },
+      ],
+    };
+  }
+
   const roleById = new Map(rolesOnFile.map((r) => [r.employeeId, r]));
   const refusals: PayrollPostingRefusal[] = [];
   const employees: PayrollEmployeeInput[] = [];
@@ -766,6 +790,7 @@ const FIXTURE_RUN: PayRunFacts = {
   periodEndDate: "2027-01-14",
   payDateIso: "2027-01-15",
   canPay: true,
+  periodStatus: "approved",
   lines: [FIXTURE_LINE],
 };
 

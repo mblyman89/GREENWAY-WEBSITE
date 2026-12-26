@@ -643,6 +643,7 @@ import { __runPayScheduleCoreTests } from "../../src/lib/payroll/pay-schedule-co
 import { __runLaborSplitCoreTests } from "../../src/lib/accounting/labor-split-core"; // GW-082
 import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary-core"; // GW-081
 import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
+import { __runPayRunChecksTests } from "../../src/lib/payroll/pay-run-checks-core"; // GW-136
 import { __runPayRunExtraTests } from "../../src/lib/payroll/pay-run-extra-core";
 import { __runPayRunTabsTests } from "../../src/lib/payroll/pay-run-tabs-core";
 import { __runStaffTabJournalTests } from "../../src/lib/accounting/staff-tab-journal-core";
@@ -3230,7 +3231,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("pay-run-salary-core", __runPayRunSalaryCoreTests(), 10); // GW-081: salaried pay per payday
   assertRan("wa-cares-exemption-core", __runWaCaresExemptionCoreTests(), 7); // GW-100: exemption letters
   assertRan("pay-run-sick-core", __runPayRunSickCoreTests(), 25); // GW-071: sick leave paid and earned
-  assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 15); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
+  assertRan("pay-run-persist-core", __runPayRunPersistCoreTests(), 17); // BA-11: a computed pay run saved as payroll_run_lines (D-68)
   assertRan("draft-discard-core", __runDraftDiscardCoreTests(), 20); // BA-15: which drafts may be discarded and where each is made again
   assertRan("filing-center-core", __runFilingCenterTests(), 12); // GAPS-1: every return has steps, a door and proof to keep
   assertRan("repeating-entries-core", __runRepeatingEntriesTests(), 20); // GAPS-1: due dates, short months, one draft per month
@@ -3241,6 +3242,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("cogs-both-ways-core", __runCogsBothWaysTests(), 12); // GAPS-1: cost of goods sold, our way and the conservative way
   assertRan("payroll-reports-core", __runPayrollReportsTests(), 17); // GAPS-1: gross to net, tax liability, employer cost
   assertRan("staff-tab-journal-core", __runStaffTabJournalTests(), 15); // GW-091: a staff tab is money owed, never till cash
+  assertRan("pay-run-checks-core", { passed: __runPayRunChecksTests(), failed: 0 }, 22); // GW-136: may this be paid
   assertRan("pay-run-extra-core", __runPayRunExtraTests(), 14); // GW-102: bonuses and holiday pay
   assertRan("pay-run-tabs-core", __runPayRunTabsTests(), 10); // GW-091: which tabs come out of a check
   assertRan("related-company-core", __runRelatedCompanyTests(), 15); // GW-096: the store paying for a company with no bank

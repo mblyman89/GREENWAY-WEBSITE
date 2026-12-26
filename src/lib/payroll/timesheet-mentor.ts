@@ -541,13 +541,13 @@ export const TIMESHEET_REFUSAL_LESSONS: readonly RefusalLesson[] = [
   },
   {
     code: "IMPLAUSIBLE_SHIFT",
-    headline: "A single punch is longer than twenty-four hours.",
+    headline: "A single punch is longer than sixteen hours.",
     whyWeStop:
-      "Nobody works a shift longer than a day. This is almost always a missed clock-out that somebody " +
+      "Hardly anybody works more than sixteen hours in one go. This is almost always a missed clock-out that somebody " +
       "closed days later, and paying it as worked time would be a large, obvious overpayment - the kind " +
       "that is embarrassing to explain and hard to recover.",
     whatToDo:
-      "Correct the punch to the shift that was actually worked, and record why it was edited.",
+      "Correct the punch to the shift that was actually worked, and record why it was edited. If the long shift was real, enter it as two punches.",
   },
 ];
 
