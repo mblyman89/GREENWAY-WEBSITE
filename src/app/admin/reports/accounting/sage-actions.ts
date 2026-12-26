@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { recordAudit } from "@/lib/auth/audit";
+import { loadSageUploadRecords } from "@/lib/accounting/sage-records";
 import {
   uploadSageReport,
   deleteSageUpload,
@@ -48,7 +49,10 @@ export async function uploadSageReportAction(formData: FormData) {
     entityId: result.id,
     after: { file_name: f.name, report_kind: reportKind, bytes: buffer.byteLength },
   });
+  // 0404: the lines go into the database too. The file is already safe, so a problem here is said and can be retried.
+  const loaded = await loadSageUploadRecords(result.id);
   revalidatePath(BASE);
+  if (!loaded.ok) redirect(`${BASE}?tab=chart&error=${encodeURIComponent(`The file is saved, but its lines were not loaded: ${loaded.message}`)}`);
   redirect(`${BASE}?tab=chart&uploaded=1`);
 }
 
