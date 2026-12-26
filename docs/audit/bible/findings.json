@@ -2552,5 +2552,27 @@
       "A tip amount without a job code is refused."
     ],
     "owner": "The 2026 W-2s come from Sage. Before you file them in January, check that box 12 shows code TT for anybody who had overtime, and TP for tips."
+  },
+  {
+    "id": "GW-152",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The yearly unemployment return (Form 940) can never be finished on screen",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/form-940-store.ts#loadForm940",
+      "src/app/admin/books/form-940/page.tsx"
+    ],
+    "what": "Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.",
+    "why": "The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.",
+    "proof": "Read of the page, the loader and the form rules 12/26. The form rules themselves match the IRS worksheet.",
+    "fix": [
+      "Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay.",
+      "Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered."
+    ],
+    "tests": [
+      "A full year paid on time finishes with line 12 equal to line 8.",
+      "A missing fact still stops the form and names it."
+    ]
   }
 ]

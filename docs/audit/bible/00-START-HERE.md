@@ -139,12 +139,12 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
 | 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
-| 6 Payroll | 366 | 8 | 37 | 9 | 0 | 7 | 179 | 126 |
+| 6 Payroll | 366 | 9 | 36 | 10 | 0 | 7 | 179 | 125 |
 | 7 Taxes and returns | 121 | 4 | 19 | 1 | 0 | 3 | 44 | 50 |
 | 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,056 | 584 | 295 | 13 | 0 | 23 | 1,849 | 2,292 |
+| **All** | 5,056 | 585 | 294 | 14 | 0 | 23 | 1,849 | 2,291 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -244,6 +244,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-146 | The Paid Leave upload stopped reporting wages above the Social Security limit | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-150 | An owner's health premium had no screen, so it could not reach his W-2 | [21](21-payroll-audit.md) | FIXED (PR #2059) |
 | 🟠 | GW-151 | The W-2 does not show overtime premium or cash tips in box 12 | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-152 | The yearly unemployment return (Form 940) can never be finished on screen | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

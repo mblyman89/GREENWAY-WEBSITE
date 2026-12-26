@@ -974,6 +974,33 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
+### 🟠 GW-152: The yearly unemployment return (Form 940) can never be finished on screen
+
+**Status:** OPEN
+
+**Anchors**
+
+- `src/lib/payroll/form-940-store.ts:163` · `loadForm940`
+- `src/app/admin/books/form-940/page.tsx`
+
+**What happens.** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
+
+**Why it matters.** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
+
+**Proof.** Read of the page, the loader and the form rules 12/26. The form rules themselves match the IRS worksheet.
+
+**Fix**
+
+1. Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay.
+2. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.
+
+**Tests that must fail before the fix**
+
+- A full year paid on time finishes with line 12 equal to line 8.
+- A missing fact still stops the form and names it.
+
+---
+
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
 **Status:** FIXED (PR #2045)
@@ -1056,11 +1083,11 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 ## 6. Not checked, or only partly
 
 - **UNVERIFIED: any real paycheck.** There are none. Compare the first January runs with Sage, line by line.
-- **Garnishment limits, partly checked.** One order at a time matches RCW 6.27.150 and 15 USC 1673. Several orders together do not (GW-129). **UNVERIFIED:** the Washington rules for several creditor writs and for child support. Nobody has a wage order on file (0 live).
-- **UNVERIFIED: Forms 941, 940, W-2, W-3 and the state quarterlies line by line.** They need pay runs. FUTA (GW-070) already makes the 940 wrong.
+- **Garnishment limits, partly checked.** One order at a time matches RCW 6.27.150 and 15 USC 1673. Several orders together follow it too since GW-129 was fixed. **UNVERIFIED:** the Washington rules for several creditor writs and for child support. Nobody has a wage order on file (0 live).
+- **UNVERIFIED: Forms 941, 940, W-2, W-3 and the state quarterlies with real figures.** They need pay runs. The 940 rules match the IRS worksheet, but its state facts cannot be typed (GW-152).
 - **UNVERIFIED: whether officers are covered** by state unemployment (GW-101). Only ESD can say.
 - **UNVERIFIED: pay runs voided after payment, pay in a new quarter for old work, and reaching a wage limit mid-run.** Write these as tests with the FUTA fix.
-- **Files still to read line by line:** Schedule B, Forms 940, W-2 and W-3, the rest of net pay and garnishments, the cost-of-goods split, new-hire report, tips, final pay, and the printed pay statement.
+- **Files still to read line by line:** Schedule B, W-2 and W-3, the cost-of-goods split, new-hire report, tips, final pay, and the printed pay statement.
 - The `owner_officer` pay role was seen in live data but its cost-of-goods treatment was not traced.
 
 ## 7. What SHOULD never happen
