@@ -488,6 +488,7 @@
     "release_vendor_return",
     "reserve_vendor_return",
     "reset_operational_data",
+    "sage_records_replace",
     "vendor_esign_complete",
     "vendor_esign_countersign",
     "vendor_esign_reject"

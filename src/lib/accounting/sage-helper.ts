@@ -40,7 +40,7 @@ import { balancesFromReport, balanceFindings } from "@/lib/accounting/sage-histo
 import { pdfTextToCsv } from "@/lib/accounting/sage-profile-core";
 import { extractPdfText } from "@/lib/inventory/pdf-extract";
 
-const SAGE_BUCKET = "sage-imports";
+export const SAGE_BUCKET = "sage-imports";
 
 export type SageUpload = {
   id: string;
@@ -52,6 +52,10 @@ export type SageUpload = {
   summary: SageUploadSummary | null;
   notes: string | null;
   created_at: string;
+  records_loaded_at: string | null;
+  records_count: number | null;
+  records_tie_ok: boolean | null;
+  records_note: string | null;
 };
 
 export type SageChatMessage = {
@@ -63,7 +67,7 @@ export type SageChatMessage = {
 };
 
 const UPLOAD_COLS =
-  "id, file_name, storage_path, content_type, file_bytes, report_kind, summary, notes, created_at";
+  "id, file_name, storage_path, content_type, file_bytes, report_kind, summary, notes, created_at, records_loaded_at, records_count, records_tie_ok, records_note";
 
 function sanitize(name: string): string {
   return name.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
@@ -137,7 +141,10 @@ export function xlsxToCsv(buffer: Buffer): string {
 /** SH1: readable text of an upload (CSV/TXT as-is, Excel converted), or null (PDF etc.). */
 export function uploadText(fileName: string, buffer: Buffer): string | null {
   const ext = fileExtension(fileName);
-  if (ext === ".csv" || ext === ".txt") return buffer.toString("utf8");
+  if (ext === ".csv" || ext === ".txt") {
+    // Sage 50 writes Windows-1252. Read as UTF-8 only when the bytes really are UTF-8.
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(buffer); } catch { return new TextDecoder("windows-1252").decode(buffer); }
+  }
   if (ext === ".xlsx" || ext === ".xls") {
     try { return xlsxToCsv(buffer); } catch { return null; }
   }

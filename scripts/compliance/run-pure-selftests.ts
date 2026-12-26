@@ -669,6 +669,7 @@ import { __runVendor1099Tests } from "../../src/lib/accounting/reports/vendor-10
 import { __runCogsBothWaysTests } from "../../src/lib/accounting/reports/cogs-both-ways-core";
 import { __runPayrollReportsTests } from "../../src/lib/payroll/payroll-reports-core";
 import { __runRelatedCompanyTests } from "../../src/lib/accounting/related-company-core"; // GW-096
+import { __runSageRecordsCoreTests } from "../../src/lib/accounting/sage-records-core";
 import { __runYearEndStepTests } from "../../src/lib/accounting/year-end-step-core";
 import { __runBooksHomeCoreTests } from "../../src/lib/accounting/books-home-core"; // CLEAN-POLISH-1
 import { __runTimeCardCoreTests } from "../../src/lib/payroll/time-card-core";
@@ -3268,6 +3269,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("payroll-void-core", __runPayrollVoidTests(), 11); // GW-143: when a payroll may be voided
   assertRan("related-company-core", __runRelatedCompanyTests(), 15); // GW-096: the store paying for a company with no bank
   assertRan("books-home-core", __runBooksHomeCoreTests(), 9); // CLEAN-POLISH-1: Accounting home - every deadline once, late first, unread amounts never zero
+  assertRan("sage-records-core", { passed: __runSageRecordsCoreTests(), failed: 0 }, 10); // 0404: Sage reports as rows, tied to their own totals, no Social Security numbers
   assertRan("year-end-step-core", __runYearEndStepTests(), 12); // GW-134: what the year-end step shows, and that an unread figure is never zero
   console.log("ALL PURE SELF-TESTS PASSED");
 }

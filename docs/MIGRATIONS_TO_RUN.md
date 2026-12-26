@@ -4600,6 +4600,8 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 ## GW-134 — 0403 — The year-end step
 
+**Run on 12/26/2026: 4 of 4 checks ok. 17,639 entries before and after.**
+
 **Why:** November and December are practice. On or after January 1 you press one button on Books, Conversion. It copies every practice entry to an archive, clears them, and sets the opening date to 12/31/2026. This file only makes the button. Running it clears nothing, and the database refuses the button before 1/1/2027.
 
 1. Run `supabase/migrations/0403_year_end_step.sql`.
@@ -4607,3 +4609,14 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows four rows, all `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0403_year_end_step.rollback.sql` removes the button. The archive stays.
+
+## I-02 — 0404 — Your Sage reports as rows
+
+**Why:** the reports you uploaded from Sage are files. This gives every line of them a row, so opening balances and vendor bills can be checked against Sage. Running it loads nothing. Only the owner can read the rows. Social Security numbers are refused.
+
+1. Run `supabase/migrations/0404_sage_records.sql`.
+2. Go to Books, Sage Bridge, tab 2, and press "Load every line into the database".
+
+**Verify:** the last result shows four rows, all `ok = true`. After step 2 each report says "In the database".
+
+**Rollback:** `supabase/rollbacks/0404_sage_records.rollback.sql` removes the rows. The files stay.

@@ -20,7 +20,7 @@ import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { SAGE_REPORT_KINDS, sageReportKindLabel } from "@/lib/accounting/sage-helper-core";
 import { ChartOfAccountsValidator } from "@/components/admin/reports/ChartOfAccountsValidator";
 import { uploadSageReportAction, deleteSageReportAction } from "@/app/admin/reports/accounting/sage-actions";
-import { reanalyzeUploadsAction } from "./actions";
+import { reanalyzeUploadsAction, loadSageRecordsAction } from "./actions";
 
 type SPv = Record<string, string | string[] | undefined>;
 const str = (sp: SPv, k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
@@ -207,6 +207,9 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
         <form action={reanalyzeUploadsAction}>
           <button className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-emerald-400/60" title="Reads every stored file again with the newest readers (Excel support, corrected Sage field names).">Re-read all uploads</button>
         </form>
+        <form action={loadSageRecordsAction}>
+          <button className="rounded border border-white/15 px-3 py-1.5 text-xs text-white/80 hover:border-emerald-400/60" title="Puts every line of every report above into the database, so the opening balances can be checked against Sage. Social Security numbers are never copied. Safe to press again.">Load every line into the database</button>
+        </form>
         <form action={uploadSageReportAction} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs text-white/60">
             Report type
@@ -257,6 +260,9 @@ export async function FromSageUploads({ sp }: { sp: SPv }) {
                     {" · "}
                     {new Date(u.created_at).toLocaleDateString()}
                   </span>
+                  <div className={`mt-0.5 text-[11px] ${u.records_tie_ok === false ? "text-amber-300/90" : u.records_loaded_at ? "text-emerald-300/80" : "text-white/45"}`} data-testid="sage-records-status">
+                    {u.records_loaded_at ? `In the database: ${u.records_note ?? `${u.records_count ?? 0} lines.`}` : "Lines not in the database yet."}
+                  </div>
                   {u.summary?.numericTotals && u.summary.numericTotals.length > 0 ? (
                     <div className="mt-0.5 text-[11px] text-white/35">
                       totals:{" "}

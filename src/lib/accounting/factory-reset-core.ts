@@ -954,6 +954,7 @@ export const TABLE_RULES: readonly TableRule[] = [
   // coding rules and per-transaction Sage coding with export batch stamps. Books
   // setup for the parallel run; FKs only to vendors KEEP (plaid id is a plain uuid).
   { table: "sage_accounts", disposition: "KEEP", because: "Your Sage 50 chart of accounts, loaded from CHART.CSV." },
+  { table: "sage_records", disposition: "KEEP", because: "Every line of your real Sage reports (0404). A line goes only when the upload it was read from goes." },
   { table: "sage_bank_rules", disposition: "KEEP", because: "How you taught the system to code bank lines for Sage." },
   { table: "sage_bank_assignments", disposition: "KEEP", because: "Which bank lines you already coded and exported to Sage, so nothing is sent twice." },
   // Sage agent (0378, A2): the paired Windows agent and the batches it posted to Sage

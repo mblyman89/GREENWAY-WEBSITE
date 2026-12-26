@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
+import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { recordAudit } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { loadChartCsv, confirmBankLines, listVendorPicks, listSageAccounts, saveEmployeeSageAccounts } from "@/lib/accounting/sage-bridge";
@@ -208,6 +209,16 @@ export async function saveCategoryMapBulkAction(fd: FormData) {
   await recordAudit({ actorId: session.profile.id, action: "sage_category_map.bulk", entityType: "sage_category_map", entityId: "bulk", after: { mapped: changed, cleared: clears, useSuggested } }).catch(() => {});
   revalidatePath(BASE);
   back("mappings", `Saved ${changed.length} category mapping(s)${clears.length ? `, removed ${clears.length}` : ""}.`);
+}
+
+/** 0404: every line of every stored Sage report into the database. Safe to press again: each report is replaced whole. */
+export async function loadSageRecordsAction() {
+  const session = await requireBooksAccess();
+  const { loadAllSageRecords } = await import("@/lib/accounting/sage-records");
+  const r = await loadAllSageRecords();
+  await recordAudit({ actorId: session.profile.id, action: "sage.records_loaded", entityType: "sage_records", entityId: "all", after: { loaded: r.loaded, lines: r.lines, problems: r.problems.length } });
+  revalidatePath(BASE);
+  back("chart", `Loaded ${r.lines.toLocaleString("en-US")} lines from ${r.loaded} report(s).${r.problems.length ? ` Not loaded: ${r.problems.join("; ")}` : ""}`, r.problems.length > 0);
 }
 
 /** SH1: re-read every stored Sage upload with the current readers (Excel, fixed header names). */

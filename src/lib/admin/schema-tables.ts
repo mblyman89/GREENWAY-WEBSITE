@@ -368,6 +368,7 @@ export const SCHEMA_TABLES: readonly string[] = [
   "sage_category_map",
   "sage_chat_messages",
   "sage_import_uploads",
+  "sage_records",
   "sales_competitions",
   "sales_limit_events",
   "sales_limit_settings",
