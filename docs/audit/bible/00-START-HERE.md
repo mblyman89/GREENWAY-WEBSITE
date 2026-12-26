@@ -71,7 +71,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 13 | Card refunds, personal charges, checks, card refresh | GW-097, GW-098, GW-099, GW-048, GW-115 | Needed before the first card reconciliation |
 | 14 | Doors: reports, cron, forms, sign-in link, webhook key | GW-083, GW-084, GW-085, GW-086, GW-124, GW-125 | Hardening |
 | 15 | Job alarm and a restore test | GW-116, GW-055 | So a stop is noticed |
-| 16 | Payroll after the first payday: which runs count and how to void one (done), holiday paydays and final checks (done), yearly exempt W-4 (done), failed reads (done), W-2 names and owner premium (done), dated raises, overtime on the W-2 | GW-143, GW-142, GW-141, GW-148, GW-149, GW-150, GW-140, GW-151, GW-147 | GW-140 before the first raise in the middle of a pay period |
+| 16 | Payroll after the first payday: which runs count and how to void one (done), holiday paydays and final checks (done), yearly exempt W-4 (done), failed reads (done), W-2 names and owner premium (done), dated raises (done), overtime on the W-2 | GW-143, GW-142, GW-141, GW-148, GW-149, GW-150, GW-140, GW-151, GW-147 | GW-151 before the first 2027 W-2 |
 | 17 | Everything left | The table below | Batches |
 
 ## 5. The numbers that must match
@@ -236,7 +236,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🟠 | GW-135 | The store site cannot take the newest Next.js security release until the register menu download is changed | [15](15-access.md) | OPEN |
 | 🟠 | GW-137 | A W-4 that could not be read stopped the headline but not the Post button | [21](21-payroll-audit.md) | FIXED (PR #2057) |
-| 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | FIXED (PR #2060) |
 | 🟠 | GW-141 | A W-4 claiming exemption never ran out | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-142 | A holiday payday or a final check was refused by the bank file, with no way past it | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-144 | The bank file screen could change what a calculated paycheck comes to | [21](21-payroll-audit.md) | FIXED (PR #2057) |

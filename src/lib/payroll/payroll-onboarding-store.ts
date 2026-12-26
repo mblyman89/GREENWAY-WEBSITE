@@ -442,28 +442,21 @@ export async function saveEmployeePayrollSetup(input: {
   const employeeId = input.candidate.employeeId;
   let rowsWritten = 0;
 
-  // (3) Supersede any current rows before inserting new ones. The partial
-  // unique indexes in 0195 enforce one-current-per-employee, so skipping this
-  // would produce a constraint violation rather than a silent duplicate --
-  // which is the right failure, but a confusing one to read.
-  const w4Superseded = await admin
-    .from("employee_w4")
-    .update({ is_current: false })
-    .eq("employee_id", employeeId)
-    .eq("is_current", true);
-  if (w4Superseded.error) return writeFailed(w4Superseded.error.message, evaluation);
-
-  const paySuperseded = await admin
-    .from("employee_pay")
-    .update({ is_current: false })
-    .eq("employee_id", employeeId)
-    .eq("is_current", true);
-  if (paySuperseded.error) return writeFailed(paySuperseded.error.message, evaluation);
-
-  // (4) The three records.
-  const w4Insert = await admin.from("employee_w4").insert(w4ToRow(employeeId, input.candidate.w4!)).select("id");
-  if (w4Insert.error) return writeFailed(w4Insert.error.message, evaluation);
-  rowsWritten += (w4Insert.data ?? []).length;
+  // (3) The W-4 and the pay record, replaced together. GW-140: these were four
+  // separate writes, and a failure half way left the person with no W-4 or no pay
+  // record. The database now does all of it or none of it (0398).
+  const forms = await admin.rpc("employee_setup_replace_forms", {
+    p_employee_id: employeeId,
+    p_w4: w4ToRow(employeeId, input.candidate.w4!),
+    p_pay: payToRow(employeeId, input.candidate.pay!),
+  });
+  if (forms.error) {
+    if (forms.error.message.includes("PAY_RATE_USE_RAISES")) {
+      return { ok: false, refusalCode: "write_failed", message: "A different hourly rate is already on file. Change it in the Raises section on this page, where it gets a start day. To save this form, type the rate on file. Nothing was saved.", fields: ["pay.hourlyRateMilliCents"], evaluation };
+    }
+    return writeFailed(forms.error.code === "PGRST202" ? "Migration 0398_dated_pay_rates.sql has not been run yet." : forms.error.message, evaluation);
+  }
+  rowsWritten += Number(forms.data ?? 0);
 
   const i9Row = i9ToRow(employeeId, input.candidate.i9!);
   const i9Upsert = await admin
@@ -472,13 +465,6 @@ export async function saveEmployeePayrollSetup(input: {
     .select("id");
   if (i9Upsert.error) return writeFailed(i9Upsert.error.message, evaluation);
   rowsWritten += (i9Upsert.data ?? []).length;
-
-  const payInsert = await admin
-    .from("employee_pay")
-    .insert(payToRow(employeeId, input.candidate.pay!))
-    .select("id");
-  if (payInsert.error) return writeFailed(payInsert.error.message, evaluation);
-  rowsWritten += (payInsert.data ?? []).length;
 
   /*
    * The two columns that live on `employees` rather than on one of the three

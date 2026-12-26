@@ -41,6 +41,8 @@ export type StatsEmployee = {
   readonly name: string;
   /** Current hourly rate, milli-cents. null = none on file (salary or missing). */
   readonly rateMilliCents: number | null;
+  /** GW-140. The rate on a day, when a person has had more than one. An estimate, so a week uses its first day. */
+  readonly rateOn?: (day: string) => number | null;
 };
 
 export type StatsFlag = { readonly employeeId: string; readonly day: string };
@@ -222,7 +224,7 @@ export function computeStats(args: {
     const dw = daysWorked.get(e.id)?.size ?? 0;
     const flagDays = new Set((flagsBy.get(e.id) ?? []).map((f) => f.day)).size;
     let est: number | null = null;
-    if (e.rateMilliCents && e.rateMilliCents > 0) est = w.reduce((s, x) => s + estWages(x, otSplit ? Math.max(0, x - OT_THRESHOLD_MINUTES) : 0, e.rateMilliCents as number), 0);
+    if (e.rateMilliCents && e.rateMilliCents > 0) est = w.reduce((s, x, i) => s + estWages(x, otSplit ? Math.max(0, x - OT_THRESHOLD_MINUTES) : 0, e.rateOn?.(range[i].startDate) ?? (e.rateMilliCents as number)), 0);
     else if (total > 0) noRate.push(e.name);
     return {
       employeeId: e.id,
@@ -247,7 +249,7 @@ export function computeStats(args: {
     };
   });
 
-  const rateBy = new Map(args.employees.map((e) => [e.id, e.rateMilliCents]));
+  const rateBy = new Map(args.employees.map((e) => [e.id, e]));
   const weeks: WeekStat[] = range.map((r, i) => {
     let wm = 0;
     let otm = 0;
@@ -260,7 +262,8 @@ export function computeStats(args: {
       wm += x;
       const o = otSplit ? Math.max(0, x - OT_THRESHOLD_MINUTES) : 0;
       otm += o;
-      const rate = rateBy.get(id);
+      const who = rateBy.get(id);
+      const rate = who?.rateOn?.(r.startDate) ?? who?.rateMilliCents;
       if (rate && rate > 0) est += estWages(x, o, rate);
     }
     let bm = 0;

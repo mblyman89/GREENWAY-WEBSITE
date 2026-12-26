@@ -419,6 +419,8 @@
     "cvb_upsert_history_days",
     "depart_vendor_return",
     "dismiss_duplicate_manifest",
+    "employee_pay_set_rate",
+    "employee_setup_replace_forms",
     "gl_approve_journal",
     "gl_audit_factory_reset",
     "gl_bless_opening_balances",

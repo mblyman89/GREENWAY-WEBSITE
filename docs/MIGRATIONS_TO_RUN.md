@@ -4535,3 +4535,14 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** `select count(*) as lines, 'ready' as state from public.pay_extra_lines;` answers a number (0 at first), not an error.
 
 **Rollback:** `supabase/rollbacks/0397_pay_extra_lines.rollback.sql` (only if no line was ever paid).
+
+## GW-140 — 0398 — Raises with a start day
+
+**Why:** a raise paid the whole pay period at the new rate and the old rate was lost. Now each day is paid at the rate it was worked at. This adds two functions. It changes no data.
+
+1. Run `supabase/migrations/0398_dated_pay_rates.sql`.
+2. Open Accounting → Payroll setup and use **Raises**.
+
+**Verify:** the last result shows two rows, both `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0398_dated_pay_rates.rollback.sql`. Rates already saved stay on file.

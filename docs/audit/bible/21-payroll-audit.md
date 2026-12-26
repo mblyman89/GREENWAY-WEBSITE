@@ -70,7 +70,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | 2027 minimum wage | 4 of 8 hourly rates are below $17.73. The pay run now stops on them | `s7_pay` | **Finding** GW-104, GW-138 |
 | Hours approved before posting | Not asked | code | **Finding** GW-136 |
 | Every kind of wage order is taken | 2 of the kinds on the form were skipped | form list against engine list | **Finding** GW-139 |
-| Rate on the day worked | Today's rate is used for every day | code | **Finding** GW-140 |
+| Rate on the day worked | Each day is paid at its own rate; a raise has a start day | code, test | **Fixed** GW-140 |
 | Which runs the returns count | One rule: in the books and not reversed. The rest are named on the screen | code, 9 files; `gw143-void-payroll.test.ts` | **Fixed** GW-143 |
 | Paid Leave and WA Cares files | Column order, dates of birth and exemptions match ESD's CSV specification v8; wages over the cap were missing | ESD Toolkit v26.1, code | **Finding** GW-145, GW-146 |
 | Tax payment amounts and due dates | 941, FUTA $500 rule, ESD, L&I, support within 5 business days | code | Pass |
@@ -215,8 +215,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-core.ts:172` · `SALARY_WITH_PUNCHES`
-- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
+- `src/lib/payroll/timesheet-core.ts:175` · `SALARY_WITH_PUNCHES`
+- `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
 - `src/lib/payroll/pay-run-store.ts`
 
 **What happens.** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
@@ -276,8 +276,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`
-- `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`
-- `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`
+- `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`
+- `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`
 - `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`
 - `src/lib/staffing/store.ts:809` · `updatePunchTimes`
 - `src/lib/staffing/store.ts:846` · `createManualPunch`
@@ -310,7 +310,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`
-- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
 
 **What happens.** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 
@@ -326,7 +326,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - `gw102-bonus-holiday-pay.test.ts`: $17.13 pays December days and stops on a January day; $17.73 passes.
 
-**Owner does.** Raise the four wages to at least $17.73 before posting the 1/8 payroll. Until GW-140 is built the new rate pays the whole period 12/21 to 1/3, so the December days are paid at the higher rate too. That is allowed and costs a little more.
+**Owner does.** Before posting the 1/8 payroll, open Payroll setup, Raises, and give the four people at least $17.73 starting 2027-01-01. December days stay at the old rate (GW-140).
 
 ---
 
@@ -337,7 +337,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/garnishment-store.ts:273` · `WAGE_ORDER_KINDS_PRICED`
-- `src/lib/payroll/pay-run-checks-core.ts:72` · `orderOnPayday`
+- `src/lib/payroll/pay-run-checks-core.ts:75` · `orderOnPayday`
 
 **What happens.** The order form offers both kinds. The pay run left them out without a message. It also ignored an order's own start and end dates.
 
@@ -582,8 +582,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
-- `src/lib/payroll/timesheet-core.ts:162` · `LONGEST_PUNCH_MINUTES`
+- `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
+- `src/lib/payroll/timesheet-core.ts:165` · `LONGEST_PUNCH_MINUTES`
 
 **What happens.** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 
@@ -648,7 +648,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -706,7 +706,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`
 
 **What happens.** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 
@@ -730,7 +730,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
 
 **What happens.** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 
@@ -750,33 +750,37 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-140: Hours are paid at today's rate, not the rate on the day worked
 
-**Status:** OPEN
+**Status:** FIXED (PR #2060)
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
-- `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
-- `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`
+- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
+- `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
+- `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`
+- `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`
+- `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`
 
 **What happens.** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 
 **Why it matters.** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 
-**Proof.** Read of the pay save and the timesheet 12/25.
+**Proof.** Read of the pay save and the timesheet 12/25. Live 12/26: 10 pay records, all current, no history yet, so nobody was paid wrong.
 
 **Fix**
 
-1. Add an effective date to the rate form. Close the old rate the day before.
-2. Pay each day at its own rate, with weighted overtime in a week that has two.
-3. Make the replacement one database step.
-4. Print pay statements from the saved run, never from a new calculation.
+1. Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398).
+2. Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average.
+3. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate.
+4. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again.
+5. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file.
+6. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
 
 **Tests that must fail before the fix**
 
-- A raise on Wednesday pays Monday and Tuesday at the old rate.
-- A week of 44 hours at two rates pays overtime on the weighted average.
+- `gw140-dated-rates.test.ts`: December at $17.13 and January at $17.73, 44 hours at two rates, a New Year's Eve shift, the statement, and the refusals.
+- `dated-pay-rates-0398-pg-check.sql`: the save itself on a real database.
 
-**Owner does.** Until this is built, make raises start on the first day of a pay period (a Monday).
+**Owner does.** Before the 1/8 payroll, open Payroll setup, Raises, and give the four people at least $17.73 starting 2027-01-01.
 
 ---
 
@@ -1027,7 +1031,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:607` · `loadTimesheetProgress`
+- `src/lib/payroll/timesheet-store.ts:614` · `loadTimesheetProgress`
 - `src/lib/payroll/time-card-store.ts`
 - `src/app/admin/staffing/actions.ts`
 

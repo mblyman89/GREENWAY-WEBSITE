@@ -645,6 +645,7 @@ import { __runPayRunSalaryCoreTests } from "../../src/lib/payroll/pay-run-salary
 import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-exemption-core"; // GW-100
 import { __runPayRunChecksTests } from "../../src/lib/payroll/pay-run-checks-core"; // GW-136
 import { __runPayRunExtraTests } from "../../src/lib/payroll/pay-run-extra-core";
+import { __runPayRateTests } from "../../src/lib/payroll/pay-rate-core"; // GW-140
 import { __runW2IdentityTests } from "../../src/lib/payroll/w2-identity-core";
 import { __runRunsInBooksTests } from "../../src/lib/payroll/runs-in-books-core";
 import { __runPayrollVoidTests } from "../../src/lib/payroll/payroll-void-core";
@@ -3245,10 +3246,11 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("cogs-both-ways-core", __runCogsBothWaysTests(), 12); // GAPS-1: cost of goods sold, our way and the conservative way
   assertRan("payroll-reports-core", __runPayrollReportsTests(), 17); // GAPS-1: gross to net, tax liability, employer cost
   assertRan("staff-tab-journal-core", __runStaffTabJournalTests(), 15); // GW-091: a staff tab is money owed, never till cash
-  assertRan("pay-run-checks-core", { passed: __runPayRunChecksTests(), failed: 0 }, 22); // GW-136: may this be paid
+  assertRan("pay-run-checks-core", { passed: __runPayRunChecksTests(), failed: 0 }, 23); // GW-136: may this be paid
   assertRan("pay-run-extra-core", __runPayRunExtraTests(), 14); // GW-102: bonuses and holiday pay
   assertRan("pay-run-tabs-core", __runPayRunTabsTests(), 10); // GW-091: which tabs come out of a check
   assertRan("runs-in-books-core", __runRunsInBooksTests(), 8); // GW-143: which payrolls count
+  assertRan("pay-rate-core", __runPayRateTests(), 20); // GW-140: the rate for each day
   assertRan("w2-identity-core", __runW2IdentityTests(), 18); // GW-149, GW-150: W-2 names and an owner's health premium
   assertRan("payroll-void-core", __runPayrollVoidTests(), 11); // GW-143: when a payroll may be voided
   assertRan("related-company-core", __runRelatedCompanyTests(), 15); // GW-096: the store paying for a company with no bank

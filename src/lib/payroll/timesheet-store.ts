@@ -46,6 +46,7 @@ import "server-only";
 
 import { readAll } from "@/lib/accounting/vendor-rule-store";
 
+import { datedRates, rateOnDay } from "./pay-rate-core";
 import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { tooEarlyToApprove } from "./pay-run-checks-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -300,6 +301,9 @@ type PayRow = {
   employee_id: string;
   basis: string | null;
   hourly_rate_milli_cents: number | null;
+  effective_from?: string | null;
+  effective_to?: string | null;
+  is_current?: boolean | null;
 };
 
 /**
@@ -402,8 +406,8 @@ export async function computeTimesheetForPeriod(
 
   const { data: payData, error: payErr } = await admin
     .from("employee_pay")
-    .select("employee_id, basis, hourly_rate_milli_cents")
-    .eq("is_current", true);
+    .select("employee_id, basis, hourly_rate_milli_cents, effective_from, effective_to, is_current")
+    .order("effective_from", { ascending: true });
   if (payErr) {
     return {
       ok: false,
@@ -412,9 +416,10 @@ export async function computeTimesheetForPeriod(
     };
   }
   const payByEmployee = new Map<string, PayRow>();
-  for (const p of (payData ?? []) as unknown as PayRow[]) {
-    payByEmployee.set(p.employee_id, p);
-  }
+  // GW-140. The current row says how a person is paid; the closed ones say what
+  // the rate was on earlier days. A row that is neither was replaced: not used.
+  const payRows = (payData ?? []) as unknown as PayRow[];
+  for (const p of payRows) if (p.is_current === true) payByEmployee.set(p.employee_id, p);
 
   // Punches are selected on the PACIFIC calendar days of the period, inclusive
   // at both ends. The end bound is exclusive-of-the-next-day rather than
@@ -533,7 +538,9 @@ export async function computeTimesheetForPeriod(
   let refusedCount = 0;
 
   for (const emp of employees) {
-    const facts = toEmployeePayFacts(emp, payByEmployee.get(emp.id) ?? null);
+    const base = toEmployeePayFacts(emp, payByEmployee.get(emp.id) ?? null);
+    const rates = base.basis === "hourly" ? datedRates(payRows.filter((p) => p.employee_id === emp.id)) : [];
+    const facts: EmployeePayFacts = rates.length > 1 ? { ...base, hourlyRateMilliCents: rateOnDay(rates, period.end_date), rates } : base;
     const mapFails = mappingRefusals.get(emp.id) ?? [];
     const workDays = [
       ...new Set(

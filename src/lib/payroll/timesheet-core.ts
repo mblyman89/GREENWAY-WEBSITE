@@ -58,7 +58,8 @@
  */
 
 import { hourlyGrossCents } from "./payroll-onboarding-core";
-import { pacificDayKey, addPacificDays } from "@/lib/reports/timezone";
+import { rateOnDay, type DatedRate } from "./pay-rate-core";
+import { pacificDayKey, addPacificDays, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 
 // ===========================================================================
 // 1) THE VOCABULARY
@@ -139,8 +140,10 @@ export type EmployeePayFacts = {
   /** 'non_exempt' is owed overtime. 'exempt' is not. */
   readonly flsaStatus: "non_exempt" | "exempt";
   readonly basis: "hourly" | "salary";
-  /** Thousandths of a cent per hour. Null for salaried staff. */
+  /** Thousandths of a cent per hour. Null for salaried staff. The rate on the last day of the period. */
   readonly hourlyRateMilliCents: number | null;
+  /** GW-140. Every dated rate, oldest first. Left out means one rate for every day. */
+  readonly rates?: readonly DatedRate[];
 };
 
 /** The pay period being computed, as Pacific calendar days. */
@@ -237,6 +240,11 @@ export type WorkweekBucket = {
   readonly punchIds: readonly string[];
 };
 
+/** Hours paid at one rate, and the straight-time pay for them. */
+export type RateLine = { readonly rateMilliCents: number; readonly hundredthHours: number; readonly cents: number };
+/** One week's overtime: the extra half of that week's weighted average rate. */
+export type OvertimeLine = { readonly weekStart: string; readonly hundredthHours: number; readonly halfRateMilliCents: number; readonly cents: number };
+
 export type EmployeePeriodHours = {
   readonly employeeId: string;
   readonly fullName: string;
@@ -253,6 +261,10 @@ export type EmployeePeriodHours = {
    */
   readonly overtimePremiumCents: number;
   readonly grossCents: number;
+  /** GW-140. Set for somebody who has had more than one rate: straight time at each rate worked. */
+  readonly rateLines?: readonly RateLine[];
+  /** GW-140. Set with rateLines: the extra half for each week that had overtime. */
+  readonly overtimeLines?: readonly OvertimeLine[];
   readonly variances: readonly PunchVariance[];
   /** Set when any bucket is partial. Plain English, shown on screen. */
   readonly partialWeekWarning: string | null;
@@ -679,10 +691,15 @@ export function computePeriodHours(args: {
   // example is expressed in those terms and the test compares against it
   // directly. Both forms give $588.00 for 46 hours at $12; using the same
   // shape as the source removes a translation step where a bug could hide.
-  const rate = employee.hourlyRateMilliCents;
   let straightTimeCents = 0;
   let overtimePremiumCents = 0;
-  if (employee.basis === "hourly" && rate !== null) {
+  const split = employee.basis === "hourly" && employee.hourlyRateMilliCents !== null ? splitByRate(employee.rates ?? [], work, buckets, settings) : null;
+  // Only one rate was worked: use that one, not a raise that starts after the last shift.
+  const rate = split?.rateLines[0]?.rateMilliCents ?? employee.hourlyRateMilliCents;
+  if (split !== null && split.rateLines.length > 1) {
+    straightTimeCents = split.rateLines.reduce((s, l) => s + l.cents, 0);
+    overtimePremiumCents = split.overtimeLines.reduce((s, l) => s + l.cents, 0);
+  } else if (employee.basis === "hourly" && rate !== null) {
     straightTimeCents = hourlyGrossCents(totalHundredthHours, rate);
     // The premium half. multiplier 15000 bp = 1.5x, so the EXTRA is 0.5x, i.e.
     // (multiplier - 10000) basis points of the rate.
@@ -716,9 +733,79 @@ export function computePeriodHours(args: {
       straightTimeCents,
       overtimePremiumCents,
       grossCents: straightTimeCents + overtimePremiumCents,
+      ...(split ?? {}),
       variances,
       partialWeekWarning,
     },
+  };
+}
+
+/** Whole minutes of a punch on each Pacific day it touches. They add up to punchMinutes. */
+function minutesByDay(p: RawPunch): { day: string; minutes: number }[] {
+  const total = punchMinutes(p) ?? 0;
+  const startMs = Date.parse(p.clockInAt);
+  const out: { day: string; minutes: number }[] = [];
+  let day = pacificDayKey(p.clockInAt);
+  let counted = 0;
+  const last = p.clockOutAt ? pacificDayKey(p.clockOutAt) : day;
+  while (day < last) {
+    const next = addPacificDays(day, 1);
+    const upTo = Math.min(total, Math.round((Date.parse(pacificWallTimeToUtcISO(next, "start")) - startMs) / 60_000));
+    out.push({ day, minutes: upTo - counted });
+    counted = upTo;
+    day = next;
+  }
+  out.push({ day, minutes: total - counted });
+  return out;
+}
+
+/**
+ * GW-140. Hours and pay by rate, or null for somebody who only ever had one.
+ *
+ * Straight time: every hour at the rate of its own day. A shift across midnight
+ * is cut at midnight. Overtime: the extra half uses the week's weighted average,
+ * all straight-time pay divided by all hours (29 CFR 778.115). The hours at each
+ * rate add up to the week's hours exactly.
+ */
+function splitByRate(
+  rates: readonly DatedRate[],
+  work: readonly RawPunch[],
+  buckets: readonly WorkweekBucket[],
+  settings: TimesheetSettings,
+): { rateLines: RateLine[]; overtimeLines: OvertimeLine[] } | null {
+  if (rates.length < 2) return null;
+  const byId = new Map(work.map((p) => [p.id, p]));
+  const hoursAt = new Map<number, number>();
+  const overtime: { weekStart: string; hundredthHours: number; halfRateMilliCents: number; cents: number }[] = [];
+  for (const b of buckets) {
+    const minutesAt = new Map<number, number>();
+    for (const id of b.punchIds) {
+      const p = byId.get(id);
+      if (!p) continue;
+      for (const d of minutesByDay(p)) {
+        const r = rateOnDay(rates, d.day) as number;
+        if (d.minutes > 0) minutesAt.set(r, (minutesAt.get(r) ?? 0) + d.minutes);
+      }
+    }
+    let minutes = 0;
+    let hours = 0;
+    let weighted = 0;
+    for (const [r, m] of minutesAt) {
+      minutes += m;
+      const h = minutesToHundredthHours(minutes) - hours;
+      hours += h;
+      weighted += h * r;
+      hoursAt.set(r, (hoursAt.get(r) ?? 0) + h);
+    }
+    if (b.overtimeHundredthHours > 0) {
+      const premiumBp = settings.overtimeMultiplierBasisPoints - 10_000;
+      const half = Math.round((weighted / hours) * (premiumBp / 10_000));
+      overtime.push({ weekStart: b.startDate, hundredthHours: b.overtimeHundredthHours, halfRateMilliCents: half, cents: hourlyGrossCents(b.overtimeHundredthHours, half) });
+    }
+  }
+  return {
+    rateLines: [...hoursAt].map(([rateMilliCents, hundredthHours]) => ({ rateMilliCents, hundredthHours, cents: hourlyGrossCents(hundredthHours, rateMilliCents) })),
+    overtimeLines: overtime,
   };
 }
 
