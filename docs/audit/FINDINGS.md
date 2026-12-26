@@ -1433,6 +1433,13 @@
 - **Why it matters:** Employees use these figures to deduct overtime and tips on their own return (2026 IRS instructions for W-2 and W-3, codes TP and TT, box 14b).
 - **Recommendation:** Save the overtime premium and the cash tips with each pay run. Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3.
 - **Status:** OPEN
+
+### GW-152 — The yearly unemployment return (Form 940) can never be finished on screen
+- **Where:** `src/lib/payroll/form-940-store.ts:163` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
+- **Why it matters:** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
+- **Recommendation:** Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.
+- **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 
 ---
