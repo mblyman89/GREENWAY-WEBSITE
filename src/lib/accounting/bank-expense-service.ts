@@ -76,6 +76,7 @@ import { countRuleUses, loadPastCharges, loadVendorRules } from "@/lib/accountin
 import {
   planBankExpense,
   merchantTextFor,
+  isCardRefund,
   resolveCashAccount,
   BANK_SOURCE_KIND,
   type BankExpenseRefusalCode,
@@ -339,7 +340,10 @@ export async function recordBankExpenseLines(
       continue;
     }
 
-    const decision = decideAutoPost(ruled.rule, history, line.date);
+    // GW-098: a refund always waits for the owner. The usual-amount check compares
+    // charges, and only he knows if the purchase went to a different account.
+    const refund = isCardRefund(line, account);
+    const decision = refund ? { auto: false as const, why: REFUND_NOTE } : decideAutoPost(ruled.rule, history, line.date);
     const result = await submitTemplated(
       submitJournal,
       {
@@ -414,6 +418,8 @@ export async function recordBankExpenseLines(
     error: client && uses.size > 0 ? await countRuleUses(uses, rules, client) : null,
   };
 }
+
+const REFUND_NOTE = "A refund on the card, so it lowers this expense. Check that the purchase was filed to the same account.";
 
 const pairNote = (p: RelatedPair) =>
   `Two linked drafts: ${COMPANY_NAME[p.payer.entity]} paid, and ${COMPANY_NAME[p.owner.entity]} has the cost and owes it back. Approve them together.`;

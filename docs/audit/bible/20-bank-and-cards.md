@@ -42,7 +42,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 | Card payment 11/12 | $10,000.00 to 33000 and $6,507.66 to 41000, as the owner confirmed | `s6_citipay` | Pass |
 | Deposit clearing | Query asks for a column that does not exist | `s4_plaidcols`, code | **Finding** GW-080 |
 | Bills paid for the landholding company | Refused by design, no other door | `s6_out` | **Finding** GW-096 |
-| Card refunds | 5, $410.90, refused | `s6_citi` | **Finding** GW-098 |
+| Card refunds | 5, $410.90, were refused; rule fixed 12/25 | `s6_citi` | **Finding** GW-098 |
 | Checks linked to bills | 115, $289,950.34, none linked | `s6_chk` | **Finding** GW-099 |
 | **Tie-out 11.** Payables = unpaid bills | Report and ledger agree ($177,970.32), but payments are missing, so both overstate what is owed | `s6_vpay` | **Finding** GW-099 |
 | **Tie-out 18.** Owed between companies | $0.00 on both sides; nothing has been booked yet | `s6_ents` | Partly |
@@ -124,7 +124,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-core.ts:173` · `ACCOUNT_BOOKS_MISMATCH`
+- `src/lib/accounting/bank-expense-core.ts:182` · `ACCOUNT_BOOKS_MISMATCH`
 - `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`
 - `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`
 - `src/lib/accounting/intercompany-service.ts`
@@ -251,22 +251,23 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-098: Card refunds have nowhere to go
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-core.ts:138` · `NOT_AN_OUTFLOW`
+- `src/lib/accounting/bank-expense-core.ts:130` · `isCardRefund`
 
 **What happens.** The expense door accepts only money going out. A refund on the card is refused.
 
 **Why it matters.** Expenses stay too high and the card can never reconcile.
 
-**Proof.** 5 refunds, $410.90 since 11/1.
+**Proof.** Live 12/25: 5 settled Amazon refunds on the business card, $410.90 since 11/1.
 
 **Fix**
 
-1. Accept a credit when the payee has a rule: debit the card, credit the same expense account.
-2. If the original charge is found, link the two.
+1. Done: a refund on a card debits the card and credits the payee's expense account. No rule: pick the account by hand like any charge. It always waits as a draft.
+2. Money coming into a bank account is still refused here; it can be a deposit or a loan.
+3. Not done: linking to the original purchase. The draft says to check that both went to the same account.
 
 **Tests that must fail before the fix**
 
@@ -337,8 +338,8 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-service.ts:171` · `recordBankExpenseLines`
-- `src/lib/accounting/bank-expense-service.ts:428` · `alreadyExplained`
+- `src/lib/accounting/bank-expense-service.ts:172` · `recordBankExpenseLines`
+- `src/lib/accounting/bank-expense-service.ts:434` · `alreadyExplained`
 
 **What happens.** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 

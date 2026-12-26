@@ -122,6 +122,15 @@ export const ROLE_TO_CASH_ACCOUNT: Readonly<Record<string, string>> = {
  */
 export const BANK_SOURCE_KIND = "bank" as const;
 
+/**
+ * GW-098: money coming back on a CARD is a refund, never a deposit (a card's own
+ * bill payment is caught earlier by its category). On a bank account the same
+ * sign can be a deposit, a transfer or a loan, so there it is still refused.
+ */
+export function isCardRefund(line: Pick<BankFeedLine, "amountCents">, account: Pick<FundingAccount, "role">): boolean {
+  return line.amountCents < 0 && ROLE_TO_CASH_ACCOUNT[account.role?.trim().toLowerCase() ?? ""] === "33000";
+}
+
 /** 76040. The one cost that always belongs to the account it was taken from. */
 const BANK_FEES = "76040";
 
@@ -474,7 +483,8 @@ export function planBankExpense(
       message: "This row is for zero dollars, so there is nothing to record.",
     };
   }
-  if (line.amountCents < 0) {
+  const refund = isCardRefund(line, account);
+  if (line.amountCents < 0 && !refund) {
     return {
       ok: false,
       code: "NOT_AN_OUTFLOW",
@@ -564,7 +574,9 @@ export function planBankExpense(
     };
   }
 
-  // (8) THE ENTRY. Debit the expense, credit what funded it.
+  // (8) THE ENTRY. Debit the expense, credit what funded it. A card refund is
+  // the same two lines with the signs turned over (GW-098): the card is owed
+  // less, and the same expense account goes down.
   //
   // The 280E class goes on the EXPENSE line only; the funding line is an asset
   // (10200/10300) or a liability (33000) and migration 0172 check (7) refuses a
@@ -583,7 +595,7 @@ export function planBankExpense(
     description: merchant,
   };
 
-  const memo = `Bank feed: ${merchant}`;
+  const memo = refund ? `Card refund: ${merchant}` : `Bank feed: ${merchant}`;
   let pair: RelatedPair | null = null;
   if (paidForAnother) {
     const split = splitForPayer({ key: bankPairKey(line.transactionId), journalDate: line.date, memo, owner: classification.entity, lines: [debit, credit], moneyAccount: cash.accountCode });
@@ -670,6 +682,14 @@ export function __runBankExpenseCoreTests(): void {
   );
   expect("an inflow is refused", !inflow.ok);
   expect("an inflow refuses as NOT_AN_OUTFLOW", !inflow.ok && inflow.code === "NOT_AN_OUTFLOW");
+
+  // GW-098: on a card the same sign is a refund, and it turns the entry over.
+  const back = planBankExpense(line({ amountCents: -5000 }), { accountId: "c1", role: "credit", booksEntity: "greenway" }, classified({ account: "76010" }));
+  expect("a card refund plans", back.ok);
+  if (back.ok) {
+    expect("a card refund lowers the expense", back.lines[0].accountCode === "76010" && back.lines[0].amountCents === -5000);
+    expect("a card refund lowers what the card is owed", back.lines[1].accountCode === "33000" && back.lines[1].amountCents === 5000);
+  }
 
   const zero = planBankExpense(line({ amountCents: 0 }), { accountId: "a1", role: "main", booksEntity: "greenway" }, OK_CLASS);
   expect("a zero row is refused", !zero.ok && zero.code === "ZERO_AMOUNT");
