@@ -236,7 +236,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-133 | Somebody who leaves in the middle of a pay period is left off that pay run | [21](21-payroll-audit.md) | FIXED (PR #2046, 42544a6) |
 | 🟠 | GW-135 | The store site cannot take the newest Next.js security release until the register menu download is changed | [15](15-access.md) | OPEN |
 | 🟠 | GW-137 | A W-4 that could not be read stopped the headline but not the Post button | [21](21-payroll-audit.md) | FIXED (PR #2057) |
-| 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | FIXED (PR #2060) |
+| 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | FIXED (PR #2060); live since 12/25 |
 | 🟠 | GW-141 | A W-4 claiming exemption never ran out | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-142 | A holiday payday or a final check was refused by the bank file, with no way past it | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-144 | The bank file screen could change what a calculated paycheck comes to | [21](21-payroll-audit.md) | FIXED (PR #2057) |

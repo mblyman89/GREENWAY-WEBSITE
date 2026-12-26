@@ -750,7 +750,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-140: Hours are paid at today's rate, not the rate on the day worked
 
-**Status:** FIXED (PR #2060)
+**Status:** FIXED (PR #2060); live since 12/25
 
 **Anchors**
 

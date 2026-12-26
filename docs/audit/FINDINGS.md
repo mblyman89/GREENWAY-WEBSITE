@@ -1383,7 +1383,7 @@
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 - **Recommendation:** Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398). Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
-- **Status:** FIXED (PR #2060)
+- **Status:** FIXED (PR #2060); live since 12/25
 
 ### GW-141 — A W-4 claiming exemption never ran out
 - **Where:** `src/lib/payroll/pay-run-core.ts:130` · `chooseW4`; `src/lib/payroll/pay-run-core.ts:176` · `exemptW4LastDay`. Fix card: `bible/21-payroll-audit.md`.

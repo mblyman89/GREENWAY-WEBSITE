@@ -2279,7 +2279,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Hours are paid at today's rate, not the rate on the day worked",
-    "status": "FIXED (PR #2060)",
+    "status": "FIXED (PR #2060); live since 12/25",
     "anchors": [
       "src/lib/payroll/pay-run-store.ts#loadPayRun",
       "src/lib/payroll/timesheet-core.ts#computePeriodHours",
