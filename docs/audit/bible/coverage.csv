@@ -2947,7 +2947,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2946,6 Payroll,Calculation or rule file,form-facsimile-core.ts,src/lib/payroll/form-facsimile-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2947,6 Payroll,Calculation or rule file,form-scope-core.ts,src/lib/payroll/form-scope-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2948,6 Payroll,Calculation or rule file,form-sheet-core.ts,src/lib/payroll/form-sheet-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2949,6 Payroll,Calculation or rule file,form-w2-core.ts,src/lib/payroll/form-w2-core.ts,,Finding,Read for its finding,GW-103,2026-12-24
+2949,6 Payroll,Calculation or rule file,form-w2-core.ts,src/lib/payroll/form-w2-core.ts,,Finding,Read through 12/26,GW-151,2026-12-26
 2950,6 Payroll,Calculation or rule file,form-w2-ui-core.ts,src/lib/payroll/form-w2-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2951,6 Payroll,Calculation or rule file,garnishment-core.ts,src/lib/payroll/garnishment-core.ts,,Finding,Read for its finding,GW-129,2026-12-24
 2952,6 Payroll,Calculation or rule file,handbook-ack-core.ts,src/lib/staffing/handbook-ack-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3122,7 +3122,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3121,6 Payroll,Supporting code file,form-w2-authorities.ts,src/lib/payroll/form-w2-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3122,6 Payroll,Supporting code file,form-w2-mentor-gates.ts,src/lib/payroll/form-w2-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3123,6 Payroll,Supporting code file,form-w2-mentor.ts,src/lib/payroll/form-w2-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3124,6 Payroll,Supporting code file,form-w2-store.ts,src/lib/payroll/form-w2-store.ts,,Fixed,"Read through 12/25, fixed in PR #2058",GW-143,2026-12-25
+3124,6 Payroll,Supporting code file,form-w2-store.ts,src/lib/payroll/form-w2-store.ts,,Fixed,"Read through 12/26, fixed in PR #2058 and PR #2059",GW-150,2026-12-26
 3125,6 Payroll,Supporting code file,garnishment-authorities.ts,src/lib/payroll/garnishment-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3126,6 Payroll,Supporting code file,garnishment-mentor-gates.ts,src/lib/payroll/garnishment-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3127,6 Payroll,Supporting code file,garnishment-mentor.ts,src/lib/payroll/garnishment-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3136,7 +3136,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3135,6 Payroll,Supporting code file,net-pay-authorities.ts,src/lib/payroll/net-pay-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3136,6 Payroll,Supporting code file,net-pay-mentor-gates.ts,src/lib/payroll/net-pay-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3137,6 Payroll,Supporting code file,net-pay-mentor.ts,src/lib/payroll/net-pay-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3138,6 Payroll,Supporting code file,new-hire-report-store.ts,src/lib/payroll/new-hire-report-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3138,6 Payroll,Supporting code file,new-hire-report-store.ts,src/lib/payroll/new-hire-report-store.ts,,Fixed,"Read through 12/26, fixed in PR #2059",GW-149,2026-12-26
 3139,6 Payroll,Supporting code file,pay-preview-store.ts,src/lib/payroll/pay-preview-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3140,6 Payroll,Supporting code file,pay-run-authorities.ts,src/lib/payroll/pay-run-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3141,6 Payroll,Supporting code file,pay-run-mentor-gates.ts,src/lib/payroll/pay-run-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24

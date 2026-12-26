@@ -790,17 +790,8 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
   let inactiveWithWages = 0;
 
   for (const e of employees) {
-    const ytd = accumulators.get(e.id);
-
-    /*
-     * NO WAGES MEANS NO W-2, AND THAT IS THE LAW RATHER THAN A CONVENIENCE.
-     * A W-2 is required for wages PAID. Somebody on the roster who was never
-     * paid this year has no W-2 to file, and filing one reporting zeros invites
-     * the SSA to reconcile a form against nothing. Counted so the screen can
-     * account for the difference between the headcount and the form count -
-     * because an unexplained gap between those two numbers is exactly what
-     * makes Michael wonder whether somebody was missed.
-     */
+    // GW-150: a premium the company paid is box 1 pay even in a year with no payday.
+    const ytd = accumulators.get(e.id) ?? ((premiums.get(e.id) ?? 0) > 0 ? emptyAccumulator(e.id, taxYear) : undefined);
     if (!ytd) {
       employeesWithNoWages += 1;
       continue;

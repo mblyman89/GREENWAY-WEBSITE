@@ -49,8 +49,10 @@ import Link from "next/link";
 import { Badge, Card, CardHeader, Section } from "@/components/admin/ui";
 import { AddPersonToPayrollForm } from "@/components/admin/payroll/AddPersonToPayrollForm";
 import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePayrollSetupForm";
+import { OwnerPremiumCard, W2NamesCard } from "@/components/admin/payroll/W2IdentityCards";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
+import { loadW2Board } from "@/lib/payroll/w2-identity-store";
 import { rateRowsWithNotices } from "@/lib/payroll/rate-notice-core";
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
 import { pacificToday } from "@/lib/reports/timezone";
@@ -137,6 +139,8 @@ export default async function PayrollSetupPage({
     ? roster.find((r) => r.employeeId === params.employee)
     : undefined;
   const todayYmd = pacificToday();
+  const w2 = await loadW2Board();
+  const nameOnFile = w2.ok && selected ? w2.value.people.find((p) => p.id === selected.employeeId) : undefined;
   const oasdiBase = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", todayYmd, "cents");
   // The worked paycheck uses the ESD and L&I notices on file (BA-13).
   const rateNotices = await loadRateNotices();
@@ -253,6 +257,7 @@ export default async function PayrollSetupPage({
           <EmployeePayrollSetupForm
             employeeId={selected.employeeId}
             employeeName={selected.fullName}
+            legalNameOnFile={nameOnFile?.first && nameOnFile.last ? { first: nameOnFile.first, last: nameOnFile.last } : null}
             /* Already masked before it leaves the server. The full number is
                fetched only by revealSsnAction, which logs before it reads. */
             maskedSsnOnFile={
@@ -358,6 +363,17 @@ export default async function PayrollSetupPage({
               </div>
             )}
           </Card>
+        </Section>
+
+        <Section title="W-2 names and owner premium" description="What the W-2, the state wage file and the new hire report need from you.">
+          {w2.ok ? (
+            <div className="space-y-4">
+              <W2NamesCard board={w2.value} />
+              <OwnerPremiumCard board={w2.value} thisYear={Number(todayYmd.slice(0, 4))} />
+            </div>
+          ) : (
+            <p role="alert" className="text-sm text-[var(--admin-danger)]">{w2.message}</p>
+          )}
         </Section>
         </>
       )}

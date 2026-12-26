@@ -165,7 +165,7 @@ export const BOX_12_CODE_SPECS: Readonly<Record<Box12Code, Box12CodeSpec>> = {
     code: "W",
     label: "Employer contributions to a health savings account (HSA)",
     plain:
-      "What the company put into an HSA, including anything the employee routed there through a cafeteria plan. It is not taxable and it is not in any wage box, so nothing is subtracted for it - those wages were never in box 1 to begin with.",
+      "What the company put into an HSA, including anything the employee routed there through a cafeteria plan. It is not taxable and it is not in any wage box, so nothing is subtracted for it - those wages were never in box 1 to begin with. An owner of more than 2% is different: what the company puts in his HSA is part of his pay (IRS Notice 2005-8).",
     box1Effect: "outside_every_wage_box",
     inW3Box12a: false,
   },

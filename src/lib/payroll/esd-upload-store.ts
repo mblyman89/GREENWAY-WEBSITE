@@ -395,8 +395,8 @@ export async function buildEsdUpload(
         subject: who,
         missing: "legal last name",
         whatToDo:
-          'Enter the legal name from this person\'s social security card on their employee ' +
-          "record. The display name is not used, because it may be a nickname and because " +
+          'Enter the name from this person\'s social security card under Payroll setup, ' +
+          "Names for W-2s and state reports. The display name is not used, because it may be a nickname and because " +
           "splitting one name field on the last space guesses wrongly on compound surnames.",
       });
     }

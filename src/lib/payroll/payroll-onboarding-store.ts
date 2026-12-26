@@ -36,6 +36,8 @@
  */
 import "server-only";
 import { recordAudit } from "@/lib/auth/audit";
+import { readW2Name } from "@/lib/payroll/w2-identity-core";
+import { w2NameColumns } from "@/lib/payroll/w2-identity-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { optionalBigint, requiredBigint } from "@/lib/supabase/pg-bigint";
@@ -416,6 +418,13 @@ export async function saveEmployeePayrollSetup(input: {
     normalizedSsn = normalizeSsn(input.ssn);
   }
 
+  // GW-149. The legal name was asked for here and then thrown away, so no W-2,
+  // state wage file or new hire report could be made. Checked before any write.
+  const w2Name = readW2Name({ first: input.candidate.legalFirstName, last: input.candidate.legalLastName });
+  if (!w2Name.ok) {
+    return { ok: false, refusalCode: "identity_defective", message: `${w2Name.error} Nothing was saved.`, fields: ["legalLastName"], evaluation };
+  }
+
   const admin = createSupabaseAdminClient();
 
   if (!(await payrollSetupMigrationApplied())) {
@@ -485,7 +494,10 @@ export async function saveEmployeePayrollSetup(input: {
    * because this particular save happened not to mention it, which is how a
    * quarterly wage report quietly loses a column between one save and the next.
    */
-  const employeePatch: Record<string, string> = {};
+  const { w2_name_suffix, ...legalName } = w2NameColumns(w2Name.name);
+  const employeePatch: Record<string, string> = { ...legalName };
+  // This form has no suffix box, so a suffix already on file is left alone.
+  if (w2_name_suffix) employeePatch.w2_name_suffix = w2_name_suffix;
   if (normalizedSsn) employeePatch.ssn_full = normalizedSsn;
 
   // Canonical spelling, chosen to satisfy the CHECK in migration 0207 by

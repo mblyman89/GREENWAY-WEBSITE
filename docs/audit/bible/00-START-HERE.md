@@ -71,7 +71,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 13 | Card refunds, personal charges, checks, card refresh | GW-097, GW-098, GW-099, GW-048, GW-115 | Needed before the first card reconciliation |
 | 14 | Doors: reports, cron, forms, sign-in link, webhook key | GW-083, GW-084, GW-085, GW-086, GW-124, GW-125 | Hardening |
 | 15 | Job alarm and a restore test | GW-116, GW-055 | So a stop is noticed |
-| 16 | Payroll after the first payday: which runs count and how to void one (done), holiday paydays and final checks (done), yearly exempt W-4 (done), failed reads (done), dated raises | GW-143, GW-142, GW-141, GW-148, GW-140, GW-147 | GW-140 before the first raise in the middle of a pay period |
+| 16 | Payroll after the first payday: which runs count and how to void one (done), holiday paydays and final checks (done), yearly exempt W-4 (done), failed reads (done), W-2 names and owner premium (done), dated raises, overtime on the W-2 | GW-143, GW-142, GW-141, GW-148, GW-149, GW-150, GW-140, GW-151, GW-147 | GW-140 before the first raise in the middle of a pay period |
 | 17 | Everything left | The table below | Batches |
 
 ## 5. The numbers that must match
@@ -139,12 +139,12 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
 | 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
-| 6 Payroll | 366 | 8 | 37 | 8 | 0 | 7 | 179 | 127 |
+| 6 Payroll | 366 | 8 | 37 | 9 | 0 | 7 | 179 | 126 |
 | 7 Taxes and returns | 121 | 4 | 19 | 1 | 0 | 3 | 44 | 50 |
 | 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,056 | 584 | 295 | 12 | 0 | 23 | 1,849 | 2,293 |
+| **All** | 5,056 | 584 | 295 | 13 | 0 | 23 | 1,849 | 2,292 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -187,6 +187,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-138 | The pay run never compared a wage with the minimum wage | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-139 | Consumer debt and student loan orders could be entered but were never taken from the check | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-143 | A wrong payroll run could not be voided, and the tax returns counted runs that were never posted or were reversed | [21](21-payroll-audit.md) | FIXED (PR #2058) |
+| 🔴 | GW-149 | The legal name typed at payroll setup was thrown away, so no W-2 could be made | [21](21-payroll-audit.md) | FIXED (PR #2059) |
 | 🟠 | GW-042 | There were no 1099 vendor totals | [22](22-taxes.md) | FIXED (PR #2041) |
 | 🟠 | GW-043 | 79 draft entries have waited since November | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-044 | Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days | [18](18-drawers-and-cash.md) | OPEN |
@@ -241,6 +242,8 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-144 | The bank file screen could change what a calculated paycheck comes to | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-145 | The Washington quarterly return charged WA Cares on people the state has exempted | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-146 | The Paid Leave upload stopped reporting wages above the Social Security limit | [21](21-payroll-audit.md) | FIXED (PR #2057) |
+| 🟠 | GW-150 | An owner's health premium had no screen, so it could not reach his W-2 | [21](21-payroll-audit.md) | FIXED (PR #2059) |
+| 🟠 | GW-151 | The W-2 does not show overtime premium or cash tips in box 12 | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

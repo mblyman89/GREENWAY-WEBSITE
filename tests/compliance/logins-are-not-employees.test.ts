@@ -482,7 +482,9 @@ describe("THE TRAP: nothing may recreate the coupling", () => {
     // (only when null, ticked rows, financials.view, audited); it never inserts or touches staff_id.
     // SP1 added the fourteenth: sage-profile.ts applyEmployeeFills writes only blank profile fields +
     // sage_employee_id (when null) for ticked rows (financials.view, audited); never staff_id, W-4 or pay.
-    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(14);
+    // GW-149 added two: w2-identity-store.ts saveW2Name (the three W-2 name columns) and
+    // saveOwnerLink (gl_shareholder_id only). Books access, audited; never staff_id.
+    expect(writeSites, "the employees-write scan found nothing; it has gone blind").toBe(16);
     expect(sanctionedWrites, "the one sanctioned link writer was not found").toBe(1);
     expect(
       offenders,

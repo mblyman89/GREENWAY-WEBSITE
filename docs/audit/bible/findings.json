@@ -1491,7 +1491,7 @@
       "No fix to the engine: it refuses correctly. Show one 'ready for payday' checklist with these items and links."
     ],
     "tests": [],
-    "owner": "Before 1/8: enter bank details and legal names, upload the 2027 rate letters, raise four wages to at least $17.73 from 1/1."
+    "owner": "Before 1/8: enter bank details, type the legal names on Payroll setup (GW-149), upload the 2027 rate letters, raise four wages to at least $17.73 from 1/1."
   },
   {
     "id": "GW-105",
@@ -2478,5 +2478,75 @@
     "tests": [
       "`gw148-failed-reads-say-so.test.ts`: a failed read never opens a second shift or looks like an empty list; somebody who left mid-period has a time card."
     ]
+  },
+  {
+    "id": "GW-149",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "The legal name typed at payroll setup was thrown away, so no W-2 could be made",
+    "status": "FIXED (PR #2059)",
+    "anchors": [
+      "src/lib/payroll/payroll-onboarding-store.ts#saveEmployeePayrollSetup",
+      "src/lib/payroll/w2-identity-core.ts",
+      "src/lib/payroll/w2-identity-store.ts"
+    ],
+    "what": "Setup asks for the legal first and last name and then never saved them. No other screen could enter them. The W-2, the state wage file and the new hire report all stop without them. The new hire report also showed blank company boxes when the company profile could not be read.",
+    "why": "W-2s are due January 31. The new hire report is due within 20 days of the hire. Social Security matches the name and the number together.",
+    "proof": "Live 12/26: 9 of 9 active employees have no W-2 name. All 9 have a tax number, address, date of birth, hire date and W-4.",
+    "fix": [
+      "Payroll setup now saves the legal name.",
+      "A card on Payroll setup lists everybody. Each name is typed from the Social Security card and ticked before it is saved. A wrong name stops the whole save.",
+      "A company profile that cannot be read stops the new hire report."
+    ],
+    "tests": [
+      "`gw149-w2-names.test.ts`: only ticked names are saved, a bad name saves nothing, a failed read is said."
+    ],
+    "owner": "Open Payroll setup, go to 'Names for W-2s and state reports', and type the 9 names from the cards."
+  },
+  {
+    "id": "GW-150",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "An owner's health premium had no screen, so it could not reach his W-2",
+    "status": "FIXED (PR #2059)",
+    "anchors": [
+      "src/lib/payroll/form-w2-store.ts#loadW2s",
+      "src/lib/payroll/w2-identity-core.ts#checkPremium",
+      "src/lib/payroll/form-w2-core.ts"
+    ],
+    "what": "The W-2 reads an owner's company-paid health premium, but nothing could enter it or say which employee is an owner. An owner with a premium and no payday that year got no W-2. The HSA note said company HSA money is never taxable, which is wrong for an owner of more than 2%.",
+    "why": "A premium the company pays for an owner of more than 2% is pay in box 1, not in boxes 3 and 5. He can deduct it on his own return only if the company paid it and it is on the W-2 (IRS Notice 2008-1). Company HSA money for him is also part of his pay (IRS Notice 2005-8).",
+    "proof": "Live 12/26: 0 premiums on file, 0 employees marked as an owner.",
+    "fix": [
+      "A card on Payroll setup marks the owner and saves the yearly premium, with where the figure came from. It refuses a premium he paid himself.",
+      "A W-2 is made for an owner with a premium even without a payday."
+    ],
+    "tests": [
+      "`gw149-w2-names.test.ts`: whole cents, one row a year, only for owners of more than 2%, and a W-2 with no payday."
+    ],
+    "owner": "Say who pays the premium and the HSA: the company, or you. If the company pays into your HSA, ask the CPA before the owner's payday, because this system does not add it to pay yet. The premium is also subject to income tax withholding, and the pay run does not withhold on it."
+  },
+  {
+    "id": "GW-151",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The W-2 does not show overtime premium or cash tips in box 12",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/form-w2-core.ts#BOX_12_CODE_SPECS",
+      "src/lib/payroll/form-w2-store.ts#loadW2s"
+    ],
+    "what": "From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.",
+    "why": "Employees use these figures to deduct overtime and tips on their own return (2026 IRS instructions for W-2 and W-3, codes TP and TT, box 14b).",
+    "proof": "Read of the W-2 code and the 2026 IRS instructions 12/26.",
+    "fix": [
+      "Save the overtime premium and the cash tips with each pay run.",
+      "Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3."
+    ],
+    "tests": [
+      "10 overtime hours at $20 an hour show $100.00 under TT, not $300.00.",
+      "A tip amount without a job code is refused."
+    ],
+    "owner": "The 2026 W-2s come from Sage. Before you file them in January, check that box 12 shows code TT for anybody who had overtime, and TP for tips."
   }
 ]
