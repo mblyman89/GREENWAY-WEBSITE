@@ -97,7 +97,7 @@ describe("W-2 names", () => {
 
   it("the setup page shows both cards, or says why it cannot", () => {
     const src = readFileSync(join(__dirname, "../../src/app/admin/books/payroll-setup/page.tsx"), "utf8");
-    expect(src).toContain("<W2NamesCard board={w2.value} />");
+    expect(src).toContain("<NamesForW2Card board={w2.value} />");
     expect(src).toContain("<OwnerPremiumCard board={w2.value}");
     expect(src).toContain("{w2.message}");
   });
