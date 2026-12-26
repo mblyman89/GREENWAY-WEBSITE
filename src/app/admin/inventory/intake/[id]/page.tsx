@@ -1,3 +1,6 @@
+import { InvoiceTotalField } from "@/components/admin/inventory/InvoiceTotalField";
+import { loadInvoiceTotalFacts } from "@/lib/inventory/invoice-adjustments-store";
+import { invoiceTotalRequired } from "@/lib/inventory/invoice-total-check-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
@@ -367,6 +370,7 @@ export default async function ManifestReviewPage({
     { missingLines: stagingFailures.lines },
   );
   const hasRefusedLine = finalizePlan.noteRequired;
+  const totalFacts = inProgress ? await loadInvoiceTotalFacts(id) : null;
   const coaLinks = Array.isArray(manifest.coa_links) ? manifest.coa_links : [];
 
   const rejectAction = rejectManifestAction.bind(null, id);
@@ -752,6 +756,17 @@ export default async function ManifestReviewPage({
             separate deliveries, tick &ldquo;I checked: this is NOT a duplicate&rdquo; next to the Finalize button.
           </div>
         )}
+        {(error === "invoice_total" || error === "invoice_total_differs" || error === "invoice_total_read") && (
+          <div className="rounded-[var(--admin-radius)] border border-[var(--admin-orange)]/40 bg-[var(--admin-orange)]/10 px-4 py-3 text-sm text-[var(--admin-orange)]">
+            <strong>Not finalized.</strong>{" "}
+            {error === "invoice_total"
+              ? "Type the total printed on the vendor's invoice next to the Finalize button, then finalize again."
+              : error === "invoice_total_differs"
+                ? "The invoice total is not the same as the lines you are taking in. Check the count and the invoice, then tick the box next to the Finalize button."
+                : "The invoice total could not be checked or saved. Reload the page and try again."}{" "}
+            No line was changed.
+          </div>
+        )}
         {error === "missing_lines" && (
           <div className="rounded-[var(--admin-radius)] border border-[var(--admin-orange)]/40 bg-[var(--admin-orange)]/10 px-4 py-3 text-sm text-[var(--admin-orange)]">
             <strong>Not finalized.</strong> Some lines did not save at staging. Nothing was changed. Tick
@@ -852,7 +867,7 @@ export default async function ManifestReviewPage({
             note next to the Finalize button and finalize again.
           </div>
         )}
-        {error && error !== "sample_cap" && error !== "suspected_duplicate" && error !== "polink" && error !== "partial_note" && error !== "missing_lines" && !error.startsWith("notify_") && (
+        {error && error !== "sample_cap" && error !== "suspected_duplicate" && error !== "polink" && error !== "partial_note" && error !== "missing_lines" && !error.startsWith("invoice_total") && !error.startsWith("notify_") && (
           <div className="rounded-[var(--admin-radius)] border border-[var(--admin-danger)]/40 bg-[var(--admin-danger)]/10 px-4 py-2 text-sm text-[var(--admin-danger)]">
             Something went wrong with that action.
           </div>
@@ -1622,6 +1637,10 @@ export default async function ManifestReviewPage({
                   title="Saved to the manifest's permanent timeline. Required whenever some lines are refused or held — the audit trail's why."
                   className="w-full max-w-md rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface-2)] px-3 py-1.5 text-sm text-[var(--admin-text)] placeholder:text-[var(--admin-text-faint)] focus:border-[var(--admin-accent)] focus:outline-none"
                 />
+                {/* GW-095: the paper's total, checked against the lines. */}
+                {totalFacts?.ok && invoiceTotalRequired(totalFacts.facts) && (
+                  <InvoiceTotalField facts={totalFacts.facts} />
+                )}
                 {/* Fix Phase 3.2b (F-04-11): only when lines did not save at staging. */}
                 {finalizePlan.missing > 0 && (
                   <label className="flex items-center gap-2 text-xs text-[var(--admin-danger)]">

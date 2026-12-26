@@ -477,7 +477,7 @@ export async function postManifestVendorBill(
   // BK2 + BA-4c: three-way match on evidence already in hand, on ONE basis.
   // ordered/received = the manifest lots' cost after the documented credit
   // (received only when the ledger holds this delivery's goods receipt);
-  // invoiced = the total the vendor printed (else the bill). Zero tolerance;
+  // invoiced = the total the vendor printed; with none, no match (GW-095). Zero tolerance;
   // an undocumented gap, a large inferred credit or a printed total that
   // differs from the bill leaves a draft for a human.
   const { note: matchNote, ...matchInput } = creditAwareMatchInput({

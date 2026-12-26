@@ -1201,7 +1201,7 @@
 - **What:** Receipts and bills agree in total, but four differ from the paper.
 - **Why it matters:** A bill entered too high overpays the vendor; one too low is chased later.
 - **Recommendation:** At receiving, make the printed total a required field and show the difference before posting.
-- **Status:** OPEN
+- **Status:** FIXED for new deliveries; two past bills need the owner
 
 ### GW-097 — Personal charges on the business card have no rule
 - **Where:** `src/lib/accounting/vendor-rule-core.ts:271` · `isPersonalRule`; `src/lib/accounting/expense-classification-core.ts:174` · `RULE_OWNER_DRAW_ACCOUNT`; `src/components/admin/books/RecordBankExpensesPanel.tsx`. Fix card: `bible/20-bank-and-cards.md`.

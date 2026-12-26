@@ -29,8 +29,8 @@ describe("1. a documented credit no longer breaks the three-way match", () => {
   it("the old gross-vs-net comparison was the defect (it reported a $299.70 gap)", () => {
     expect(threeWayMatch({ orderedCents: 297470, receivedCents: null, invoicedCents: 267500, toleranceCents: 0 }).worstGapCents).toBe(29970);
   });
-  it("a credit added by hand on Vendor payments (no printed total) matches", () => {
-    expect(m({ linesCents: 297470, billCreditCents: -29970, inferredCreditCents: 0, printedTotalCents: null, goodsReceived: true }).r.matched).toBe(true);
+  it("a credit added by hand on Vendor payments matches the printed total after it", () => {
+    expect(m({ linesCents: 297470, billCreditCents: -29970, inferredCreditCents: 0, printedTotalCents: 267500, goodsReceived: true }).r.matched).toBe(true);
   });
   it("Alki -$0.05 and Two Heads -$0.41 inferred rounding credits match", () => {
     expect(m({ linesCents: 164205, billCreditCents: -5, inferredCreditCents: -5, printedTotalCents: 164200, goodsReceived: false }).r.matched).toBe(true);
@@ -50,13 +50,13 @@ describe("2. anything not documented still goes to a human", () => {
     expect(r.worstGapCents).toBe(7998);
     expect(note).toMatch(/prints \$7,529\.23/);
   });
-  it("a printed total of $0 is not evidence (Translucency) -> compared against the bill", () => {
-    expect(m({ linesCents: 145782, billCreditCents: 0, inferredCreditCents: 0, printedTotalCents: 0, goodsReceived: false }).r.matched).toBe(true);
+  it("a printed total of $0 is not evidence (Translucency) -> a person checks it (GW-095)", () => {
+    expect(m({ linesCents: 145782, billCreditCents: 0, inferredCreditCents: 0, printedTotalCents: 0, goodsReceived: false }).r.matched).toBe(false);
   });
-  it("no credit and no printed total behaves exactly as before", () => {
+  it("no printed total is never compared with the bill itself (GW-095)", () => {
     const { note, ...input } = creditAwareMatchInput({ linesCents: 100000, billCreditCents: 0, inferredCreditCents: 0, printedTotalCents: null, goodsReceived: true });
-    expect(input).toEqual({ orderedCents: 100000, receivedCents: 100000, invoicedCents: 100000, toleranceCents: 0 });
-    expect(note).toBeNull();
+    expect(input).toEqual({ orderedCents: null, receivedCents: null, invoicedCents: 100000, toleranceCents: 0 });
+    expect(note).toMatch(/not checked against it/);
   });
 });
 

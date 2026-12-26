@@ -1001,6 +1001,7 @@ import { __runNcTypesCoreTests } from "../../src/lib/noncannabis/types-core";
 import { __runNcShopCardsTests } from "../../src/lib/noncannabis/shop-cards-core";
 import { __runNcOnlineTests } from "../../src/lib/noncannabis/online-core";
 import { __runMenuCollectionsTests } from "../../src/lib/menu/menu-collections-core";
+import { __runInvoiceTotalCheckTests } from "../../src/lib/inventory/invoice-total-check-core";
 import { __runInvoiceAdjustmentsTests } from "../../src/lib/inventory/invoice-adjustments-core";
 // SLICE 39 connectivity audit: the 41 suites below existed but ran nowhere.
 import { __runAdminNavTests } from "../../src/components/admin/admin-nav-core";
@@ -3045,6 +3046,7 @@ assertRan("refund-catch-up", __runRefundCatchUpTests(), 5);  assertRan("accessor
   assertRan("pdf-growflow-invoice-core", __runGrowFlowInvoiceTests(), 11); // Fix Phase 3.3 (F-04-22): GrowFlow invoice -> unit prices by lot (split ids rejoined, qty x unit = total checked)
   assertRan("nc-pos-catalog-core", { passed: __runNcPosCatalogTests(), failed: 0 }, 40); // Phase 4 (G-29/G-30/G-32): Other Inventory on the register - nc- keys, menu cards, barcode merge (cannabis wins), COGS by line, moving-average cost, direction by reason, price/cost edit rules, sales summary, website in-store cards
   assertRan("nc-report-facts-core", { passed: __runNcReportFactsTests(), failed: 0 }, 10); // Other Inventory + keypad lines classified non-cannabis in every report (shared menu-facts loader)
+  assertRan("invoice-total-check-core", __runInvoiceTotalCheckTests(), 14); // GW-095: the invoice total typed at Finalize
   assertRan("invoice-adjustments-core", __runInvoiceAdjustmentsTests(), 25); // Fix Phase 3.4 (F-04-24): credits / discounts / negative lines read off the invoice; manual credits validated; invoice amount = lines + credits
   assertRan("manifest-sibling-core", __runManifestSiblingTests(), 36); // Fix Phase 3.3 (F-04-23): same delivery under another number (same vendor + invoice/lots) -> duplicate, dismissable; label-like vendor names refused
   assertRan("audit-count-flow-core", { passed: __runAuditCountFlowTests(), failed: 0 }, 29); // Fix Phase 4.1-4.3 (G-33/G-34/G-36): one counter, +1 per scan, ask on re-scan, third count, I'm done, owner stage buttons, movement note; 4.4a (G-39): Pacific default name + hub date

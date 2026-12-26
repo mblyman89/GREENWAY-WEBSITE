@@ -1283,7 +1283,7 @@
     "severity": "MODERATE",
     "chapter": "19-inventory-and-cogs.md",
     "title": "A few vendor bills do not match their invoices",
-    "status": "OPEN",
+    "status": "FIXED for new deliveries; two past bills need the owner",
     "anchors": [
       "src/app/admin/books/drafts/actions.ts"
     ],
