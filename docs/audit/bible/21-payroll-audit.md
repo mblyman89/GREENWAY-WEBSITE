@@ -416,8 +416,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:602` · `employeeClaimsWaCaresExemption`
-- `src/lib/payroll/pay-run-core.ts:601` · `waCaresExemptionApprovalDocumentId`
+- `src/lib/payroll/pay-run-core.ts:635` · `employeeClaimsWaCaresExemption`
+- `src/lib/payroll/pay-run-core.ts:634` · `waCaresExemptionApprovalDocumentId`
 
 **What happens.** The pay run always passes 'no exemption', even if one is recorded on the employee.
 
@@ -471,7 +471,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:191` · `PayRunEmployeeInput`
+- `src/lib/payroll/pay-run-core.ts:220` · `PayRunEmployeeInput`
 - `src/lib/payroll/pay-run-store.ts`
 
 **What happens.** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
@@ -747,15 +747,16 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
-### 🟠 GW-141: A W-4 claiming exemption never runs out
+### 🟠 GW-141: A W-4 claiming exemption never ran out
 
-**Status:** OPEN
+**Status:** FIXED (PR #2058)
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:127` · `chooseW4`
+- `src/lib/payroll/pay-run-core.ts:130` · `chooseW4`
+- `src/lib/payroll/pay-run-core.ts:176` · `exemptW4LastDay`
 
-**What happens.** An exempt W-4 is used for good. Nothing asks for a new one each year.
+**What happens.** An exempt W-4 was used for good. Nothing asked for a new one each year.
 
 **Why it matters.** IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.
 
@@ -763,11 +764,11 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1.
+1. After February 15 of the next year the pay run stops using it, withholds as single, and says so on the line. From January 1 the line asks for a new one.
 
 **Tests that must fail before the fix**
 
-- An exempt W-4 from 2026 withholds nothing on 2/12/2027 and as single on 2/26/2027.
+- `w4-read-back.test.ts`: a 2026 exempt W-4 still works on 2/15/2027 and is single on 2/19/2027.
 
 **Owner does.** If anyone gives you a W-4 marked exempt, ask for a new one every January.
 

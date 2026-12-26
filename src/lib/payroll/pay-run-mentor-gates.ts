@@ -368,6 +368,10 @@ export const PAY_RUN_CORE_FUNCTION_COVERAGE: Readonly<Record<string, string>> = 
     "on: every read of employee_w4 in this codebase was an existence check, and whether a form " +
     "EXISTS is not the question a paycheque asks. The question is which certificate governs " +
     "and what to do when there is not a good one, and the three lessons are the three answers.",
+  exemptW4LastDay:
+    "Taught by the lesson 'The claim of exemption ran out on February 15'. An exempt W-4 covers " +
+    "its own calendar year and stays usable until February 15 of the next year, so the rule " +
+    "needs the pay DATE and not only its year (IRS Publication 15, section 9).",
   describeW4Provenance:
     "Taught by the same three lessons. It exists so the sentence printed on the stub, the " +
     "sentence on the screen and the sentence in the ledger are one string with one source — " +

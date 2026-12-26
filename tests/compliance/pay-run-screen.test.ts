@@ -551,7 +551,7 @@ describe("5 the per-employee card", () => {
   it("always explains how the withholding was decided, including the ordinary case", () => {
     // "A signed W-4 was used as written" is information too. Showing the line
     // only when something is wrong is what makes the default easy to miss.
-    for (const p of ["furnished", "statutory_default_no_w4", "statutory_default_unsigned"] as const) {
+    for (const p of ["furnished", "statutory_default_no_w4", "statutory_default_unsigned", "statutory_default_exempt_ended"] as const) {
       const c = employeeCard(line({ w4Provenance: p }));
       expect(c.w4Headline.length, p).toBeGreaterThan(10);
       expect(c.w4WhatItMeans.length, p).toBeGreaterThan(20);

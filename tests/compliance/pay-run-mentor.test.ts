@@ -398,7 +398,7 @@ describe("the W-4 provenance lessons", () => {
     expect(w4ProvenanceLesson("invented" as W4Provenance)).toBeNull();
   });
 
-  it("the two statutory-default lessons do NOT tell Michael to withhold the cheque", () => {
+  it("the statutory-default lessons do NOT tell Michael to withhold the cheque", () => {
     // This is the single most valuable thing in the provenance layer. A missing
     // W-4 does not stop payroll — the regulation supplies the answer, and the
     // cheque is lawful. Advice to hold the cheque would be advice to break
@@ -406,7 +406,7 @@ describe("the W-4 provenance lessons", () => {
     const defaults = W4_PROVENANCE_LESSONS.filter((l) =>
       l.provenance.startsWith("statutory_default"),
     );
-    expect(defaults).toHaveLength(2);
+    expect(defaults).toHaveLength(3);
     for (const l of defaults) {
       expect(/do not pay|don't pay|withhold the cheque|hold the check/i.test(l.whatToDo)).toBe(
         false,

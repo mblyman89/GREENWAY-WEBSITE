@@ -229,8 +229,8 @@
 - **Where:** `src/lib/accounting/cash-moves-service.ts:51` · `draftAtmLoad`; `src/lib/accounting/seal-bag-posting-service.ts:57` · `postSealForBag`; `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/bank-deposit-door-service.ts`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.
 - **Why it matters:** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
-- **Recommendation:** Fix the deposit door (GW-080) first. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since). New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name. Owner, corrected later on 12/25: bag DG62640576 is probably still at home with nothing taken out. He will check. An earlier note here said it was opened and used; do not rely on that. If it is whole: recount it, then seal it on the Deposit bags screen. If cash is missing: record the amount and what for, then seal what is left. Do not force a match either way. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
-- **Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait
+- **Recommendation:** Fix the deposit door (GW-080) first. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql ran 12/26 (UTC): 96 pairs, $253,220.00, two more than on 12/24 because the machine was filled since. They wait on the Drafts page. New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name. Owner, corrected later on 12/25: bag DG62640576 is probably still at home with nothing taken out. He will check. An earlier note here said it was opened and used; do not rely on that. If it is whole: recount it, then seal it on the Deposit bags screen. If cash is missing: record the amount and what for, then seal what is left. Do not force a match either way. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
+- **Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; 96 old ATM loads drafted 12/26 UTC; 9 bags wait
 
 ### GW-080 — The bank deposit clearing screen can never work
 - **Where:** `src/lib/accounting/deposit-clearing-service.ts:172` · `undepositedBalanceMinor`; `src/lib/accounting/deposit-clearing-service.ts:93` · `UNDEPOSITED_ACCOUNT`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1218,7 +1218,7 @@
 - **Status:** OPEN
 
 ### GW-100 — The WA Cares exemption is ignored
-- **Where:** `src/lib/payroll/pay-run-core.ts:602` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:601` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-core.ts:635` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:634` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The pay run always passes 'no exemption', even if one is recorded on the employee.
 - **Why it matters:** 0.58% would be taken from someone the state has exempted, and must be paid back.
 - **Recommendation:** Read the exemption and its approval document from the employee record and pass them in. The engine already handles them.
@@ -1232,7 +1232,7 @@
 - **Status:** OPEN
 
 ### GW-102 — Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
-- **Where:** `src/lib/payroll/pay-run-core.ts:191` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-core.ts:220` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
 - **Why it matters:** A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.
 - **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)). Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
@@ -1378,12 +1378,12 @@
 - **Recommendation:** Add an effective date to the rate form. Close the old rate the day before. Pay each day at its own rate, with weighted overtime in a week that has two. Make the replacement one database step. Print pay statements from the saved run, never from a new calculation.
 - **Status:** OPEN
 
-### GW-141 — A W-4 claiming exemption never runs out
-- **Where:** `src/lib/payroll/pay-run-core.ts:127` · `chooseW4`. Fix card: `bible/21-payroll-audit.md`.
-- **What:** An exempt W-4 is used for good. Nothing asks for a new one each year.
+### GW-141 — A W-4 claiming exemption never ran out
+- **Where:** `src/lib/payroll/pay-run-core.ts:130` · `chooseW4`; `src/lib/payroll/pay-run-core.ts:176` · `exemptW4LastDay`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** An exempt W-4 was used for good. Nothing asked for a new one each year.
 - **Why it matters:** IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.
-- **Recommendation:** From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1.
-- **Status:** OPEN
+- **Recommendation:** After February 15 of the next year the pay run stops using it, withholds as single, and says so on the line. From January 1 the line asks for a new one.
+- **Status:** FIXED (PR #2058)
 
 ### GW-142 — A holiday payday or a final check is refused by the bank file, with no way past it
 - **Where:** `src/lib/payroll/payroll-guardrails-core.ts:29` · `CADENCE_DAYS`; `src/lib/payroll/payroll-guardrails-core.ts:126` · `evaluatePayrollGuardrails`; `src/lib/payroll/payroll-store.ts:634` · `generatePayrollNacha`. Fix card: `bible/21-payroll-audit.md`.

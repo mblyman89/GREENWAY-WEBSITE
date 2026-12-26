@@ -807,9 +807,12 @@ describe("architecture", () => {
     // that CONTAINS the 12th of the last month, which is a different question
     // with a different correct answer. A blanket "end_date must not appear"
     // check would forbid the correct code as well as the wrong code.
-    const runsQueryAt = store.indexOf('.from("payroll_runs")');
+    // GW-143: the query itself now lives in the one reader every return shares.
+    expect(store).toContain("loadRunsInBooks(admin, range.start, range.end)");
+    const reader = readFileSync(join(REPO, "src/lib/payroll/runs-in-books-store.ts"), "utf8");
+    const runsQueryAt = reader.indexOf('.from("payroll_runs")');
     expect(runsQueryAt, "the store no longer queries payroll_runs").toBeGreaterThan(-1);
-    const runsQuery = store.slice(runsQueryAt, runsQueryAt + 400);
+    const runsQuery = reader.slice(runsQueryAt, runsQueryAt + 400);
 
     expect(runsQuery).toContain('.gte("pay_date"');
     expect(runsQuery).toContain('.lte("pay_date"');

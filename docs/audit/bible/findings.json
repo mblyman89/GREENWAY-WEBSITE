@@ -892,7 +892,7 @@
     "severity": "CRITICAL",
     "chapter": "18-drawers-and-cash.md",
     "title": "The vault in the books only grows: ATM loads and bank deposits never take cash out of it",
-    "status": "PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait",
+    "status": "PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; 96 old ATM loads drafted 12/26 UTC; 9 bags wait",
     "anchors": [
       "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
       "src/lib/accounting/seal-bag-posting-service.ts#postSealForBag",
@@ -901,11 +901,11 @@
     ],
     "what": "Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.",
     "why": "The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.",
-    "proof": "Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone.",
+    "proof": "Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone. Update 12/26 (UTC): ba5c ran, 96 loads for $253,220.00 as drafts, both halves paired. ba5d ran, 4 bank withdrawals for $14,630.00 as drafts. Nothing posts until the owner approves.",
     "touches": "The ATM drop at the drawer (99 drops, $94,960) already moves till to vault. The load must leave the VAULT (store: debit 36000, credit 10100; ATM company: debit 10300, credit 36000), not the till, or cash is taken out twice.",
     "fix": [
       "Fix the deposit door (GW-080) first.",
-      "Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since).",
+      "Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql ran 12/26 (UTC): 96 pairs, $253,220.00, two more than on 12/24 because the machine was filled since. They wait on the Drafts page.",
       "New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner.",
       "Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.",
       "Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.",
@@ -2304,19 +2304,20 @@
     "id": "GW-141",
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
-    "title": "A W-4 claiming exemption never runs out",
-    "status": "OPEN",
+    "title": "A W-4 claiming exemption never ran out",
+    "status": "FIXED (PR #2058)",
     "anchors": [
-      "src/lib/payroll/pay-run-core.ts#chooseW4"
+      "src/lib/payroll/pay-run-core.ts#chooseW4",
+      "src/lib/payroll/pay-run-core.ts#exemptW4LastDay"
     ],
-    "what": "An exempt W-4 is used for good. Nothing asks for a new one each year.",
+    "what": "An exempt W-4 was used for good. Nothing asked for a new one each year.",
     "why": "IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.",
     "proof": "Read of `chooseW4` 12/25. Live: 0 exempt W-4s, so nobody is affected today.",
     "fix": [
-      "From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1."
+      "After February 15 of the next year the pay run stops using it, withholds as single, and says so on the line. From January 1 the line asks for a new one."
     ],
     "tests": [
-      "An exempt W-4 from 2026 withholds nothing on 2/12/2027 and as single on 2/26/2027."
+      "`w4-read-back.test.ts`: a 2026 exempt W-4 still works on 2/15/2027 and is single on 2/19/2027."
     ],
     "owner": "If anyone gives you a W-4 marked exempt, ask for a new one every January."
   },

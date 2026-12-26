@@ -37,7 +37,8 @@ describe("GW-109: a reversed entry stops counting as done", () => {
   it("the bank, ATM and payroll readers skip reversed entries", () => {
     expect(read("src/lib/accounting/bank-expense-service.ts")).toMatch(/\.in\("source_ref", chunk\)[\s\S]{0,120}\.neq\("status", "reversed"\)/);
     expect(read("src/lib/accounting/reports/atm-activity-store.ts")).toMatch(/atm-settle:%"\)\s*\.neq\("status", "reversed"\)/);
-    expect(read("src/lib/payroll/pay-run-sick-store.ts")).toMatch(/readPostedRun[\s\S]*\.neq\("status", "reversed"\)/);
+    expect(read("src/lib/payroll/pay-run-sick-store.ts")).toContain("loadRunsInBooks(");
+    expect(read("src/lib/payroll/runs-in-books-core.ts")).toContain('entry !== "reversed"');
     expect(read("src/lib/payroll/pay-run-persist-store.ts")).toMatch(/stands = [^\n]*!== "reversed"/);
   });
 });

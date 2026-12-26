@@ -92,12 +92,15 @@ export type W4Provenance =
    * "furnished" — the regulation requires a *signed* certificate — so it is
    * disregarded and the statutory default applies, same as if it were absent.
    */
-  | "statutory_default_unsigned";
+  | "statutory_default_unsigned"
+  /** GW-141. It claimed exemption, and that year's claim ran out on February 15. */
+  | "statutory_default_exempt_ended";
 
 export const ALL_W4_PROVENANCES: readonly W4Provenance[] = [
   "furnished",
   "statutory_default_no_w4",
   "statutory_default_unsigned",
+  "statutory_default_exempt_ended",
 ];
 
 /**
@@ -128,10 +131,11 @@ export function chooseW4(args: {
   readonly employeeId: string;
   /** The current W-4 as read from the database, or null if there is none. */
   readonly onFile: W4Record | null;
-  /** The calendar year of the PAY DATE — used only to stamp the default. */
-  readonly payYear: number;
+  /** The PAY DATE. Its year stamps the default; the day decides if a claim of exemption still holds. */
+  readonly payDateIso: string;
 }): { readonly w4: W4Record; readonly provenance: W4Provenance } {
-  const { employeeId, onFile, payYear } = args;
+  const { employeeId, onFile, payDateIso } = args;
+  const payYear = yearOfDayKey(payDateIso);
 
   if (onFile === null) {
     return {
@@ -152,7 +156,25 @@ export function chooseW4(args: {
     };
   }
 
+  if (onFile.exemptFromFederalIncomeTax && payDateIso > exemptW4LastDay(onFile.formYear)) {
+    return {
+      w4: defaultW4WhenNoneFurnished(employeeId, payYear),
+      provenance: "statutory_default_exempt_ended",
+    };
+  }
+
   return { w4: onFile, provenance: "furnished" };
+}
+
+/**
+ * The last payday a W-4 claiming exemption can be used for.
+ *
+ * IRS Pub. 15 (2027) section 9, read 12/25/2026: the claim is "only for that
+ * calendar year"; the employee "must give you a new Form W-4 by February 15",
+ * and if not, "begin withholding as if they had checked the box for Single".
+ */
+export function exemptW4LastDay(formYear: number): string {
+  return `${formYear + 1}-02-15`;
 }
 
 /** Plain-English sentence for a provenance, shown on the line and the stub. */
@@ -173,6 +195,13 @@ export function describeW4Provenance(p: W4Provenance): string {
         "The W-4 on file is NOT SIGNED, so it cannot be honoured. Federal income tax was " +
         "withheld as SINGLE with no adjustments, the same treatment as no form at all. Get the " +
         "employee to sign the form they already filled in — this is usually a one-minute fix."
+      );
+    case "statutory_default_exempt_ended":
+      return (
+        "The W-4 on file claims exemption for an earlier year, and that claim ran out on " +
+        "February 15. Federal income tax was withheld as SINGLE with no adjustments, which IRS " +
+        "Publication 15 section 9 requires. Get a new signed W-4. Tax already withheld is not " +
+        "given back; the employee claims it on their own return."
       );
   }
 }
@@ -435,11 +464,15 @@ export function computePayRunLine(args: {
   const { w4, provenance } = chooseW4({
     employeeId: input.employeeId,
     onFile: input.w4OnFile,
-    payYear: yearOfDayKey(context.payDateIso),
+    payDateIso: context.payDateIso,
   });
 
   if (provenance !== "furnished") {
     attentionNotes.push(describeW4Provenance(provenance));
+  } else if (w4.exemptFromFederalIncomeTax && yearOfDayKey(context.payDateIso) > w4.formYear) {
+    attentionNotes.push(
+      `The W-4 claiming exemption is from ${w4.formYear}. Get a new one by February 15. After that, federal income tax is withheld as single.`,
+    );
   }
 
   attentionNotes.push(...(input.inputNotes ?? []));

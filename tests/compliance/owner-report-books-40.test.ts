@@ -810,9 +810,12 @@ describe("the findings the report reports are still true", () => {
 
   it("the pay-date rule the report leans on is enforced by the store", () => {
     const store = readFileSync(join(ROOT, "src", "lib", "payroll", "form-941-store.ts"), "utf8");
-    const at = store.indexOf('.from("payroll_runs")');
+    // GW-143: the query now lives in the one reader every return shares.
+    expect(store).toContain("loadRunsInBooks(admin, range.start, range.end)");
+    const reader = readFileSync(join(ROOT, "src", "lib", "payroll", "runs-in-books-store.ts"), "utf8");
+    const at = reader.indexOf('.from("payroll_runs")');
     expect(at, "the store no longer reads payroll_runs").toBeGreaterThan(-1);
-    const window = store.slice(at, at + 400);
+    const window = reader.slice(at, at + 400);
     expect(window, "the quarter is no longer selected by pay_date").toContain("pay_date");
     expect(flatWords).toContain("the screen selects the quarter by pay date");
   });
