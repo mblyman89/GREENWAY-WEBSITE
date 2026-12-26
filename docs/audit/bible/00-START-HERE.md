@@ -201,7 +201,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-057 | Payroll summary, payroll taxes and employer cost reports were missing | [21](21-payroll-audit.md) | FIXED (PR #2041) |
 | 🟠 | GW-061 | The system description has no accounting chapters | [23](23-ledger-and-reports.md) | OPEN |
 | 🟠 | GW-069 | A CCRS week is marked clean while rows were held back | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
-| 🟠 | GW-078 | Inventory corrections never reach the ledger | [19](19-inventory-and-cogs.md) | OPEN |
+| 🟠 | GW-078 | Inventory corrections never reach the ledger | [19](19-inventory-and-cogs.md) | FIXED. From 1/1/2027 each morning's job drafts one entry per finished day for shrink, damage, theft, destruction and count corrections: 60810 against the lot's inventory account. Paid samples and vendor returns are named and left out. 2026 is not backfilled. |
 | 🟠 | GW-083 | Managers and read-only logins can open financial reports the owner reserved for himself | [15](15-access.md) | FIXED: cost, income, benchmarks, forecast and AI cost are owner only |
 | 🟠 | GW-084 | Any staff login can start the scheduled jobs | [15](15-access.md) | FIXED 12/25 |
 | 🟠 | GW-085 | Public forms have no speed limit in the code | [15](15-access.md) | OPEN |
@@ -209,7 +209,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-090 | A drawer that closes below its starting float is never booked | [18](18-drawers-and-cash.md) | FIXED 12/25 |
 | 🟠 | GW-091 | Staff tabs are booked as cash received, and paying one posts nothing | [18](18-drawers-and-cash.md) | FIXED (PR #2047, merged in #2054) |
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
-| 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | OPEN |
+| 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | FIXED. A product sold past its lot is proposed for a count (Audits, Exceptions) until it is counted, its added cost comes back out of cost of goods from 1/1/2027, and Counts lists the added units by vendor. |
 | 🟠 | GW-095 | A few vendor bills do not match their invoices | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-097 | Personal charges on the business card have no rule | [20](20-bank-and-cards.md) | FIXED: one press on the line, then a saved rule |
 | 🟠 | GW-098 | Card refunds have nowhere to go | [20](20-bank-and-cards.md) | FIXED 12/25 |

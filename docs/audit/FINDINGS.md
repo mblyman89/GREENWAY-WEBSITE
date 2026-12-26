@@ -1138,7 +1138,7 @@
 - **What:** Count corrections, shrink, damage, returns to stock and destruction change the shelf but post no entry.
 - **Why it matters:** The inventory account drifts away from the shelf with every correction, and shrink is missing from cost of goods, which is the one thing 280E lets the store deduct.
 - **Recommendation:** Post an entry per adjustment: inventory against a shrink cost account in COGS. Reuse the category map that sale posting uses. Import repairs belong to opening inventory (GW-038), not to shrink. Separate them by reason. Start at 1/1/2027; do not backfill 2026 one by one. The 12/31 count replaces them.
-- **Status:** OPEN
+- **Status:** FIXED. From 1/1/2027 each morning's job drafts one entry per finished day for shrink, damage, theft, destruction and count corrections: 60810 against the lot's inventory account. Paid samples and vendor returns are named and left out. 2026 is not backfilled.
 
 ### GW-083 — Managers and read-only logins can open financial reports the owner reserved for himself
 - **Where:** `src/lib/auth/roles.ts:72` · `reports.view`; `src/app/admin/reports/benchmarks/page.tsx`; `src/app/admin/reports/cogs/actions.ts`; `src/app/admin/reports/actions.ts`. Fix card: `bible/15-access.md`.
@@ -1190,11 +1190,11 @@
 - **Status:** OPEN
 
 ### GW-094 — The system adds units to sell more than the shelf count
-- **Where:** `src/lib/accounting/sale-posting-service.ts:674` · `AUTO_TOP_UP_NOTE`; `src/lib/accounting/sale-posting-service.ts:677` · `findTopUpLot`. Fix card: `bible/19-inventory-and-cogs.md`.
+- **Where:** `src/lib/accounting/sale-posting-service.ts:45` · `AUTO_TOP_UP_NOTE`; `src/lib/accounting/sale-posting-service.ts:678` · `findTopUpLot`. Fix card: `bible/19-inventory-and-cogs.md`.
 - **What:** When a sale is larger than the lot's count, the system adds the missing units so that the sale can go through (owner decision D261). Each top-up is inventory nobody received.
 - **Why it matters:** Cost of goods includes units with no purchase behind them. In CCRS a lot can be sold for more than it held, which the state can see (one lot: 16 sold from 15).
 - **Recommendation:** Keep selling (owner rule). Treat each top-up as a question: open a count task for that lot the same day. On the correction, post the cost difference to shrink, so the total cost can never exceed what was bought. Report top-ups by vendor and by receiver. Repeats mean a receiving mistake.
-- **Status:** OPEN
+- **Status:** FIXED. A product sold past its lot is proposed for a count (Audits, Exceptions) until it is counted, its added cost comes back out of cost of goods from 1/1/2027, and Counts lists the added units by vendor.
 
 ### GW-095 — A few vendor bills do not match their invoices
 - **Where:** `src/app/admin/books/drafts/actions.ts`. Fix card: `bible/19-inventory-and-cogs.md`.

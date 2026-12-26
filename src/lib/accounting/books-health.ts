@@ -17,6 +17,7 @@ import { getWeeklyOverview } from "@/lib/compliance/ccrs-week-store";
 import { dorDueDate, liqDueDate } from "@/lib/compliance/taxes-owed-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
+import { readCorrectionDaysWithoutEntry } from "@/lib/accounting/inventory-corrections-service";
 import { readRefundDaysWithoutEntry } from "@/lib/accounting/refund-catch-up-service";
 import { readUnbooked } from "@/lib/accounting/unbooked-sales-store";
 import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
@@ -390,7 +391,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
   ]);
 
   const since = "cutoverDate" in conversion ? conversion.cutoverDate : "2026-11-01";
-  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps, salesTaxPayments, unreconciled] = await Promise.all([
+  const [unmatchedBank, drawers, payees, payrollSetup, payrollRates, payrollMoney, openMonths, staffTabs, ccrs, reversedOpen, cashOnHand, refundGaps, correctionGaps, salesTaxPayments, unreconciled] = await Promise.all([
     safe(() => readUnmatchedBank(db, since)),
     safe(() => readDrawers(db, since, todayIso)),
     safe(() => readPayeesToSetUp(db, todayIso)),
@@ -403,6 +404,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     safe(() => readReversedOpen(db)),
     safe(() => readCashOnHand(db, trialBalance, todayIso)),
     safe(() => readRefundDaysWithoutEntry(db, todayIso)),
+    safe(() => readCorrectionDaysWithoutEntry(db, todayIso)),
     // An unread start date must not be replaced by a guess here.
     "error" in conversion ? Promise.resolve(conversion) : safe(() => readSalesTaxPayments(db, since, todayIso)),
     "error" in conversion ? Promise.resolve(conversion) : safe(() => readUnreconciled(db, since, todayIso)),
@@ -416,6 +418,7 @@ export async function getBooksHealth(): Promise<BooksHealthReport> {
     unmatchedBank,
     unreconciled,
     refundDaysMissing: "error" in refundGaps ? refundGaps : { days: refundGaps.map((g) => g.day), totalCents: refundGaps.reduce((s, g) => s + g.refundCents, 0) },
+    correctionDaysMissing: correctionGaps,
     refusedSales: "error" in refused ? refused : { count: refused.length, totalCents: refused.reduce((s, r) => s + r.totalCents, 0) },
     unbilledManifests: "error" in manifests ? manifests : { count: manifests.length, examples: manifests.slice(0, 3).map((m) => `${m.vendor || "vendor"} ${m.manifestNumber}`) },
     intercompanyOpen,

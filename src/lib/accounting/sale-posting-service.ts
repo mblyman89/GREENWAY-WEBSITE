@@ -42,6 +42,7 @@
  */
 
 import { mustRead } from "@/lib/supabase/must-read";
+import { AUTO_TOP_UP_NOTE } from "@/lib/accounting/inventory-corrections-core";
 import { readSaleTab } from "@/lib/pos/employee-loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -671,7 +672,7 @@ async function reliefForSale(
 }
 
 /** D261: the note prefix on every automatic lot top-up (the owner list reads it). */
-export const AUTO_TOP_UP_NOTE = "Auto top-up (D261):";
+export { AUTO_TOP_UP_NOTE };
 
 /** The newest costed, non-sample, drawable lot of a key; else a lot whose barcode / CCRS id is the key. */
 async function findTopUpLot(

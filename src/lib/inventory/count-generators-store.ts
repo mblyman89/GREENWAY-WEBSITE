@@ -23,6 +23,7 @@ import { pacificToday } from "@/lib/reports/timezone";
 import { AUDIT_LOT_COLUMNS, asLotFetcher, enrichAuditLots, type AuditLotRow } from "./audit-lot-loader";
 import type { AuditLot } from "./inventory-audit-core";
 import type { AuditStoreResult } from "./inventory-audit-store";
+import { readOpenTopUps } from "@/lib/accounting/inventory-corrections-service";
 import { loadOversoldReport } from "./oversold-report-store";
 import { getRegisterSellabilityReport } from "./register-sellability-store";
 import {
@@ -169,7 +170,17 @@ export async function loadExceptionInputs(): Promise<{ inputs: ExceptionInputs; 
   } catch {
     unread.push("menu availability");
   }
-  return { inputs: { oversoldProductNames, recentAdjustments, unavailableWithStockKeys }, unread };
+
+  const addedForSales = new Map<string, { units: number; lastAt: string }>();
+  try {
+    for (const t of await readOpenTopUps(new Date(Date.now() - RECENT_ADJUSTMENT_DAYS * 86_400_000).toISOString())) {
+      const g = addedForSales.get(t.productKey);
+      addedForSales.set(t.productKey, { units: (g?.units ?? 0) + t.units, lastAt: g && g.lastAt > t.at ? g.lastAt : t.at });
+    }
+  } catch {
+    unread.push("units added for sales");
+  }
+  return { inputs: { oversoldProductNames, recentAdjustments, unavailableWithStockKeys, addedForSales }, unread };
 }
 
 /** The saved rotation pointer. Unreadable = start of the rotation (fails safe: it only proposes). */
