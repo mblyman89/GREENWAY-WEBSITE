@@ -283,6 +283,7 @@ export default async function FormNine41SheetPage({
           quarter,
           paydays: loaded.paydays,
           line12Cents: loaded.result.totalTaxCents,
+          peopleCount: loaded.result.subjectCount,
         })
       : null;
 

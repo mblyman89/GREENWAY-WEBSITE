@@ -922,7 +922,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`
+- `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`
 - `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`
 - `src/lib/payroll/form-w2-core.ts`
 
@@ -952,7 +952,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`
-- `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`
+- `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`
 
 **What happens.** From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.
 
@@ -998,6 +998,33 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - A full year paid on time finishes with line 12 equal to line 8.
 - A missing fact still stops the form and names it.
+
+---
+
+### 🟠 GW-153: Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two
+
+**Status:** FIXED (PR #2063)
+
+**Anchors**
+
+- `src/lib/payroll/form-941-schedule-b-core.ts:98` · `scheduleBLiability`
+- `src/app/admin/books/form-941/sheet/page.tsx`
+
+**What happens.** Line 7 of the 941 rounds each person's taxes on their own. Schedule B rounded once for the whole store. The two could differ by a cent or two, and the schedule then refused to print and called it a real disagreement.
+
+**Why it matters.** The daily tax sheet must match line 12 exactly. Without it, a semiweekly depositor's return is not complete.
+
+**Proof.** 200 made-up quarters of ten people and six paydays went through the real tax engine and the real 941. Schedule B refused 84 of them. After the fix it printed all 200, each equal to line 12.
+
+**Fix**
+
+1. The store's share of the tax is now what line 12 leaves after the money withheld.
+2. That is allowed only up to one cent per person plus one. A bigger gap still refuses.
+
+**Tests that must fail before the fix**
+
+- 200 ordinary quarters all match line 12 to the cent.
+- With nine people, a gap of 10 cents prints and 11 cents refuses.
 
 ---
 

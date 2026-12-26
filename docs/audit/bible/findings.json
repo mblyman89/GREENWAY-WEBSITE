@@ -2574,5 +2574,27 @@
       "A full year paid on time finishes with line 12 equal to line 8.",
       "A missing fact still stops the form and names it."
     ]
+  },
+  {
+    "id": "GW-153",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two",
+    "status": "FIXED (PR #2063)",
+    "anchors": [
+      "src/lib/payroll/form-941-schedule-b-core.ts#scheduleBLiability",
+      "src/app/admin/books/form-941/sheet/page.tsx"
+    ],
+    "what": "Line 7 of the 941 rounds each person's taxes on their own. Schedule B rounded once for the whole store. The two could differ by a cent or two, and the schedule then refused to print and called it a real disagreement.",
+    "why": "The daily tax sheet must match line 12 exactly. Without it, a semiweekly depositor's return is not complete.",
+    "proof": "200 made-up quarters of ten people and six paydays went through the real tax engine and the real 941. Schedule B refused 84 of them. After the fix it printed all 200, each equal to line 12.",
+    "fix": [
+      "The store's share of the tax is now what line 12 leaves after the money withheld.",
+      "That is allowed only up to one cent per person plus one. A bigger gap still refuses."
+    ],
+    "tests": [
+      "200 ordinary quarters all match line 12 to the cent.",
+      "With nine people, a gap of 10 cents prints and 11 cents refuses."
+    ]
   }
 ]

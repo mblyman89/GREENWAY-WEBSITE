@@ -14,6 +14,8 @@ import {
   scheduleBLiability,
   type ScheduleBPayday,
 } from "@/lib/payroll/form-941-schedule-b-core";
+import { buildForm941, type Form941Subject } from "@/lib/payroll/form-941-core";
+import { computeFicaForPeriod, ZERO_YTD } from "@/lib/payroll/payroll-withholding-core";
 import { pageArt, copiesOnSheet, facsimileBoxes } from "@/lib/payroll/form-facsimile-core";
 import {
   FORM_ID_941_SB,
@@ -138,6 +140,77 @@ describe("Schedule B reconciles to line 12, or refuses", () => {
     if (r.ok) return;
     expect(r.reason).toBe("does_not_reconcile");
     expect(r.explanation).toContain("must equal line 12");
+  });
+
+  /*
+   * GW-153. Line 7 is rounded per person, the schedule once for the store, so
+   * ordinary quarters were a cent or two apart and nothing printed. 200 made-up
+   * quarters of ten people and six paydays, run through the real tax engine and
+   * the real 941: before the fix 84 of them refused.
+   */
+  it("ties to line 12 in every ordinary quarter, not only lucky ones", () => {
+    const q = { year: 2027, quarter: 1 as const };
+    const dates = ["2027-01-08", "2027-01-22", "2027-02-05", "2027-02-19", "2027-03-05", "2027-03-19"];
+    for (let t = 0; t < 200; t += 1) {
+      const days = dates.map((payDate) => ({
+        payDate,
+        federalIncomeTaxCents: 0,
+        employeeFicaWithheldCents: 0,
+        oasdiWagesCents: 0,
+        medicareWagesCents: 0,
+      }));
+      const subjects: Form941Subject[] = Array.from({ length: 10 }, (_, i) => {
+        let withheld = 0;
+        let wages = 0;
+        days.forEach((d, k) => {
+          const pay = 90_000 + ((t * 7919 + i * 104_729 + k * 1_299_709) % 90_000);
+          const f = computeFicaForPeriod({
+            ytd: { ...ZERO_YTD, oasdiWagesCents: wages, medicareWagesCents: wages },
+            periodWagesCents: pay,
+          });
+          const half = f.employeeOasdiCents + f.employeeMedicareCents;
+          withheld += half;
+          wages += pay;
+          d.employeeFicaWithheldCents += half;
+          d.oasdiWagesCents += pay;
+          d.medicareWagesCents += pay;
+        });
+        return {
+          subjectId: `p${i}`,
+          displayName: `Person ${i}`,
+          wagesCents: wages,
+          oasdiTaxableWagesCents: wages,
+          medicareTaxableWagesCents: wages,
+          federalIncomeTaxWithheldCents: 0,
+          actualEmployeeFicaWithheldCents: withheld,
+          onPayrollForTwelfthPayPeriod: true,
+        };
+      });
+      const form = buildForm941({ quarter: q, subjects, totalDepositsCents: 0, sourceLabel: "test" });
+      if (!form.ok) throw new Error("the 941 itself refused");
+      const r = scheduleBLiability({
+        quarter: q,
+        paydays: days,
+        line12Cents: form.totalTaxCents,
+        peopleCount: form.subjectCount,
+      });
+      expect(r.ok, r.ok ? "" : r.explanation).toBe(true);
+      if (r.ok) expect(r.quarterTotalCents).toBe(form.totalTaxCents);
+    }
+  });
+
+  it("still refuses a gap too big for rounding, however many people there are", () => {
+    const at = (gap: number) =>
+      scheduleBLiability({
+        quarter: Q2,
+        paydays: q2Paydays(),
+        line12Cents: Q2_LINE12_CENTS + gap,
+        peopleCount: 9,
+      }).ok;
+    expect(at(10)).toBe(true);
+    expect(at(-10)).toBe(true);
+    expect(at(11)).toBe(false);
+    expect(at(-11)).toBe(false);
   });
 
   /*

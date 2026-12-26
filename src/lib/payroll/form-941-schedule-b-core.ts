@@ -99,6 +99,13 @@ export function scheduleBLiability(args: {
   readonly quarter: QuarterRef;
   readonly paydays: readonly ScheduleBPayday[];
   readonly line12Cents: number;
+  /**
+   * How many people the 941 was built from. Line 7 rounds the by-rate figure
+   * once per PERSON, this schedule once for the whole store, so the two can
+   * honestly sit up to a cent per person (plus one) apart. Leave it out and no
+   * gap at all is allowed.
+   */
+  readonly peopleCount?: number;
 }): ScheduleBResult {
   const { quarter, paydays, line12Cents } = args;
 
@@ -159,8 +166,8 @@ export function scheduleBLiability(args: {
    *     employer share = (line 5a + line 5c) - employee FICA at statutory rate
    *
    * not as a re-rounding of each payday's wage base. Both halves are computed
-   * from the SAME aggregate the 941 used, so the total is exact by
-   * construction. Re-rounding per payday would reintroduce D-05.
+   * from the SAME aggregate the 941 used. Re-rounding per payday would
+   * reintroduce D-05.
    */
   const oasdiBase = paydays.reduce((a, p) => a + p.oasdiWagesCents, 0);
   const medicareBase = paydays.reduce((a, p) => a + p.medicareWagesCents, 0);
@@ -170,7 +177,25 @@ export function scheduleBLiability(args: {
   const employeeByRate =
     applyMilliPct(oasdiBase, OASDI_EMPLOYEE_MILLI_PCT) +
     applyMilliPct(medicareBase, MEDICARE_EMPLOYEE_MILLI_PCT);
-  const employerShare = combined - employeeByRate;
+  const employerByRate = combined - employeeByRate;
+
+  /*
+   * GW-153: line 12 is built with a by-rate figure rounded per person, so the
+   * share worked out above was a cent or two off it in many ordinary quarters
+   * and the schedule refused. The share is now what line 12 actually leaves
+   * after the withholding, but only while that stays inside what per-person
+   * rounding can explain: two levies, half a cent each, for every person and
+   * once more for the store total. Anything larger is a real disagreement and
+   * falls through to the gate below, which still refuses it.
+   */
+  const withheldAll = paydays.reduce(
+    (a, p) => a + p.federalIncomeTaxCents + p.employeeFicaWithheldCents,
+    0,
+  );
+  const impliedShare = line12Cents - withheldAll;
+  const roundingAllowed = args.peopleCount === undefined ? 0 : Math.max(0, args.peopleCount) + 1;
+  const employerShare =
+    Math.abs(impliedShare - employerByRate) <= roundingAllowed ? impliedShare : employerByRate;
 
   /*
    * Each payday carries what actually came off the cheques - the figures a

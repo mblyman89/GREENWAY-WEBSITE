@@ -245,6 +245,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-150 | An owner's health premium had no screen, so it could not reach his W-2 | [21](21-payroll-audit.md) | FIXED (PR #2059) |
 | 🟠 | GW-151 | The W-2 does not show overtime premium or cash tips in box 12 | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-152 | The yearly unemployment return (Form 940) can never be finished on screen | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-153 | Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two | [21](21-payroll-audit.md) | FIXED (PR #2063) |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

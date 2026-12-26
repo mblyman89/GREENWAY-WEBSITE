@@ -4558,4 +4558,6 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 **Verify:** the last result shows three rows, all `ok = true`.
 
+**Run on 12/25/2026 with the owner's approval:** all three rows said `ok = true`. The bucket is private and both tables are closed to everybody but the server.
+
 **Rollback:** `supabase/rollbacks/0399_tax_records.rollback.sql` turns the screen off. The files and figures stay.
