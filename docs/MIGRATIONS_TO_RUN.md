@@ -4588,6 +4588,8 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 ## GW-116 — 0402 — When each job last ran
 
+**Run on 12/25/2026: 2 of 2 checks ok.**
+
 **Why:** 24 jobs run by themselves and nobody was told when one stopped. This makes the place each one writes its last run. The morning health email names any that are late.
 
 1. Run `supabase/migrations/0402_job_last_runs.sql`.
