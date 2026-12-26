@@ -267,6 +267,11 @@ export function classifyWithVendorRules(
   return { classification, rule, hold: null };
 }
 
+/** GW-097: the owner said this payee is always personal, so it is money he took out. */
+export function isPersonalRule(rule: { readonly account: string } | null): boolean {
+  return rule?.account === OWNER_DRAW_ACCOUNT;
+}
+
 /** Accounts offered when the owner codes a line by hand. */
 export function accountsForOneOff(): readonly string[] {
   return [...CLASSIFIABLE_ACCOUNTS, OWNER_DRAW_ACCOUNT];
@@ -355,7 +360,11 @@ export function checkRule(draft: RuleDraft, others: readonly VendorRule[], histo
     if (h) return no(`This would also catch "${c.payee}". ${h.why}`, h);
   }
 
-  const costClass = expenseCostClassFor(draft.entity);
+  const personal = isPersonalRule(draft);
+  if (personal && needsPayer(draft.entity)) {
+    return no("Money you took out belongs to the business whose account it left. Choose the business that paid.");
+  }
+  const costClass: ExpenseCostClass = personal ? "none" : expenseCostClassFor(draft.entity);
   const candidate: VendorRule = {
     id: "new",
     matchKind: draft.matchKind,
@@ -414,6 +423,7 @@ export type AutoPostDecision =
 
 /** Ask to post, or file a draft? The database still has the final say. */
 export function decideAutoPost(rule: VendorRule | null, history: readonly PastCharge[], date: string): AutoPostDecision {
+  if (isPersonalRule(rule)) return { auto: false, why: "Personal, so it is filed as money you took out. It always waits for you." };
   if (rule === null || rule.autoPost === null || !rule.autoPost.active) return { auto: false, why: null };
   const expectedCents = usualAmountCents(rule, history, date);
   if (expectedCents === null) {
@@ -572,6 +582,15 @@ export function __runVendorRuleCoreTests(): void {
   const wide = __fixtureVendorRule({ id: "w", matchKind: "merchant_contains", matchValue: "ACME", account: "76010" });
   ok("two contains rules that disagree are refused", !checkRule({ matchKind: "merchant_contains", payee: "ACME SUPPLY", account: "76020", entity: "greenway" }, [wide], []).ok);
   ok("changing a rule's own account is not a clash", checkRule({ matchKind: "merchant_contains", payee: "ACME", account: "76020", entity: "greenway" }, [wide], []).ok);
+
+  // GW-097: always personal.
+  const mine = checkRule({ matchKind: "merchant_exact", payee: "Acme Broadband", account: OWNER_DRAW_ACCOUNT, entity: "greenway" }, [], history);
+  ok("a personal rule passes with no tax class", mine.ok && mine.costClass === "none" && mine.caught.length === 2);
+  const personal = __fixtureVendorRule({ matchKind: "merchant_exact", matchValue: "ACME BROADBAND", account: OWNER_DRAW_ACCOUNT, costClass: "none", autoPost: { templateCode: "T", active: true, tolMilliPct: 10_000, maxCents: 30_000 } });
+  ok("the next charge goes to draws", (() => { const r = classifyWithVendorRules("Acme Broadband", [personal], "greenway").classification; return r.ok && r.account === OWNER_DRAW_ACCOUNT && r.costClass === "none"; })());
+  ok("a draw rule carrying a tax class is refused", !classifyWithVendorRules("Acme Broadband", [{ ...personal, costClass: "nondeductible_280e" }], "greenway").classification.ok);
+  ok("a personal rule never posts by itself", !decideAutoPost(personal, history, "2026-12-01").auto);
+  ok("the building company has no bank, so no draws there", !checkRule({ matchKind: "merchant_exact", payee: "Acme Broadband", account: OWNER_DRAW_ACCOUNT, entity: "landholding" }, [], history).ok);
 
   // By hand.
   const draw = classificationFromOwner("CHECK 7148", OWNER_DRAW_ACCOUNT, "greenway");

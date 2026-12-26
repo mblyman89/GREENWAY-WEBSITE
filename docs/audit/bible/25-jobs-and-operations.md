@@ -50,7 +50,7 @@ The two ACH jobs run twice so that one of the runs lands on the right Pacific ho
 | Every job checks a secret | 24 of 24. An owner or admin login also works, and is logged | code | Fixed GW-084 |
 | We are told when a job stops | Yes, in the daily health email and on Platform health | code, test | OK (GW-116 fixed) |
 | A backup has been restored | Never | none | **Finding** GW-055 |
-| Code uses real tables, columns and functions | 20,578 names and 127 functions checked against the live database; 3 problems | `columns.cjs`, `rpcs.cjs` | **Finding** GW-080, GW-112, GW-121 |
+| Code uses real tables, columns and functions | 20,578 names and 127 functions checked against the live database; 3 problems | `columns.cjs`, `rpcs.cjs` | **Finding** GW-121 (GW-080 and GW-112 fixed) |
 | Failed reads are shown | A few display screens still hide them | code | **Finding** GW-060 |
 
 ## 4. What is right (do not break it)

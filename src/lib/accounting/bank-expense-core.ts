@@ -56,7 +56,7 @@ import type {
   ExpenseCostClass,
   ExpenseEntity,
 } from "@/lib/accounting/expense-classification-core";
-import { expenseCostClassFor } from "@/lib/accounting/expense-classification-core";
+import { expenseCostClassFor, RULE_OWNER_DRAW_ACCOUNT } from "@/lib/accounting/expense-classification-core";
 import type { EntityCode } from "@/lib/accounting/ledger-core";
 import { paymentKindFromBankText } from "@/lib/payroll/payroll-payee-core";
 import { isCardPaymentCategory } from "@/lib/accounting/card-payment-core";
@@ -581,7 +581,10 @@ export function planBankExpense(
   // The 280E class goes on the EXPENSE line only; the funding line is an asset
   // (10200/10300) or a liability (33000) and migration 0172 check (7) refuses a
   // balance-sheet line carrying any class other than 'none'.
-  const merchant = merchantTextFor(line) ?? "unknown merchant";
+  // GW-097: a personal charge is not named in the books. The bank line it came
+  // from still is. A check keeps its number, which is all the bank sends.
+  const payee = merchantTextFor(line) ?? "unknown merchant";
+  const merchant = classification.account === RULE_OWNER_DRAW_ACCOUNT && !/^CHECK( *#?\d+)?$/i.test(payee) ? "Personal (owner draw)" : payee;
   const debit: BankExpenseLine = {
     accountCode: classification.account,
     amountCents: line.amountCents,

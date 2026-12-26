@@ -261,7 +261,7 @@
 - **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-096 — Bills paid for the landholding company cannot be recorded at all
-- **Where:** `src/lib/accounting/bank-expense-core.ts:182` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-core.ts:182` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:329` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The rules correctly say that power, internet, garbage, water, repairs and county tax belong to the landholding company. The bank line is on the store's account. The screen refuses any line whose company is not the account's company, so the bill cannot be entered by any path.
 - **Why it matters:** These costs are deductible for the landholding company and trapped by 280E if they land in the store. That is the owner's stated reason for the arrangement. Today they are in neither set of books.
 - **Recommendation:** When the rule's company differs from the account's company, call submitIntercompanyPair instead of refusing. Store: debit 36000, credit 10200. Landholding: debit the expense, credit 36000. Both halves are approved together (GW-114). Add a seed rule for Astound to landholding internet. Add a yearly settle-up step: the landholding company repays the store, or rent is set off. Without it 36000 only grows, and an unpaid balance can be read as the store paying the owner's other company. Ask the CPA which. Keep the bills in the landholding company's name where possible. Owner's record of the arrangement should be one written page (lease or expense agreement).
@@ -1204,11 +1204,11 @@
 - **Status:** OPEN
 
 ### GW-097 — Personal charges on the business card have no rule
-- **Where:** `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/vendor-rule-core.ts:271` · `isPersonalRule`; `src/lib/accounting/expense-classification-core.ts:174` · `RULE_OWNER_DRAW_ACCOUNT`; `src/components/admin/books/RecordBankExpensesPanel.tsx`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The owner confirmed that two payees on the business MasterCard are personal. They must go to owner draws (41000). One charge can be sent to draws by hand today (codeOneBankLine). There is no way to say 'always personal', so each new one waits.
 - **Why it matters:** Personal costs in business expenses are one of the first things an examiner looks for.
-- **Recommendation:** Let the owner save a rule 'always personal' from the line itself, stored in the database, not in code. Personal rules show as 'Personal (owner draw)' without the payee's name on shared reports.
-- **Status:** OPEN
+- **Recommendation:** Done: 'Always personal' on a bank or card line opens the rule form ready to save. The rule lives in the database, not in code. Done: the entry says 'Personal (owner draw)' instead of the payee's name. Done: a personal rule never posts by itself. Each charge waits in Drafts.
+- **Status:** FIXED: one press on the line, then a saved rule
 
 ### GW-098 — Card refunds have nowhere to go
 - **Where:** `src/lib/accounting/bank-expense-core.ts:130` · `isCardRefund`. Fix card: `bible/20-bank-and-cards.md`.
@@ -2147,11 +2147,11 @@
 - **Status:** FIXED 12/25
 
 ### GW-112 — The duplicate check for offline voids looks at a column that does not exist
-- **Where:** `src/lib/pos/offline-reversal-store.ts:94` · `after->>clientUuid`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/pos/offline-reversal-store.ts:94` · `after_json->>clientUuid`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** It searches `audit_logs.after`, but the column is `after_json`. The error is ignored, so the check never finds anything.
 - **Why it matters:** A void that is sent twice is still stopped, because processVoidSale re-checks whether the sale can be voided. The second one is refused or flagged, not refunded twice. The safety net is just missing.
-- **Recommendation:** Use `after_json->>clientUuid` and read the error. Search for other `.eq("after->>` uses.
-- **Status:** OPEN
+- **Recommendation:** Done: it searches `after_json->>clientUuid`, and a failed search stops the void instead of being ignored. Done: searched all of src for other `after->>` uses. There were none.
+- **Status:** FIXED
 
 ### GW-122 — Some database calls cannot be checked by the scripts
 - **Where:** `scripts/audit-bible/columns.cjs`; `scripts/audit-bible/rpcs.cjs`. Fix card: `bible/25-jobs-and-operations.md`.

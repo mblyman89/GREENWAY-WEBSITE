@@ -18,6 +18,7 @@ import { formatCents } from "@/lib/accounting/bank-match-core";
 import {
   asRuleEntity,
   checkRule,
+  isPersonalRule,
   MIN_PRIOR_CHARGES,
   payeesToSetUp,
   RULE_ENTITIES,
@@ -186,6 +187,12 @@ export default async function VendorRulesTab(props: { payee?: string; account?: 
               ))}
               {check.caught.length > 12 && <li>and {check.caught.length - 12} more</li>}
             </ul>
+            {isPersonalRule({ account: picked.code }) && (
+              <p className="mt-2 text-xs text-amber-200/90">
+                This says the vendor is always personal: money you took out, not a store expense. The entry says "Personal"
+                instead of the vendor&apos;s name. If the store also buys from them, do not save this.
+              </p>
+            )}
             <form action={saveVendorRuleAction} className="mt-3">
               <input type="hidden" name="payee" value={payee} />
               <input type="hidden" name="kind" value={kind} />
@@ -227,7 +234,8 @@ export default async function VendorRulesTab(props: { payee?: string; account?: 
                   {BOOKS_NAME[r.entity]} · used {r.timesApplied} time{r.timesApplied === 1 ? "" : "s"} ·{" "}
                   {usual === null ? `no usual amount yet (needs ${MIN_PRIOR_CHARGES} charges)` : `usually ${formatCents(usual)}`}
                 </p>
-                {r.active && (
+                {r.active && isPersonalRule(r) && <p className="mt-1 text-xs text-white/50">Always personal. Each charge waits in Drafts as money you took out.</p>}
+                {r.active && !isPersonalRule(r) && (
                   <div className="mt-2 flex flex-wrap items-end gap-2">
                     <form action={approveAutoPostAction} className="flex flex-wrap items-end gap-2">
                       <input type="hidden" name="rule_id" value={r.id} />

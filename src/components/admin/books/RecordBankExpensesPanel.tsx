@@ -75,6 +75,14 @@ function LineFix({ line, booksEntity, ledger }: { line: Refused; booksEntity: st
           Remember this vendor
         </a>
       )}
+      {line.canRemember && booksEntity === "greenway" && (
+        <a
+          href={`/admin/books/bank?tab=rules&payee=${encodeURIComponent(line.merchant)}&entity=greenway&account=41000#new-rule`}
+          className={smallButton}
+        >
+          Always personal
+        </a>
+      )}
       {line.byHand === "any" && (
         <>
           <select

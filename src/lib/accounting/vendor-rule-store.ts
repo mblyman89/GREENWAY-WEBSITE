@@ -20,6 +20,7 @@ import {
   autoPostTemplateCode,
   checkAutoPostLimits,
   checkRule,
+  isPersonalRule,
   OWNER_CONTAINS_PRIORITY,
   OWNER_EXACT_PRIORITY,
   type PastCharge,
@@ -302,6 +303,7 @@ export async function approveAutoPost(ruleId: string, percent: number, maxCents:
   if (!found.ok) return { ok: false, message: found.error };
   const rule = found.value;
   if (!rule.active) return { ok: false, message: "Turn the rule on first." };
+  if (isPersonalRule(rule)) return { ok: false, message: "A personal rule always waits for you, so you see what you took out." };
   const ents = await entities(db);
   if (!ents.ok) return { ok: false, message: ents.error };
   const entityId = ents.value.idOf.get(rule.entity);

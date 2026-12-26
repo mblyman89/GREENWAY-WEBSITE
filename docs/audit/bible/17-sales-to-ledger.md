@@ -245,11 +245,11 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🔵 GW-112: The duplicate check for offline voids looks at a column that does not exist
 
-**Status:** OPEN
+**Status:** FIXED
 
 **Anchors**
 
-- `src/lib/pos/offline-reversal-store.ts:94` · `after->>clientUuid`
+- `src/lib/pos/offline-reversal-store.ts:94` · `after_json->>clientUuid`
 
 **What happens.** It searches `audit_logs.after`, but the column is `after_json`. The error is ignored, so the check never finds anything.
 
@@ -259,8 +259,8 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 **Fix**
 
-1. Use `after_json->>clientUuid` and read the error.
-2. Search for other `.eq("after->>` uses.
+1. Done: it searches `after_json->>clientUuid`, and a failed search stops the void instead of being ignored.
+2. Done: searched all of src for other `after->>` uses. There were none.
 
 **Tests that must fail before the fix**
 

@@ -563,6 +563,9 @@ describe("D170 O2/O3 \u2014 voids and returns offline from this iPad's own sale 
   it("sync re-runs the real machinery as of when the cash moved and re-checks the approver", () => {
     const store = read("src/lib/pos/offline-reversal-store.ts");
     expect(store).toMatch(/processVoidSale\(/);
+    // GW-112: the audit column is after_json; a failed check stops the void.
+    expect(store).toContain('.eq("after_json->>clientUuid", envelope.clientUuid)');
+    expect(store).toContain("if (doneError) return fail(");
     expect(store).toMatch(/processCounterReturn\(/);
     expect(store).toMatch(/asOfIso: envelope\.occurredAt/);
     expect(store).toMatch(/saleClientUuid: p\.saleClientUuid/);
