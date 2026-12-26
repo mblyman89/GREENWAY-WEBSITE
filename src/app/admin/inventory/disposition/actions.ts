@@ -45,6 +45,7 @@ import {
   witnessLine,
   DESTRUCTION_COMPLETE_AUDIT_ACTION,
 } from "@/lib/inventory/destruction-record-core";
+import { batchResultMessage, canRecordTogether } from "@/lib/inventory/destruction-queue-core";
 import { listEmployees } from "@/lib/staffing/store";
 import {
   generateDispositionAdvice,
@@ -277,8 +278,15 @@ export async function scheduleDestructionAction(formData: FormData) {
   redirect(`${BASE}?ok=scheduled`);
 }
 
-export async function completeDestructionAction(id: string, formData: FormData) {
+/**
+ * One destruction (id from its own form), or several done in one go (GW-093:
+ * id null, the ticked ones in `event_ids`). Same checks and the same record
+ * for each one either way; a recall can never be in a group.
+ */
+export async function completeDestructionAction(id: string | null, formData: FormData) {
   const session = await requirePermission("inventory.manage");
+  const ids = id ? [id] : [...new Set(formData.getAll("event_ids").filter((v): v is string => typeof v === "string" && v !== ""))];
+  if (ids.length === 0) redirect(`${BASE}?error=destroy_none`);
   const renderingMethod = str(formData, "rendering_method") || null;
   // Fix Phase 1.6a (G-43; D64: "anyone may witness the destruction. It has to
   // be done on camera as well."): a second person from the roster, not the
@@ -312,8 +320,8 @@ export async function completeDestructionAction(id: string, formData: FormData) 
       actorEmail: session.email,
       action: `${DESTRUCTION_COMPLETE_AUDIT_ACTION}_refused`,
       entityType: "destruction_events",
-      entityId: id,
-      after: { codes: record.refusals.map((r) => r.code), message: msg.slice(0, 500) },
+      entityId: ids[0],
+      after: { event_ids: ids, codes: record.refusals.map((r) => r.code), message: msg.slice(0, 500) },
     });
     redirect(`${BASE}?error=${encodeURIComponent(msg.slice(0, 900))}`);
   }
@@ -332,56 +340,76 @@ export async function completeDestructionAction(id: string, formData: FormData) 
   const lcbOfficer = str(formData, "lcb_officer") || null;
   const lcbContactDate = str(formData, "lcb_contact_date") || null;
 
-  const result = await completeDestruction(
-    {
-      id,
-      witnessedBy,
-      renderingMethod,
-      mixMaterial,
-      fiftyPercentAttested,
-      finalDestination,
-      disposalFacility,
-      lcbCoordinated,
-      lcbOfficer,
-      lcbContactDate,
-      record: {
-        witnessEmployeeId: record.witness.id,
-        witnessName: record.witness.full_name,
-        cameraName: cameraName as string,
-        cameraStartAt: cameraStartAt as string,
-        cameraEndAt: cameraEndAt as string,
-        otherApprovalRef,
-        otherApprovalDate,
+  let done = 0;
+  const errors: string[] = [];
+  for (const eventId of ids) {
+    if (!id) {
+      const event = await getDestructionEvent(eventId);
+      if (!event || !canRecordTogether(event, Date.now())) {
+        errors.push("One is a recall, is still on hold, or could not be read. Open it on its own.");
+        continue;
+      }
+    }
+    const result = await completeDestruction(
+      {
+        id: eventId,
+        witnessedBy,
+        renderingMethod,
+        mixMaterial,
+        fiftyPercentAttested,
+        finalDestination,
+        disposalFacility,
+        lcbCoordinated,
+        lcbOfficer,
+        lcbContactDate,
+        record: {
+          witnessEmployeeId: record.witness.id,
+          witnessName: record.witness.full_name,
+          cameraName: cameraName as string,
+          cameraStartAt: cameraStartAt as string,
+          cameraEndAt: cameraEndAt as string,
+          otherApprovalRef,
+          otherApprovalDate,
+        },
       },
-    },
-    session.userId,
-  );
-  if (!result.ok) redirect(`${BASE}?error=${encodeURIComponent(result.error)}`);
-  await recordAudit({
-    actorId: session.profile.id,
-    actorEmail: session.email,
-    action: DESTRUCTION_COMPLETE_AUDIT_ACTION,
-    entityType: "destruction_events",
-    entityId: id,
-    after: {
-      rendering_method: renderingMethod,
-      mix_material: mixMaterial,
-      final_destination: finalDestination,
-      disposal_facility: disposalFacility,
-      witnessed_by: witnessedBy,
-      witness_employee_id: record.witness.id,
-      camera_name: cameraName,
-      camera_start_at: cameraStartAt,
-      camera_end_at: cameraEndAt,
-      other_method_approval_ref: otherApprovalRef,
-      other_method_approval_date: otherApprovalDate,
-      lcb_coordinated: lcbCoordinated,
-      lcb_officer: lcbOfficer,
-      lcb_contact_date: lcbContactDate,
-    },
-  });
+      session.userId,
+    );
+    if (!result.ok) {
+      errors.push(result.error);
+      continue;
+    }
+    done += 1;
+    await recordAudit({
+      actorId: session.profile.id,
+      actorEmail: session.email,
+      action: DESTRUCTION_COMPLETE_AUDIT_ACTION,
+      entityType: "destruction_events",
+      entityId: eventId,
+      after: {
+        rendering_method: renderingMethod,
+        mix_material: mixMaterial,
+        final_destination: finalDestination,
+        disposal_facility: disposalFacility,
+        witnessed_by: witnessedBy,
+        witness_employee_id: record.witness.id,
+        camera_name: cameraName,
+        camera_start_at: cameraStartAt,
+        camera_end_at: cameraEndAt,
+        other_method_approval_ref: otherApprovalRef,
+        other_method_approval_date: otherApprovalDate,
+        lcb_coordinated: lcbCoordinated,
+        lcb_officer: lcbOfficer,
+        lcb_contact_date: lcbContactDate,
+        recorded_together: ids.length,
+      },
+    });
+  }
   revalidatePath(BASE);
   revalidatePath("/admin/inventory");
+  if (errors.length > 0) {
+    const msg = id ? errors[0] : batchResultMessage(done, errors);
+    redirect(`${BASE}?error=${encodeURIComponent(msg.slice(0, 900))}`);
+  }
   redirect(`${BASE}?ok=destroyed`);
 }
 

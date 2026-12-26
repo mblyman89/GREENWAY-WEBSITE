@@ -156,6 +156,8 @@ export function buildAttentionFlags(input: {
    *   "It should notify me in the main /admin cockpit command center."
    */
   auditsAwaitingReview?: ReadonlyArray<{ id: string; label: string }>;
+  /** GW-093: the "still to destroy" line (destructionReminder), or null. */
+  destructions?: string | null;
 }): AttentionFlag[] {
   const flags: AttentionFlag[] = [];
   if (input.drawers.needsAttention > 0) {
@@ -171,6 +173,9 @@ export function buildAttentionFlags(input: {
       text: `Count finished and waiting for your review: ${a.label}.`,
       href: `/admin/inventory/audits/${a.id}`,
     });
+  }
+  if (input.destructions) {
+    flags.push({ severity: "warning", text: input.destructions, href: "/admin/inventory/disposition" });
   }
   if (input.activeOrders > 0) {
     flags.push({
@@ -334,5 +339,8 @@ export function __runCockpitTests(): { passed: number } {
     buildAttentionFlags({ activeOrders: 0, lowStockCount: 0, drawers: rollupDrawers([]), publishedItems: 3 }).length === 0,
     "no audit input, no audit flag",
   );
+  const waste = buildAttentionFlags({ ...clear, destructions: "2 to destroy" });
+  assert(waste.length === 1 && waste[0].href === "/admin/inventory/disposition", "late destructions are on the list (GW-093)");
+  assert(buildAttentionFlags({ ...clear, destructions: null }).length === 0, "none late, no flag");
   return { passed };
 }

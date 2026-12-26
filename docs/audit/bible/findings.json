@@ -1239,7 +1239,7 @@
     "severity": "MODERATE",
     "chapter": "19-inventory-and-cogs.md",
     "title": "Seventeen returned items have waited for destruction since 11/2",
-    "status": "OPEN",
+    "status": "FIXED 12/26/2026 (branch destroy-queue): the Admin home page counts destructions waiting 7 days or more (a store reminder; WAC 314-55-097 sets no number of days), every open one shows its next step and days waiting, none can fall off the list, and several done together are recorded with one form",
     "anchors": [
       "src/lib/inventory/destruction-lot-status-core.ts#OPEN_DESTRUCTION_STATUSES",
       "src/lib/inventory/disposition.ts#pending_quarantine"
@@ -1252,7 +1252,7 @@
       "Show the exact next step on each one."
     ],
     "tests": [],
-    "owner": "Destroy the 19 units, record it for all 17, and keep the log."
+    "owner": "Destroy the 19 units on camera with a witness, then record all 17 with the 'Record them together' form."
   },
   {
     "id": "GW-094",

@@ -24,6 +24,7 @@
 /** Error codes the Returns & Destruction actions send in `?error=`. */
 export const DISPOSITION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   destroy_qty: "Choose a lot and enter a quantity greater than zero to schedule a destruction.",
+  destroy_none: "Tick at least one item to record as destroyed.",
   destroy_reason: "Choose a reason for the destruction from the list.",
   // Older links (before G-46) carried the bare codes.
   qty: "Choose a lot and enter a quantity greater than zero.",

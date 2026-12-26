@@ -1183,11 +1183,11 @@
 - **Status:** FIXED (PR #2047, merged in #2054)
 
 ### GW-093 — Seventeen returned items have waited for destruction since 11/2
-- **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:187` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
+- **Where:** `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`; `src/lib/inventory/disposition.ts:188` · `pending_quarantine`. Fix card: `bible/19-inventory-and-cogs.md`.
 - **What:** Returns marked 'destroy' create a destruction record that starts in quarantine. No one has moved any of them on.
 - **Why it matters:** Marijuana waste must be recorded and made unusable under WAC 314-55-097. Items that sit unfinished look like missing product.
 - **Recommendation:** Add a count of overdue destructions to the daily owner list. Show the exact next step on each one.
-- **Status:** OPEN
+- **Status:** FIXED 12/26/2026 (branch destroy-queue): the Admin home page counts destructions waiting 7 days or more (a store reminder; WAC 314-55-097 sets no number of days), every open one shows its next step and days waiting, none can fall off the list, and several done together are recorded with one form
 
 ### GW-094 — The system adds units to sell more than the shelf count
 - **Where:** `src/lib/accounting/sale-posting-service.ts:45` · `AUTO_TOP_UP_NOTE`; `src/lib/accounting/sale-posting-service.ts:678` · `findTopUpLot`. Fix card: `bible/19-inventory-and-cogs.md`.
