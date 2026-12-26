@@ -4561,3 +4561,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Run on 12/25/2026 with the owner's approval:** all three rows said `ok = true`. The bucket is private and both tables are closed to everybody but the server.
 
 **Rollback:** `supabase/rollbacks/0399_tax_records.rollback.sql` turns the screen off. The files and figures stay.
+
+## GW-154 — 0400 — Tip switch
+
+**Why:** you asked for a switch that puts cash tips through payroll taxes, off for now. This makes the place it is saved and three columns on each pay line. It turns nothing on and changes no paycheck.
+
+1. Run `supabase/migrations/0400_tip_switch.sql`.
+
+**Verify:** the last result shows three rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0400_tip_switch.rollback.sql` turns the switch off and locks it. The history stays.
