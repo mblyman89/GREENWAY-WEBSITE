@@ -315,6 +315,13 @@
 - **Why it matters:** Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.
 - **Recommendation:** One rule decides which runs count: it has an entry in the books and that entry is not reversed. The 941, 940, W-2, state returns, ESD file, year to date, sick leave, holiday hours and payments all use it. The return screens name every payroll left out and why, and every payroll counted whose entry still waits for approval. The ESD file stops if a payroll was left out. Payroll, open the run, 'Void this payroll' (owner only, with a reason). It voids an unsent bank file, takes the entry out of the books, gives back sick days and staff tabs, rebuilds year to date, and marks the run void last. If it stops half way, pressing it again carries on. It refuses when the bank has the file, when a payment is recorded, when a later payday is in the books, or when that quarter's 941 is filed. Each message says what to do instead. Posting the payday again makes a new run. The void one stays as a record.
 - **Status:** FIXED (PR #2058)
+
+### GW-149 — The legal name typed at payroll setup was thrown away, so no W-2 could be made
+- **Where:** `src/lib/payroll/payroll-onboarding-store.ts:379` · `saveEmployeePayrollSetup`; `src/lib/payroll/w2-identity-core.ts`; `src/lib/payroll/w2-identity-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** Setup asks for the legal first and last name and then never saved them. No other screen could enter them. The W-2, the state wage file and the new hire report all stop without them. The new hire report also showed blank company boxes when the company profile could not be read.
+- **Why it matters:** W-2s are due January 31. The new hire report is due within 20 days of the hire. Social Security matches the name and the number together.
+- **Recommendation:** Payroll setup now saves the legal name. A card on Payroll setup lists everybody. Each name is typed from the Social Security card and ticked before it is saved. A wrong name stops the whole save. A company profile that cannot be read stops the new hire report.
+- **Status:** FIXED (PR #2059)
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1412,6 +1419,20 @@
 - **Why it matters:** ESD's Toolkit v26.1 page 19: over the cap you 'must stop withholding premiums' but 'continue to report their wages'. WA Cares has no cap, so its premium would have been too low.
 - **Recommendation:** Send all gross wages. ESD applies the cap itself.
 - **Status:** FIXED (PR #2057)
+
+### GW-150 — An owner's health premium had no screen, so it could not reach his W-2
+- **Where:** `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`; `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`; `src/lib/payroll/form-w2-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The W-2 reads an owner's company-paid health premium, but nothing could enter it or say which employee is an owner. An owner with a premium and no payday that year got no W-2. The HSA note said company HSA money is never taxable, which is wrong for an owner of more than 2%.
+- **Why it matters:** A premium the company pays for an owner of more than 2% is pay in box 1, not in boxes 3 and 5. He can deduct it on his own return only if the company paid it and it is on the W-2 (IRS Notice 2008-1). Company HSA money for him is also part of his pay (IRS Notice 2005-8).
+- **Recommendation:** A card on Payroll setup marks the owner and saves the yearly premium, with where the figure came from. It refuses a premium he paid himself. A W-2 is made for an owner with a premium even without a payday.
+- **Status:** FIXED (PR #2059)
+
+### GW-151 — The W-2 does not show overtime premium or cash tips in box 12
+- **Where:** `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`; `src/lib/payroll/form-w2-store.ts:576` · `loadW2s`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.
+- **Why it matters:** Employees use these figures to deduct overtime and tips on their own return (2026 IRS instructions for W-2 and W-3, codes TP and TT, box 14b).
+- **Recommendation:** Save the overtime premium and the cash tips with each pay run. Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3.
+- **Status:** OPEN
 <!-- AUDIT-2026-12:END -->
 
 ---

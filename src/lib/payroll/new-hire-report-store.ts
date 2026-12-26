@@ -165,7 +165,11 @@ export async function loadNewHireReport(input: {
   const admin = createSupabaseAdminClient();
 
   const profileLoad = await loadCompanyProfile();
-  const p = profileLoad.ok ? profileLoad.profile : {};
+  // A company profile that could not be read is a failed read, not blank boxes.
+  if (!profileLoad.ok) {
+    return { ok: false, readFailed: true, employer: EMPTY_EMPLOYER, employees: [], auditWriteFailed: false };
+  }
+  const p = profileLoad.profile;
   const employer: NewHireEmployer = {
     // Field names MEASURED from COMPANY_FIELDS in company-identity-core.ts,
     // not guessed: the address is address_line1/city/state_code/zip_code.

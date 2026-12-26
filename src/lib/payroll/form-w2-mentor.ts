@@ -345,7 +345,7 @@ export const FORM_W2_REFUSAL_LESSONS: readonly W2RefusalLesson[] = [
     headline: "Both the first name and the surname are required, in separate fields.",
     whatHappened: "One of the two name fields is empty.",
     howToFix:
-      "First name and middle initial in the first field, surname in the second, suffix such as 'Jr.' in the third " +
+      "Open Payroll setup, Names for W-2s and state reports. First name and middle initial in the first field, surname in the second, suffix such as 'Jr.' in the third " +
       "if there is one.",
     whyWeRefuse:
       "'Misformat the employee's name in box e' is on the IRS's own published list of common errors that cause " +

@@ -205,6 +205,7 @@ const STATE_WORD: Record<ChecklistRowState, string> = {
 export function EmployeePayrollSetupForm({
   employeeId,
   employeeName,
+  legalNameOnFile,
   maskedSsnOnFile,
   socCodeOnFile,
   defaultFormYear,
@@ -213,6 +214,8 @@ export function EmployeePayrollSetupForm({
 }: {
   employeeId: string;
   employeeName: string;
+  /** GW-149: the W-2 name on file, so saving again keeps a middle initial. */
+  legalNameOnFile: { first: string; last: string } | null;
   /** What is already on file, already masked. The full number never ships here. */
   maskedSsnOnFile: string | null;
   /**
@@ -234,8 +237,8 @@ export function EmployeePayrollSetupForm({
     const [first = "", ...rest] = employeeName.split(" ");
     return {
       employeeId,
-      legalFirstName: first,
-      legalLastName: rest.join(" "),
+      legalFirstName: legalNameOnFile?.first ?? first,
+      legalLastName: legalNameOnFile?.last ?? rest.join(" "),
       ssn: "",
       newHireReportedYmd: "",
       w4FormYear: String(defaultFormYear),
@@ -561,7 +564,7 @@ export function EmployeePayrollSetupForm({
         <Card>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Legal first name"
+              label="Legal first name and middle initial"
               required
               error={problemFor("legalFirstName")}
             >
