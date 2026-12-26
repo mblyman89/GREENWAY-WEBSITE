@@ -176,6 +176,8 @@ export const SCHEMA_TABLES: readonly string[] = [
   "gl_conversion_config",
   "gl_entities",
   "gl_entry_attachments",
+  "tax_record_figures",
+  "tax_record_files",
   "gl_journal_lines",
   "gl_journal_sequences",
   "gl_journals",

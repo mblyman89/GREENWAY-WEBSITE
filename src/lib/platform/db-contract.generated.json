@@ -343,6 +343,8 @@
     "syndication_sync_state",
     "tag_definitions",
     "tax_category_rules",
+    "tax_record_figures",
+    "tax_record_files",
     "tax_settings",
     "testing_labs",
     "time_punches",
