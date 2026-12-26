@@ -606,7 +606,7 @@ export function buildEamsConfirmation(input: BuildConfirmationInput): EamsConfir
     preparer,
     charges,
     wageRows,
-    totalEmployees: ret === null ? 0 : ret.wageDetail.length,
+    totalEmployees: ret === null ? 0 : (ret.esdHeadcount ?? ret.headcount),
     // The rows on this form, which include paid sick hours. L&I's total does not.
     totalHours: ret === null ? 0 : ret.wageDetail.reduce((a, r) => a + r.hours, 0),
     /*

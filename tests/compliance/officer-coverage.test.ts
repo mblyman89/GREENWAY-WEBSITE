@@ -97,6 +97,7 @@ describe("the Washington quarter", () => {
     expect(q.wageDetail.map((w) => w.subjectId)).toEqual(["staff"]);
     expect(q.grossWagesCents).toBe(600_000);
     expect(q.headcount).toBe(2);
+    expect(q.esdHeadcount).toBe(1);
     expect(q.allWagesCents).toBe(1_500_000);
     expect(q.pfmlWaCaresTotalCents).toBe(all.pfmlWaCaresTotalCents);
     expect(q.totalHours).toBe(all.totalHours);
