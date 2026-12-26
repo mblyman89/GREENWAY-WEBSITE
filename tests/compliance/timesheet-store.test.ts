@@ -447,10 +447,12 @@ describe("the store reads only current, active rows", () => {
     expect(storeCode).toMatch(/\.eq\(\s*"active",\s*true\s*\)/);
   });
 
-  it("filters pay records to the current one", () => {
+  it("pays from the current record, and uses the others only as dated rates", () => {
     // employee_pay is effective-dated; without is_current a rehired employee
-    // with two rows would be paid at both rates.
-    expect(storeCode).toMatch(/\.eq\(\s*"is_current",\s*true\s*\)/);
+    // with two rows would be paid at both rates. GW-140 reads the closed rows
+    // too, for the days before a raise.
+    expect(storeCode).toContain("if (p.is_current === true) payByEmployee.set(");
+    expect(storeCode).toContain("datedRates(");
   });
 });
 

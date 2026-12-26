@@ -50,8 +50,10 @@ import { Badge, Card, CardHeader, Section } from "@/components/admin/ui";
 import { AddPersonToPayrollForm } from "@/components/admin/payroll/AddPersonToPayrollForm";
 import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePayrollSetupForm";
 import { OwnerPremiumCard, NamesForW2Card } from "@/components/admin/payroll/W2IdentityCards";
+import { PayRatesCard } from "@/components/admin/payroll/PayRatesCard";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
+import { loadPayRates } from "@/lib/payroll/pay-rate-store";
 import { loadW2Board } from "@/lib/payroll/w2-identity-store";
 import { rateRowsWithNotices } from "@/lib/payroll/rate-notice-core";
 import { GREENWAY_RATES } from "@/lib/payroll/payroll-rates-2026";
@@ -139,7 +141,7 @@ export default async function PayrollSetupPage({
     ? roster.find((r) => r.employeeId === params.employee)
     : undefined;
   const todayYmd = pacificToday();
-  const w2 = await loadW2Board();
+  const [w2, pay] = await Promise.all([loadW2Board(), loadPayRates()]);
   const nameOnFile = w2.ok && selected ? w2.value.people.find((p) => p.id === selected.employeeId) : undefined;
   const oasdiBase = GREENWAY_RATES.lookupValue("fica_oasdi_wage_base", todayYmd, "cents");
   // The worked paycheck uses the ESD and L&I notices on file (BA-13).
@@ -363,6 +365,10 @@ export default async function PayrollSetupPage({
               </div>
             )}
           </Card>
+        </Section>
+
+        <Section title="Raises" description="A new hourly rate and the first day it counts. Earlier days stay at the old rate.">
+          {pay.ok ? <PayRatesCard board={pay.value} /> : <p role="alert" className="text-sm text-[var(--admin-danger)]">{pay.message}</p>}
         </Section>
 
         <Section title="W-2 names and owner premium" description="What the W-2, the state wage file and the new hire report need from you.">

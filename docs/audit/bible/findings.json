@@ -2251,7 +2251,7 @@
     "tests": [
       "`gw102-bonus-holiday-pay.test.ts`: $17.13 pays December days and stops on a January day; $17.73 passes."
     ],
-    "owner": "Raise the four wages to at least $17.73 before posting the 1/8 payroll. Until GW-140 is built the new rate pays the whole period 12/21 to 1/3, so the December days are paid at the higher rate too. That is allowed and costs a little more."
+    "owner": "Before posting the 1/8 payroll, open Payroll setup, Raises, and give the four people at least $17.73 starting 2027-01-01. December days stay at the old rate (GW-140)."
   },
   {
     "id": "GW-139",
@@ -2279,26 +2279,30 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Hours are paid at today's rate, not the rate on the day worked",
-    "status": "OPEN",
+    "status": "FIXED (PR #2060)",
     "anchors": [
       "src/lib/payroll/pay-run-store.ts#loadPayRun",
       "src/lib/payroll/timesheet-core.ts#computePeriodHours",
-      "src/lib/payroll/timesheet-store.ts#computeTimesheetForPeriod"
+      "src/lib/payroll/timesheet-store.ts#computeTimesheetForPeriod",
+      "src/lib/payroll/pay-rate-core.ts#rateOnDay",
+      "src/lib/payroll/pay-rate-store.ts#saveRaise"
     ],
     "what": "There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.",
     "why": "WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.",
-    "proof": "Read of the pay save and the timesheet 12/25.",
+    "proof": "Read of the pay save and the timesheet 12/25. Live 12/26: 10 pay records, all current, no history yet, so nobody was paid wrong.",
     "fix": [
-      "Add an effective date to the rate form. Close the old rate the day before.",
-      "Pay each day at its own rate, with weighted overtime in a week that has two.",
-      "Make the replacement one database step.",
-      "Print pay statements from the saved run, never from a new calculation."
+      "Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398).",
+      "Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average.",
+      "The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate.",
+      "A raise cannot start inside a payday already in the books. Approved hours it touches need approval again.",
+      "The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file.",
+      "Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page."
     ],
     "tests": [
-      "A raise on Wednesday pays Monday and Tuesday at the old rate.",
-      "A week of 44 hours at two rates pays overtime on the weighted average."
+      "`gw140-dated-rates.test.ts`: December at $17.13 and January at $17.73, 44 hours at two rates, a New Year's Eve shift, the statement, and the refusals.",
+      "`dated-pay-rates-0398-pg-check.sql`: the save itself on a real database."
     ],
-    "owner": "Until this is built, make raises start on the first day of a pay period (a Monday)."
+    "owner": "Before the 1/8 payroll, open Payroll setup, Raises, and give the four people at least $17.73 starting 2027-01-01."
   },
   {
     "id": "GW-141",

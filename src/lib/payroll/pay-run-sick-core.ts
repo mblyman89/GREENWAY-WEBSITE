@@ -81,6 +81,8 @@ export function priceSickLeave(args: {
   readonly rows: readonly UsageRow[];
   readonly basis: "hourly" | "salary";
   readonly hourlyRateMilliCents: number | null;
+  /** GW-140. The rate on each day, when a person has had more than one. */
+  readonly rateOn?: (day: string) => number | null;
   readonly minimumWageOn: (day: string) => MinimumWageAnswer;
   readonly periodStart: string;
 }): SickLeaveResult<SickPayForPerson> {
@@ -91,7 +93,7 @@ export function priceSickLeave(args: {
       continue;
     }
     const rate = sickLeaveRateOfPay({
-      normalHourlyMilliCents: args.hourlyRateMilliCents,
+      normalHourlyMilliCents: args.rateOn?.(r.usedOn) ?? args.hourlyRateMilliCents,
       minimumWage: args.minimumWageOn(r.usedOn),
       usedOn: r.usedOn,
     });

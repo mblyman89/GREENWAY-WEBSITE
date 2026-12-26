@@ -8,6 +8,7 @@
 
 import "server-only";
 
+import { datedRates, rateOnDay, type PayRateRow } from "./pay-rate-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pagedAllChecked } from "@/lib/supabase/chunked-in";
@@ -55,7 +56,7 @@ export async function loadPayrollStats(today: string, weeks: number): Promise<Pa
   };
   const [emps, pay, full] = await Promise.all([
     admin.from("employees").select("id, full_name").eq("active", true).order("full_name", { ascending: true }),
-    admin.from("employee_pay").select("employee_id, basis, hourly_rate_milli_cents").eq("is_current", true),
+    admin.from("employee_pay").select("employee_id, basis, hourly_rate_milli_cents, effective_from, effective_to, is_current").order("effective_from", { ascending: true }),
     readPunches("employee_id, punch_kind, clock_in_at, clock_out_at, break_reason"),
   ]);
   for (const r of [emps, pay]) if (r.error) throw new Error(`Payroll stats could not be read: ${short(r.error)}`);
@@ -63,17 +64,13 @@ export async function loadPayrollStats(today: string, weeks: number): Promise<Pa
   const pun = full.complete ? full : await readPunches("employee_id, punch_kind, clock_in_at, clock_out_at");
   if (!pun.complete) throw new Error(`Time punches could not be read in full: ${pun.message}`);
 
-  const rate = new Map(
-    ((pay.data ?? []) as { employee_id: string; basis: string; hourly_rate_milli_cents: number | null }[]).map((p) => [
-      p.employee_id,
-      p.basis === "salary" ? null : p.hourly_rate_milli_cents,
-    ]),
-  );
-  const employees = ((emps.data ?? []) as { id: string; full_name: string }[]).map((e) => ({
-    id: e.id,
-    name: e.full_name,
-    rateMilliCents: rate.get(e.id) ?? null,
-  }));
+  // GW-140. A raise typed ahead of time must not change the estimate for earlier weeks.
+  const payRows = (pay.data ?? []) as PayRateRow[];
+  const employees = ((emps.data ?? []) as { id: string; full_name: string }[]).map((e) => {
+    const rates = datedRates(payRows.filter((p) => p.employee_id === e.id));
+    const salaried = payRows.some((p) => p.employee_id === e.id && p.is_current === true && p.basis === "salary");
+    return { id: e.id, name: e.full_name, rateMilliCents: salaried ? null : rateOnDay(rates, today), ...(!salaried && rates.length > 1 ? { rateOn: (day: string) => rateOnDay(rates, day) } : {}) };
+  });
 
   type Row = { employee_id: string; punch_kind: string | null; clock_in_at: string | null; clock_out_at: string | null; break_reason?: string | null };
   const raw = (pun.rows as unknown as Row[])

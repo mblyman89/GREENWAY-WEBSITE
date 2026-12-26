@@ -56,7 +56,7 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
   const warnings: string[] = [];
 
   // Hours split per employee (the engine's own timesheet; loadPayRun already proved it computes).
-  const hoursBy = new Map<string, { reg: number; ot: number; st: number; prem: number; rate: number | null }>();
+  const hoursBy = new Map<string, { reg: number; ot: number; st: number; prem: number; rate: number | null; rateLines: PreviewHours["rateLines"]; overtimeLines: PreviewHours["overtimeLines"] }>();
   const ts = await computeTimesheetForPeriod(periodId);
   if (ts.ok) {
     for (const s of ts.sheets) {
@@ -65,7 +65,9 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
         ot: s.hours?.overtimeHundredthHours ?? NaN,
         st: s.hours?.straightTimeCents ?? NaN,
         prem: s.hours?.overtimePremiumCents ?? NaN,
-        rate: s.employee.hourlyRateMilliCents,
+        rate: s.hours?.rateLines?.length === 1 ? s.hours.rateLines[0].rateMilliCents : s.employee.hourlyRateMilliCents,
+        rateLines: s.hours?.rateLines,
+        overtimeLines: s.hours?.overtimeLines,
       });
     }
   } else {
@@ -96,6 +98,8 @@ export async function loadPayPreview(periodId: string): Promise<PayPreviewResult
       straightTimeCents: num(h?.st),
       overtimePremiumCents: num(h?.prem),
       hourlyRateMilliCents: h?.rate ?? null,
+      rateLines: h?.rateLines,
+      overtimeLines: h?.overtimeLines,
       sickMinutes: run.sick.paidByEmployeeId.get(line.employeeId)?.minutes ?? 0,
       sickPayCents: run.sick.paidByEmployeeId.get(line.employeeId)?.cents ?? 0,
       sickRateMilliCents: run.sick.paidByEmployeeId.get(line.employeeId)?.rateMilliCentsPerHour ?? null,

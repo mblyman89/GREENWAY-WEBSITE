@@ -5,6 +5,7 @@ import "server-only";
  * current W-4, current pay) and fills ONLY blank profile fields Michael ticks. W-4s and pay rates are
  * legal/pay records: differences are shown for a human to settle, never written from here.
  */
+import { datedRates, rateOnDay, type PayRateRow } from "@/lib/payroll/pay-rate-core";
 import { mustRead } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pacificToday } from "@/lib/reports/timezone";
@@ -26,28 +27,29 @@ async function boEmployees(): Promise<BoEmployee[]> {
     return (data ?? []) as unknown as E[];
   });
   type W = { employee_id: string; filing_status: string; step2_multiple_jobs: boolean; step3_annual_credit_cents: number; step4a_other_income_cents: number; step4b_deductions_cents: number; step4c_extra_per_period_cents: number; legacy_allowances: number | null };
-  type P = { employee_id: string; hourly_rate_milli_cents: number | null };
+  type P = PayRateRow;
   const [w4s, pays] = await Promise.all([
     pagedAll<W>(async (f, t) => {
       const data = mustRead("the W-4s", await admin.from("employee_w4").select("employee_id, filing_status, step2_multiple_jobs, step3_annual_credit_cents, step4a_other_income_cents, step4b_deductions_cents, step4c_extra_per_period_cents, legacy_allowances").eq("is_current", true).order("employee_id").range(f, t));
       return (data ?? []) as W[];
     }),
     pagedAll<P>(async (f, t) => {
-      const data = mustRead("the pay rates", await admin.from("employee_pay").select("employee_id, hourly_rate_milli_cents").eq("is_current", true).order("employee_id").range(f, t));
+      const data = mustRead("the pay rates", await admin.from("employee_pay").select("employee_id, basis, hourly_rate_milli_cents, effective_from, effective_to, is_current").order("employee_id").order("id").range(f, t));
       return (data ?? []) as P[];
     }),
   ]);
   const w4By = new Map(w4s.map((w) => [w.employee_id, w]));
-  const payBy = new Map(pays.map((p) => [p.employee_id, p]));
+  // GW-140: the rate in force today, not a raise that has not started.
+  const rateToday = (id: string) => rateOnDay(datedRates(pays.filter((p) => p.employee_id === id)), today());
   // Logins that were once created as employees (an e-mail as the name) are not people; skip them.
   return emps.filter((e) => !/@/.test(e.full_name)).map((e) => {
     const w = w4By.get(e.id);
-    const p = payBy.get(e.id);
+    const rate = rateToday(e.id);
     const profile: Partial<Record<ProfileField, string | null>> = {};
     for (const k of PROFILE_FIELDS) profile[k] = (e[k] as string | null) ?? null;
     return {
       id: e.id, name: e.full_name, active: e.active, sageId: e.sage_employee_id, profile, hireDate: e.hire_date, ssnLast4: e.ssn_last_four,
-      rateCents: p?.hourly_rate_milli_cents != null ? Math.round(p.hourly_rate_milli_cents / 1000) : null,
+      rateCents: rate !== null ? Math.round(rate / 1000) : null,
       w4: w ? { filing: w.filing_status, multipleJobs: w.step2_multiple_jobs, step3: Number(w.step3_annual_credit_cents), step4a: Number(w.step4a_other_income_cents), step4b: Number(w.step4b_deductions_cents), step4c: Number(w.step4c_extra_per_period_cents), legacy: w.legacy_allowances } : null,
     };
   });

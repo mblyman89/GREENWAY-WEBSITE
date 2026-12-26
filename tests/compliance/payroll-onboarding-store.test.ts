@@ -180,7 +180,9 @@ describe("THE SAVE GATE: no escape hatch exists", () => {
     );
     const evalAt = saveFn.indexOf("evaluateOnboarding");
     const refuseAt = saveFn.indexOf("canSaveToPayroll");
-    const firstInsert = saveFn.indexOf(".insert(");
+    const firstInsert = saveFn.indexOf("admin.rpc("); // the first write since GW-140
+    expect(firstInsert).toBeGreaterThan(0);
+    expect(saveFn.indexOf(".upsert(")).toBeGreaterThan(firstInsert);
     expect(evalAt).toBeLessThan(refuseAt);
     expect(refuseAt).toBeLessThan(firstInsert);
   });
@@ -243,7 +245,10 @@ describe("COUNTING THE WRITE (standing rule 51)", () => {
     );
     const writes = (saveFn.match(/\.(insert|upsert|update)\(/g) ?? []).length;
     const errorChecks = (saveFn.match(/\.error\)/g) ?? []).length;
-    expect(writes).toBeGreaterThanOrEqual(4);
+    // GW-140: the W-4 and pay record are one database call now (0398), so two writes are left.
+    expect(saveFn).toContain('rpc("employee_setup_replace_forms"');
+    expect(saveFn).toContain("if (forms.error)");
+    expect(writes).toBeGreaterThanOrEqual(2);
     expect(errorChecks).toBeGreaterThanOrEqual(writes);
   });
 });

@@ -85,6 +85,7 @@ import { priceSickLeave, sickStatement, usageOwed, type SickPayForPerson, type S
 import { loadSickFacts } from "@/lib/payroll/pay-run-sick-store";
 import { pickTabs, tabDeductions, tabNotes, type PayTab } from "@/lib/payroll/pay-run-tabs-core";
 import { loadTabFacts } from "@/lib/payroll/pay-run-tabs-store";
+import { rateOnDay } from "./pay-rate-core";
 import { belowMinimumWage, orderOnPayday } from "./pay-run-checks-core";
 import { priceExtraPay, type ExtraLine, type ExtraPay } from "./pay-run-extra-core";
 import { loadExtraPay } from "./pay-run-extra-store";
@@ -389,11 +390,14 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
         whatToDo: "Open Payroll setup and enter the W-4 again from the signed paper copy, then open this pay run again.",
       });
     }
+    const dated = sheet.employee.rates;
+    const rateOn = dated ? (day: string) => rateOnDay(dated, day) : undefined;
     // GW-138.
     const under = belowMinimumWage({
       employeeName: sheet.employee.fullName,
       basis: sheet.employee.basis,
       hourlyRateMilliCents: sheet.employee.hourlyRateMilliCents,
+      rateOn,
       workDays: sheet.workDays,
       minimumWageOn: (day) => rateLoad.registry.lookupValue("wa_minimum_wage", day, "milli_cents_per_hour"),
     });
@@ -448,6 +452,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       ),
       basis: sheet.employee.basis,
       hourlyRateMilliCents: sheet.employee.hourlyRateMilliCents,
+      rateOn,
       minimumWageOn: (day) => rateLoad.registry.lookupValue("wa_minimum_wage", day, "milli_cents_per_hour"),
       periodStart: period.start_date,
     });

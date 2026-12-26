@@ -23,6 +23,7 @@
  * Never books, files or pays.
  */
 
+import type { OvertimeLine, RateLine } from "./timesheet-core";
 import type { SickStatement } from "./pay-run-sick-core";
 import type { ExtraPayPart } from "./pay-run-extra-core";
 
@@ -74,6 +75,10 @@ export type PreviewHours = {
   readonly straightTimeCents: number | null;
   readonly overtimePremiumCents: number | null;
   readonly hourlyRateMilliCents: number | null;
+  /** GW-140. Set for somebody who has had more than one rate: hours and pay at each. */
+  readonly rateLines?: readonly RateLine[];
+  /** GW-140. Set with rateLines: each week's extra half for overtime. */
+  readonly overtimeLines?: readonly OvertimeLine[];
   /** Paid sick leave on this payday, already inside the engine's gross. */
   readonly sickMinutes: number;
   readonly sickPayCents: number;
@@ -137,6 +142,8 @@ export type PreviewRow = {
   readonly tipsCents: number | null;
   /** The hourly rate the hours were paid at, in thousandths of a cent. Printed on the pay statement. */
   readonly hourlyRateMilliCents?: number | null;
+  readonly rateLines?: readonly RateLine[];
+  readonly overtimeLines?: readonly OvertimeLine[];
   /** Rows the engine could not compute: its reasons, verbatim. */
   readonly problems: readonly string[];
   readonly notes: readonly string[];
@@ -246,6 +253,7 @@ export function buildPreviewRow(line: PreviewLineInput, hours: PreviewHours | nu
     sickPayCents: sickPay,
     tipsCents: h?.tipsCents ?? null,
     hourlyRateMilliCents: h?.hourlyRateMilliCents ?? null,
+    ...(h?.rateLines ? { rateLines: h.rateLines, overtimeLines: h.overtimeLines ?? [] } : {}),
     sickRateMilliCents: h?.sickRateMilliCents ?? null,
     sickStatement: h?.sickStatement ?? null,
     problems: [],

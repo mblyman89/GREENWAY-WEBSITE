@@ -28,6 +28,8 @@ export function belowMinimumWage(args: {
   readonly employeeName: string;
   readonly basis: "hourly" | "salary";
   readonly hourlyRateMilliCents: number | null;
+  /** GW-140. The rate on each day, when a person has had more than one. */
+  readonly rateOn?: (day: string) => number | null;
   readonly workDays: readonly string[];
   readonly minimumWageOn: (day: string) => WageOnDay;
 }): CheckStop | null {
@@ -40,12 +42,13 @@ export function belowMinimumWage(args: {
         whatToDo: wage.refusal.whatToDo,
       };
     }
-    if (args.hourlyRateMilliCents < wage.value) {
+    const rate = args.rateOn?.(day) ?? args.hourlyRateMilliCents;
+    if (rate < wage.value) {
       return {
         message:
-          `${args.employeeName} is paid ${money(args.hourlyRateMilliCents)} an hour and worked on ${day}, ` +
+          `${args.employeeName} is paid ${money(rate)} an hour and worked on ${day}, ` +
           `when the Washington minimum wage was ${money(wage.value)}.`,
-        whatToDo: `Open Payroll setup for ${args.employeeName}, set the rate to at least ${money(wage.value)}, then open this pay run again. The new rate pays every hour in this pay period.`,
+        whatToDo: `Open Payroll setup, find ${args.employeeName} under Raises, and save a rate of at least ${money(wage.value)} starting on ${day} or earlier. Then open this pay run again.`,
       };
     }
   }
@@ -147,6 +150,8 @@ export function __runPayRunChecksTests(): number {
   ok("one tenth of a cent under does not", mw(1_772_900, ["2027-01-02"]) !== null);
   ok("no day worked, nothing to test", mw(1_000_000, []) === null);
   ok("salary is not an hourly rate", mw(null, ["2027-01-02"], "salary") === null);
+  const dated = (days: string[]) => belowMinimumWage({ employeeName: "Dana", basis: "hourly", hourlyRateMilliCents: 1_773_000, rateOn: (d) => (d < "2027-01-01" ? 1_713_000 : 1_773_000), workDays: days, minimumWageOn: wage });
+  ok("each day is tested at its own rate", dated(["2026-12-31", "2027-01-02"]) === null);
   ok("a day with no wage on file stops", mw(9_000_000, ["2025-12-31"]) !== null);
 
   const o = (effectiveFrom: string, effectiveTo: string | null, canPrice = true) =>

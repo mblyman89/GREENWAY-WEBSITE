@@ -132,7 +132,7 @@ export function rateText(milliCents: number): string {
 export function buildStatement(input: {
   readonly now: PersonRow;
   readonly ytd: PersonRow;
-  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents" | "sickHundredthHours" | "sickPayCents" | "sickRateMilliCents" | "sickStatement" | "extraPay"> | null;
+  readonly preview: Pick<PreviewRow, "amounts" | "hourlyRateMilliCents" | "rateLines" | "overtimeLines" | "sickHundredthHours" | "sickPayCents" | "sickRateMilliCents" | "sickStatement" | "extraPay"> | null;
   readonly payDate: string;
   readonly period: { readonly start: string; readonly end: string } | null;
 }): PayStatement {
@@ -147,9 +147,16 @@ export function buildStatement(input: {
   const splitOk = a !== null && a.regularPay !== null && a.overtimePay !== null && a.regularPay + a.overtimePay + sickPay + extraCents === now.grossCents && (a.regularHours ?? 0) + (a.overtimeHours ?? 0) === now.hundredthHours;
 
   const basis: PayStatement["basis"] = [];
-  if (splitOk && a) {
+  const rateLines = preview?.rateLines ?? [];
+  if (splitOk && a && rateLines.length > 1) {
+    // GW-140. Two rates: hours and pay at each, then the extra half for overtime.
+    for (const l of rateLines) basis.push({ label: `Hours at ${rateText(l.rateMilliCents)}`, hundredthHours: l.hundredthHours, rateText: rateText(l.rateMilliCents), cents: l.cents });
+    for (const o of preview?.overtimeLines ?? []) basis.push({ label: `Overtime extra half, week of ${o.weekStart}`, hundredthHours: o.hundredthHours, rateText: rateText(o.halfRateMilliCents), cents: o.cents });
+  } else if (splitOk && a) {
     basis.push({ label: "Regular hours", hundredthHours: a.regularHours ?? 0, rateText: rate === null ? null : rateText(rate), cents: a.regularPay });
     if (a.overtimeHours) basis.push({ label: "Overtime hours", hundredthHours: a.overtimeHours, rateText: rate === null ? null : rateText(Math.round(rate * 1.5)), cents: a.overtimePay });
+  }
+  if (splitOk && a) {
     if (sickHours) basis.push({ label: "Paid sick leave", hundredthHours: sickHours, rateText: preview?.sickRateMilliCents ? rateText(preview.sickRateMilliCents) : null, cents: sickPay });
     for (const p of extraPay) basis.push({ label: p.label, hundredthHours: p.hundredthHours, rateText: null, cents: p.cents });
   } else {

@@ -240,7 +240,7 @@
 - **Status:** FIXED (PR #2049, merged in #2054)
 
 ### GW-081 — A salaried person is paid $0.00 with no warning
-- **Where:** `src/lib/payroll/timesheet-core.ts:172` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:175` · `SALARY_WITH_PUNCHES`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet engine returns $0 gross for an exempt, salaried employee and says the salary is calculated elsewhere. Nothing calculates it. The pay run takes the $0 as the gross pay.
 - **Why it matters:** An S-corporation officer who works must receive reasonable wages. A silent $0 paycheck is the worst outcome: it looks finished.
 - **Recommendation:** Add the salary per period to the pay record and use it as gross. Until then refuse the run with a plain message naming the person.
@@ -289,21 +289,21 @@
 - **Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
 
 ### GW-136 — Payroll could be posted for hours nobody approved, and hours could change after they were paid
-- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:809` · `updatePunchTimes`; `src/lib/staffing/store.ts:846` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:809` · `updatePunchTimes`; `src/lib/staffing/store.ts:846` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
 - **Why it matters:** Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.
 - **Recommendation:** Posting stops unless the period is approved. Approval is refused until the day after the period ends. A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again. The change log now keeps the old times beside the new ones.
 - **Status:** FIXED (PR #2057)
 
 ### GW-138 — The pay run never compared a wage with the minimum wage
-- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 - **Why it matters:** RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.
 - **Recommendation:** Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed.
 - **Status:** FIXED (PR #2057)
 
 ### GW-139 — Consumer debt and student loan orders could be entered but were never taken from the check
-- **Where:** `src/lib/payroll/garnishment-store.ts:273` · `WAGE_ORDER_KINDS_PRICED`; `src/lib/payroll/pay-run-checks-core.ts:72` · `orderOnPayday`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/garnishment-store.ts:273` · `WAGE_ORDER_KINDS_PRICED`; `src/lib/payroll/pay-run-checks-core.ts:75` · `orderOnPayday`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The order form offers both kinds. The pay run left them out without a message. It also ignored an order's own start and end dates.
 - **Why it matters:** A court can make an employer that does not answer a writ pay the debt itself (RCW 6.27.200, opened 12/25). Taking money before or after the order's dates is a wage claim. RCW 6.27.150 and 6.27.350(1).
 - **Recommendation:** Both kinds are now calculated. An order is taken only between its dates. A kind the engine cannot price stops the check. Still open, small: the 60-day expiry warning on the entry form does not cover student loans.
@@ -1260,7 +1260,7 @@
 - **Status:** OPEN
 
 ### GW-105 — Long shifts show almost no meal breaks, and some punches are clearly wrong
-- **Where:** `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-core.ts:162` · `LONGEST_PUNCH_MINUTES`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-core.ts:165` · `LONGEST_PUNCH_MINUTES`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 - **Why it matters:** WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.
 - **Recommendation:** Warn the employee and manager at 4.5 hours. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer. Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.
@@ -1344,7 +1344,7 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
@@ -1358,7 +1358,7 @@
 - **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
-- **Where:** `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 - **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
 - **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
@@ -1372,18 +1372,18 @@
 - **Status:** OPEN
 
 ### GW-137 — A W-4 that could not be read stopped the headline but not the Post button
-- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 - **Why it matters:** The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.
 - **Recommendation:** An unreadable W-4 is a stop on that person's check, by name.
 - **Status:** FIXED (PR #2057)
 
 ### GW-140 — Hours are paid at today's rate, not the rate on the day worked
-- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
-- **Recommendation:** Add an effective date to the rate form. Close the old rate the day before. Pay each day at its own rate, with weighted overtime in a week that has two. Make the replacement one database step. Print pay statements from the saved run, never from a new calculation.
-- **Status:** OPEN
+- **Recommendation:** Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398). Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
+- **Status:** FIXED (PR #2060)
 
 ### GW-141 — A W-4 claiming exemption never ran out
 - **Where:** `src/lib/payroll/pay-run-core.ts:130` · `chooseW4`; `src/lib/payroll/pay-run-core.ts:176` · `exemptW4LastDay`. Fix card: `bible/21-payroll-audit.md`.
@@ -1906,7 +1906,7 @@
 - **Status:** OPEN
 
 ### GW-148 — Some payroll screens hid a read that failed, or left out people who left
-- **Where:** `src/lib/payroll/timesheet-store.ts:607` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:614` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet progress panel hid a failed calculation. A failed read of a break reason was ignored. The time card page read active employees only and did not read in pages. The time clock treated a failed check for an open shift as no open shift, so it could have opened a second one. The bank file list treated a failed read as no file.
 - **Why it matters:** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
 - **Recommendation:** Each screen now says in words what it could not read. The clock refuses to punch until it can check for an open shift. Time cards include people who left but worked in the period, and read in pages. The search for a live bank file, and the list of payrolls, stop on a failed read.
