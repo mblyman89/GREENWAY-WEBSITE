@@ -485,7 +485,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Why it matters.** The company could pay and report state unemployment tax for officers who are not covered, or owe a written notice it never gave.
 
-**Proof.** Both statutes opened 12/25. If the employer does not elect coverage it must tell the officers in writing.
+**Proof.** Both statutes opened 12/25. If the employer does not elect coverage it must tell the officers in writing. The 2025 Form 940 as filed has $0.00 on line 9 and nothing on line 10, so it left nobody out of state unemployment. That shows how it was filed, not that coverage was elected.
 
 **Fix**
 
