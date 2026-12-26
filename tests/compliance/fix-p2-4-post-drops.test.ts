@@ -95,8 +95,10 @@ describe("Fix Phase 2.4: drops are booked to the safe on the close entry", () =>
     expect(close(0, 0, FLOAT).kind).toBe("no_entry");
   });
 
-  it("a drawer below its float is still refused, drops or not", () => {
-    expect(close(50_000, 20_000, FLOAT - 1).kind).toBe("refused");
+  it("GW-090: a drawer below its float is booked, and only the drops reach the safe", () => {
+    const b = close(50_000, 20_000, FLOAT - 1);
+    if (b.kind !== "journal") throw new Error("journal expected");
+    expect(b.journal.lines.find((l) => l.accountCode === VAULT_ACCOUNT)?.amountCents).toBe(20_000);
   });
 
   it("the safe line names the drops", () => {

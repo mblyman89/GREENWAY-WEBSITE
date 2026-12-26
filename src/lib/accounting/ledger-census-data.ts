@@ -1589,8 +1589,8 @@ export const LEDGER_CENSUS_ROWS: readonly CensusRow[] = [
         evidence:
           "The close does NOT re-book cash sales - sale-journal-core already " +
           "debits 10110 once per sale - so the two cannot double-count. A drawer " +
-          "counted below its own float is refused and escalated to a manager " +
-          "instead of posted. 43 of 43 mutations caught. Fix Phase 2.4 (G-12, " +
+          "counted below its own float is booked with its real over/short " +
+          "(GW-090); a $0.00 count is refused as probably untyped. 43 of 43 mutations caught. Fix Phase 2.4 (G-12, " +
           "F-02-1): mid-shift drops are booked to 10100 on this same entry - the " +
           "close relieves 10110 by counted - float + drops - so a dropped shift " +
           "nets 10110 to zero instead of leaving the dropped cash stranded in Tills.",

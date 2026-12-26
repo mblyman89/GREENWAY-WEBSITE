@@ -393,12 +393,19 @@ describe("books-93 · Q2 closing a till", () => {
     expect(accounts).toHaveLength(2);
   });
 
-  it("a drawer counted below its own float is refused and escalated, not booked", () => {
-    const why = mustNotPost(
-      close({ cashSalesMinor: 0, countedMinor: 1_000 }),
-      "refused",
-    );
-    expect(why).toMatch(/manager/i);
+  it("GW-090: a drawer counted below its own float is booked, and the low float is said", () => {
+    // 12/15's shape: too much dropped, so the drawer is low but OVER.
+    const r = close({ cashSalesMinor: 294_680, dropsMinor: 311_000, countedMinor: 14_785 });
+    const j = mustPost(r);
+    expect(amountOn(j, VAULT_ACCOUNT)).toBe(311_000);
+    expect(amountOn(j, OVER_SHORT_ACCOUNT)).toBe(-14_355);
+    expect(FLOAT_MINOR + 294_680 + (amountOn(j, TILLS_ACCOUNT) ?? 0)).toBe(14_785);
+    expect(sum(j)).toBe(0);
+    expect(r.kind === "journal" ? r.explanation : "").toMatch(/\$19\.65 below its \$167\.50 float/);
+  });
+
+  it("GW-090: a $0.00 count is refused and asks for the count", () => {
+    expect(mustNotPost(close({ countedMinor: 0 }), "refused")).toMatch(/Correct the count/);
   });
 
   it("a shift with no sales that counts exactly its float is no_entry, and says so", () => {

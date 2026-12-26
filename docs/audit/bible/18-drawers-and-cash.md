@@ -44,7 +44,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 | Drops total | $147,270: ATM $94,960, safe $52,310 | `s4_drop_month` | Pass |
 | Safe has been counted | 3 counts since 11/1 | `s4_safe` | Partly |
 | Staff tabs | 13 for $508.30, booked as cash | `s4_tabs` | **Finding** GW-091 |
-| All closes booked | 2 refused, below the float | `s4_refs` | **Finding** GW-090 |
+| All closes booked | 2 were refused (a $0 count, and one below the float); rule fixed 12/25 | `s4_refs` | **Finding** GW-090 |
 
 ## 4. What is right (do not break it)
 
@@ -105,7 +105,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 **Anchors**
 
 - `src/app/admin/registers`
-- `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`
+- `src/lib/accounting/register-cash-journal-core.ts:286` · `TILL_CLOSE_COUNT_ZERO`
 
 **What happens.** The larger differences are counts typed wrong, not missing money: a pair of opposite errors, or a count typed as zero. Each needs a recount note.
 
@@ -128,26 +128,31 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🟠 GW-090: A drawer that closes below its starting float is never booked
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`
+- `src/lib/accounting/register-cash-journal-core.ts:286` · `TILL_CLOSE_COUNT_ZERO`
+- `src/lib/accounting/register-cash-journal-core.ts:303` · `floatLowByMinor`
 
 **What happens.** The close entry is refused when the count is under the float, and nothing tells the owner that the day has no entry.
 
 **Why it matters.** Two days are missing from the cash accounts.
 
-**Proof.** Sessions 631967ef (11/1, typed 0) and bd8b349e (12/15, $147.85 under the float).
+**Proof.** Live 12/25: 631967ef (11/1) has a typed count of $0.00 against $2,778.00 expected. bd8b349e (12/15) was left with $147.85, which is $19.65 below its $167.50 float, but it is OVER by $143.55 because $3,110.00 was dropped to the safe or ATM. (The first writing of this card said $147.85 under the float; that was the count, not the gap.)
 
 **Fix**
 
-1. Book it: the shortage goes to over/short, the smaller float carries to the next opening.
-2. Until then show the refusal on Books Health.
+1. Done: a close below the float is booked. Only the drops reach the vault, the till account ends at the counted cash, over/short is counted minus expected. Over $5.00 it waits as a draft, as before.
+2. Done: a count of exactly $0.00 with a float is refused and says to correct the count.
+3. Books Health already lists both days (Every drawer close is in the books).
+4. Owner: correct the 11/1 count, then press Send to the books on both drawers.
+5. Still by hand: a top-up of a low drawer from the safe needs its own entry; Float came from vault books the whole float, not the difference.
 
 **Tests that must fail before the fix**
 
-- A close at $147.85 under the float posts a balanced entry with that amount in over/short.
+- A close $147.85 under the float posts a balanced entry with that amount in over/short.
+- A $0.00 count is refused.
 
 ---
 

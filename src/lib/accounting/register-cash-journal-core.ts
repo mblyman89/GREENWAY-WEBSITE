@@ -277,22 +277,32 @@ export function buildTillCloseJournal(input: CloseTillInput): RegisterCashResult
   // Positive = OVER (more cash than expected), negative = SHORT.
   const overShortMinor = input.countedMinor - expectedMinor;
 
-  // How much physically leaves the drawer for the safe / deposit.
-  const removedMinor = input.floatStaysInDrawer
-    ? input.countedMinor - input.openingFloatMinor
-    : input.countedMinor;
-
-  if (removedMinor < 0) {
+  // GW-090: a count of exactly $0.00 in a drawer that opened with a float is
+  // far more likely an untyped count than an empty drawer. Booking it would
+  // write the whole shift off as a shortage, so it is asked about instead.
+  if (input.floatStaysInDrawer && input.countedMinor === 0 && input.openingFloatMinor > 0) {
     return {
       kind: "refused",
-      code: "TILL_CLOSE_BELOW_FLOAT",
+      code: "TILL_CLOSE_COUNT_ZERO",
       explanation:
-        `The drawer counted ${fmt(input.countedMinor)}, which is less than its ` +
-        `${fmt(input.openingFloatMinor)} float, so there is nothing to take to the ` +
-        `safe and the float itself is short. This needs a manager to look at the ` +
-        `drawer before anything is recorded.`,
+        `The drawer opened with ${fmt(input.openingFloatMinor)} and its count is $0.00, ` +
+        `which usually means the count was never typed in. Correct the count on this ` +
+        `drawer's page, then press Send to the books. Nothing was recorded.`,
     };
   }
+
+  // How much physically leaves the drawer for the safe / deposit. GW-090: a
+  // drawer counted BELOW its float gives nothing to the safe at close. It is
+  // still booked: what is left stays in the drawer, 10110 ends at the counted
+  // cash, and over/short is counted minus expected like any other close. (A
+  // low drawer is not always a short one: too much dropped to the safe leaves
+  // it low while every dollar is accounted for.)
+  const removedMinor = input.floatStaysInDrawer
+    ? Math.max(0, input.countedMinor - input.openingFloatMinor)
+    : input.countedMinor;
+  const floatLowByMinor = input.floatStaysInDrawer
+    ? Math.max(0, input.openingFloatMinor - input.countedMinor)
+    : 0;
 
   // Fix Phase 2.4 (G-12 / F-02-1). Until now only `removedMinor` (what was in
   // the drawer at close) reached the safe in the books, so every dollar
@@ -325,7 +335,8 @@ export function buildTillCloseJournal(input: CloseTillInput): RegisterCashResult
   // The till is relieved of everything that left it: the takings that went to
   // the safe at close, the drops that went to the safe during the shift, AND
   // the shortage that never existed in the first place. Over a shift this is
-  // exactly the cash sales, so 10110 ends where it started (the float).
+  // exactly the cash sales, so 10110 ends where it started (the float) - or,
+  // when the drawer closed below its float, at the cash actually left in it.
   const tillCredit = toSafeMinor - overShortMinor;
   if (tillCredit !== 0) {
     lines.push(line(n++, TILLS_ACCOUNT, -tillCredit, `Relieve ${input.registerName}`));
@@ -373,7 +384,13 @@ export function buildTillCloseJournal(input: CloseTillInput): RegisterCashResult
       `, and ` +
       `${overShortText}. The cash sales themselves were already recorded one ` +
       `entry per sale as they were rung; this entry only moves the money that ` +
-      `is physically in the drawer.`,
+      `is physically in the drawer.` +
+      (floatLowByMinor > 0
+        ? ` The drawer was left with ${fmt(input.countedMinor)}, which is ` +
+          `${fmt(floatLowByMinor)} below its ${fmt(input.openingFloatMinor)} float. If it was ` +
+          `topped back up from the safe, that ${fmt(floatLowByMinor)} still needs its own entry ` +
+          `(Tills up, Vault down).`
+        : ""),
     journal: {
       entityCode: "greenway",
       journalDate: input.journalDate,
@@ -960,13 +977,31 @@ export function __runRegisterCashJournalTests(): void {
     }).kind === "refused",
     "a negative float is refused",
   );
-  ok(
+  /* GW-090 - below the float is booked; a $0.00 count is asked about. */
+  const low = (cashSalesMinor: number, dropsMinor: number, countedMinor: number) =>
     buildTillCloseJournal({
       journalDate: "2026-11-02", registerName: "R1", openingFloatMinor: 16_750,
-      cashSalesMinor: 0, dropsMinor: 0, countedMinor: 1_000, floatStaysInDrawer: true,
-    }).kind === "refused",
-    "a drawer counted below its own float needs a manager, not an entry",
-  );
+      cashSalesMinor, dropsMinor, countedMinor, floatStaysInDrawer: true,
+    });
+  for (const [sales, drops, counted, overShort] of [
+    [0, 0, 1_965, -14_785],
+    [50_000, 20_000, 10_000, -36_750],
+    [294_680, 311_000, 14_785, 14_355],
+    [30_000, 40_000, 6_750, 0],
+  ] as const) {
+    const r = low(sales, drops, counted);
+    ok(r.kind === "journal", "a drawer below its float is booked");
+    if (r.kind !== "journal") continue;
+    const at = (code: string) =>
+      r.journal.lines.filter((l) => l.accountCode === code).reduce((t, l) => t + l.amountCents, 0);
+    ok(sum(r.journal) === 0, "the below-float close balances");
+    ok(at(VAULT_ACCOUNT) === drops, "only the drops reach the safe");
+    ok(at(OVER_SHORT_ACCOUNT) === -overShort, "over/short is counted minus expected");
+    ok(16_750 + sales + at(TILLS_ACCOUNT) === counted, "10110 ends at the cash in the drawer");
+    ok(r.explanation.includes("below its $167.50 float"), "the low float is said out loud");
+  }
+  const zero = low(50_000, 0, 0);
+  ok(zero.kind === "refused" && zero.code === "TILL_CLOSE_COUNT_ZERO", "a $0.00 count is asked about");
 }
 
 /**

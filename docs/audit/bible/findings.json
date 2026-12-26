@@ -143,7 +143,7 @@
     "status": "OPEN",
     "anchors": [
       "src/app/admin/registers",
-      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_BELOW_FLOAT"
+      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_COUNT_ZERO"
     ],
     "what": "The larger differences are counts typed wrong, not missing money: a pair of opposite errors, or a count typed as zero. Each needs a recount note.",
     "why": "Over/short is a real expense account. An unexplained shortage of this size is an audit question, and the real shortages are hidden behind the typing errors.",
@@ -1165,19 +1165,24 @@
     "severity": "MODERATE",
     "chapter": "18-drawers-and-cash.md",
     "title": "A drawer that closes below its starting float is never booked",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
-      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_BELOW_FLOAT"
+      "src/lib/accounting/register-cash-journal-core.ts#TILL_CLOSE_COUNT_ZERO",
+      "src/lib/accounting/register-cash-journal-core.ts#floatLowByMinor"
     ],
     "what": "The close entry is refused when the count is under the float, and nothing tells the owner that the day has no entry.",
     "why": "Two days are missing from the cash accounts.",
-    "proof": "Sessions 631967ef (11/1, typed 0) and bd8b349e (12/15, $147.85 under the float).",
+    "proof": "Live 12/25: 631967ef (11/1) has a typed count of $0.00 against $2,778.00 expected. bd8b349e (12/15) was left with $147.85, which is $19.65 below its $167.50 float, but it is OVER by $143.55 because $3,110.00 was dropped to the safe or ATM. (The first writing of this card said $147.85 under the float; that was the count, not the gap.)",
     "fix": [
-      "Book it: the shortage goes to over/short, the smaller float carries to the next opening.",
-      "Until then show the refusal on Books Health."
+      "Done: a close below the float is booked. Only the drops reach the vault, the till account ends at the counted cash, over/short is counted minus expected. Over $5.00 it waits as a draft, as before.",
+      "Done: a count of exactly $0.00 with a float is refused and says to correct the count.",
+      "Books Health already lists both days (Every drawer close is in the books).",
+      "Owner: correct the 11/1 count, then press Send to the books on both drawers.",
+      "Still by hand: a top-up of a low drawer from the safe needs its own entry; Float came from vault books the whole float, not the difference."
     ],
     "tests": [
-      "A close at $147.85 under the float posts a balanced entry with that amount in over/short."
+      "A close $147.85 under the float posts a balanced entry with that amount in over/short.",
+      "A $0.00 count is refused."
     ]
   },
   {
