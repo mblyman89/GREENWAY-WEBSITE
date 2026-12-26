@@ -49,7 +49,7 @@ import Link from "next/link";
 import { Badge, Card, CardHeader, Section } from "@/components/admin/ui";
 import { AddPersonToPayrollForm } from "@/components/admin/payroll/AddPersonToPayrollForm";
 import { EmployeePayrollSetupForm } from "@/components/admin/payroll/EmployeePayrollSetupForm";
-import { OwnerPremiumCard, W2NamesCard } from "@/components/admin/payroll/W2IdentityCards";
+import { OwnerPremiumCard, NamesForW2Card } from "@/components/admin/payroll/W2IdentityCards";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { listEmployeeSetup } from "@/lib/payroll/payroll-onboarding-store";
 import { loadW2Board } from "@/lib/payroll/w2-identity-store";
@@ -368,7 +368,7 @@ export default async function PayrollSetupPage({
         <Section title="W-2 names and owner premium" description="What the W-2, the state wage file and the new hire report need from you.">
           {w2.ok ? (
             <div className="space-y-4">
-              <W2NamesCard board={w2.value} />
+              <NamesForW2Card board={w2.value} />
               <OwnerPremiumCard board={w2.value} thisYear={Number(todayYmd.slice(0, 4))} />
             </div>
           ) : (
