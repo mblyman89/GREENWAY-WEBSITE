@@ -264,6 +264,10 @@ count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/202
 
 1. At receiving, make the printed total a required field and show the difference before posting.
 
+**Tests that must fail before the fix**
+
+- tests/compliance/gw095-invoice-total.test.tsx
+
 **Owner does.** Fix Fire Bros by +$79.98. Read the Translucency invoice.
 
 ---
