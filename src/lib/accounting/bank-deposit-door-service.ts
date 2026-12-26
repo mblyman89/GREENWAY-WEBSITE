@@ -35,6 +35,7 @@ import {
   clearDepositForBankRow,
   type DepositClearOutcome,
 } from "@/lib/accounting/deposit-clearing-service";
+import { booksStartDay } from "@/lib/accounting/books-start";
 import { DEPOSIT_SOURCE_PREFIX } from "@/lib/accounting/deposit-clearing-core";
 import {
   checkDepositAccountRole,
@@ -100,11 +101,19 @@ export async function listDepositCandidates(today: string, sinceOverride?: strin
     return { ok: false, error: "Database not connected, so the bank lines could not be read." };
   }
   // D-BACKLOG-1: the owner can reach back past the window to clear old deposits.
-  const since = sinceOverride ?? lookbackStart(today);
-  if (since === null) {
+  const asked = sinceOverride ?? lookbackStart(today);
+  if (asked === null) {
     return { ok: false, error: `"${today}" is not a date, so no window could be set.` };
   }
   const admin = createSupabaseAdminClient();
+  // GW-134: never a line from before the books began; it is in the opening balance.
+  let first: string;
+  try {
+    first = await booksStartDay(admin);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+  const since = asked < first ? first : asked;
 
   const { data: accts, error: acctErr } = await admin
     .from("plaid_accounts")

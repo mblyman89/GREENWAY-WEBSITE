@@ -32,6 +32,7 @@ beforeEach(() => {
   st.pairs.length = 0;
   st.db = new FakePostgrest();
   st.db.tables.set("gl_journals", []);
+  st.db.tables.set("gl_conversion_config", [{ id: 1, cutover_date: "2026-11-01" }]);
   st.db.tables.set("atm_cash_loads", [load("a", "2026-12-01", 260_000), load("b", "2026-12-01", 260_000, "2026-12-01T18:00:00Z"), load("old", "2026-10-28", 316_000)]);
 });
 
@@ -42,6 +43,11 @@ describe("GW-079 ATM loads", () => {
     expect(st.pairs[0].linesA.find((l) => l.accountCode === "10100")?.amountCents).toBe(-260_000);
     expect(await draftMissingAtmLoads()).toEqual({ drafted: 0, refused: 0, note: null });
     expect(st.pairs).toHaveLength(2);
+  });
+  it("GW-134: after the year-end step it never asks for a practice month", async () => {
+    st.db.tables.set("gl_conversion_config", [{ id: 1, cutover_date: "2027-01-01" }]);
+    expect(await draftMissingAtmLoads()).toEqual({ drafted: 0, refused: 0, note: null });
+    expect(st.pairs).toHaveLength(0);
   });
   it("drafts nothing when the entries cannot be read", async () => {
     st.db.before = (r) => (r.table === "gl_journals" ? { status: 500, body: { message: "down" } } : undefined);

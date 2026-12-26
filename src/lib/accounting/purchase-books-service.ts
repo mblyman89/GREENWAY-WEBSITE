@@ -17,6 +17,7 @@ import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
+import { booksStartIso } from "@/lib/accounting/books-start";
 import { planFreightBill, type FreightBillInput } from "@/lib/accounting/freight-bill-core";
 import { postManifestVendorBill } from "@/lib/accounting/vendor-bill-service";
 import { NOT_MIGRATION_OR, PAYLOAD_KIND_SELECT, withoutMigrationManifests } from "@/lib/accounting/migration-stock-core";
@@ -44,7 +45,7 @@ export async function listUnbilledManifests(limit = 200): Promise<UnbilledManife
     .select(`id, manifest_number, vendor_label, accepted_at, ${PAYLOAD_KIND_SELECT}`)
     .in("status", ["accepted", "partially_accepted"])
     .or(NOT_MIGRATION_OR)
-    .gte("accepted_at", "2026-11-01T07:00:00Z")
+    .gte("accepted_at", await booksStartIso(admin))
     .order("accepted_at", { ascending: false })
     .limit(limit));
   const rows = withoutMigrationManifests((data as ManifestRow[] | null) ?? []);

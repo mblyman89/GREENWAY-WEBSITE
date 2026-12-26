@@ -15,7 +15,10 @@ declare
   a uuid; b uuid; d uuid; k uuid; rev uuid; rev2 uuid; v_per uuid; v_aud bigint; v_first date;
 begin
   assert not has_function_privilege('anon', 'public.gl_year_end_step(text)', 'execute'), 'anon cannot';
-  assert not has_function_privilege('service_role', 'public.gl_year_end_step(text)', 'execute'), 'the service key cannot';
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  assert pg_temp.refused($q$select public.gl_year_end_step('START THE 2027 BOOKS')$q$) like 'GL_FORBIDDEN%', 'the service key is refused';
+  assert pg_temp.refused('select public.gl_year_end_preview()') like 'GL_FORBIDDEN%', 'the service key may not look';
   assert not has_table_privilege('authenticated', 'public.gl_practice_archive', 'delete'), 'the archive is read only';
   assert not has_table_privilege('service_role', 'public.gl_practice_archive', 'update'), 'the archive is read only to the site too';
 

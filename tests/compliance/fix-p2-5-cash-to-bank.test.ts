@@ -123,6 +123,7 @@ beforeEach(() => {
   FAIL_TABLE = null;
   QUERIES.length = 0;
   TABLES = {
+    gl_conversion_config: [{ id: 1, cutover_date: "2026-11-01" }],
     plaid_accounts: [
       { account_id: "acct-main", role: "main", active: true },
       { account_id: "acct-atm", role: "atm", active: true },
@@ -261,13 +262,18 @@ describe("Phase 2.5 · listDepositCandidates", () => {
     expect(r.candidates[0].alreadyCleared).toBe(true);
   });
 
-  for (const t of ["plaid_accounts", "plaid_transactions", "gl_journals"]) {
+  for (const t of ["plaid_accounts", "plaid_transactions", "gl_journals", "gl_conversion_config"]) {
     it(`rule 46: a failed read of ${t} is ok:false, never an empty list`, async () => {
       FAIL_TABLE = t;
       const r = await listDepositCandidates("2026-11-20");
       expect(r.ok).toBe(false);
     });
   }
+
+  it("GW-134: after the year-end step a practice deposit is not offered again", async () => {
+    TABLES.gl_conversion_config = [{ id: 1, cutover_date: "2027-01-01" }];
+    expect(await listDepositCandidates("2026-11-20")).toEqual({ ok: true, candidates: [], accounts: 1 });
+  });
 
   it("no main account is an honest empty list with zero accounts", async () => {
     TABLES.plaid_accounts = [{ account_id: "acct-atm", role: "atm", active: true }];

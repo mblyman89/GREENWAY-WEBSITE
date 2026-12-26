@@ -69,7 +69,7 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 **Anchors**
 
-- `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`
+- `src/lib/accounting/refund-posting-service.ts:356` · `draftRefundsForDay`
 - `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`
 - `src/lib/accounting/refund-journal-core.ts`
 - `src/lib/accounting/refund-cogs-core.ts`

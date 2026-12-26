@@ -237,9 +237,11 @@ create trigger trg_gl_before_opening before insert or update of journal_date on 
   for each row execute function public.gl_guard_before_opening();
 
 revoke all on function public.gl_year_end_preview(), public.gl_year_end_step(text), public.gl_guard_before_opening() from public, anon, authenticated, service_role;
-grant execute on function public.gl_year_end_preview(), public.gl_year_end_step(text) to authenticated;
+-- The service key can reach every function (0330), but both of these refuse
+-- anyone who is not the signed-in owner, and the service key never is.
+grant execute on function public.gl_year_end_preview(), public.gl_year_end_step(text) to authenticated, service_role;
 
 select 'the archive is there' as check_name, to_regclass('public.gl_practice_archive') is not null as ok
 union all select 'nothing has been cleared', not exists (select 1 from public.gl_practice_archive)
 union all select 'the opening date has not moved', (select opening_balance_date = date '2026-10-31' from public.gl_conversion_config where id = 1)
-union all select 'only the owner''s login can call it', not has_function_privilege('anon', 'public.gl_year_end_step(text)', 'execute') and not has_function_privilege('service_role', 'public.gl_year_end_step(text)', 'execute');
+union all select 'nobody outside can call it', not has_function_privilege('anon', 'public.gl_year_end_step(text)', 'execute');

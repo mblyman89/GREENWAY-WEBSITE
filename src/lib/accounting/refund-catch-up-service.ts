@@ -9,9 +9,9 @@ import { draftRefundsForDay } from "@/lib/accounting/refund-posting-service";
 import { REFUND_DAY_SOURCE_PREFIX } from "@/lib/accounting/refund-journal-core";
 import { refundDaysWithoutEntry, type RefundDayGap, type RefundEvent } from "@/lib/accounting/refund-catch-up-core";
 import { repostUnbooked } from "@/lib/accounting/unbooked-sales-store";
-import { BOOKS_CUTOVER } from "@/lib/accounting/loan-journal-core";
+import { booksStartIso } from "@/lib/accounting/books-start";
 import { auditRefundMinor } from "@/lib/pos/day-report-core";
-import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { pacificDayKey } from "@/lib/reports/timezone";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -19,7 +19,7 @@ type Admin = ReturnType<typeof createSupabaseAdminClient>;
 
 /** Finished days that handed money back and have no refund entry. Throws when a read fails. */
 export async function readRefundDaysWithoutEntry(admin: Admin = createSupabaseAdminClient(), today = pacificDayKey(new Date())): Promise<RefundDayGap[]> {
-  const since = pacificWallTimeToUtcISO(BOOKS_CUTOVER, "start");
+  const since = await booksStartIso(admin);
   const [voids, returns, refs] = await Promise.all([
     pagedAll<{ after_json: unknown; created_at: string }>(async (a, b) => {
       const { data, error } = await admin.from("audit_logs").select("id, after_json, created_at").eq("action", "register.sale_voided").gte("created_at", since).order("id").range(a, b);

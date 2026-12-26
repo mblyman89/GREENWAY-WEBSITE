@@ -101,13 +101,14 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 ### 🔴 GW-134: Posting the opening balances on top of the November and December entries would count them twice
 
-**Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
+**Status:** FIXED: the year-end step is built. The owner presses it on or after 1/1/2027
 
 **Anchors**
 
 - `src/lib/accounting/cutover-inventory-core.ts:731` · `openingPostBlockers`
 - `src/lib/accounting/opening-balance-service.ts:147` · `readOpeningBlockers`
 - `supabase/migrations/0186_cutover_config.sql:175` · `gl_opening_balance_date`
+- `supabase/migrations/0403_year_end_step.sql:130` · `gl_year_end_step`
 - `docs/accounting-bible/15-master-plan.md`
 
 **What happens.** The plan is: November and December are practice, and at year end the practice entries are cleared and the opening date is moved from 10/31/2026 to 12/31/2026. That step (bible 15, I-01) was never built. The Post button did not check for it, and the opening inventory panel judged the shelf against 10/31.
@@ -119,12 +120,16 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 **Fix**
 
 1. Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026.
-2. Next: build the year-end step with a preview the owner reads before pressing. It must clear practice entries in the books only, keep every sale, count and delivery, keep the staged opening rows, and move the date in the same transaction.
+2. Done: the year-end step (0403) is on the Conversion page. It shows what it will clear and keep, and every reason it may not run. The database refuses it before 1/1/2027, for anyone but the owner, and while any 2026 month is closed.
+3. Done: in one transaction it copies each practice entry with its lines to an archive that nobody can change, clears them, moves the opening date to 12/31/2026 and locks 2026. A second press does nothing.
+4. Done: after it, no entry dated before 2027 can be added except the opening entry. The lists of missing bills, sales, refunds and ATM loads start at the first day of the books. A 2026 sale returned, tab settled or bill paid in 2027 still finds how it was booked, from the archive.
+5. Owner: press it once, on or after 1/1/2027, before posting the opening balances.
 
 **Tests that must fail before the fix**
 
 - openingPostBlockers self-tests: date not moved, one entry left, shelf read on another day, all clear.
 - Year-end step: sales, lots and deliveries are unchanged after it; ledger entries before 2027 are 0.
+- scripts/recon/year-end-step-0403-pg-check.sql: posted, reversed and waiting entries are cleared and archived whole, 2027 is kept, every refusal changes nothing, and the opening entry then posts on 12/31/2026.
 
 ---
 

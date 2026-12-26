@@ -1389,7 +1389,8 @@ describe("D-65 — the connections survive the reset", () => {
     // GW-154: +1 KEEP payroll_tip_switch (0400; no FKs).
     // GW-155: +1 KEEP lunch_choices (0401; its only FK is to employees, which is kept).
     // GW-116: +1 KEEP job_last_runs (0402; no FKs).
-    expect(plan.keep.length).toBe(250);
+    // GW-134: +2 KEEP gl_year_end_runs, gl_practice_archive (0403; FK only within the pair).
+    expect(plan.keep.length).toBe(252);
     expect(plan.wipe.length).toBe(139);
   });
 

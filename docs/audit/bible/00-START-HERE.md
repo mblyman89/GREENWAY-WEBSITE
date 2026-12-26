@@ -182,7 +182,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-096 | Bills paid for the landholding company cannot be recorded at all | [20](20-bank-and-cards.md) | FIXED (PR #2051, merged in #2054); the yearly settle-up is a question for the CPA |
 | 🔴 | GW-109 | After an entry is reversed, the correct version cannot be posted | [23](23-ledger-and-reports.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🔴 | GW-123 | Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
-| 🔴 | GW-134 | Posting the opening balances on top of the November and December entries would count them twice | [19](19-inventory-and-cogs.md) | PARTLY FIXED: posting is now refused; the year-end step itself is not built yet |
+| 🔴 | GW-134 | Posting the opening balances on top of the November and December entries would count them twice | [19](19-inventory-and-cogs.md) | FIXED: the year-end step is built. The owner presses it on or after 1/1/2027 |
 | 🔴 | GW-136 | Payroll could be posted for hours nobody approved, and hours could change after they were paid | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-138 | The pay run never compared a wage with the minimum wage | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🔴 | GW-139 | Consumer debt and student loan orders could be entered but were never taken from the check | [21](21-payroll-audit.md) | FIXED (PR #2057) |

@@ -9,7 +9,7 @@ import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { listLoanPayments, listLoans } from "@/lib/loans/loan-store";
 import { formatCents } from "@/lib/accounting/cutover-core";
-import { BOOKS_CUTOVER } from "@/lib/accounting/loan-journal-core";
+import { booksStartDay } from "@/lib/accounting/books-start";
 import { draftLoanDrawAction, draftLoanPaymentAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +33,9 @@ export default async function BooksLoansPage({ searchParams }: { searchParams: P
   if (!isSupabaseServiceConfigured) {
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }
+  const booksStart = await booksStartDay();
   const loans = (await listLoans()).filter((l) => l.active);
-  const withPayments = await Promise.all(loans.map(async (l) => ({ loan: l, payments: (await listLoanPayments(l.id)).filter((p) => p.paidDate >= BOOKS_CUTOVER) })));
+  const withPayments = await Promise.all(loans.map(async (l) => ({ loan: l, payments: (await listLoanPayments(l.id)).filter((p) => p.paidDate >= booksStart) })));
   const split = (v: number | null) => (v == null ? "—" : formatCents(v));
 
   return (
@@ -42,9 +43,9 @@ export default async function BooksLoansPage({ searchParams }: { searchParams: P
       <div>
         <h1 className="text-xl font-black text-white">Loans → books</h1>
         <p className="mt-1 max-w-3xl text-xs text-white/60">
-          Loans and payments are kept on the Loans page. Here each payment since {BOOKS_CUTOVER} becomes a draft: Dr 34000
+          Loans and payments are kept on the Loans page. Here each payment since {booksStart} becomes a draft: Dr 34000
           principal, Dr 85010 interest, Dr 12200 escrow, credit the bank that paid (the store&apos;s 10200, or 10300 for the ATM business; for landholding the store pays and is owed it back on 36000). Enter the split from the lender&apos;s statement on the
-          Loans page first; nothing is estimated. Loans that existed before {BOOKS_CUTOVER} come in through the opening balance.
+          Loans page first; nothing is estimated. Loans that existed before {booksStart} come in through the opening balance.
           The ATM cash loan is not here (it is booked between your businesses through 36000).
         </p>
       </div>
@@ -79,7 +80,7 @@ export default async function BooksLoansPage({ searchParams }: { searchParams: P
             </tbody>
           </table>
           <form action={draftLoanDrawAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-white/5 pt-3">
-            <span className="text-xs text-white/50">New loan money received after {BOOKS_CUTOVER}:</span>
+            <span className="text-xs text-white/50">New loan money received after {booksStart}:</span>
             <input type="hidden" name="loan_id" value={loan.id} />
             <EntitySelect />
             <input type="date" name="received_on" required className={input} />

@@ -172,12 +172,14 @@ describe("our side reads", () => {
     expect(store).not.toMatch(/\.limit\(\d{4,}\)/);
     const reads = store.match(/const \{ data, error \} = await admin/g) ?? [];
     const checks = store.match(/if \(error\) fail\(/g) ?? [];
-    expect(reads.length).toBeGreaterThanOrEqual(7);
+    expect(reads.length).toBeGreaterThanOrEqual(6);
     expect(checks.length).toBe(reads.length);
   });
   it("takes cost only from each sale's own cost entry, and our side starts at the cut-over", () => {
     expect(store).toContain("`order:${id}#cogs`");
-    expect(store).toContain('.from("gl_conversion_config").select("cutover_date")');
+    // GW-134: the day the platform began is a fact, not the books' start day, which moves at year end.
+    expect(store).toContain("return CUTOVER_DATE;");
+    expect(store).not.toContain("gl_conversion_config");
     expect(store).toContain("ourLiveWindow(from, to, cutover, today)");
   });
 });

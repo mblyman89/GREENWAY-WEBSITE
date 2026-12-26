@@ -4597,3 +4597,13 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Verify:** the last result shows two rows, both `ok = true`.
 
 **Rollback:** `supabase/rollbacks/0402_job_last_runs.rollback.sql` removes the table. It holds only run times.
+
+## GW-134 — 0403 — The year-end step
+
+**Why:** November and December are practice. On or after January 1 you press one button on Books, Conversion. It copies every practice entry to an archive, clears them, and sets the opening date to 12/31/2026. This file only makes the button. Running it clears nothing, and the database refuses the button before 1/1/2027.
+
+1. Run `supabase/migrations/0403_year_end_step.sql`.
+
+**Verify:** the last result shows four rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0403_year_end_step.rollback.sql` removes the button. The archive stays.
