@@ -240,7 +240,7 @@ describe("S17 wiring", () => {
   it("the cron: fail-closed preamble, OFF is a 200, never echoes ids or failures text", () => {
     const c = read(CRON);
     expect(c).toContain("shouldRefuseWhenSecretMissing(secret)");
-    expect(c).toContain("header === `Bearer ${secret}`");
+    expect(c).toContain("constantTimeEqual(header, `Bearer ${secret}`)");
     expect(c).toContain('if (r.reason === "off") return NextResponse.json({ ok: true, ran: false, reason: "off" });');
     expect(c).toContain("failures: r.failures.length");
     expect(c).not.toMatch(/failures: r\.failures[,\s}]/);

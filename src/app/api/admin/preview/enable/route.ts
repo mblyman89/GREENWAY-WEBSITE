@@ -8,18 +8,12 @@
  *
  * Gated on a valid staff session — random visitors cannot turn on Draft Mode.
  */
+import { sameSitePath } from "@/lib/security/same-site-path-core";
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
-
-function safePath(raw: string | null): string {
-  if (!raw) return "/";
-  // Only allow same-site absolute paths (prevent open redirect).
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
-  return raw;
-}
 
 export async function GET(request: Request) {
   const session = await getStaffSession();
@@ -29,7 +23,7 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const path = safePath(url.searchParams.get("path"));
+  const path = sameSitePath(url.searchParams.get("path"), "/");
 
   const dm = await draftMode();
   dm.enable();

@@ -40,7 +40,7 @@ function row(r: CogsGroupRow): TableRow {
 }
 
 export async function GET(request: Request) {
-  await requirePermission("reports.view");
+  await requirePermission("financials.view");
   const url = new URL(request.url);
   const group = (url.searchParams.get("group") ?? "category").toLowerCase();
   const format = parseFormat(url.searchParams.get("format"));

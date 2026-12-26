@@ -23,7 +23,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { shouldRefuseWhenSecretMissing } from "@/lib/security/fail-closed";
-import { getStaffSession } from "@/lib/auth/session";
+import { getJobStarterSession } from "@/lib/auth/job-session";
+import { constantTimeEqual } from "@/lib/pos/offline-unlock-core";
 import { runAtmLiveSync } from "@/lib/atm/sync-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
@@ -41,9 +42,9 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
 
   if (secret) {
     const header = req.headers.get("authorization") ?? "";
-    if (header === `Bearer ${secret}`) return null; // cron OK
+    if (constantTimeEqual(header, `Bearer ${secret}`)) return null; // cron OK
   } else if (shouldRefuseWhenSecretMissing(secret)) {
-    const session = await getStaffSession().catch(() => null);
+    const session = await getJobStarterSession(req).catch(() => null);
     if (session) return null;
     return NextResponse.json(
       { error: "CRON_SECRET is not configured; refusing unauthenticated cron calls." },
@@ -56,7 +57,7 @@ async function authorize(req: NextRequest): Promise<NextResponse | null> {
 
   // Secret set but header didn't match — fall back to a staff session
   // (manual "Sync now" trigger from the ATM Health tab).
-  const session = await getStaffSession().catch(() => null);
+  const session = await getJobStarterSession(req).catch(() => null);
   if (session) return null;
   return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 }

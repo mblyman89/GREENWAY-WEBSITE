@@ -47,7 +47,7 @@ The two ACH jobs run twice so that one of the runs lands on the right Pacific ho
 |---|---|---|---|
 | Every job in `vercel.json` has a route | 24 of 24 | code | Pass |
 | Every job has a time limit | 24 of 24 | code | Pass |
-| Every job checks a secret | 24 of 24, but a staff session also works | code | **Finding** GW-084 |
+| Every job checks a secret | 24 of 24. An owner or admin login also works, and is logged | code | Fixed GW-084 |
 | We are told when a job stops | No | code | **Finding** GW-116 |
 | A backup has been restored | Never | none | **Finding** GW-055 |
 | Code uses real tables, columns and functions | 20,578 names and 127 functions checked against the live database; 3 problems | `columns.cjs`, `rpcs.cjs` | **Finding** GW-080, GW-112, GW-121 |

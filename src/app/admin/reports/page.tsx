@@ -120,7 +120,7 @@ export default async function ReportsOverviewPage({
       {compare && <LastYearPanel comparison={lastYear.comparison} error={lastYear.error} />}
 
       {/* AI insights briefing */}
-      <ReportInsightsPanel days={days} aiEnabled={isAiConfigured} />
+      {can(session.profile.role, "financials.view") ? <ReportInsightsPanel days={days} aiEnabled={isAiConfigured} /> : null}
 
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

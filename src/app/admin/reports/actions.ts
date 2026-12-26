@@ -29,7 +29,7 @@ export type ReportInsightsResult =
  * (sales, profitability/COGS, tax, customers, loyalty, inventory, promotions,
  * staffing, and the medical program) for the chosen range. Read-only /
  * advisory — it re-reads the same aggregate analytics the report tabs render
- * and summarizes them. Gated on reports.view. Drafts-only spirit: it informs,
+ * and summarizes them. Owner only (GW-083): it is built from cost of goods and tax. Drafts-only spirit: it informs,
  * it never changes anything.
  *
  * Accepts the same range params the report pages use (from/to/range/year) so
@@ -40,7 +40,7 @@ export type ReportInsightsResult =
 export async function generateReportInsightsAction(
   arg: number | { from?: string; to?: string; range?: string; year?: string },
 ): Promise<ReportInsightsResult> {
-  const session = await requirePermission("reports.view");
+  const session = await requirePermission("financials.view");
 
   if (!isAiConfigured) {
     return {

@@ -361,7 +361,7 @@ describe("R50 A4 · cron wiring (AGENTS rule 12)", () => {
   it("the route uses the fail-closed preamble and the watcher", () => {
     const src = read("src/app/api/cron/cutover-watch/route.ts");
     expect(src).toContain("shouldRefuseWhenSecretMissing(secret)");
-    expect(src).toContain("header === `Bearer ${secret}`");
+    expect(src).toContain("constantTimeEqual(header, `Bearer ${secret}`)");
     expect(src).toContain("{ status: 503 }");
     expect(src).toContain("runCutoverWatchTick()");
     expect(src).toContain("export async function POST");
