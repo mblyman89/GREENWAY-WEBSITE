@@ -196,7 +196,7 @@ function DestructionRecordFields({ roster, today }: { roster: readonly { id: str
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Camera date (Pacific)" required>
-          <Input name="camera_date" type="date" required defaultValue={pacificToday} />
+          <Input name="camera_date" type="date" required defaultValue={today} />
         </Field>
         <Field label="Start time (Pacific)" required>
           <Input name="camera_start" type="time" required />

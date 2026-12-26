@@ -29,4 +29,10 @@ describe("GW-093 destructions waiting", () => {
     expect(fn).toContain("entityId: eventId");
     expect(dispositionErrorMessage("destroy_none")).toMatch(/Tick at least one/);
   });
+  it("the shared record fields use the date they are given", () => {
+    const page = src("src/app/admin/inventory/disposition/page.tsx");
+    const fn = page.slice(page.indexOf("function DestructionRecordFields"), page.indexOf("export default"));
+    expect(fn).toContain("defaultValue={today}");
+    expect(fn).not.toContain("pacificToday");
+  });
 });
