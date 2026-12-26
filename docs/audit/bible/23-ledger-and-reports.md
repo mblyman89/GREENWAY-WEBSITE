@@ -124,7 +124,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🔴 GW-109: After an entry is reversed, the correct version cannot be posted
 
-**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 **Anchors**
 
@@ -265,7 +265,7 @@ After a reversal the key stays used. That is GW-109, and it affects **every row 
 
 ### 🟡 GW-114: One half of an entry between two companies can be approved without the other
 
-**Status:** FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run
+**Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 **Anchors**
 

@@ -143,8 +143,8 @@ export const OT_THRESHOLD_MINUTES = 40 * 60;
 export const NEAR_OT_MINUTES = 36 * 60;
 /** A single work punch longer than this is probably a missed clock-out. */
 export const LONG_SHIFT_MINUTES = 12 * 60;
-/** Over 24 hours the pay engine refuses the punch (IMPLAUSIBLE_SHIFT); so does the card. */
-export const IMPLAUSIBLE_SHIFT_MINUTES = 24 * 60;
+/** Over 16 hours the pay engine refuses the punch (IMPLAUSIBLE_SHIFT); so does the card. */
+export const IMPLAUSIBLE_SHIFT_MINUTES = 16 * 60;
 
 /* ═════════════════════════════════════════════════════════════════════════ *
  * HELPERS

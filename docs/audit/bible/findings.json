@@ -710,7 +710,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can change or delete sales, inventory and other records directly in the database",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "supabase/migrations/0001_slice1_foundation.sql#is_staff",
       "db:orders_staff_all",
@@ -739,7 +739,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "An admin can make himself owner",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "db:staff_admin_write",
       "supabase/migrations/0001_slice1_foundation.sql#staff_admin_write"
@@ -892,7 +892,7 @@
     "severity": "CRITICAL",
     "chapter": "18-drawers-and-cash.md",
     "title": "The vault in the books only grows: ATM loads and bank deposits never take cash out of it",
-    "status": "PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner",
+    "status": "PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait",
     "anchors": [
       "src/lib/accounting/cash-moves-service.ts#draftAtmLoad",
       "src/lib/accounting/seal-bag-posting-service.ts#postSealForBag",
@@ -901,20 +901,25 @@
     ],
     "what": "Closing a drawer moves cash from the till to the vault. The three steps that take it out again (seal a deposit bag, load the ATM, clear the deposit at the bank) all have code, and none has run once.",
     "why": "The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.",
-    "proof": "Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag.",
+    "proof": "Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone.",
     "touches": "The ATM drop at the drawer (99 drops, $94,960) already moves till to vault. The load must leave the VAULT (store: debit 36000, credit 10100; ATM company: debit 10300, credit 36000), not the till, or cash is taken out twice.",
     "fix": [
       "Fix the deposit door (GW-080) first.",
-      "Old loads and bags: docs/sql/ba5c_draft_atm_loads.sql and ba5b_seal_and_bank_old_bags.sql are written and not run. They use the same keys as the screens. ba5c expects 91 loads for $238,540.00; there were 94 for $247,100 on 12/24, so update its expected figure first.",
+      "Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since).",
       "New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner.",
       "Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.",
-      "Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance."
+      "Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.",
+      "Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name.",
+      "Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit.",
+      "New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one.",
+      "Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself."
     ],
     "tests": [
       "A synced ATM load produces exactly one draft; running the sync again adds none.",
-      "After seal, clear and load for a test day, vault equals the counted safe."
+      "After seal, clear and load for a test day, vault equals the counted safe.",
+      "A bag of $3,000.00 with $400.00 taken out and $2,600.00 deposited leaves nothing in 10400 and names where the $400.00 went."
     ],
-    "owner": "Run ba5b (paste the whole file; nothing to fill in). Say who recounted bags 0017 to 0024, if anyone did, and recount DG62640576 on the screen. Run ba5c when asked. Count the safe this week. Fill, seal and record a deposit bag every day."
+    "owner": "Say how much came out of DG62640576 and what it paid for, with receipts if business. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week."
   },
   {
     "id": "GW-080",
@@ -1097,7 +1102,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Sick leave requests and the inbound email log can be read by any signed-in account",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "supabase/migrations/0198_sick_leave_and_garnishments.sql#sick_leave_requests",
       "supabase/migrations/0062_inbound_email_log.sql#inbound_email_log"
@@ -1119,7 +1124,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "A posted ledger line can be moved to another entry",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "supabase/migrations/0209_factory_reset.sql#gl_guard_posted_lines"
     ],
@@ -1140,7 +1145,7 @@
     "severity": "LOW",
     "chapter": "16-database.md",
     "title": "Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "db:gl_guard_posted_journal",
       "db:line_fingerprint"
@@ -1493,9 +1498,10 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Long shifts show almost no meal breaks, and some punches are clearly wrong",
-    "status": "OPEN",
+    "status": "PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open",
     "anchors": [
-      "src/lib/payroll/timesheet-core.ts#computePeriodHours"
+      "src/lib/payroll/timesheet-core.ts#computePeriodHours",
+      "src/lib/payroll/timesheet-core.ts#LONGEST_PUNCH_MINUTES"
     ],
     "what": "Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.",
     "why": "WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.",
@@ -1503,7 +1509,8 @@
     "fix": [
       "Warn the employee and manager at 4.5 hours.",
       "Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer.",
-      "Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it."
+      "Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it.",
+      "Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it."
     ],
     "tests": [
       "A 6-hour shift with no break cannot be clocked out without an answer."
@@ -1586,7 +1593,7 @@
     "severity": "CRITICAL",
     "chapter": "23-ledger-and-reports.md",
     "title": "After an entry is reversed, the correct version cannot be posted",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "supabase/migrations/0174_gl_posting_service.sql#idempotency",
       "db:gl_reverse_journal",
@@ -1674,7 +1681,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Bank matching has a fixed start date and leaves out the credit card",
-    "status": "PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet",
+    "status": "PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet",
     "anchors": [
       "supabase/migrations/0189_bank_matching.sql#v_cutover",
       "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
@@ -1696,7 +1703,7 @@
     "severity": "LOW",
     "chapter": "23-ledger-and-reports.md",
     "title": "One half of an entry between two companies can be approved without the other",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "src/lib/accounting/posting-service.ts#submitIntercompanyPair",
       "db:gl_submit_intercompany_pair",
@@ -1891,7 +1898,7 @@
     "severity": "CRITICAL",
     "chapter": "16-database.md",
     "title": "Any staff login can delete lab certificates and state records, and can read the Sage payroll uploads",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "db:coa_bucket_staff_write",
       "db:intake_docs_staff_write",
@@ -1967,7 +1974,7 @@
     "severity": "MODERATE",
     "chapter": "16-database.md",
     "title": "Every staff login can read customer birthdays, patient numbers and the Sage upload summaries",
-    "status": "FIXED (PR #2050, merged in #2054); works once migrations 0393 to 0396 are run",
+    "status": "FIXED (PR #2050, merged in #2054); live since 12/25",
     "anchors": [
       "db:medical_exempt_sales",
       "db:patient_auth_staff_all",
@@ -2175,6 +2182,301 @@
     ],
     "tests": [
       "The register downloads the full menu on the new version; the D264 test passes because the route no longer compresses its own body."
+    ]
+  },
+  {
+    "id": "GW-136",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "Payroll could be posted for hours nobody approved, and hours could change after they were paid",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/hours-edit-store.ts#openHoursForEdit",
+      "src/lib/payroll/pay-run-checks-core.ts#tooEarlyToApprove",
+      "src/lib/payroll/pay-run-checks-core.ts#planHoursEdit",
+      "src/lib/accounting/payroll-posting-core.ts#PAYROLL_HOURS_NOT_APPROVED",
+      "src/lib/staffing/store.ts#updatePunchTimes",
+      "src/lib/staffing/store.ts#createManualPunch",
+      "src/app/admin/staffing/actions.ts"
+    ],
+    "what": "Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.",
+    "why": "Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.",
+    "proof": "Read of the posting service and both punch edit paths 12/25: no read of the period status. No code writes the `locked` status the design describes. Live 12/25: period 12/7 to 12/20 approved, 12/21 to 1/3 planned.",
+    "fix": [
+      "Posting stops unless the period is approved.",
+      "Approval is refused until the day after the period ends.",
+      "A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again.",
+      "The change log now keeps the old times beside the new ones."
+    ],
+    "tests": [
+      "`gw136-pay-run-checks.test.ts`: both edit paths ask the pay period before they write.",
+      "`payroll-posting-core.test.ts`: a period that is not approved cannot post."
+    ]
+  },
+  {
+    "id": "GW-137",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "A W-4 that could not be read stopped the headline but not the Post button",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/pay-run-store.ts#loadPayRun"
+    ],
+    "what": "When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.",
+    "why": "The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.",
+    "proof": "Read of `loadPayRun` 12/25: the unreadable list fed the summary only. Live: every active employee has a W-4 on file.",
+    "fix": [
+      "An unreadable W-4 is a stop on that person's check, by name."
+    ],
+    "tests": [
+      "`gw136-pay-run-checks.test.ts` holds the wiring."
+    ]
+  },
+  {
+    "id": "GW-138",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "The pay run never compared a wage with the minimum wage",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/pay-run-checks-core.ts#belowMinimumWage",
+      "src/lib/payroll/pay-run-store.ts#loadPayRun"
+    ],
+    "what": "Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.",
+    "why": "RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.",
+    "proof": "Read of the pay run 12/25: no use of the minimum wage. Live (`s7_pay`): 4 of 8 hourly rates are below $17.73.",
+    "fix": [
+      "Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed."
+    ],
+    "tests": [
+      "`gw102-bonus-holiday-pay.test.ts`: $17.13 pays December days and stops on a January day; $17.73 passes."
+    ],
+    "owner": "Raise the four wages to at least $17.73 before posting the 1/8 payroll. Until GW-140 is built the new rate pays the whole period 12/21 to 1/3, so the December days are paid at the higher rate too. That is allowed and costs a little more."
+  },
+  {
+    "id": "GW-139",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "Consumer debt and student loan orders could be entered but were never taken from the check",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/garnishment-store.ts#WAGE_ORDER_KINDS_PRICED",
+      "src/lib/payroll/pay-run-checks-core.ts#orderOnPayday"
+    ],
+    "what": "The order form offers both kinds. The pay run left them out without a message. It also ignored an order's own start and end dates.",
+    "why": "A court can make an employer that does not answer a writ pay the debt itself (RCW 6.27.200, opened 12/25). Taking money before or after the order's dates is a wage claim. RCW 6.27.150 and 6.27.350(1).",
+    "proof": "The form's list and the pay run's list were compared 12/25: two kinds were missing. The calculation for both already existed. Live: 0 wage orders, so nobody was affected.",
+    "fix": [
+      "Both kinds are now calculated. An order is taken only between its dates. A kind the engine cannot price stops the check.",
+      "Still open, small: the 60-day expiry warning on the entry form does not cover student loans."
+    ],
+    "tests": [
+      "`gw136-pay-run-checks.test.ts`: every kind the form offers can be priced."
+    ]
+  },
+  {
+    "id": "GW-140",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Hours are paid at today's rate, not the rate on the day worked",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-store.ts#loadPayRun",
+      "src/lib/payroll/timesheet-core.ts#computePeriodHours",
+      "src/lib/payroll/timesheet-store.ts#computeTimesheetForPeriod"
+    ],
+    "what": "There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.",
+    "why": "WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.",
+    "proof": "Read of the pay save and the timesheet 12/25.",
+    "fix": [
+      "Add an effective date to the rate form. Close the old rate the day before.",
+      "Pay each day at its own rate, with weighted overtime in a week that has two.",
+      "Make the replacement one database step.",
+      "Print pay statements from the saved run, never from a new calculation."
+    ],
+    "tests": [
+      "A raise on Wednesday pays Monday and Tuesday at the old rate.",
+      "A week of 44 hours at two rates pays overtime on the weighted average."
+    ],
+    "owner": "Until this is built, make raises start on the first day of a pay period (a Monday)."
+  },
+  {
+    "id": "GW-141",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "A W-4 claiming exemption never runs out",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/pay-run-core.ts#chooseW4"
+    ],
+    "what": "An exempt W-4 is used for good. Nothing asks for a new one each year.",
+    "why": "IRS Publication 15 section 9: an exempt W-4 lasts one year. Without a new one by February 15 the employer must withhold as single with no other entries, and owes the tax if it does not.",
+    "proof": "Read of `chooseW4` 12/25. Live: 0 exempt W-4s, so nobody is affected today.",
+    "fix": [
+      "From February 16, stop using last year's exempt W-4, withhold as single, and say so on the line. Warn from January 1."
+    ],
+    "tests": [
+      "An exempt W-4 from 2026 withholds nothing on 2/12/2027 and as single on 2/26/2027."
+    ],
+    "owner": "If anyone gives you a W-4 marked exempt, ask for a new one every January."
+  },
+  {
+    "id": "GW-142",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "A holiday payday or a final check is refused by the bank file, with no way past it",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/payroll-guardrails-core.ts#CADENCE_DAYS",
+      "src/lib/payroll/payroll-guardrails-core.ts#evaluatePayrollGuardrails",
+      "src/lib/payroll/payroll-store.ts#generatePayrollNacha"
+    ],
+    "what": "The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.",
+    "why": "RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.",
+    "proof": "Read 12/25: `gap < CADENCE_DAYS` is a block with `overridable: false`. 1/8/2027 is 15 days after 12/24/2026, so the first payday is not affected.",
+    "fix": [
+      "Compare with the pay calendar: one payment per person per pay period, on that period's payday.",
+      "Let the owner release a final or corrected check with a written reason.",
+      "For a calculated run, the saved run is the source document."
+    ],
+    "tests": [
+      "A Friday payday moved to Thursday passes.",
+      "The same period twice is still refused."
+    ],
+    "owner": "None now. If somebody leaves before this is built, pay the final check on paper."
+  },
+  {
+    "id": "GW-143",
+    "severity": "CRITICAL",
+    "chapter": "21-payroll-audit.md",
+    "title": "A wrong payroll run cannot be voided, and the tax returns count runs that were never posted or were reversed",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/form-941-store.ts",
+      "src/lib/payroll/form-940-store.ts",
+      "src/lib/payroll/form-w2-store.ts",
+      "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter",
+      "src/lib/payroll/esd-upload-store.ts#buildEsdUpload",
+      "src/lib/payroll/ytd-store.ts#unapplyRunFromYtd",
+      "src/lib/payroll/payroll-payment-store.ts"
+    ],
+    "what": "Many messages say to void a run, but no button or code ever does it. The 941, 940, W-2, state returns and year-to-date totals leave out only voided runs. So a saved draft, or a run whose ledger entry was reversed, still counts as wages. The tax payments page counts only posted runs that were not reversed, so the two disagree.",
+    "why": "Wages would be reported, and tax paid, on a payroll that never happened. The returns would not match the books. It also pushes later checks past yearly limits too early.",
+    "proof": "Search 12/25: no code writes `void` to `payroll_runs`, and `unapplyRunFromYtd` has no caller. The filters were read in all six files. Live: 0 pay runs, so nothing is wrong yet.",
+    "touches": "Every payroll return, year to date, sick leave, bonuses, tabs and the bank file.",
+    "fix": [
+      "One shared rule for 'this run counts': posted, and its entry not reversed. Use it in every return, year to date and payments.",
+      "A 'Void this payroll' button for the owner, with a reason: reverse the entry, void the bank file if it was not sent, give back sick days, bonuses and tabs, take it off year to date, then mark it void, in an order that is safe to retry.",
+      "Show drafts on the return screens as 'not counted', by name."
+    ],
+    "tests": [
+      "Post, reverse, post again: the 941 counts one payroll.",
+      "A saved draft changes no return.",
+      "Tax owed on the payments page equals 941 line 12 for the same quarter."
+    ],
+    "owner": "Until this is built, do not reverse a payroll entry by hand. If a run is wrong, tell me first. Before filing the first 941 (due 4/30/2027) this must be fixed."
+  },
+  {
+    "id": "GW-144",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The bank file screen could change what a calculated paycheck comes to",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/pay-run-persist-core.ts#achEditRefusal",
+      "src/lib/payroll/payroll-store.ts#savePayrollLines"
+    ],
+    "what": "On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.",
+    "why": "The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.",
+    "proof": "Read of `achEditRefusal` 12/25: net was not compared.",
+    "fix": [
+      "The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there."
+    ],
+    "tests": [
+      "`gw144-gw145-net-and-wa-cares.test.ts`"
+    ]
+  },
+  {
+    "id": "GW-145",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The Washington quarterly return charged WA Cares on people the state has exempted",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/wa-quarterly-core.ts#buildWaQuarter",
+      "src/lib/payroll/wa-quarterly-store.ts#loadWaQuarter"
+    ],
+    "what": "GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.",
+    "why": "The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.",
+    "proof": "Read of the return 12/25: 0.58% of all gross wages. Live: 0 employees marked exempt, so no figure changes today.",
+    "fix": [
+      "Use the WA Cares wages saved on each pay line, which are zero for an exempt person."
+    ],
+    "tests": [
+      "`gw144-gw145-net-and-wa-cares.test.ts`: two people with $10,000.00 each, one exempt, owe $58.00 and not $116.00."
+    ]
+  },
+  {
+    "id": "GW-146",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "The Paid Leave upload stopped reporting wages above the Social Security limit",
+    "status": "FIXED (PR #2057)",
+    "anchors": [
+      "src/lib/payroll/esd-upload-store.ts#buildEsdUpload",
+      "src/lib/payroll/esd-paid-leave-csv-core.ts"
+    ],
+    "what": "The GrossWages column carried the capped Paid Leave wages. Once somebody passed $192,300 the rest of their pay was left out.",
+    "why": "ESD's Toolkit v26.1 page 19: over the cap you 'must stop withholding premiums' but 'continue to report their wages'. WA Cares has no cap, so its premium would have been too low.",
+    "proof": "Read of the upload 12/25, against the ESD CSV specification v8 ('Employee's total gross wages paid to them this quarter') and the Toolkit. Only somebody paid over $192,300 a year is affected, which today could only be the owner's yearly pay.",
+    "fix": [
+      "Send all gross wages. ESD applies the cap itself."
+    ],
+    "tests": [
+      "`gw144-gw145-net-and-wa-cares.test.ts` keeps the capped figure out of the file."
+    ]
+  },
+  {
+    "id": "GW-147",
+    "severity": "LOW",
+    "chapter": "21-payroll-audit.md",
+    "title": "Form 941 has no line for the extra Medicare tax on pay over $200,000",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/form-941-core.ts#fractionsOfCents",
+      "src/lib/payroll/form-941-store.ts"
+    ],
+    "what": "The pay run withholds the extra 0.9% correctly. The 941 has no line 5d, so the amount looks like a rounding error too large to accept, and the return refuses.",
+    "why": "It refuses rather than files a wrong figure, so it is safe, but the return cannot be finished in that quarter.",
+    "proof": "Read 12/25: line 5e is 5a plus 5c only, while the withheld total includes the extra tax. Matters only if one person is paid more than $200,000 in a year.",
+    "fix": [
+      "Add line 5d: Medicare wages above $200,000 in the calendar year times 0.9%, and include it in 5e and in the line 7 comparison."
+    ],
+    "tests": [
+      "Pay of $250,000 in one check gives line 5d $450.00 and line 7 within rounding."
+    ],
+    "owner": "Tell me if your yearly pay will be over $200,000."
+  },
+  {
+    "id": "GW-148",
+    "severity": "LOW",
+    "chapter": "21-payroll-audit.md",
+    "title": "Some payroll screens hide a read that failed, or leave out people who left",
+    "status": "OPEN",
+    "anchors": [
+      "src/lib/payroll/timesheet-store.ts#loadTimesheetProgress",
+      "src/lib/payroll/time-card-store.ts",
+      "src/app/admin/staffing/actions.ts"
+    ],
+    "what": "The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.",
+    "why": "A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.",
+    "proof": "Read 12/25.",
+    "fix": [
+      "Say in words what could not be read. Include people who worked in the period. Read in pages."
+    ],
+    "tests": [
+      "A failed read shows a message, never an empty list.",
+      "Somebody who left mid-period has a time card."
     ]
   }
 ]

@@ -23,13 +23,13 @@ All physical cash from the first float of the day to the bank deposit. This stor
 | Close drawer | registers/drawer-posting-service#postDrawerCloseForSession | `till-close:<session>` | Dr 10100, Cr 10110, difference 50920 | 129 posted, 76 draft |
 | Open drawer | cash-moves-service#draftTillOpen | `till-open:<session>` | Dr 10110, Cr 10100 | 0 |
 | ATM load | cash-moves-service#draftAtmLoad | `atm-load:<date>:<cents>#<n>` | Store Dr 36000 Cr 10100; ATM Dr 10300 Cr 36000 | **0** |
-| Seal bag | seal-bag-posting-service#postSealForBag | `seal-bag:<bag>` | Dr 10400, Cr 10100 | **0** |
+| Seal bag | seal-bag-posting-service#postSealForBag | `seal-bag:<bag>` | Dr 10400, Cr 10100 | 16 on 12/25, $109,178.16 |
 | Clear deposit | deposit-clearing-service | `deposit-clear:<bank line>` | Dr 10200, Cr 10400 per day, oldest first | **0**, cannot work (GW-080) |
 | ATM settlement | ATM service | `atm-settle:<...>` | ATM company | 53 |
 
 **The bill-swap rule:** changing a hundred for twenties makes no entry. That is correct.
 
-**Automatic post limits** (templates, `s4_tpl`): TILL-CLOSE posts by itself up to $5.00 difference today. The owner decided $25; `docs/sql/ba5_till_close_tolerance_25.sql` has not been run.
+**Automatic post limits** (templates, `s4_tpl`): TILL-CLOSE posts by itself up to $25.00 difference, as the owner decided (ba5 ran 12/25; it was $5.00).
 
 ## 3. What was checked
 
@@ -37,7 +37,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 |---|---|---|---|
 | **Tie-out 6.** Drawer count = expected cash | 211 sessions, 207 reconciled, net -$4,477.17 | `s4_sess` | **Finding** GW-044 |
 | Till account = drawers | $22,655.51 = 21,484.00 + 622.59 refunds + 508.30 tabs + 93.50 - 1.68 - 51.20 | `s4_gltill` | Pass, every difference named |
-| **Tie-out 7.** Cash bags = bank deposits | 25 bags, 0 sealed; 29 of 54 days have none. Deposits $51,900, $88,660, $77,060 | `s4_bagsall`, `s4_bankdep` | **Finding** GW-079 |
+| **Tie-out 7.** Cash bags = bank deposits | 25 bags, 0 sealed on 12/24 (16 sealed on 12/25, 9 wait: $53,692.91); 29 of 54 days have none. Deposits $51,900, $88,660, $77,060 | `s4_bagsall`, `s4_bankdep` | **Finding** GW-079 |
 | ATM loads in the books | 0 of 94 ($247,100) | `s4_loads` | **Finding** GW-079 |
 | ATM settlements in the books | 53 of 53, $246,760.00 dispensed; fee income $7,577.50 matches 51000 to the cent | `s4_atm`, `s8_atm` | Pass |
 | Drops have a witness | 21 of 99 ATM; 18 of 32 safe | `s4_drops` | **Finding** GW-092 |
@@ -59,7 +59,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🔴 GW-079: The vault in the books only grows: ATM loads and bank deposits never take cash out of it
 
-**Status:** PARTLY FIXED (PR #2049, merged in #2054); old loads and bags wait for the owner
+**Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait
 
 **Anchors**
 
@@ -72,24 +72,29 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 **Why it matters.** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
 
-**Proof.** Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag.
+**Proof.** Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone.
 
 **What a fix touches.** The ATM drop at the drawer (99 drops, $94,960) already moves till to vault. The load must leave the VAULT (store: debit 36000, credit 10100; ATM company: debit 10300, credit 36000), not the till, or cash is taken out twice.
 
 **Fix**
 
 1. Fix the deposit door (GW-080) first.
-2. Old loads and bags: docs/sql/ba5c_draft_atm_loads.sql and ba5b_seal_and_bank_old_bags.sql are written and not run. They use the same keys as the screens. ba5c expects 91 loads for $238,540.00; there were 94 for $247,100 on 12/24, so update its expected figure first.
+2. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since).
 3. New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner.
 4. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.
 5. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.
+6. Owner, 12/25: somebody recounted the older waiting bags, but nobody knows who. The recounter is left blank. Do not enter a name.
+7. Owner, 12/25: bag DG62640576 was opened. Part of the cash was used and the rest went to the bank mixed with other days, so it can never match one deposit. Do not force a match. Record the amount used and what for, then clear the rest as part of the mixed deposit.
+8. New practice from 12/25: take the twenties for the ATM first, then bag the rest and keep the bag whole. For some weeks deposits will not match bags one to one.
+9. Build: a 'cash taken from the safe' step (amount, purpose, who, witness, receipt) that offers ATM, business expense with a receipt, moved to another deposit, or owner draw. Each books its own entry, so an opened bag still explains itself.
 
 **Tests that must fail before the fix**
 
 - A synced ATM load produces exactly one draft; running the sync again adds none.
 - After seal, clear and load for a test day, vault equals the counted safe.
+- A bag of $3,000.00 with $400.00 taken out and $2,600.00 deposited leaves nothing in 10400 and names where the $400.00 went.
 
-**Owner does.** Run ba5b (paste the whole file; nothing to fill in). Say who recounted bags 0017 to 0024, if anyone did, and recount DG62640576 on the screen. Run ba5c when asked. Count the safe this week. Fill, seal and record a deposit bag every day.
+**Owner does.** Say how much came out of DG62640576 and what it paid for, with receipts if business. From now on write a slip in the bag for any cash taken out: date, amount, purpose, initials. Count the safe this week.
 
 ---
 
@@ -207,6 +212,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 - **Physical count of the safe:** only the owner can do this.
 - **A full day walked end to end on a test drawer,** with refund, drop, ATM load, seal and deposit: do this after GW-074, 079, 080, 090 and 091 are fixed. It is the acceptance test for this chapter.
+- **Bags whose cash was used or mixed:** they cannot be matched one to one. See the owner's notes in GW-079.
 - **ATM machine's own balance against 10300:** not possible until loads are booked.
 
 ## 7. What SHOULD never happen
@@ -215,3 +221,5 @@ All physical cash from the first float of the day to the bank deposit. This stor
 - A deposit reaches the bank with no bag, or a bag leaves with no deposit.
 - A drawer closes and no entry appears, with nobody told.
 - The same person counts and recounts.
+- A name is entered for a recount when nobody knows who did it.
+- Cash leaves a bag or the safe with no slip saying how much, why and who.

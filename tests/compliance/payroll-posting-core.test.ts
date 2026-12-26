@@ -80,6 +80,7 @@ const RUN: PayRunFacts = {
   periodEndDate: "2027-01-14",
   payDateIso: "2027-01-15",
   canPay: true,
+  periodStatus: "approved",
   lines: [LINE],
 };
 
@@ -319,6 +320,7 @@ describe("payroll posting — the refusals, each one reachable", () => {
     const p = plan({
       ...RUN,
       canPay: true,
+      periodStatus: "approved",
       lines: [{ ...LINE, computed: false }],
     });
     if (p.kind !== "refuse") throw new Error("expected a refusal");

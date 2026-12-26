@@ -306,7 +306,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-113: Bank matching has a fixed start date and leaves out the credit card
 
-**Status:** PARTLY FIXED (PR #2050, merged in #2054); works once 0396 is run, no screen for the card statement yet
+**Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
 
 **Anchors**
 

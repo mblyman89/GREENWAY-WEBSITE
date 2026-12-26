@@ -270,16 +270,21 @@ export type WorkedExample =
  * this list is what turns that into a visible refusal instead of a `default:`
  * branch computing something plausible.
  */
-const ENGINE_ORDER_KINDS: readonly WageOrderKind[] = [
+export const WAGE_ORDER_KINDS_PRICED: readonly WageOrderKind[] = [
   "child_support",
   "spousal_support",
   "creditor",
+  // GW-139: the entry form offers these two, the database accepts them and the
+  // engine prices them (RCW 6.27.150), but this list left them out, so the
+  // order was saved, watched for deadlines, and never taken from a paycheck.
+  "consumer_debt",
+  "student_loan",
   "federal_tax_levy",
   "state_tax_levy",
 ];
 
 function isEngineOrderKind(v: string): v is WageOrderKind {
-  return (ENGINE_ORDER_KINDS as readonly string[]).includes(v);
+  return (WAGE_ORDER_KINDS_PRICED as readonly string[]).includes(v);
 }
 
 /**

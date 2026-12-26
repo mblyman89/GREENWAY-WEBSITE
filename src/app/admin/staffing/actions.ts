@@ -291,6 +291,8 @@ export async function editPunchAction(input: {
     action: "timepunch.edited",
     entityType: "time_punch",
     entityId: input.id,
+    // GW-136. The times it replaced, so the first record is never lost.
+    before: { clock_in_at: existing.clock_in_at, clock_out_at: existing.clock_out_at, minutes: existing.minutes, notes: existing.notes },
     after: { clock_in_at: clockInUtc, clock_out_at: clockOutUtc, minutes: res.minutes, reason: parsed.value.reason },
   });
   revalidatePath(`${BASE}/hours`);

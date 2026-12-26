@@ -19,6 +19,7 @@ const RUN: PayRunFacts = {
   periodEndDate: "2027-01-14",
   payDateIso: "2027-01-22",
   canPay: true,
+  periodStatus: "approved",
   lines: [
     {
       employeeId: "m1",

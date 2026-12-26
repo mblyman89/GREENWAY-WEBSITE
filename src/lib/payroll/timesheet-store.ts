@@ -46,7 +46,8 @@ import "server-only";
 
 import { readAll } from "@/lib/accounting/vendor-rule-store";
 
-import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { tooEarlyToApprove } from "./pay-run-checks-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { isMissingColumn } from "@/lib/payments/payee-banking-store";
@@ -333,6 +334,8 @@ export type EmployeeTimesheet = {
   readonly employee: EmployeePayFacts;
   readonly hours: EmployeePeriodHours | null;
   readonly refusals: readonly TimesheetRefusal[];
+  /** GW-138. Every Pacific day a work punch touched, for the minimum wage on that day. */
+  readonly workDays: readonly string[];
 };
 
 export type TimesheetComputation = {
@@ -533,6 +536,13 @@ export async function computeTimesheetForPeriod(
   for (const emp of employees) {
     const facts = toEmployeePayFacts(emp, payByEmployee.get(emp.id) ?? null);
     const mapFails = mappingRefusals.get(emp.id) ?? [];
+    const workDays = [
+      ...new Set(
+        (punchesByEmployee.get(emp.id) ?? [])
+          .filter((p) => p.punchKind === "work")
+          .flatMap((p) => [p.clockInAt, p.clockOutAt].filter((t): t is string => t !== null).map((t) => pacificDayKey(t))),
+      ),
+    ];
     const result = computePeriodHours({
       employee: facts,
       period: dates,
@@ -546,6 +556,7 @@ export async function computeTimesheetForPeriod(
         employee: facts,
         hours: result.ok ? result.value : null,
         refusals: [...mapFails, ...(result.ok ? [] : result.refusals)],
+        workDays,
       });
       continue;
     }
@@ -553,7 +564,7 @@ export async function computeTimesheetForPeriod(
     totalRegular += result.value.regularHundredthHours;
     totalOvertime += result.value.overtimeHundredthHours;
     totalGross += result.value.grossCents;
-    sheets.push({ employee: facts, hours: result.value, refusals: [] });
+    sheets.push({ employee: facts, hours: result.value, refusals: [], workDays });
   }
 
   return {
@@ -743,6 +754,10 @@ export async function approvePayPeriod(
         "filed return and the underlying records in agreement. Nothing was changed.",
     };
   }
+
+  // GW-136. People can still clock in, so there is nothing final to approve.
+  const early = tooEarlyToApprove({ label: current.period.label, endDate: current.period.end_date }, pacificDayKey(new Date()));
+  if (early !== null) return { ok: false, code: "BAD_INPUT", message: early };
 
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin

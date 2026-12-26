@@ -85,6 +85,7 @@ import { priceSickLeave, sickStatement, usageOwed, type SickPayForPerson, type S
 import { loadSickFacts } from "@/lib/payroll/pay-run-sick-store";
 import { pickTabs, tabDeductions, tabNotes, type PayTab } from "@/lib/payroll/pay-run-tabs-core";
 import { loadTabFacts } from "@/lib/payroll/pay-run-tabs-store";
+import { belowMinimumWage, orderOnPayday } from "./pay-run-checks-core";
 import { priceExtraPay, type ExtraLine, type ExtraPay } from "./pay-run-extra-core";
 import { loadExtraPay } from "./pay-run-extra-store";
 import type { SickLeavePolicy } from "@/lib/payroll/sick-leave-core";
@@ -280,7 +281,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
-    loadActiveOrdersByEmployee(employeeIds),
+    loadActiveOrdersByEmployee(timesheet.sheets.map((s) => ({ id: s.employee.employeeId, name: s.employee.fullName })), period),
     loadWaCaresFacts(employeeIds),
     loadSickFacts(employeeIds, period),
     loadTabFacts(employeeIds, payDateIso),
@@ -378,7 +379,25 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     const workweeks = hours === null ? null : workweeksFromBuckets(hours.weeks.length);
     const payFrequency = frequencies.byEmployeeId.get(id) ?? null;
     const inputRefusals: PayRunRefusal[] = [];
-    const inputNotes: string[] = [];
+    const inputNotes: string[] = [...(orders.notesByEmployeeId.get(id) ?? [])];
+    for (const stop of orders.stopsByEmployeeId.get(id) ?? []) inputRefusals.push({ code: "ENGINE_REFUSED", ...stop });
+    // GW-137. A damaged W-4 is not a missing one, so it may not be paid as one.
+    if (w4s.unreadable.includes(id)) {
+      inputRefusals.push({
+        code: "ENGINE_REFUSED",
+        message: `The W-4 on file for ${sheet.employee.fullName} could not be read, so the right federal tax is not known.`,
+        whatToDo: "Open Payroll setup and enter the W-4 again from the signed paper copy, then open this pay run again.",
+      });
+    }
+    // GW-138.
+    const under = belowMinimumWage({
+      employeeName: sheet.employee.fullName,
+      basis: sheet.employee.basis,
+      hourlyRateMilliCents: sheet.employee.hourlyRateMilliCents,
+      workDays: sheet.workDays,
+      minimumWageOn: (day) => rateLoad.registry.lookupValue("wa_minimum_wage", day, "milli_cents_per_hour"),
+    });
+    if (under !== null) inputRefusals.push({ code: "ENGINE_REFUSED", ...under });
 
     /*
      * GW-081. A salaried person's gross comes from their yearly salary, never
@@ -604,12 +623,22 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
  * employee's wages, and the money has already gone to somebody not entitled to
  * it. That is a worse error than failing to withhold, which is recoverable.
  */
-async function loadActiveOrdersByEmployee(employeeIds: readonly string[]): Promise<{
+async function loadActiveOrdersByEmployee(
+  people: readonly { readonly id: string; readonly name: string }[],
+  period: { readonly end_date: string; readonly pay_date: string },
+): Promise<{
   readonly byEmployeeId: ReadonlyMap<string, readonly WageOrder[]>;
+  /** GW-139. Orders outside their own dates, said out loud on the check. */
+  readonly notesByEmployeeId: ReadonlyMap<string, readonly string[]>;
+  /** GW-139. Orders the engine cannot price. They stop the check. */
+  readonly stopsByEmployeeId: ReadonlyMap<string, readonly { readonly message: string; readonly whatToDo: string }[]>;
   readonly readFailed: string | null;
 }> {
-  const empty = { byEmployeeId: new Map<string, readonly WageOrder[]>(), readFailed: null };
-  if (employeeIds.length === 0) return empty;
+  const notesByEmployeeId = new Map<string, string[]>();
+  const stopsByEmployeeId = new Map<string, { readonly message: string; readonly whatToDo: string }[]>();
+  const empty = { byEmployeeId: new Map<string, readonly WageOrder[]>(), notesByEmployeeId, stopsByEmployeeId, readFailed: null };
+  if (people.length === 0) return empty;
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
 
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin
@@ -620,7 +649,7 @@ async function loadActiveOrdersByEmployee(employeeIds: readonly string[]): Promi
         "percent_of_disposable_basis_points, arrears_cents, arrears_over_twelve_weeks, " +
         "supports_second_family, priority, effective_from, effective_to, status, notes",
     )
-    .in("employee_id", employeeIds)
+    .in("employee_id", [...nameOf.keys()])
     .eq("status", "active")
     // Priority order matters: 15 U.S.C. 1673(b)(2) pays support before other
     // orders, and the engine applies the ceiling in the order it receives them.
@@ -633,19 +662,21 @@ async function loadActiveOrdersByEmployee(employeeIds: readonly string[]): Promi
   const byEmployeeId = new Map<string, WageOrder[]>();
   for (const row of (data ?? []) as unknown as WageOrderRow[]) {
     const order = toWageOrder(row);
-    /*
-     * `toWageOrder` returns null for an order kind the engine cannot price. It
-     * is skipped rather than guessed at - but note that this is exactly the
-     * kind of silent exclusion that hides money, so the garnishments board
-     * counts and displays those orders separately. A kind the engine does not
-     * know is a gap in the engine, and it is visible there rather than here.
-     */
-    if (order === null) continue;
+    const use = orderOnPayday({
+      order: { kind: row.order_kind, caseNumber: row.case_number, effectiveFrom: row.effective_from, effectiveTo: row.effective_to },
+      canPrice: order !== null,
+      employeeName: nameOf.get(row.employee_id) ?? "This person",
+      periodEnd: period.end_date,
+      payDate: period.pay_date,
+    });
+    if (use.use === "skip") notesByEmployeeId.set(row.employee_id, [...(notesByEmployeeId.get(row.employee_id) ?? []), use.note]);
+    if (use.use === "stop") stopsByEmployeeId.set(row.employee_id, [...(stopsByEmployeeId.get(row.employee_id) ?? []), use.stop]);
+    if (use.use !== "withhold" || order === null) continue;
     const list = byEmployeeId.get(row.employee_id);
     if (list === undefined) byEmployeeId.set(row.employee_id, [order]);
     else list.push(order);
   }
-  return { byEmployeeId, readFailed: null };
+  return { byEmployeeId, notesByEmployeeId, stopsByEmployeeId, readFailed: null };
 }
 
 export type { PayRunContext, PayRunResult };

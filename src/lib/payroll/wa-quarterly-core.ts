@@ -146,6 +146,11 @@ export type WaQuarterSubject = {
   readonly esdTaxableWagesCents: number;
   /** Wages still under the PFML cap, which is the Social Security base by RCW 50A.10.030(4). */
   readonly pfmlTaxableWagesCents: number;
+  /**
+   * Wages WA Cares was charged on (GW-145): all of them, or none of them for
+   * somebody ESD has exempted. Left out means nobody is exempt.
+   */
+  readonly waCaresTaxableWagesCents?: number;
   /** Whole hours WORKED. This is what L&I charges on. */
   readonly hours: number;
   /**
@@ -458,6 +463,14 @@ export function validateWaQuarterRequest(req: WaQuarterRequest): readonly WaQuar
           "- so they can never exceed them. Check the year-to-date figures feeding this quarter.",
       });
     }
+    if ((s.waCaresTaxableWagesCents ?? 0) > s.wagesCents) {
+      refusals.push({
+        code: "TAXABLE_EXCEEDS_TOTAL",
+        subjectId: s.subjectId,
+        because: `${s.displayName} has more WA Cares wages than total wages, which cannot happen.`,
+        fix: "Check this person's lines on the pay runs feeding this quarter.",
+      });
+    }
     if (s.pfmlTaxableWagesCents > s.wagesCents) {
       refusals.push({
         code: "TAXABLE_EXCEEDS_TOTAL",
@@ -584,6 +597,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
   const grossWagesCents = subjects.reduce((a, s) => a + s.wagesCents, 0);
   const esdTaxableCents = subjects.reduce((a, s) => a + s.esdTaxableWagesCents, 0);
   const pfmlTaxableCents = subjects.reduce((a, s) => a + s.pfmlTaxableWagesCents, 0);
+  const waCaresTaxableCents = subjects.reduce((a, s) => a + (s.waCaresTaxableWagesCents ?? s.wagesCents), 0);
   const totalHours = subjects.reduce((a, s) => a + s.hours, 0);
 
   const lines: WaQuarterLine[] = [];
@@ -680,7 +694,7 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
 
   /* ---- WA Cares: no cap, all employee money ----------------------------- */
 
-  const waCaresCents = Math.round(exactMilliPct(grossWagesCents, r.waCaresMilliPct));
+  const waCaresCents = Math.round(exactMilliPct(waCaresTaxableCents, r.waCaresMilliPct));
   lines.push({
     id: "wa-cares",
     form: "pfml_wa_cares",
@@ -690,9 +704,12 @@ export function buildWaQuarter(req: WaQuarterRequest): WaQuarterResult {
     quantity: null,
     whoseMoney: "employee_money",
     shownAs:
-      `${money(grossWagesCents)} x ${pct(r.waCaresMilliPct)} = ${money(waCaresCents)}. Charged ` +
+      `${money(waCaresTaxableCents)} x ${pct(r.waCaresMilliPct)} = ${money(waCaresCents)}. Charged ` +
       `on GROSS wages with no ceiling at all - unlike Paid Leave, which stops at the Social ` +
-      `Security wage base. All of it employee money.`,
+      `Security wage base. All of it employee money.` +
+      (waCaresTaxableCents === grossWagesCents
+        ? ""
+        : ` ${money(grossWagesCents - waCaresTaxableCents)} of wages is left out: those people have an ESD exemption.`),
   });
 
   const pfmlWaCaresTotalCents = pfmlEmployeeCents + pfmlEmployerCents + waCaresCents;

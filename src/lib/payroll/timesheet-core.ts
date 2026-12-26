@@ -158,6 +158,9 @@ export type PayPeriodDates = {
 // reach him as a stack trace or, worse, as a zero.
 // ===========================================================================
 
+/** GW-105. A single punch over 16 hours is a missed clock-out until somebody says otherwise. */
+export const LONGEST_PUNCH_MINUTES = 16 * 60;
+
 export type TimesheetRefusalCode =
   | "NO_WORKWEEK_ANCHOR"
   | "OPEN_PUNCH"
@@ -552,14 +555,14 @@ export function computePeriodHours(args: {
     // A single punch longer than 24 hours is not a shift, it is a missed
     // clock-out that someone later closed. Paying it silently is how a
     // 31-hour day reaches a paycheck.
-    if (mins > 24 * 60) {
+    if (mins > LONGEST_PUNCH_MINUTES) {
       refusals.push({
         code: "IMPLAUSIBLE_SHIFT",
         message:
-          `A single punch is ${(mins / 60).toFixed(1)} hours long, which is longer than a day.`,
+          `A single punch is ${(mins / 60).toFixed(1)} hours long. Anything over 16 hours is not paid until somebody checks it.`,
         fix:
           "This is almost always a missed clock-out that was closed later. Correct it on the " +
-          "time-clock screen rather than paying it as worked time.",
+          "time-clock screen. If the person really worked that long, enter it as two punches.",
         authorityIds: [],
         subjectId: p.id,
       });
