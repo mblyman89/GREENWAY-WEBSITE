@@ -4545,4 +4545,6 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 **Verify:** the last result shows two rows, both `ok = true`.
 
+**Run on 12/25/2026 with the owner's approval:** both rows said `ok = true`. All 10 pay records and every W-4 were the same before and after.
+
 **Rollback:** `supabase/rollbacks/0398_dated_pay_rates.rollback.sql`. Rates already saved stay on file.
