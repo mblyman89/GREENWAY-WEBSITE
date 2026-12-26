@@ -159,7 +159,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 |---|---|---|---|---|
 | 🔴 | GW-037 | The two ways of working out cost of goods had no screen to compare them | [19](19-inventory-and-cogs.md) | FIXED (PR #2041); numbers to be proven after opening inventory |
 | 🔴 | GW-038 | There is no opening inventory in the books | [19](19-inventory-and-cogs.md) | OPEN |
-| 🔴 | GW-039 | No bank or card account has been reconciled | [20](20-bank-and-cards.md) | OPEN |
+| 🔴 | GW-039 | No bank or card account has been reconciled | [20](20-bank-and-cards.md) | PARTLY FIXED; the screen, the database and the Books Health check work. It closes when the 12/31/2026 statements are signed off |
 | 🔴 | GW-040 | The November LIQ-1295 is not marked as filed | [22](22-taxes.md) | OPEN (owner) |
 | 🔴 | GW-041 | 2026 federal payroll deposits were made late and in batches | [21](21-payroll-audit.md) | OPEN |
 | 🔴 | GW-063 | Last year's profit was not carried to retained earnings | [23](23-ledger-and-reports.md) | FIXED (PR #2041) |
@@ -224,7 +224,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052, merged in #2054) |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | FIXED (PR #2078): Books Health names every excise and DOR payment due more than 5 days ago with no entry |
 | 🟠 | GW-110 | Four of the first seven CCRS weeks were uploaded late, and the on-time flag uses the wrong date | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
-| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet |
+| 🟠 | GW-113 | Bank matching has a fixed start date and leaves out the credit card | [20](20-bank-and-cards.md) | FIXED; card statements have a screen on Bank, Reconcile |
 | 🟠 | GW-115 | The known unbooked bank lines since 11/1 | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-116 | Nobody is told when a scheduled job stops running | [25](25-jobs-and-operations.md) | FIXED: late and failing jobs are named in the daily email |
 | 🟠 | GW-126 | Every staff login can read customer birthdays, patient numbers and the Sage upload summaries | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |

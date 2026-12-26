@@ -45,7 +45,7 @@
     "severity": "CRITICAL",
     "chapter": "20-bank-and-cards.md",
     "title": "No bank or card account has been reconciled",
-    "status": "OPEN",
+    "status": "PARTLY FIXED; the screen, the database and the Books Health check work. It closes when the 12/31/2026 statements are signed off",
     "anchors": [
       "supabase/migrations/0189_bank_matching.sql#v_cutover",
       "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
@@ -60,7 +60,7 @@
     "tests": [
       "A complete test month reconciles to $0.00 with every kind of line in it."
     ],
-    "owner": "Save every December statement as PDF. Do not start matching until the doors are fixed."
+    "owner": "Save the 12/31/2026 statements for 6048, 6228 and card 7977. After the opening balance is posted, compare each one on Bank, Reconcile."
   },
   {
     "id": "GW-040",
@@ -1697,7 +1697,7 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Bank matching has a fixed start date and leaves out the credit card",
-    "status": "PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet",
+    "status": "FIXED; card statements have a screen on Bank, Reconcile",
     "anchors": [
       "supabase/migrations/0189_bank_matching.sql#v_cutover",
       "src/lib/accounting/bank-match-core.ts#LINE_IN_THE_SAND"
