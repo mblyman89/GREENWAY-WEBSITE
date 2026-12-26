@@ -1057,7 +1057,7 @@
 - **Status:** OPEN
 
 ### GW-044 — Drawers are $4,477.17 short since 11/1, mostly from typing mistakes on a few days
-- **Where:** `src/app/admin/registers`; `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`. Fix card: `bible/18-drawers-and-cash.md`.
+- **Where:** `src/app/admin/registers`; `src/lib/accounting/register-cash-journal-core.ts:286` · `TILL_CLOSE_COUNT_ZERO`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** The larger differences are counts typed wrong, not missing money: a pair of opposite errors, or a count typed as zero. Each needs a recount note.
 - **Why it matters:** Over/short is a real expense account. An unexplained shortage of this size is an audit question, and the real shortages are hidden behind the typing errors.
 - **Recommendation:** Give the owner a one-screen list of sessions over $25 with a 'correct the count' button that keeps the original number and the reason. At closing, ask 'Are you sure?' when the difference is over $100 or the count is 0.
@@ -1169,11 +1169,11 @@
 - **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-090 — A drawer that closes below its starting float is never booked
-- **Where:** `src/lib/accounting/register-cash-journal-core.ts:288` · `TILL_CLOSE_BELOW_FLOAT`. Fix card: `bible/18-drawers-and-cash.md`.
+- **Where:** `src/lib/accounting/register-cash-journal-core.ts:286` · `TILL_CLOSE_COUNT_ZERO`; `src/lib/accounting/register-cash-journal-core.ts:303` · `floatLowByMinor`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** The close entry is refused when the count is under the float, and nothing tells the owner that the day has no entry.
 - **Why it matters:** Two days are missing from the cash accounts.
-- **Recommendation:** Book it: the shortage goes to over/short, the smaller float carries to the next opening. Until then show the refusal on Books Health.
-- **Status:** OPEN
+- **Recommendation:** Done: a close below the float is booked. Only the drops reach the vault, the till account ends at the counted cash, over/short is counted minus expected. Over $5.00 it waits as a draft, as before. Done: a count of exactly $0.00 with a float is refused and says to correct the count. Books Health already lists both days (Every drawer close is in the books). Owner: correct the 11/1 count, then press Send to the books on both drawers. Still by hand: a top-up of a low drawer from the safe needs its own entry; Float came from vault books the whole float, not the difference.
+- **Status:** FIXED 12/25
 
 ### GW-091 — Staff tabs are booked as cash received, and paying one posts nothing
 - **Where:** `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`; `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`; `src/lib/accounting/staff-tab-posting-service.ts:109` · `postTab`. Fix card: `bible/18-drawers-and-cash.md`.

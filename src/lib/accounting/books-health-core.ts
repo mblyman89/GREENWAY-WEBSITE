@@ -649,7 +649,7 @@ function checkDrawers(f: BooksHealthFacts): BooksHealthCheck {
       ...(notReconciled.length ? ["Never reconciled: open Registers & Drawers, find the drawer by its date and reconcile it. Its entry is then written by itself."] : []),
       ...(noEntry.length
         ? [
-            "No entry: open the drawer with the button below and read the count. If the count is wrong (for example $0, or less than the starting cash), correct it there.",
+            "No entry: open the drawer with the button below and read the count. If the count is wrong (for example $0), correct it there.",
             "On the same page press Send to the books. If it is refused, the message says what is still wrong.",
           ]
         : []),

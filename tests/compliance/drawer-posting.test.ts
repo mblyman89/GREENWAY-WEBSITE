@@ -316,14 +316,19 @@ describe("books-94 · what it refuses", () => {
     expect(sentAmount(VAULT_ACCOUNT)).toBe(SALES);
   });
 
-  it("a drawer counted below its own float is refused by the builder", async () => {
-    // Consistent figures: no sales, no drops, so expected IS the float — and
-    // the drawer still came up $157.50 light. That is a manager's problem.
+  it("GW-090: a drawer $147.85 under its float posts, with that amount in over/short", async () => {
     session.mockResolvedValue(
-      reconciled(0, { closing_count_minor: 1_000, expected_close_minor: FLOAT }),
+      reconciled(0, { closing_count_minor: FLOAT - 14_785, expected_close_minor: FLOAT }),
     );
+    mustPost(await postDrawerCloseForSession("s-1"));
+    expect(sentAmount(OVER_SHORT_ACCOUNT)).toBe(14_785);
+    expect(sentAmount(TILLS_ACCOUNT)).toBe(-14_785);
+  });
+
+  it("GW-090: a count of exactly $0.00 is asked about, not booked as a loss", async () => {
+    session.mockResolvedValue(reconciled(0, { closing_count_minor: 0, expected_close_minor: FLOAT }));
     const o = mustNot(await postDrawerCloseForSession("s-1"), "refused");
-    expect(o.code).toBe("TILL_CLOSE_BELOW_FLOAT");
+    expect(o.code).toBe("TILL_CLOSE_COUNT_ZERO");
     expect(submit).not.toHaveBeenCalled();
   });
 
