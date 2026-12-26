@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { buildForm941, lineOf, type Form941Request } from "@/lib/payroll/form-941-core";
 import { boxOf, buildW2, buildW3 } from "@/lib/payroll/form-w2-core";
 import { boxTwelveEntries } from "@/lib/payroll/form-w2-store";
-import { computePaycheckTaxes, type W4Record } from "@/lib/payroll/payroll-withholding-core";
+import { computePaycheckTaxes } from "@/lib/payroll/payroll-withholding-core";
 import { __runTipSwitchCoreTests, tipSwitchOn } from "@/lib/payroll/tip-switch-core";
 
-const W4: W4Record = {
+const W4: Parameters<typeof computePaycheckTaxes>[0]["w4"] = {
   employeeId: "e1", formYear: 2026, filingStatus: "single_or_married_filing_separately", step2MultipleJobs: false,
   step3AnnualCreditCents: 0, step4aOtherIncomeAnnualCents: 0, step4bDeductionsAnnualCents: 0, step4cExtraPerPeriodCents: 0,
   legacyAllowances: null, exemptFromFederalIncomeTax: false, signedAt: "2026-01-02",
@@ -57,7 +57,7 @@ describe("GW-154: tips on the forms", () => {
       subjectId: "e1", displayName: "One", wagesCents: 1_010_000, oasdiTaxableWagesCents: 1_010_000, medicareTaxableWagesCents: 1_010_000,
       oasdiTipsCents: tips, federalIncomeTaxWithheldCents: 100_000, actualEmployeeFicaWithheldCents: 77_265, onPayrollForTwelfthPayPeriod: true,
     }],
-  } as Form941Request);
+  } as unknown as Form941Request);
   const run = (tips?: number) => {
     const r = buildForm941(req(tips));
     if (!r.ok) throw new Error(JSON.stringify(r));
