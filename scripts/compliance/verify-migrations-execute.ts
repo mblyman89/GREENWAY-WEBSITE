@@ -122,6 +122,7 @@ export function explainRelationError(message: string): string | null {
  * allowed to edit .github/workflows.
  */
 export const POST_APPLY_CHECKS: readonly { file: string; mustPrint: string }[] = [
+  { file: "scripts/recon/reconcile-0405-pg-check.sql", mustPrint: "RECONCILE 0405 CHECK PASSED" }, // GW-039 bank and card statements
   { file: "scripts/recon/sage-records-0404-pg-check.sql", mustPrint: "SAGE RECORDS 0404 CHECK PASSED" }, // the owner's Sage data as rows
   { file: "scripts/recon/year-end-step-0403-pg-check.sql", mustPrint: "YEAR END STEP 0403 CHECK PASSED" }, // GW-134 start the 2027 books clean
   { file: "scripts/recon/job-last-runs-0402-pg-check.sql", mustPrint: "JOB LAST RUNS 0402 CHECK PASSED" }, // GW-116 job run times (server only)

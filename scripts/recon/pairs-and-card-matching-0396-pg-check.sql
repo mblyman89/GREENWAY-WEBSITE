@@ -1,8 +1,7 @@
 -- scripts/recon/pairs-and-card-matching-0396-pg-check.sql  (GW-114/GW-113)
 -- ONE transaction, rolled back.
 begin;
-\i supabase/migrations/0396_pairs_and_card_matching.sql
-\i supabase/migrations/0396_pairs_and_card_matching.sql
+-- 0396 is already applied, and 0405 replaced two of its functions, so it is not run again here.
 do $$
 declare
   v_owner uuid := gen_random_uuid(); ref uuid := gen_random_uuid(); ref2 uuid := gen_random_uuid(); r jsonb; ok boolean; n integer; v_exp text;
