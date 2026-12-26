@@ -1349,16 +1349,17 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Card refunds have nowhere to go",
-    "status": "OPEN",
+    "status": "FIXED 12/25",
     "anchors": [
-      "src/lib/accounting/bank-expense-core.ts#NOT_AN_OUTFLOW"
+      "src/lib/accounting/bank-expense-core.ts#isCardRefund"
     ],
     "what": "The expense door accepts only money going out. A refund on the card is refused.",
     "why": "Expenses stay too high and the card can never reconcile.",
-    "proof": "5 refunds, $410.90 since 11/1.",
+    "proof": "Live 12/25: 5 settled Amazon refunds on the business card, $410.90 since 11/1.",
     "fix": [
-      "Accept a credit when the payee has a rule: debit the card, credit the same expense account.",
-      "If the original charge is found, link the two."
+      "Done: a refund on a card debits the card and credits the payee's expense account. No rule: pick the account by hand like any charge. It always waits as a draft.",
+      "Money coming into a bank account is still refused here; it can be a deposit or a loan.",
+      "Not done: linking to the original purchase. The draft says to check that both went to the same account."
     ],
     "tests": [
       "A $50.00 refund from a payee with a rule reduces that expense by $50.00."

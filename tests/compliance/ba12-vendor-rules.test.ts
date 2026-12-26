@@ -113,6 +113,17 @@ describe("saving a rule", () => {
 });
 
 describe("automatic posting", () => {
+  it("GW-098: a card refund from an approved payee waits as a draft and lowers the same expense", async () => {
+    await saveVendorRule(astound, OWNER);
+    await approve();
+    rows("plaid_transactions").push({ ...rows("plaid_transactions")[0], transaction_id: "back", account_id: "shopcard", amount_cents: -20_312, date: ago(1) });
+    const run = await recordBankExpenses("shopcard");
+    expect(run).toMatchObject({ recorded: 1, refused: 0 });
+    expect(run.outcomes[0]).toMatchObject({ status: "draft", note: expect.stringContaining("refund on the card") });
+    expect(sent()[0].autoPost).toBeFalsy();
+    expect(sent()[0].lines.map((l) => [l.accountCode, l.amountCents])).toEqual([["73040", -20_312], ["33000", 20_312]]);
+  });
+
   it("asks to post only when there are two earlier charges to compare with", async () => {
     await saveVendorRule(astound, OWNER);
     await approve();

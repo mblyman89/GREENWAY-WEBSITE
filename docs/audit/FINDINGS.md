@@ -261,7 +261,7 @@
 - **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-096 — Bills paid for the landholding company cannot be recorded at all
-- **Where:** `src/lib/accounting/bank-expense-core.ts:173` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-core.ts:182` · `ACCOUNT_BOOKS_MISMATCH`; `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`; `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`; `src/lib/accounting/intercompany-service.ts`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The rules correctly say that power, internet, garbage, water, repairs and county tax belong to the landholding company. The bank line is on the store's account. The screen refuses any line whose company is not the account's company, so the bill cannot be entered by any path.
 - **Why it matters:** These costs are deductible for the landholding company and trapped by 280E if they land in the store. That is the owner's stated reason for the arrangement. Today they are in neither set of books.
 - **Recommendation:** When the rule's company differs from the account's company, call submitIntercompanyPair instead of refusing. Store: debit 36000, credit 10200. Landholding: debit the expense, credit 36000. Both halves are approved together (GW-114). Add a seed rule for Astound to landholding internet. Add a yearly settle-up step: the landholding company repays the store, or rent is set off. Without it 36000 only grows, and an unpaid balance can be read as the store paying the owner's other company. Ask the CPA which. Keep the bills in the landholding company's name where possible. Owner's record of the arrangement should be one written page (lease or expense agreement).
@@ -1211,11 +1211,11 @@
 - **Status:** OPEN
 
 ### GW-098 — Card refunds have nowhere to go
-- **Where:** `src/lib/accounting/bank-expense-core.ts:138` · `NOT_AN_OUTFLOW`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-core.ts:130` · `isCardRefund`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The expense door accepts only money going out. A refund on the card is refused.
 - **Why it matters:** Expenses stay too high and the card can never reconcile.
-- **Recommendation:** Accept a credit when the payee has a rule: debit the card, credit the same expense account. If the original charge is found, link the two.
-- **Status:** OPEN
+- **Recommendation:** Done: a refund on a card debits the card and credits the payee's expense account. No rule: pick the account by hand like any charge. It always waits as a draft. Money coming into a bank account is still refused here; it can be a deposit or a loan. Not done: linking to the original purchase. The draft says to check that both went to the same account.
+- **Status:** FIXED 12/25
 
 ### GW-099 — Paper checks cannot be matched to the bills they pay
 - **Where:** `src/lib/accounting/vendor-payment-service.ts:67` · `draftVendorPayment`; `src/lib/accounting/vendor-payment-service.ts:42` · `listVendorPaymentsForBooks`. Fix card: `bible/20-bank-and-cards.md`.
@@ -1302,7 +1302,7 @@
 - **Status:** PARTLY FIXED (PR #2050, merged in #2054); live since 12/25; no screen for the card statement yet
 
 ### GW-115 — The known unbooked bank lines since 11/1
-- **Where:** `src/lib/accounting/bank-expense-service.ts:171` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:428` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/bank-expense-service.ts:172` · `recordBankExpenseLines`; `src/lib/accounting/bank-expense-service.ts:434` · `alreadyExplained`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 - **Why it matters:** Each of these is a real transaction missing from the books.
 - **Recommendation:** Work through the list with the owner after the fixes. `alreadyExplained` ignores whether the linked entry was reversed. After a reversal the line looks explained forever. Add the reversed filter its payroll twin already has.

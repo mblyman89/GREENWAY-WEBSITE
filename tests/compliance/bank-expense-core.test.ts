@@ -101,6 +101,16 @@ describe("bank expense: the sign convention", () => {
     expect(plan.code).toBe("NOT_AN_OUTFLOW");
   });
 
+  it("GW-098: a $50.00 card refund lowers the same expense by $50.00", () => {
+    const plan = planBankExpense(feedLine({ amountCents: -5000 }), funding("credit"), CLASSIFIED);
+    if (!plan.ok) throw new Error(plan.message);
+    expect(plan.lines.map((l) => [l.accountCode, l.amountCents, l.costClass])).toEqual([
+      ["76040", -5000, "nondeductible_280e"],
+      ["33000", 5000, "none"],
+    ]);
+    expect(plan.memo).toMatch(/^Card refund: /);
+  });
+
   it("refuses a zero-dollar row", () => {
     const plan = planBankExpense(
       feedLine({ amountCents: 0 }),
