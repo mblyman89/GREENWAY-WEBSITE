@@ -479,6 +479,7 @@ Each slice lists:
   - CSV upload → map Sage account → our COA (gl_account_migration_map) → OB worksheet rows with `evidence_kind`.
   - Every unmapped line is a refusal with a sentence.
   - Rehearse with Sage's **November** TB in December.
+  - **Built 12/25/2026:** `sage_records` (0404) holds every line; the Conversion page places each Sage account and names the document that proves it (`sage-opening-map-core.ts`). Rehearsed on the 12/10/2026 TB: every cent is placed once per entity. Sage's own figure is shown and never pre-filled.
 - **Depends:** — · **Done when:** the November-TB rehearsal loads with zero unmapped. · **You:** export the TB from Sage per entity (I give click-steps).
 
 ### I-03 Inventory OB from the year-end count (Q-04 → OD-26)
