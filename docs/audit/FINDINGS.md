@@ -289,7 +289,7 @@
 - **Status:** FIXED: the year-end step is built. The owner presses it on or after 1/1/2027
 
 ### GW-136 — Payroll could be posted for hours nobody approved, and hours could change after they were paid
-- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:809` · `updatePunchTimes`; `src/lib/staffing/store.ts:846` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:821` · `updatePunchTimes`; `src/lib/staffing/store.ts:858` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
 - **Why it matters:** Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.
 - **Recommendation:** Posting stops unless the period is approved. Approval is refused until the day after the period ends. A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again. The change log now keeps the old times beside the new ones.
@@ -1218,7 +1218,7 @@
 - **Status:** FIXED 12/25
 
 ### GW-099 — Paper checks cannot be matched to the bills they pay
-- **Where:** `src/lib/accounting/vendor-payment-service.ts:71` · `draftVendorPayment`; `src/lib/accounting/vendor-payment-service.ts:46` · `listVendorPaymentsForBooks`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/vendor-payment-service.ts:74` · `draftVendorPayment`; `src/lib/accounting/vendor-payment-service.ts:50` · `listVendorPaymentsForBooks`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The vendor payment door books payments made in the app. The store pays most vendors by check from Sage, so there is no payment record. The door also dates a payment by when it was typed, not by the check date.
 - **Why it matters:** Unpaid bills in the books will show about $178,000 as still owed, most of it already paid.
 - **Recommendation:** Add 'this check paid these bills' to the bank line: pick the vendor, tick the bills, post to accounts payable. Checks for bills before 11/1 go to the opening payables balance. Date the entry by the check date, or the clearing date if unknown. Never by created_at. Import the Sage check register once to fill the payee for the 115.
@@ -1264,7 +1264,7 @@
 - **What:** Employees rarely clock a meal break. Some shifts were never clocked out and run for more than 15 hours.
 - **Why it matters:** WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.
 - **Recommendation:** Warn the employee and manager at 4.5 hours, unless the person asked to work through lunch. Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer, unless the person asked to work through lunch. Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it. Done 12/25: each person's request to work through lunch is recorded, with a form to sign (GW-155).
-- **Status:** PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open
+- **Status:** FIXED (GW-105 slice): a clock-out after more than 5 hours with no lunch needs a yes or no, kept on the punch; the register and Time Clock say when lunch is due
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
 - **Where:** `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:441` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:343` · `readCannabisCategorySet`. Fix card: `bible/22-taxes.md`.

@@ -219,7 +219,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in |
-| 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open |
+| 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | FIXED (GW-105 slice): a clock-out after more than 5 hours with no lunch needs a yes or no, kept on the punch; the register and Time Clock say when lunch is due |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | FIXED 12/25 |
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052, merged in #2054) |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | FIXED (PR #2078): Books Health names every excise and DOR payment due more than 5 days ago with no entry |

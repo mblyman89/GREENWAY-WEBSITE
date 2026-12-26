@@ -19,6 +19,8 @@ import { clockOutBlocked, type OwnedDrawer } from "@/lib/registers/shift-end-cor
 import { openDrawersWorkedBy } from "@/lib/registers/drawer-pop-store";
 import { isMissingColumn } from "@/lib/payments/payee-banking-store";
 import { BREAK_MIGRATION_MISSING, type BreakRequest } from "@/lib/staffing/break-clock-core";
+import { readMealWatch } from "@/lib/staffing/lunch-choice-store";
+import { MEAL_QUESTION, type MealAnswer } from "@/lib/staffing/meal-answer-core";
 
 export type Employee = {
   id: string;
@@ -96,6 +98,8 @@ export type TimePunch = {
   break_reason?: string | null;
   /** D211 (0348): the employee's words for the break. */
   break_note?: string | null;
+  /** GW-105 (0407): the answer to the meal question at clock-out. */
+  meal_answer?: MealAnswer | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -370,7 +374,8 @@ export type ClockAction = "in" | "out" | "break_start" | "break_end";
 
 export type ClockResult =
   | { ok: true; action: ClockAction; punch: TimePunch; shiftId: string }
-  | { ok: false; error: string };
+  /** needMeal (GW-105): nothing is wrong, the person must answer the meal question first. */
+  | { ok: false; error: string; needMeal?: true };
 
 export type ClockSource = "web" | "station" | "phone" | "manager_edit" | "register";
 
@@ -477,6 +482,7 @@ export async function endBreak(employeeId: string, source: ClockSource): Promise
 export async function toggleClock(
   employeeId: string,
   source: ClockSource = "web",
+  meal: MealAnswer | null = null,
 ): Promise<ClockResult> {
   if (!isSupabaseServiceConfigured) return { ok: false, error: "Database not configured." };
   const admin = createSupabaseAdminClient();
@@ -499,11 +505,17 @@ export async function toggleClock(
     const guard = clockOutBlocked({ isClockOut: true, source, owned: await openDrawersOwnedBy(employeeId) });
     if (guard.blocked) return { ok: false, error: guard.message };
 
+    // GW-105: over 5 hours in a row with no lunch on the clock needs an answer.
+    const watch = await readMealWatch([employeeId], nowISO);
+    if (!watch.ok) return { ok: false, error: `${watch.error} Nothing was changed. Try again.` };
+    const ask = watch.by.get(employeeId)?.ask === true;
+    if (ask && !meal) return { ok: false, needMeal: true, error: `${MEAL_QUESTION} Answer yes or no to clock out.` };
+
     // Clock OUT.
     const minutes = punchMinutes(open.clock_in_at, nowISO);
     const { data, error } = await admin
       .from("time_punches")
-      .update({ clock_out_at: nowISO, minutes })
+      .update({ clock_out_at: nowISO, minutes, ...(ask ? { meal_answer: meal } : {}) })
       .eq("id", open.id)
       .select("*")
       .single();

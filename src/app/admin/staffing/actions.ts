@@ -28,6 +28,7 @@ import {
   notePinSuccess,
   TIMECLOCK_THROTTLE_SCOPE,
 } from "@/lib/security/pin-throttle-store";
+import { parseMealAnswer } from "@/lib/staffing/meal-answer-core";
 
 const BASE = "/admin/staffing";
 
@@ -48,7 +49,7 @@ async function clockStep(formData: FormData, employeeId: string, source: ClockSo
   const rawReason = str(formData, "break_reason");
   // A "Clock out for break" button must never turn into a full clock-out.
   if (!rawReason && str(formData, "break_required") === "1") return { ok: false, error: "Pick a break reason: Lunch or Other." };
-  if (!rawReason) return toggleClock(employeeId, source);
+  if (!rawReason) return toggleClock(employeeId, source, parseMealAnswer(str(formData, "meal")));
   const parsed = parseBreakRequest(rawReason, str(formData, "break_note"));
   if (!parsed.ok) return { ok: false, error: parsed.error };
   const now = await readOpenPunch(employeeId);
@@ -65,6 +66,7 @@ export async function clockToggleAction(formData: FormData): Promise<void> {
   const employeeId = str(formData, "employee_id");
   if (!employeeId) redirect(`${BASE}?error=` + encodeURIComponent("Missing employee."));
   const result = await clockStep(formData, employeeId, "web");
+  if (!result.ok && result.needMeal) redirect(`${BASE}?meal=${encodeURIComponent(employeeId)}`);
   if (!result.ok) redirect(`${BASE}?error=` + encodeURIComponent(result.error));
   await recordAudit({
     actorId: session.userId,
@@ -72,7 +74,7 @@ export async function clockToggleAction(formData: FormData): Promise<void> {
     action: `timeclock.${result.action}`,
     entityType: "employee",
     entityId: employeeId,
-    after: { via: "web", breakReason: result.punch.break_reason ?? null },
+    after: { via: "web", breakReason: result.punch.break_reason ?? null, mealAnswer: result.punch.meal_answer ?? null },
   });
   revalidatePath(BASE);
   redirect(`${BASE}?clocked=${result.action}`);
@@ -93,6 +95,7 @@ export async function clockByPinAction(formData: FormData): Promise<void> {
   }
   await notePinSuccess(TIMECLOCK_THROTTLE_SCOPE);
   const result = await clockStep(formData, emp.id, "station");
+  if (!result.ok && result.needMeal) redirect(`${BASE}?meal=pin`);
   if (!result.ok) redirect(`${BASE}?error=` + encodeURIComponent(result.error));
   await recordAudit({
     actorId: emp.staff_id,
@@ -100,7 +103,7 @@ export async function clockByPinAction(formData: FormData): Promise<void> {
     action: `timeclock.${result.action}`,
     entityType: "employee",
     entityId: emp.id,
-    after: { breakReason: result.punch.break_reason ?? null },
+    after: { breakReason: result.punch.break_reason ?? null, mealAnswer: result.punch.meal_answer ?? null },
   });
   revalidatePath(BASE);
   redirect(`${BASE}?clocked=${result.action}&who=${encodeURIComponent(emp.full_name)}`);
@@ -127,6 +130,7 @@ export async function clockByPinPhoneAction(formData: FormData): Promise<void> {
   }
   await notePinSuccess(TIMECLOCK_THROTTLE_SCOPE);
   const result = await clockStep(formData, emp.id, "phone");
+  if (!result.ok && result.needMeal) redirect(`${CLOCK}?meal=pin`);
   if (!result.ok) redirect(`${CLOCK}?error=` + encodeURIComponent(result.error));
   await recordAudit({
     actorId: emp.staff_id,
@@ -134,7 +138,7 @@ export async function clockByPinPhoneAction(formData: FormData): Promise<void> {
     action: `timeclock.${result.action}`,
     entityType: "employee",
     entityId: emp.id,
-    after: { breakReason: result.punch.break_reason ?? null },
+    after: { breakReason: result.punch.break_reason ?? null, mealAnswer: result.punch.meal_answer ?? null },
   });
   revalidatePath(CLOCK);
   revalidatePath(BASE);

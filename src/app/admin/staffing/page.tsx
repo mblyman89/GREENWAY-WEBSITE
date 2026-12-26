@@ -11,6 +11,9 @@ import { BreakReasonFields } from "@/components/admin/staffing/BreakReasonFields
 import { formatMinutes, punchMinutes } from "@/lib/staffing/time";
 import { pacificParts } from "@/lib/reports/timezone";
 import { can } from "@/lib/auth/roles";
+import { mealWarnTimes } from "@/lib/staffing/lunch-choice-store";
+import { MEAL_QUESTION, mealWarning } from "@/lib/staffing/meal-answer-core";
+import { MealAnswerField } from "@/components/admin/staffing/MealAnswerField";
 import { clockToggleAction, clockByPinAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +31,7 @@ function fmtTime(iso: string | null): string {
 export default async function StaffingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; clocked?: string; who?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; clocked?: string; who?: string; saved?: string; meal?: string }>;
 }) {
   const session = await requirePermission("timeclock.use");
   const canManage = can(session.profile.role, "staffing.manage");
@@ -59,6 +62,8 @@ export default async function StaffingPage({
   // D211 — out on lunch / other: off the clock, shift still open.
   const breakById = new Map(onBreak.map((b) => [b.employee.id, b.punch]));
   const nowISO = new Date().toISOString();
+  const warnAt = await mealWarnTimes(clockedIn.map((c) => c.employee.id), nowISO);
+  const mealFor = clockedIn.find((c) => c.employee.id === sp.meal)?.employee ?? null;
 
   return (
     <div>
@@ -108,6 +113,14 @@ export default async function StaffingPage({
             {clockedBannerText(sp.clocked, sp.who ? decodeURIComponent(sp.who) : null)}
           </div>
         )}
+        {mealFor && (
+          <form action={clockToggleAction} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--admin-gold)]/40 bg-[var(--admin-gold-soft)] px-4 py-3 text-sm text-[var(--admin-text)]">
+            <input type="hidden" name="employee_id" value={mealFor.id} />
+            <span className="flex-1"><span className="font-semibold">{mealFor.full_name}: {MEAL_QUESTION}</span> More than 5 hours were worked with no lunch on the clock. The clock-out waits for this answer.</span>
+            <Button type="submit" name="meal" value="yes" variant="neutral">Yes</Button>
+            <Button type="submit" name="meal" value="no" variant="neutral">No</Button>
+          </form>
+        )}
         {sp.saved && (
           <div className="rounded-lg border border-[var(--admin-accent)]/40 bg-[var(--admin-accent)]/10 px-4 py-3 text-sm text-[var(--admin-accent)]">Saved.</div>
         )}
@@ -130,6 +143,7 @@ export default async function StaffingPage({
                   <Badge tone="outline">{employee.job_role}</Badge>
                   <span className="text-white/50">since {fmtTime(punch.clock_in_at)}</span>
                   <span className="text-white/40">({formatMinutes(punchMinutes(punch.clock_in_at, nowISO))})</span>
+                  {mealWarning(warnAt.get(employee.id), Date.parse(nowISO)) ? <Badge tone="gold">{mealWarning(warnAt.get(employee.id), Date.parse(nowISO))}</Badge> : null}
                 </li>
               ))}
             </ul>
@@ -160,11 +174,13 @@ export default async function StaffingPage({
         {/* PIN pad */}
         <div className="rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5">
           <h3 className="mb-3 text-sm font-semibold text-white">Clock in/out by PIN</h3>
+          {sp.meal === "pin" ? <p className="mb-3 text-sm text-[var(--admin-gold)]">Not clocked out yet. More than 5 hours were worked with no lunch on the clock. Answer, then enter the PIN again.</p> : null}
           <form action={clockByPinAction} className="flex flex-wrap items-end gap-3">
             <div className="w-40">
               <Input name="pin" inputMode="numeric" pattern="\d{4,6}" placeholder="4–6 digit PIN" autoComplete="off" />
             </div>
             <BreakReasonFields />
+            {sp.meal === "pin" ? <MealAnswerField /> : null}
             <Button type="submit">Clock in / out</Button>
           </form>
           <p className="mt-3 text-xs text-white/40">

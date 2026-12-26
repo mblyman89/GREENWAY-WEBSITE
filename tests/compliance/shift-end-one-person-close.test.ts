@@ -84,7 +84,7 @@ describe("D124: clock in / out works and says what happened", () => {
     expect(CLOCK).toMatch(/authenticateDevice/);
     expect(CLOCK).toMatch(/pinPadBlocked/);
     expect(CLOCK).toMatch(/notePinFailure/);
-    expect(CLOCK).toMatch(/toggleClock\(employee\.id, "register"\)/);
+    expect(CLOCK).toMatch(/toggleClock\(employee\.id, "register", parseMealAnswer\(body\.meal\)\)/);
     expect(CLOCK).toMatch(/timeclock\.refused/);
     expect(CLOCK).toMatch(/`timeclock\.\$\{result\.action\}`/);
     expect(CLOCK).toMatch(/withPosCors/);

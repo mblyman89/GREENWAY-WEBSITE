@@ -34,6 +34,9 @@
  * leaves for a break WITHOUT the drawer guard (startBreak); intent "back" (or
  * a plain PIN toggle while on break) comes back (endBreak). Audited as
  * timeclock.break_start / timeclock.break_end.
+ *
+ * GW-105: a clock-out after more than 5 hours in a row with no lunch comes
+ * back as { needMeal: true }. Send it again with { meal: "yes" | "no" }.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { authenticateDevice } from "@/lib/pos/sync-store";
@@ -44,6 +47,8 @@ import { recordAudit } from "@/lib/auth/audit";
 import { posPreflightResponse, withPosCors } from "@/lib/pos/cors";
 import { punchTimeLabel } from "@/lib/pos/clock-core";
 import { breakSuccessMessage, clockStateOf, decideClockAction, parseBreakRequest, type ClockIntent } from "@/lib/staffing/break-clock-core";
+import { mealWarnTimes } from "@/lib/staffing/lunch-choice-store";
+import { parseMealAnswer } from "@/lib/staffing/meal-answer-core";
 import { offlineArmFor } from "@/lib/pos/offline-unlock-store";
 
 export const runtime = "nodejs";
@@ -64,7 +69,7 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
   const auth = await authenticateDevice(deviceId, deviceKey);
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-  let body: { pin?: unknown; employeeId?: unknown; intent?: unknown; reason?: unknown; note?: unknown } = {};
+  let body: { pin?: unknown; employeeId?: unknown; intent?: unknown; reason?: unknown; note?: unknown; meal?: unknown } = {};
   try {
     body = ((await req.json()) as typeof body) ?? {};
   } catch {
@@ -138,7 +143,10 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
     breakReq = parsed.value;
   }
 
-  const result = breakReq ? await startBreak(employee.id, breakReq, "register") : await toggleClock(employee.id, "register");
+  const result = breakReq ? await startBreak(employee.id, breakReq, "register") : await toggleClock(employee.id, "register", parseMealAnswer(body.meal));
+  if (!result.ok && result.needMeal) {
+    return NextResponse.json({ error: result.error, needMeal: true, employee: employeeState(true, false) }, { status: 409 });
+  }
   if (!result.ok) {
     await recordAudit({
       actorId: employee.staff_id,
@@ -170,14 +178,17 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
       shiftId: result.shiftId || null,
       breakReason: result.punch.break_reason ?? null,
       breakNote: result.punch.break_note ?? null,
+      mealAnswer: result.punch.meal_answer ?? null,
     },
   });
 
   const isBreak = result.action === "break_start" || result.action === "break_end";
   const at = result.action === "in" || result.action === "break_start" ? result.punch.clock_in_at : result.punch.clock_out_at;
+  const mealWarnAt = onClockAfter(result.action) ? ((await mealWarnTimes([employee.id], new Date().toISOString())).get(employee.id) ?? null) : null;
   return NextResponse.json({
     ok: true,
     action: result.action,
+    mealWarnAt,
     employee: employeeState(
       onClockAfter(result.action),
       result.action === "break_start",
