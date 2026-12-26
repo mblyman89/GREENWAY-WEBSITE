@@ -27,6 +27,7 @@ import {
   buildObligations,
   choicesFor,
   depositsFor,
+  esdQuarters,
   form940Quarters,
   isPaperCheck,
   planPayment,
@@ -39,6 +40,7 @@ import {
   type RecordedPayment,
   type Suggestion,
 } from "@/lib/payroll/payroll-payment-core";
+import type { EsdQuarter } from "@/lib/payroll/form-940-facts-core";
 import type { QuarterRef } from "@/lib/payroll/payroll-deposit-schedule-core";
 import { pacificToday } from "@/lib/reports/timezone";
 
@@ -273,11 +275,13 @@ export async function federalDepositsForQuarter(q: QuarterRef, db?: Admin): Prom
 }
 
 /** 940 line 13 and Part 5, from the same pay runs. Null where not known. */
-export async function futaForYear(year: number): Promise<{ readonly depositedCents: number | null; readonly quarterly: ReturnType<typeof form940Quarters> | null }> {
+export async function futaForYear(year: number): Promise<{ readonly depositedCents: number | null; readonly quarterly: ReturnType<typeof form940Quarters> | null; readonly esd: readonly EsdQuarter[]; readonly error: string | null }> {
   const owing = await loadPayrollOwing();
-  if (!owing.ok) return { depositedCents: null, quarterly: null };
+  if (!owing.ok) return { depositedCents: null, quarterly: null, esd: [], error: owing.error };
   return {
     depositedCents: depositsFor(owing.value.payments, "futa", (t) => t.startsWith(`${year}Q`)),
     quarterly: owing.value.runs.some((r) => r.payDate.startsWith(`${year}-`)) ? form940Quarters(owing.value.runs, year) : null,
+    esd: esdQuarters(owing.value.obligations, owing.value.payments, year),
+    error: null,
   };
 }

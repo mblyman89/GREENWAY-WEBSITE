@@ -750,7 +750,7 @@ describe("every refusal code is reachable — no dead refusals (rule 43)", () =>
     expectCode(
       buildForm940(
         goodRequest({
-          filingTest: { ...goodRequest().filingTest, maxQuarterWagesThisYearCents: null },
+          filingTest: { maxQuarterWagesThisYearCents: null, maxQuarterWagesPriorYearCents: 0, weeksWithAnyEmployeeThisYear: 0, weeksWithAnyEmployeePriorYear: 0 },
         }),
       ),
       "FILING_TEST_UNKNOWN",
@@ -872,7 +872,7 @@ describe("refusals are useful, not just present", () => {
     // This is the exact confusion that produced the first draft's bug.
     const r = buildForm940(
       goodRequest({
-        filingTest: { ...goodRequest().filingTest, weeksWithAnyEmployeeThisYear: null },
+        filingTest: { maxQuarterWagesThisYearCents: 0, maxQuarterWagesPriorYearCents: 0, weeksWithAnyEmployeeThisYear: null, weeksWithAnyEmployeePriorYear: 0 },
       }),
     );
     if (r.ok) throw new Error("expected refusals");
@@ -1337,6 +1337,31 @@ describe("Who Must File — either test, over a two-year lookback", () => {
     // Ten people on a biweekly cheque clear $1,500 in a single payroll run.
     const r = filing({ maxQuarterWagesThisYearCents: 5_000_000 });
     expect(r.meetsQuarterlyWageTest).toBe(true);
+  });
+});
+
+describe("GW-152: what the books can answer", () => {
+  it("one known yes settles Who Must File, so the unknown numbers are not asked for", () => {
+    const r = unwrap(
+      buildForm940(
+        goodRequest({ filingTest: { ...goodRequest().filingTest, maxQuarterWagesPriorYearCents: null, weeksWithAnyEmployeeThisYear: null, weeksWithAnyEmployeePriorYear: null } }),
+      ),
+    );
+    expect(r.mustFile).toBe(true);
+    expect(r.meetsTwentyWeekTest).toBe(false);
+  });
+
+  it("state tax that was never paid sends it to the worksheet", () => {
+    const sp = goodRequest().statePayments;
+    const make = (notPaidCents: number) =>
+      buildForm940(goodRequest({ statePayments: { ...sp, paidOnTimeCents: 0, notPaidCents, taxableStateWagesCents: 0 }, quarterlyIsBaseRateOnly: true }));
+    expect(unwrap(make(0)).worksheet).toBeNull();
+    const r = unwrap(make(100));
+    expect(r.worksheet).not.toBeNull();
+    const v = (l: string) => lineOf(r, l)!.amountCents;
+    expect(v("10")).toBeGreaterThan(0);
+    // 16d takes the extra, so Part 5 still equals line 12.
+    expect(v("16d")).toBe(v("12") - v("16a") - v("16b") - v("16c"));
   });
 });
 

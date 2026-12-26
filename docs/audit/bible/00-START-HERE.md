@@ -244,7 +244,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-146 | The Paid Leave upload stopped reporting wages above the Social Security limit | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-150 | An owner's health premium had no screen, so it could not reach his W-2 | [21](21-payroll-audit.md) | FIXED (PR #2059) |
 | 🟠 | GW-151 | The W-2 does not show overtime premium or cash tips in box 12 | [21](21-payroll-audit.md) | PARTLY FIXED (with GW-154): codes TT and TP done; box 14b open |
-| 🟠 | GW-152 | The yearly unemployment return (Form 940) can never be finished on screen | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-152 | The yearly unemployment return (Form 940) can never be finished on screen | [21](21-payroll-audit.md) | FIXED: the books fill in the form; the credit reduction and any other deposit are typed once a year (0408). State tax never paid now goes through the worksheet too. |
 | 🟠 | GW-153 | Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two | [21](21-payroll-audit.md) | FIXED (PR #2063) |
 | 🟠 | GW-154 | Cash tips are tracked but never taxed on the paycheck, and staff have no monthly tip report to sign | [21](21-payroll-audit.md) | FIXED, OFF BY OWNER'S CHOICE: the switch is built and starts off |
 | 🟠 | GW-155 | Staff agreed to work through lunch, but nothing recorded who agreed | [21](21-payroll-audit.md) | FIXED: the switch is built and starts off |

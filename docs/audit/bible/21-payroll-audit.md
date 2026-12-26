@@ -988,11 +988,11 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-152: The yearly unemployment return (Form 940) can never be finished on screen
 
-**Status:** OPEN
+**Status:** FIXED: the books fill in the form; the credit reduction and any other deposit are typed once a year (0408). State tax never paid now goes through the worksheet too.
 
 **Anchors**
 
-- `src/lib/payroll/form-940-store.ts:164` · `loadForm940`
+- `src/lib/payroll/form-940-store.ts:136` · `loadForm940`
 - `src/app/admin/books/form-940/page.tsx`
 
 **What happens.** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.

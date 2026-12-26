@@ -1391,7 +1391,8 @@ describe("D-65 — the connections survive the reset", () => {
     // GW-116: +1 KEEP job_last_runs (0402; no FKs).
     // GW-134: +2 KEEP gl_year_end_runs, gl_practice_archive (0403; FK only within the pair).
     // 0404: +1 KEEP sage_records (the owner's Sage reports as rows; no FK).
-    expect(plan.keep.length).toBe(253);
+    // GW-152: +1 KEEP form_940_facts (0408; no FKs).
+    expect(plan.keep.length).toBe(254);
     expect(plan.wipe.length).toBe(139);
   });
 
