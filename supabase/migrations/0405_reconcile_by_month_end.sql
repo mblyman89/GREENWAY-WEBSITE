@@ -10,7 +10,8 @@
 --      the two lines cancelled out. Now only the line for that bank account is compared.
 --   3. The ATM pays two amounts a day against one entry. Only one could be matched, so the
 --      other blocked the month. Now each line of an entry can be matched on its own.
---   4. A draft could be matched, and an entry from another company's books could be. Both
+--   4. A check still uncashed on opening day is its own opening row, and clears like any other.
+--   5. A draft could be matched, and an entry from another company's books could be. Both
 --      are refused now.
 
 alter table public.gl_bank_matches add column if not exists journal_line_id uuid references public.gl_journal_lines(id) on delete restrict;
@@ -130,7 +131,7 @@ $$;
 -- Every line that explains why the books and the statement differ on one date.
 create or replace function public.gl_bank_rec_items(
   p_entity_code text, p_plaid_account_id text, p_gl_account_code text, p_period_end date)
-returns table (side text, item_id text, item_date date, label text, source_ref text, amount_cents bigint, why text)
+returns table (side text, item_id text, journal_id uuid, item_date date, label text, source_ref text, amount_cents bigint, why text)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare v_open date := public.gl_cutover_date();
@@ -140,7 +141,7 @@ begin
   end if;
   return query
   -- The bank has it. The books did not have it on that date.
-  select 'bank'::text, t.transaction_id::text, t.date, coalesce(nullif(btrim(t.name), ''), 'Bank line')::text, null::text, (-t.amount_cents)::bigint,
+  select 'bank'::text, t.transaction_id::text, null::uuid, t.date, coalesce(nullif(btrim(t.name), ''), 'Bank line')::text, null::text, (-t.amount_cents)::bigint,
          case when m.id is null then 'no_entry' else 'entry_dated_later' end::text
     from public.plaid_transactions t
     left join public.gl_bank_matches m on m.transaction_id = t.transaction_id and m.superseded_at is null
@@ -150,10 +151,11 @@ begin
      and (m.id is null or j.journal_date > p_period_end)
   union all
   -- The books have it. The bank did not have it on that date.
-  select 'books'::text, l.id::text, j.journal_date, coalesce(nullif(btrim(j.memo), ''), 'Entry')::text, j.source_ref::text, l.amount_cents::bigint,
+  select 'books'::text, l.id::text, j.id, j.journal_date,
+         coalesce(nullif(btrim(case when j.source_kind = 'opening_balance' then 'Opening: ' || regexp_replace(coalesce(l.description, ''), '^[a-z0-9_]+: ', '') else j.memo end), ''), 'Entry')::text, j.source_ref::text, l.amount_cents::bigint,
          case when exists (select 1 from public.gl_journals o where (o.id = j.reverses_journal_id or o.reverses_journal_id = j.id)
                              and o.status in ('posted', 'reversed') and o.journal_date <= p_period_end) then 'cancelled'
-              when p_gl_account_code = '10300' and (j.source_ref like 'atm-load:%' or (j.source_ref like 'atm-settle:%' and l.amount_cents < 0)) then 'machine_cash'
+              when p_gl_account_code = '10300' and (j.source_kind = 'opening_balance' or j.source_ref like 'atm-load:%' or (j.source_ref like 'atm-settle:%' and l.amount_cents < 0)) then 'machine_cash'
               else 'not_at_bank' end::text
     from public.gl_journal_lines l
     join public.gl_journals j on j.id = l.journal_id
@@ -161,14 +163,15 @@ begin
     join public.gl_accounts a on a.id = l.account_id
    where e.code = p_entity_code and a.code = p_gl_account_code
      and j.journal_date <= p_period_end and j.status in ('posted', 'reversed') /* 0396: a reversal needs its original */
-     -- An opening balance is the bank's own number on the first day. It is never waiting to clear.
-     and j.source_kind <> 'opening_balance'
-     and not exists (select 1 from public.gl_journals o where o.id = j.reverses_journal_id and o.source_kind = 'opening_balance')
+     -- The statement balance the books opened with is the bank's own number. Any other
+     -- opening row on this account (an uncashed check, cash in the ATM) is still waiting.
+     and not (coalesce(l.description, '') ~ '^(REVERSAL: )?bank_statement: '
+              and (j.source_kind = 'opening_balance' or exists (select 1 from public.gl_journals o where o.id = j.reverses_journal_id and o.source_kind = 'opening_balance')))
      and not exists (
        select 1 from public.gl_bank_matches m join public.plaid_transactions t on t.transaction_id = m.transaction_id
         where m.journal_id = j.id and m.superseded_at is null and m.plaid_account_id = p_plaid_account_id
           and (m.journal_line_id is null or m.journal_line_id = l.id) and t.date <= p_period_end)
-  order by 1, 3, 2;
+  order by 1, 4, 2;
 end;
 $$;
 
@@ -220,8 +223,8 @@ begin
     raise exception 'GL_BANK_ACCOUNT_NOT_CASH: % is not a bank or card account, so a statement cannot prove its balance', p_gl_account_code using errcode = 'raise_exception';
   end if;
   select * into v_bank from public.plaid_accounts where account_id = p_plaid_account_id;
-  if public.gl_bank_books_account(v_bank.role) <> p_gl_account_code or v_bank.books_entity <> p_entity_code then
-    raise exception 'GL_BANK_ENTITY_MISMATCH: that account belongs to % in the % books', public.gl_bank_books_account(v_bank.role), coalesce(v_bank.books_entity, '?') using errcode = 'raise_exception';
+  if public.gl_bank_books_account(v_bank.role) is distinct from p_gl_account_code or v_bank.books_entity is distinct from p_entity_code then
+    raise exception 'GL_BANK_ENTITY_MISMATCH: that account belongs to % in the % books', coalesce(public.gl_bank_books_account(v_bank.role), 'no account'), coalesce(v_bank.books_entity, 'unknown') using errcode = 'raise_exception';
   end if;
   if p_period_end < public.gl_cutover_date() - 1 then
     raise exception 'GL_BANK_PRE_CUTOVER: these books begin on %, so an earlier statement cannot be reconciled', public.gl_cutover_date() using errcode = 'raise_exception';

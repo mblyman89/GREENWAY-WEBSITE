@@ -39,7 +39,7 @@ begin
   -- ── A card month: charge 100.00, refund 20.00, interest 3.00, payment 50.00 = 33.00 owed ──
   select code into v_exp from public.gl_accounts where active and type='expense' and requires_cost_class and not is_control and allowed_entity_codes is null order by code limit 1;
   insert into public.plaid_items (item_id, access_token) values ('item_test','x') on conflict do nothing;
-  insert into public.plaid_accounts (account_id,item_id,name,role,mask) select x.i,'item_test',x.i,x.r,'0' from (values ('pc_card','credit'),('pc_main','main')) x(i,r);
+  insert into public.plaid_accounts (account_id,item_id,name,role,mask,books_entity) select x.i,'item_test',x.i,x.r,'0','greenway' from (values ('pc_card','credit'),('pc_main','main')) x(i,r);
   insert into public.plaid_transactions (transaction_id,account_id,amount_cents,date,name,pending,removed) values
     ('pc_chg','pc_card',10000,'2026-11-10','CHARGE',false,false),('pc_ref','pc_card',-2000,'2026-11-11','REFUND',false,false),
     ('pc_int','pc_card',300,'2026-11-28','INTEREST',false,false),('pc_pay_c','pc_card',-5000,'2026-11-20','PAYMENT',false,false),
