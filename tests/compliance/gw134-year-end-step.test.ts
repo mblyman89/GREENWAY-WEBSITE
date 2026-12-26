@@ -4,7 +4,10 @@ import { FakePostgrest } from "./helpers/fake-postgrest";
 
 const st = vi.hoisted(() => ({ db: null as unknown as import("./helpers/fake-postgrest").FakePostgrest }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: () => st.db.client() }));
+vi.mock("@/lib/supabase/admin", async () => {
+  const { PostgrestClient } = await import("@supabase/postgrest-js");
+  return { createSupabaseAdminClient: () => new PostgrestClient("http://fake.supabase.local/rest/v1", { fetch: st.db.fetch as typeof fetch }) };
+});
 
 import { booksStartDay, booksStartIso, practiceEntries } from "@/lib/accounting/books-start";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
