@@ -125,7 +125,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 **Anchors**
 
 - `src/lib/accounting/bank-expense-core.ts:182` · `ACCOUNT_BOOKS_MISMATCH`
-- `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`
+- `src/lib/accounting/expense-classification-core.ts:329` · `SEED_EXPENSE_RULES`
 - `src/lib/accounting/posting-service.ts:444` · `submitIntercompanyPair`
 - `src/lib/accounting/intercompany-service.ts`
 
@@ -227,11 +227,13 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-097: Personal charges on the business card have no rule
 
-**Status:** OPEN
+**Status:** FIXED: one press on the line, then a saved rule
 
 **Anchors**
 
-- `src/lib/accounting/expense-classification-core.ts:326` · `SEED_EXPENSE_RULES`
+- `src/lib/accounting/vendor-rule-core.ts:271` · `isPersonalRule`
+- `src/lib/accounting/expense-classification-core.ts:174` · `RULE_OWNER_DRAW_ACCOUNT`
+- `src/components/admin/books/RecordBankExpensesPanel.tsx`
 
 **What happens.** The owner confirmed that two payees on the business MasterCard are personal. They must go to owner draws (41000). One charge can be sent to draws by hand today (codeOneBankLine). There is no way to say 'always personal', so each new one waits.
 
@@ -241,14 +243,15 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Fix**
 
-1. Let the owner save a rule 'always personal' from the line itself, stored in the database, not in code.
-2. Personal rules show as 'Personal (owner draw)' without the payee's name on shared reports.
+1. Done: 'Always personal' on a bank or card line opens the rule form ready to save. The rule lives in the database, not in code.
+2. Done: the entry says 'Personal (owner draw)' instead of the payee's name.
+3. Done: a personal rule never posts by itself. Each charge waits in Drafts.
 
 **Tests that must fail before the fix**
 
 - A saved personal rule sends the next charge to 41000 as a draft.
 
-**Owner does.** Use the personal card for personal costs from now on.
+**Owner does.** Press 'Always personal' once for each personal payee, then use the personal card for personal costs.
 
 ---
 

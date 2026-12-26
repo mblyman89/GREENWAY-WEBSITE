@@ -211,7 +211,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-093 | Seventeen returned items have waited for destruction since 11/2 | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-094 | The system adds units to sell more than the shelf count | [19](19-inventory-and-cogs.md) | OPEN |
 | 🟠 | GW-095 | A few vendor bills do not match their invoices | [19](19-inventory-and-cogs.md) | OPEN |
-| 🟠 | GW-097 | Personal charges on the business card have no rule | [20](20-bank-and-cards.md) | OPEN |
+| 🟠 | GW-097 | Personal charges on the business card have no rule | [20](20-bank-and-cards.md) | FIXED: one press on the line, then a saved rule |
 | 🟠 | GW-098 | Card refunds have nowhere to go | [20](20-bank-and-cards.md) | FIXED 12/25 |
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | OPEN |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
@@ -272,7 +272,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-148 | Some payroll screens hid a read that failed, or left out people who left | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🔵 | GW-077 | The completion check does not look at lab results | [17](17-sales-to-ledger.md) | OPEN |
 | 🔵 | GW-086 | A deactivated owner email could become owner again by itself | [15](15-access.md) | FIXED 12/25 |
-| 🔵 | GW-112 | The duplicate check for offline voids looks at a column that does not exist | [17](17-sales-to-ledger.md) | OPEN |
+| 🔵 | GW-112 | The duplicate check for offline voids looks at a column that does not exist | [17](17-sales-to-ledger.md) | FIXED |
 | 🔵 | GW-122 | Some database calls cannot be checked by the scripts | [25](25-jobs-and-operations.md) | OPEN |
 | 🔵 | GW-124 | A crafted sign-in link can send a person to another website | [15](15-access.md) | FIXED 12/25 |
 

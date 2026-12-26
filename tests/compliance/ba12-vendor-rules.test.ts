@@ -192,6 +192,25 @@ describe("whose card was paid", () => {
   });
 });
 
+describe("GW-097: always personal", () => {
+  const personal = { ...astound, account: "41000" };
+
+  it("sends the next charge to owner draws as a draft, without the payee's name", async () => {
+    expect(await saveVendorRule(personal, OWNER)).toMatchObject({ ok: true });
+    expect(rows("gl_account_rules")[0]).toMatchObject({ cost_class: "none", account_id: "a-41000" });
+    expect(await recordBankExpenses("chk")).toMatchObject({ recorded: 3, refused: 0 });
+    expect(sent().every((j) => !j.autoPost && j.lines[0].accountCode === "41000")).toBe(true);
+    expect(JSON.stringify(sent())).not.toMatch(/harbor/i);
+    expect(JSON.stringify(sent()[0])).toContain("Personal (owner draw)");
+  });
+
+  it("cannot be set to post by itself", async () => {
+    await saveVendorRule(personal, OWNER);
+    expect((await approve()).ok).toBe(false);
+    expect(rows("gl_posting_templates")).toHaveLength(0);
+  });
+});
+
 describe("filing one line by hand", () => {
   it("files a draft once, and refuses the second time", async () => {
     expect((await codeOneBankLine("t1", "76010")).ok).toBe(true);

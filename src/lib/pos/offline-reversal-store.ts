@@ -87,12 +87,14 @@ export async function applyOfflineReversal(admin: Admin, envelope: PosEventEnvel
   const receipt = bookReceipt(p.saleClientUuid);
 
   if (p.kind === "void") {
-    const { data: done } = await admin
+    const { data: done, error: doneError } = await admin
       .from("audit_logs")
       .select("id")
       .eq("action", "register.sale_voided")
-      .eq("after->>clientUuid", envelope.clientUuid)
+      .eq("after_json->>clientUuid", envelope.clientUuid)
       .limit(1);
+    // GW-112: a failed check is not "never done". Stop before voiding a second time.
+    if (doneError) return fail(`the server could not check whether this void was already done (${doneError.message}).`);
     if (done && done.length > 0) return { ok: true };
     const r = await processVoidSale({
       receiptNumber: receipt,

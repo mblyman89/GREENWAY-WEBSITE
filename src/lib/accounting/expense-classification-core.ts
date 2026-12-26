@@ -170,6 +170,9 @@ export const CLASSIFIABLE_ACCOUNTS: readonly string[] = [
   "85010", "85020", "85030",
 ] as const;
 
+/** GW-097: owner draws. Only an owner rule with tax class "none" may point here. */
+export const RULE_OWNER_DRAW_ACCOUNT = "41000";
+
 /**
  * CONTROL accounts. A rule may never target these: they move only via their own
  * subledger. Mirrors `gl_guard_rule_target()` in migration 0173, which raises
@@ -576,7 +579,10 @@ export function classifyIn(
     );
   }
 
-  if (CLASSIFIABLE_ACCOUNTS.indexOf(best.account) < 0) {
+  // GW-097: the one account that is not an expense. The owner saved a rule saying
+  // this payee is always personal. A draw carries no tax class, so the rule must say "none".
+  const ownerDraw = best.account === RULE_OWNER_DRAW_ACCOUNT && best.costClass === "none";
+  if (!ownerDraw && CLASSIFIABLE_ACCOUNTS.indexOf(best.account) < 0) {
     return refuse(
       "ACCOUNT_NOT_IN_CHART",
       `Rule names account ${best.account}, which is not a classifiable expense account in the chart (migration 0173).`,

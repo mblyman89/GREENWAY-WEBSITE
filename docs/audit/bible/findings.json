@@ -1331,21 +1331,24 @@
     "severity": "MODERATE",
     "chapter": "20-bank-and-cards.md",
     "title": "Personal charges on the business card have no rule",
-    "status": "OPEN",
+    "status": "FIXED: one press on the line, then a saved rule",
     "anchors": [
-      "src/lib/accounting/expense-classification-core.ts#SEED_EXPENSE_RULES"
+      "src/lib/accounting/vendor-rule-core.ts#isPersonalRule",
+      "src/lib/accounting/expense-classification-core.ts#RULE_OWNER_DRAW_ACCOUNT",
+      "src/components/admin/books/RecordBankExpensesPanel.tsx"
     ],
     "what": "The owner confirmed that two payees on the business MasterCard are personal. They must go to owner draws (41000). One charge can be sent to draws by hand today (codeOneBankLine). There is no way to say 'always personal', so each new one waits.",
     "why": "Personal costs in business expenses are one of the first things an examiner looks for.",
     "proof": "6 charges for $1,140.00 and one for $46.70 on the MasterCard since 11/1. The payees are not named here on purpose; they are in the feed.",
     "fix": [
-      "Let the owner save a rule 'always personal' from the line itself, stored in the database, not in code.",
-      "Personal rules show as 'Personal (owner draw)' without the payee's name on shared reports."
+      "Done: 'Always personal' on a bank or card line opens the rule form ready to save. The rule lives in the database, not in code.",
+      "Done: the entry says 'Personal (owner draw)' instead of the payee's name.",
+      "Done: a personal rule never posts by itself. Each charge waits in Drafts."
     ],
     "tests": [
       "A saved personal rule sends the next charge to 41000 as a draft."
     ],
-    "owner": "Use the personal card for personal costs from now on."
+    "owner": "Press 'Always personal' once for each personal payee, then use the personal card for personal costs."
   },
   {
     "id": "GW-098",
@@ -1674,16 +1677,16 @@
     "severity": "HARDENING",
     "chapter": "17-sales-to-ledger.md",
     "title": "The duplicate check for offline voids looks at a column that does not exist",
-    "status": "OPEN",
+    "status": "FIXED",
     "anchors": [
-      "src/lib/pos/offline-reversal-store.ts#after->>clientUuid"
+      "src/lib/pos/offline-reversal-store.ts#after_json->>clientUuid"
     ],
     "what": "It searches `audit_logs.after`, but the column is `after_json`. The error is ignored, so the check never finds anything.",
     "why": "A void that is sent twice is still stopped, because processVoidSale re-checks whether the sale can be voided. The second one is refused or flagged, not refunded twice. The safety net is just missing.",
     "proof": "Column names compared with the live schema 12/25. No void sales since 11/1.",
     "fix": [
-      "Use `after_json->>clientUuid` and read the error.",
-      "Search for other `.eq(\"after->>` uses."
+      "Done: it searches `after_json->>clientUuid`, and a failed search stops the void instead of being ignored.",
+      "Done: searched all of src for other `after->>` uses. There were none."
     ],
     "tests": [
       "Same offline void sent twice: second returns 'already done'."
