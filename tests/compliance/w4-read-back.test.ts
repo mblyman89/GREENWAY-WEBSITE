@@ -144,7 +144,7 @@ describe("THE SIGNATURE TRAP: signed_on is NOT NULL, so it cannot mean 'signed'"
   });
 
   it("an exempt form lasts until February 15 of the next year, then single (GW-141)", () => {
-    const onFile = { ...rowToW4(signedModernRow()), formYear: 2026, exemptFromFederalIncomeTax: true };
+    const onFile = { ...rowToW4(signedModernRow())!, formYear: 2026, exemptFromFederalIncomeTax: true };
     const on = (payDateIso: string) => chooseW4({ employeeId: "emp-1", onFile, payDateIso });
     expect(on("2027-02-05").w4.exemptFromFederalIncomeTax).toBe(true);
     expect(on("2027-02-15").provenance).toBe("furnished");
