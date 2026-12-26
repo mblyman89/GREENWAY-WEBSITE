@@ -19,6 +19,7 @@ import {
   closeOpeningBalanceEquity,
   approveOpeningInventory,
 } from "@/lib/accounting/opening-balance-service";
+import { runYearEndStep } from "@/lib/accounting/year-end-step-service";
 
 const BASE = "/admin/books/conversion";
 
@@ -109,3 +110,13 @@ export async function approveOpeningInventoryAction(fd: FormData) {
   back(entity, r.ok, r.message);
 }
 
+
+/** GW-134: start the 2027 books. The database checks the owner, the date and the words again. */
+export async function yearEndStepAction(fd: FormData) {
+  const session = await requireBooksAccess();
+  const entity = String(fd.get("entity") ?? "greenway");
+  const r = await runYearEndStep(String(fd.get("confirm") ?? ""));
+  await recordAudit({ actorId: session.userId, actorEmail: null, action: "books.year_end.step", entityType: "gl_year_end_runs", entityId: "2027-01-01", after: { ok: r.ok, message: r.message } });
+  revalidatePath("/admin/books", "layout");
+  back(entity, r.ok, r.message);
+}

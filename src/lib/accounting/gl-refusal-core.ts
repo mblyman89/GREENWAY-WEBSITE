@@ -189,6 +189,15 @@ const REFUSALS: Record<
     whatToDo:
       "The books start on 1 January 2026. Anything earlier belongs to the old records, which are kept as history and never edited.",
   },
+  GL_BEFORE_OPENING: {
+    title: "That date is before these books open.",
+    whatToDo: "It is already inside the opening balances, so it is not entered again. If the opening balance is wrong, correct it with an entry dated in the open month.",
+  },
+  GL_YEAR_END_CONFIRM: { title: "The words did not match.", whatToDo: "Nothing was changed. Type START THE 2027 BOOKS exactly." },
+  GL_YEAR_END_BLOCKED: { title: "The 2027 books cannot be started yet.", whatToDo: "Nothing was changed. Clear each reason on the Conversion page, then press again." },
+  GL_YEAR_END_COPY: { title: "The copy of the practice entries was not complete.", whatToDo: "Nothing was changed. Tell your developer before pressing again." },
+  GL_YEAR_END_COUNT: { title: "The count did not match after clearing.", whatToDo: "Nothing was changed. Tell your developer before pressing again." },
+  GL_YEAR_END_CONFIG: { title: "The conversion settings row is missing.", whatToDo: "Nothing was changed. Tell your developer." },
   GL_ALREADY_POSTED: {
     title: "This entry has already been posted.",
     whatToDo:

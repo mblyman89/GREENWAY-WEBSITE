@@ -15,7 +15,7 @@ import "server-only";
 import { submitIntercompanyPair, submitJournal } from "@/lib/accounting/posting-service";
 import { buildTillOpenJournal } from "@/lib/accounting/register-cash-journal-core";
 import { atmLoadsToDraft, planAtmVaultLoad, tillOpenSourceRef, type AtmLoadRow } from "@/lib/accounting/cash-moves-core";
-import { CUTOVER_DATE } from "@/lib/accounting/cutover-core";
+import { booksStartDay } from "@/lib/accounting/books-start";
 import { getRegister, getSession } from "@/lib/registers/store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { pagedAllChecked } from "@/lib/supabase/chunked-in";
@@ -74,8 +74,9 @@ export type AtmLoadsDrafted = { drafted: number; refused: number; note: string |
  * cut-over that the books do not have yet (GW-079). Drafts only: the owner
  * approves them on Waiting to Post. Runs after the morning ATM sync.
  */
-export async function draftMissingAtmLoads(since: string = CUTOVER_DATE): Promise<AtmLoadsDrafted> {
+export async function draftMissingAtmLoads(sinceDay?: string): Promise<AtmLoadsDrafted> {
   const db = createSupabaseAdminClient();
+  const since = sinceDay ?? (await booksStartDay(db));
   const loads = await pagedAllChecked<AtmLoadRow>(async (from, to) => {
     const r = await db.from("atm_cash_loads").select("id, load_date, loaded_at, cash_load_cents").gte("load_date", since).order("id").range(from, to);
     return { rows: (r.data ?? []) as AtmLoadRow[], ok: !r.error };

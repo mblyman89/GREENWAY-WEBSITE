@@ -164,7 +164,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 - `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`
 - `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`
-- `src/lib/accounting/staff-tab-posting-service.ts:109` · `postTab`
+- `src/lib/accounting/staff-tab-posting-service.ts:114` · `postTab`
 
 **What happens.** A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.
 

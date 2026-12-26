@@ -63,11 +63,14 @@ import {
   excludeOpeningRowAction,
   deleteOpeningRowAction,
   blessOpeningBalancesAction,
+  yearEndStepAction,
   closeOpeningEquityAction,
   approveOpeningInventoryAction,
 } from "./actions";
 import { previewOpeningInventory, readOpeningBlockers } from "@/lib/accounting/opening-balance-service";
 import { buildCutoverChecklist, checklistProgress, type ChecklistStatus } from "@/lib/accounting/cutover-checklist-core";
+import { readYearEndPreview } from "@/lib/accounting/year-end-step-service";
+import { YEAR_END_PHRASE } from "@/lib/accounting/year-end-step-core";
 import { listSageUploads } from "@/lib/accounting/sage-helper";
 import { listLoans } from "@/lib/loans/loan-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -152,7 +155,7 @@ export default async function ConversionPage({
     );
   }
 
-  const [configResult, summaryResult, rowsResult, inventoryPreview, openingBlockers, sageUploads, loans] = await Promise.all([
+  const [configResult, summaryResult, rowsResult, inventoryPreview, openingBlockers, sageUploads, loans, yearEnd] = await Promise.all([
     getConversionConfig(),
     getOpeningBalanceSummary(entity),
     listOpeningBalanceRows(entity),
@@ -163,6 +166,8 @@ export default async function ConversionPage({
     // BA-7: facts for the cut-over checklist (read only).
     listSageUploads(200),
     listLoans(),
+    // GW-134: what the year-end step would clear. Reading it changes nothing.
+    readYearEndPreview(),
   ]);
 
   const cutover =
@@ -589,6 +594,41 @@ export default async function ConversionPage({
           </div>
         </section>
       )}
+
+      {/* GW-134: practice months end here ---------------------------------- */}
+      <section id="year-end" className="space-y-3 rounded-2xl border border-[var(--admin-orange)]/30 bg-white/[0.02] p-5">
+        <h2 className="text-base font-semibold text-white">Start the 2027 books</h2>
+        <p className="max-w-3xl text-sm text-white/60">
+          November and December 2026 are practice. On or after January 1 this copies every practice entry in all your books to an archive,
+          clears them, and sets the opening date to 12/31/2026. Do it once, before you post the opening balances. It cannot be undone from here.
+        </p>
+        <p className={`text-sm ${yearEnd.state === "done" ? "text-emerald-200" : "text-white/85"}`}>{yearEnd.headline}</p>
+        {yearEnd.blockers.length > 0 && (
+          <ul className="list-disc space-y-1 pl-5 text-sm text-white/85">{yearEnd.blockers.map((b) => <li key={b}>{b}</li>)}</ul>
+        )}
+        {(yearEnd.state === "ready" || yearEnd.state === "waiting") && (
+          <>
+            <div className="grid gap-3 text-xs text-white/70 sm:grid-cols-2">
+              <div><p className="font-semibold text-white">Cleared from the books</p><ul className="mt-1 list-disc space-y-1 pl-4">{yearEnd.clears.map((c) => <li key={c}>{c}</li>)}</ul></div>
+              <div><p className="font-semibold text-white">Kept</p><ul className="mt-1 list-disc space-y-1 pl-4">{yearEnd.keeps.map((c) => <li key={c}>{c}</li>)}</ul></div>
+            </div>
+            <details className="text-xs text-white/70">
+              <summary className="cursor-pointer text-white/85">What the practice books say today, by account</summary>
+              <table className="mt-2 text-left">
+                <thead className="text-white/45"><tr><th className="pr-4">Books</th><th className="pr-4">Account</th><th className="text-right">Balance</th></tr></thead>
+                <tbody>{yearEnd.balances.map((b) => <tr key={`${b.books}-${b.account}`}><td className="pr-4">{b.books}</td><td className="pr-4">{b.account}</td><td className="text-right tabular-nums">{formatCents(b.cents)}</td></tr>)}</tbody>
+              </table>
+            </details>
+          </>
+        )}
+        {yearEnd.state === "ready" && (
+          <form action={yearEndStepAction} className="flex flex-wrap gap-2">
+            <input type="hidden" name="entity" value={entity} />
+            <input name="confirm" required autoComplete="off" placeholder={`Type ${YEAR_END_PHRASE}`} className="w-72 rounded border border-white/10 bg-black/30 px-2 py-1 text-sm" />
+            <button className="rounded-lg bg-[var(--admin-orange)]/25 px-3 py-1.5 text-sm text-white">Start the 2027 books</button>
+          </form>
+        )}
+      </section>
 
       {/* ---------------------------------------------------------------- */}
       <footer className="rounded-2xl border border-white/10 bg-white/[0.02] p-5">

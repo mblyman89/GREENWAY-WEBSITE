@@ -9,6 +9,7 @@ import "server-only";
  *   ourDays()        completed orders from..to, their lines (order_lines.category), medical exemptions and each
  *                    sale's own COGS entry (order:<id>#cogs; its "COGS — <slug>" lines give the cost per group).
  */
+import { practiceEntries } from "@/lib/accounting/books-start";
 import { gunzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -157,6 +158,10 @@ export async function ourDays(from: string, to: string, admin: Admin = createSup
     },
     { concurrency: ADMIN_PAGED_CONCURRENCY },
   );
+  // GW-134: after the year-end step, 2026 cost entries are in the archive.
+  const found = new Set(journals.map((j) => j.source_ref));
+  const old = await practiceEntries(admin, ids.map((id) => `order:${id}#cogs`).filter((r) => !found.has(r)));
+  journals.push(...old);
   const perOrder = new Map<string, string[]>();
   for (const j of journals) {
     const id = j.source_ref.slice("order:".length, -"#cogs".length);
@@ -181,6 +186,7 @@ export async function ourDays(from: string, to: string, admin: Admin = createSup
         { concurrency: ADMIN_PAGED_CONCURRENCY },
       )
     : [];
+  jlines.push(...old.flatMap((o) => o.lines));
   const costByOrder = new Map<string, number>();
   for (const orderId of single.values()) costByOrder.set(orderId, 0);
   const costLines: { day: string; slug: string; cents: number }[] = [];

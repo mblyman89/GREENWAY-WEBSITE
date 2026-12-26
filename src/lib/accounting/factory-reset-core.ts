@@ -439,6 +439,8 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "recall_events", disposition: "KEEP", because: "The recall and market-withdrawal log (notice, LCB notification, close-out) \u2014 a compliance record kept like the audit log." },
   { table: "recall_event_lots", disposition: "KEEP", because: "Which lots each recall event covered. Kept with the recall log; the lot id is a plain id (no link), so after a wipe it simply shows as an id." },
   { table: "recall_event_weekly", disposition: "KEEP", because: "The weekly recall tracking rows reported to the LCB \u2014 kept with the recall log." },
+  { table: "gl_year_end_runs", disposition: "KEEP", because: "The one time the practice books were cleared, by whom, and what was in them (GW-134)." },
+  { table: "gl_practice_archive", disposition: "KEEP", because: "The full copy of the November and December 2026 practice entries (GW-134). It exists so nothing is ever lost." },
   { table: "job_last_runs", disposition: "KEEP", because: "When each scheduled job last ran (GW-116). It is about the server, not about the store's data." },
   { table: "lunch_choices", disposition: "KEEP", because: "Who asked to work through lunch, and when (GW-155). A signed labor-law record, not test activity." },
   { table: "payroll_tip_switch", disposition: "KEEP", because: "When you turned tip taxes on or off, and why (GW-154). A payroll decision record, like the rate notices." },

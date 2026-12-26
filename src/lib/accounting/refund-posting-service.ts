@@ -36,6 +36,7 @@ import "server-only";
  * the money entry but not the cost one, and an exchange (no cash back) still
  * puts its cost back. Also a draft, also idempotent on its own ref.
  */
+import { practiceEntries } from "@/lib/accounting/books-start";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
@@ -184,7 +185,14 @@ async function saleCostLines(admin: Admin, orderId: string): Promise<{ costLines
     .in("status", ["draft", "posted"]);
   if (error) return { costLines: null, note: `the sale's cost entry could not be read (${error.message})` };
   const rows = (js as { id: string; status: string }[] | null) ?? [];
-  if (rows.length === 0) return { costLines: [], note: "the sale booked no cost" };
+  if (rows.length === 0) {
+    // GW-134: a 2026 sale returned in 2027. Its cost is in the practice archive.
+    const old = await practiceEntries(admin, [`order:${orderId}#cogs`]);
+    if (old.length === 0) return { costLines: [], note: "the sale booked no cost" };
+    if (old.length > 1) return { costLines: null, note: `the sale has ${old.length} cost entries; expected one` };
+    const got = costLinesFromSaleCogs(old[0].lines.map((l) => ({ accountCode: l.account_code, amountCents: Number(l.amount_cents) })));
+    return got.ok ? { costLines: got.lines, note: null } : { costLines: null, note: got.problem };
+  }
   if (rows.length > 1) return { costLines: null, note: `the sale has ${rows.length} cost entries; expected one` };
   const { data: ls, error: lErr } = await admin
     .from("gl_journal_lines")

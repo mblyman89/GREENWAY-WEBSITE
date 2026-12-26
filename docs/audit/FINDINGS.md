@@ -212,7 +212,7 @@
 - **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-074 — Refunds have never reached the ledger
-- **Where:** `src/lib/accounting/refund-posting-service.ts:348` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
+- **Where:** `src/lib/accounting/refund-posting-service.ts:356` · `draftRefundsForDay`; `src/app/admin/books/drafts/actions.ts:28` · `draftRefundsForDay`; `src/lib/accounting/refund-journal-core.ts`; `src/lib/accounting/refund-cogs-core.ts`. Fix card: `bible/17-sales-to-ledger.md`.
 - **What:** The code that turns a day's refunds into an entry is written and tested, but the only thing that calls it is a button on the Drafts page. It has never been pressed. No scheduled job and no sale step does it.
 - **Why it matters:** Revenue, excise and sales tax are overstated by every refund, and till cash in the books is higher than the real cash.
 - **Recommendation:** Today, no code: press the button for each refund day. The list of days is in s3_returns; the page shows them. Then post refunds at the moment they happen, the way postSaleForOrder does for sales, using the same day function so there is one path. Cost side: a restocked item goes back to inventory at its original cost; a destroyed item does not (see GW-078). Add a daily catch-up and a Books Health line: 'refunds without an entry'.
@@ -282,11 +282,11 @@
 - **Status:** FIXED (PR #2050, merged in #2054); live since 12/25
 
 ### GW-134 — Posting the opening balances on top of the November and December entries would count them twice
-- **Where:** `src/lib/accounting/cutover-inventory-core.ts:731` · `openingPostBlockers`; `src/lib/accounting/opening-balance-service.ts:147` · `readOpeningBlockers`; `supabase/migrations/0186_cutover_config.sql:175` · `gl_opening_balance_date`; `docs/accounting-bible/15-master-plan.md`. Fix card: `bible/19-inventory-and-cogs.md`.
+- **Where:** `src/lib/accounting/cutover-inventory-core.ts:731` · `openingPostBlockers`; `src/lib/accounting/opening-balance-service.ts:147` · `readOpeningBlockers`; `supabase/migrations/0186_cutover_config.sql:175` · `gl_opening_balance_date`; `supabase/migrations/0403_year_end_step.sql:130` · `gl_year_end_step`; `docs/accounting-bible/15-master-plan.md`. Fix card: `bible/19-inventory-and-cogs.md`.
 - **What:** The plan is: November and December are practice, and at year end the practice entries are cleared and the opening date is moved from 10/31/2026 to 12/31/2026. That step (bible 15, I-01) was never built. The Post button did not check for it, and the opening inventory panel judged the shelf against 10/31.
 - **Why it matters:** The 12/31 balances already contain every November and December purchase, sale and payment. With both in the books, inventory, cash, equity and cost of goods would be wrong from the first day of 2027, and the entry would carry the wrong date.
-- **Recommendation:** Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026. Next: build the year-end step with a preview the owner reads before pressing. It must clear practice entries in the books only, keep every sale, count and delivery, keep the staged opening rows, and move the date in the same transaction.
-- **Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
+- **Recommendation:** Done: posting is refused while the date is wrong, while any earlier entry remains, or while the shelf was read on another day. The reasons are shown beside the button. The panel now judges the shelf against 12/31/2026. Done: the year-end step (0403) is on the Conversion page. It shows what it will clear and keep, and every reason it may not run. The database refuses it before 1/1/2027, for anyone but the owner, and while any 2026 month is closed. Done: in one transaction it copies each practice entry with its lines to an archive that nobody can change, clears them, moves the opening date to 12/31/2026 and locks 2026. A second press does nothing. Done: after it, no entry dated before 2027 can be added except the opening entry. The lists of missing bills, sales, refunds and ATM loads start at the first day of the books. A 2026 sale returned, tab settled or bill paid in 2027 still finds how it was booked, from the archive. Owner: press it once, on or after 1/1/2027, before posting the opening balances.
+- **Status:** FIXED: the year-end step is built. The owner presses it on or after 1/1/2027
 
 ### GW-136 — Payroll could be posted for hours nobody approved, and hours could change after they were paid
 - **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:102` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:117` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:809` · `updatePunchTimes`; `src/lib/staffing/store.ts:846` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
@@ -1176,7 +1176,7 @@
 - **Status:** FIXED 12/25
 
 ### GW-091 — Staff tabs are booked as cash received, and paying one posts nothing
-- **Where:** `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`; `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`; `src/lib/accounting/staff-tab-posting-service.ts:109` · `postTab`. Fix card: `bible/18-drawers-and-cash.md`.
+- **Where:** `src/lib/pos/employee-loan-store.ts:147` · `settleEmployeeLoan`; `src/app/admin/staffing/employee-tabs/actions.ts:36` · `settleLoanAction`; `src/lib/accounting/staff-tab-posting-service.ts:114` · `postTab`. Fix card: `bible/18-drawers-and-cash.md`.
 - **What:** A purchase on a staff tab is a completed sale, so the ledger puts the total in the till. No cash was received. Marking the tab paid only changes its status.
 - **Why it matters:** Till cash is overstated and there is no record in the books that the employee owes the store. A tab taken from wages would also need written permission (GW-102).
 - **Recommendation:** A tab sale debits 12100 Employee Advances Receivable, not the till. Cash paid on a tab goes to the safe (10100). Forgiven goes to 71070. Taken out of pay credits 12100 inside the payroll entry. Voiding an unpaid tab sale hands back no cash and cancels the tab. A return waits until the tab is paid. Tabs sold before the fix move from till cash to 12100 with the button on Employee Tabs, or docs/sql/gw091_staff_tabs_to_receivable.sql. Books Health compares the list with the books.
@@ -1218,7 +1218,7 @@
 - **Status:** FIXED 12/25
 
 ### GW-099 — Paper checks cannot be matched to the bills they pay
-- **Where:** `src/lib/accounting/vendor-payment-service.ts:67` · `draftVendorPayment`; `src/lib/accounting/vendor-payment-service.ts:42` · `listVendorPaymentsForBooks`. Fix card: `bible/20-bank-and-cards.md`.
+- **Where:** `src/lib/accounting/vendor-payment-service.ts:71` · `draftVendorPayment`; `src/lib/accounting/vendor-payment-service.ts:46` · `listVendorPaymentsForBooks`. Fix card: `bible/20-bank-and-cards.md`.
 - **What:** The vendor payment door books payments made in the app. The store pays most vendors by check from Sage, so there is no payment record. The door also dates a payment by when it was typed, not by the check date.
 - **Why it matters:** Unpaid bills in the books will show about $178,000 as still owed, most of it already paid.
 - **Recommendation:** Add 'this check paid these bills' to the bank line: pick the vendor, tick the bills, post to accounts payable. Checks for bills before 11/1 go to the opening payables balance. Date the entry by the check date, or the clearing date if unknown. Never by created_at. Import the Sage check register once to fill the payee for the 115.

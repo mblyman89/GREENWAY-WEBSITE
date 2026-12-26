@@ -12,6 +12,7 @@ import "server-only";
  * A failed entry never undoes the tab: the cash really changed hands. The screen
  * says so and "Post to the books" retries. The source ref makes a retry safe.
  */
+import { practiceEntries } from "@/lib/accounting/books-start";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { chunkedIn } from "@/lib/supabase/chunked-in";
@@ -65,6 +66,10 @@ export async function readTabBooks(admin: Admin, loans: readonly Pick<LoanRow, "
     return (data ?? []) as unknown as JournalRow[];
   });
   const byRef = new Map(rows.map((r) => [r.source_ref, r]));
+  // GW-134: a 2026 tab settled in 2027 was opened by an entry now in the archive.
+  for (const p of await practiceEntries(admin, refs.filter((r) => !byRef.has(r)))) {
+    byRef.set(p.source_ref, { source_ref: p.source_ref, gl_journal_lines: p.lines.map((l) => ({ amount_cents: l.amount_cents, gl_accounts: { code: l.account_code } })) } as unknown as JournalRow);
+  }
   const debits = (r: JournalRow | undefined, code: string) =>
     (r?.gl_journal_lines ?? []).some((l) => {
       const a = Array.isArray(l.gl_accounts) ? l.gl_accounts[0] : l.gl_accounts;

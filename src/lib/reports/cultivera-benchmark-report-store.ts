@@ -42,6 +42,8 @@ import {
   type OurOrder,
   type OurPeriod,
 } from "@/lib/reports/cultivera-benchmark-report-core";
+import { CUTOVER_DATE } from "@/lib/accounting/cutover-core";
+import { practiceEntries } from "@/lib/accounting/books-start";
 import { benchmarkDays } from "@/lib/reports/cultivera-benchmark-store";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
@@ -50,12 +52,13 @@ const fail = (what: string, e: { message?: string } | null | undefined): never =
   throw new Error(`Could not read ${what}: ${e?.message ?? "unknown error"}`);
 };
 
-/** The first Pacific day on this platform (0186), or null when the row is missing. */
-export async function cutoverDate(admin: Admin = createSupabaseAdminClient()): Promise<string | null> {
-  const { data, error } = await admin.from("gl_conversion_config").select("cutover_date").eq("id", 1).maybeSingle();
-  if (error) fail("the cut-over date", error);
-  const d = (data as { cutover_date?: string } | null)?.cutover_date;
-  return d ? String(d).slice(0, 10) : null;
+/**
+ * The first Pacific day this platform rang the sales. A fact about the store,
+ * not a setting: the year-end step moves the first day of the BOOKS to 1/1/2027
+ * and must not hand November and December back to Cultivera (GW-134).
+ */
+export async function cutoverDate(): Promise<string | null> {
+  return CUTOVER_DATE;
 }
 
 /** Our per-day figures for the Pacific days from..to (all must be live days; the caller clips). */
@@ -163,6 +166,10 @@ export async function loadOurDays(from: string, to: string): Promise<OurDay[]> {
         { concurrency: ADMIN_PAGED_CONCURRENCY },
       )
     : [];
+  // GW-134: after the year-end step, 2026 cost entries are in the archive.
+  const found = new Set(journals.map((j) => j.source_ref));
+  const old = await practiceEntries(admin, refs.filter((r) => !found.has(r)));
+  journals.push(...old);
   const journalsByOrder = new Map<string, string[]>();
   for (const j of journals) {
     const id = j.source_ref.slice("order:".length, -"#cogs".length);
@@ -187,6 +194,7 @@ export async function loadOurDays(from: string, to: string): Promise<OurDay[]> {
         { concurrency: ADMIN_PAGED_CONCURRENCY },
       )
     : [];
+  jlines.push(...old.flatMap((o) => o.lines));
   const costByOrder = new Map<string, number>();
   for (const orderId of single.values()) costByOrder.set(orderId, 0);
   for (const l of jlines) {

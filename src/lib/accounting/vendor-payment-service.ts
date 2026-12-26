@@ -13,7 +13,8 @@ import { mustRead, orRefuse } from "@/lib/supabase/must-read";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { submitJournal } from "@/lib/accounting/posting-service";
-import { BOOKS_CUTOVER, planVendorPayment, vendorPaymentSourceRef } from "@/lib/accounting/vendor-payment-journal-core";
+import { booksStartIso, practiceEntries } from "@/lib/accounting/books-start";
+import { planVendorPayment, vendorPaymentSourceRef } from "@/lib/accounting/vendor-payment-journal-core";
 
 export type VendorPaymentRow = {
   id: string;
@@ -36,7 +37,10 @@ async function refsInBooks(refs: string[]): Promise<Set<string>> {
   const admin = createSupabaseAdminClient();
   const rows = await chunkedIn<string, { source_ref: string }>(refs, async (chunk, from, to) =>
     mustRead("which bills and payments are in the books", await admin.from("gl_journals").select("id, source_ref").in("source_ref", chunk).in("status", ["draft", "posted"]).order("id").range(from, to)) ?? []);
-  return new Set(rows.map((r) => r.source_ref));
+  const have = new Set(rows.map((r) => r.source_ref));
+  // GW-134: a 2026 bill paid in 2027 is owed inside the opening balance.
+  for (const p of await practiceEntries(admin, refs.filter((r) => !have.has(r)))) have.add(p.source_ref);
+  return have;
 }
 
 export async function listVendorPaymentsForBooks(limit = 60): Promise<VendorPaymentRow[]> {
@@ -45,7 +49,7 @@ export async function listVendorPaymentsForBooks(limit = 60): Promise<VendorPaym
     .from("vendor_manifest_payments")
     .select("id, created_at, amount_minor_units, payment_method, vendor_name, manifest_number, manifest_id")
     .not("manifest_id", "is", null)
-    .gte("created_at", `${BOOKS_CUTOVER}T08:00:00Z`)
+    .gte("created_at", await booksStartIso())
     .order("created_at", { ascending: false })
     .limit(limit));
   const raw = (data as Raw[] | null) ?? [];

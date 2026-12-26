@@ -18,8 +18,7 @@ import "server-only";
  */
 import { mustRead } from "@/lib/supabase/must-read";
 import { pagedAll } from "@/lib/supabase/chunked-in";
-import { BOOKS_CUTOVER } from "@/lib/accounting/loan-journal-core";
-import { pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
+import { booksStartIso } from "@/lib/accounting/books-start";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { postSaleForOrder, SALE_POSTING_EVENT_TYPE } from "@/lib/accounting/sale-posting-service";
 
@@ -63,12 +62,13 @@ export const STUCK_NOTE = "Posting started and never finished. Press Re-post: an
 /** Completed sales since the books began that have no posting event at all. */
 async function neverSent(admin: Admin, before: string): Promise<UnbookedRow[]> {
   type R = { id: string; order_number: string; total_minor_units: number; completed_at: string };
+  const since = await booksStartIso(admin);
   const rows = await pagedAll<R>(async (from, to) =>
     (mustRead("the completed sales", await admin
       .from("orders")
       .select("id, order_number, total_minor_units, completed_at, order_events!left(id)")
       .eq("status", "completed")
-      .gte("completed_at", pacificWallTimeToUtcISO(BOOKS_CUTOVER, "start"))
+      .gte("completed_at", since)
       .lt("completed_at", before)
       .eq("order_events.event_type", SALE_POSTING_EVENT_TYPE)
       .is("order_events", null)
@@ -88,7 +88,9 @@ export async function readUnbooked(admin: Admin = createSupabaseAdminClient()) {
     events(admin, "%FLAG %"),
   ]);
   const stuck = started.filter((e) => e.created_at < before).map((e) => ({ ...e, note: STUCK_NOTE }));
-  const refused = [...never, ...(await withOrders(admin, [...stuck, ...bad]))].sort((a, b) => b.at.localeCompare(a.at));
+  // GW-134: a sale from before the books began is inside the opening balances.
+  const since = await booksStartIso(admin);
+  const refused = [...never, ...(await withOrders(admin, [...stuck, ...bad]))].filter((r) => Date.parse(r.at) >= Date.parse(since)).sort((a, b) => b.at.localeCompare(a.at));
   return { refused, flagged: await withOrders(admin, flags) };
 }
 

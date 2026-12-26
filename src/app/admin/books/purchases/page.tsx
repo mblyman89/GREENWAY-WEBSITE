@@ -12,7 +12,7 @@
 
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
-import { BOOKS_CUTOVER } from "@/lib/accounting/freight-bill-core";
+import { booksStartDay } from "@/lib/accounting/books-start";
 import { listUnbilledManifests } from "@/lib/accounting/purchase-books-service";
 import { summariseBillRefusal } from "@/lib/accounting/bill-refusal-summary-core";
 import { PageTabs } from "@/components/admin/ui/PageTabs";
@@ -31,6 +31,7 @@ export default async function BooksPurchasesPage({ searchParams }: { searchParam
   if (!isSupabaseServiceConfigured) {
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }
+  const booksStart = await booksStartDay();
   const unbilled = (await listUnbilledManifests()).map((m) => ({ ...m, summary: summariseBillRefusal(m.lastRefusal) }));
   const toFix = unbilled.filter((m) => !m.summary.noBillDue);
   const noBill = unbilled.filter((m) => m.summary.noBillDue);
@@ -54,11 +55,11 @@ export default async function BooksPurchasesPage({ searchParams }: { searchParam
       {tab === "bills" ? (
         <section>
           {toFix.length === 0 ? (
-            <p className="text-sm text-white/55">Every accepted delivery since {BOOKS_CUTOVER} has its bill in the books.</p>
+            <p className="text-sm text-white/55">Every accepted delivery since {booksStart} has its bill in the books.</p>
           ) : (
             <>
               <p className="mb-3 text-xs text-white/50">
-                Accepted since {BOOKS_CUTOVER}, bill not in the books. The reason shown is from the last attempt — if the cause has
+                Accepted since {booksStart}, bill not in the books. The reason shown is from the last attempt — if the cause has
                 since been fixed, <b>Retry bill</b> writes the bill as a draft.
               </p>
               <ManifestTable rows={toFix} retry />
@@ -99,7 +100,7 @@ export default async function BooksPurchasesPage({ searchParams }: { searchParam
             under 280E. Outbound shipping is not entered here.
           </p>
           <p>
-            &ldquo;Bills to fix&rdquo; lists deliveries accepted since {BOOKS_CUTOVER} whose vendor bill is not in the books. The usual
+            &ldquo;Bills to fix&rdquo; lists deliveries accepted since {booksStart} whose vendor bill is not in the books. The usual
             causes are a missing unit cost or a product category the books do not recognise (each category has its own inventory
             account, and three are non-cannabis, so the books refuse rather than guess). Fix the cause, then press Retry bill — it
             writes a draft you post from Waiting to be posted.
