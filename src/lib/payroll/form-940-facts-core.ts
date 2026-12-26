@@ -43,8 +43,12 @@ export function splitStatePayments(
   return { paidOnTimeCents: ui(onTime), paidLateCents: ui(paid) - ui(onTime), notPaidCents: ui(owed) - ui(paid) };
 }
 
-/** Covered by the state when state wages were counted for them. Null = the books cannot say. */
-export function excludedFromState(stateWagesCents: number | null): false | null {
+/**
+ * True for an officer ESD does not cover (GW-101). Covered when state wages were
+ * counted for them. Null = the books cannot say.
+ */
+export function excludedFromState(stateWagesCents: number | null, officerLeftOut = false): boolean | null {
+  if (officerLeftOut && stateWagesCents === 0) return true;
   return stateWagesCents !== null && stateWagesCents > 0 ? false : null;
 }
 
@@ -103,6 +107,7 @@ export function __runForm940FactsCoreTests(): { passed: number; failed: number }
   const odd = splitStatePayments([q(333, { date: "2027-04-20", cents: 101 }, { date: "2028-03-01", cents: 101 })], due, rate);
   ok(odd.paidOnTimeCents! + odd.paidLateCents! + odd.notPaidCents! === Math.round((333 * 370) / 400), "the parts add up to the tax");
   ok(excludedFromState(1) === false && excludedFromState(0) === null && excludedFromState(null) === null, "no state wages is a question, not an answer");
+  ok(excludedFromState(0, true) === true && excludedFromState(9, true) === false && excludedFromState(null, true) === null, "an officer left out all year is excluded");
   const good = { year: 2027, creditReduction: "0", otherDeposits: "0", checkedList: true };
   const c = checkFacts(good, "2028-01-05");
   ok(c.ok && c.facts.creditReductionMilliPct === 0 && c.facts.otherDepositsCents === 0, "zero typed is zero");

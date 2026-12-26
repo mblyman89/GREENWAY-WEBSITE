@@ -48,6 +48,8 @@ export type RunLineTaxColumns = {
   readonly oasdi_tips_cents: number;
   /** GW-151 (0400). The extra half of overtime, inside gross. W-2 box 12 code TT. */
   readonly overtime_premium_cents: number;
+  /** GW-101 (0409). An officer ESD does not cover: off the unemployment report and tax. */
+  readonly wa_suta_excluded: boolean;
 };
 
 export type ComputedRunLine = RunLineTaxColumns & {
@@ -140,6 +142,7 @@ export function computedRunLine(line: PayRunLine): LineResult {
     cash_tips_cents: t.cashTipsCents,
     oasdi_tips_cents: t.oasdiTipsCents,
     overtime_premium_cents: line.overtimePremiumCents ?? 0,
+    wa_suta_excluded: suta.officerNotCovered,
   };
   const parts =
     row.federal_income_tax_cents + row.oasdi_employee_cents + row.medicare_employee_cents + row.addl_medicare_employee_cents +

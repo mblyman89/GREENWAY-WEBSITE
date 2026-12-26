@@ -191,6 +191,8 @@ export type Form940Employee = {
    * because guessing `false` silently claims a credit that may not exist.
    */
   readonly excludedFromStateUnemploymentTax: boolean | null;
+  /** GW-101. An officer covered for part of the year only. The line 10 worksheet has to run. */
+  readonly partlyExcluded?: boolean;
 };
 
 /**
@@ -1047,7 +1049,7 @@ export function buildForm940(req: Form940Request): Form940Result {
     0,
   );
   const allExcluded = line7 > 0 && excludedWages === line7;
-  const someExcluded = excludedWages > 0 && excludedWages < line7;
+  const someExcluded = !allExcluded && (excludedWages > 0 || req.employees.some((e) => e.partlyExcluded === true));
 
   let line9 = 0;
   let line10 = 0;
@@ -1147,7 +1149,8 @@ export function buildForm940(req: Form940Request): Form940Result {
   const quarterly = req.quarterlyIsBaseRateOnly
     ? { ...givenQuarters, q4Cents: givenQuarters.q4Cents + line9 + line10 + line11 }
     : givenQuarters;
-  if (req.quarterlyIsBaseRateOnly && excludedWages > 0) {
+  // Only when the credit really fell short. When line 10 is blank nothing is owed above 0.6%.
+  if (req.quarterlyIsBaseRateOnly && (excludedWages > 0 || someExcluded) && line9 + line10 > 0) {
     notes.push(
       "Some pay is not covered by Washington, which is taxed at 6.0% in the quarter it was paid. " +
         "Lines 16a to 16c here use 0.6% and the rest is in the 4th quarter. Check lines 16a to 16c before filing.",

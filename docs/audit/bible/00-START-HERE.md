@@ -215,7 +215,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-098 | Card refunds have nowhere to go | [20](20-bank-and-cards.md) | FIXED 12/25 |
 | 🟠 | GW-099 | Paper checks cannot be matched to the bills they pay | [20](20-bank-and-cards.md) | FIXED (PR #2077); payments typed on the print-checks page are still dated by the day they were typed, and none exist yet |
 | 🟠 | GW-100 | The WA Cares exemption is ignored | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | FIXED IN CODE (GW-101 slice, 0409): ready for ESD's answer |
 | 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in |

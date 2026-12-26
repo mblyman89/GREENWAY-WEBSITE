@@ -444,6 +444,7 @@ export const TABLE_RULES: readonly TableRule[] = [
   { table: "job_last_runs", disposition: "KEEP", because: "When each scheduled job last ran (GW-116). It is about the server, not about the store's data." },
   { table: "lunch_choices", disposition: "KEEP", because: "Who asked to work through lunch, and when (GW-155). A signed labor-law record, not test activity." },
   { table: "payroll_tip_switch", disposition: "KEEP", because: "When you turned tip taxes on or off, and why (GW-154). A payroll decision record, like the rate notices." },
+  { table: "payroll_officer_coverage", disposition: "KEEP", because: "What ESD said about covering the officers, and from which payday (GW-101). A payroll decision record." },
   { table: "tax_record_files", disposition: "KEEP", because: "Your past tax returns (TAX-1), kept with the files in the private bucket. They are the real filed record, not test activity." },
   { table: "tax_record_figures", disposition: "KEEP", because: "The figures you typed from your past tax returns, used to judge the new books." },
   { table: "gl_entry_attachments", disposition: "KEEP", because: "Receipts and bills attached to ledger entries (GAPS-1 C) \u2014 tax records, kept with the files in the private bucket. The entry id is a plain id (no link), so after a wipe it simply shows as an id." },

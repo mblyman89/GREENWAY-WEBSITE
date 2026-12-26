@@ -312,7 +312,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`
-- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`
 
 **What happens.** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 
@@ -451,8 +451,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:642` · `employeeClaimsWaCaresExemption`
-- `src/lib/payroll/pay-run-core.ts:641` · `waCaresExemptionApprovalDocumentId`
+- `src/lib/payroll/pay-run-core.ts:644` · `employeeClaimsWaCaresExemption`
+- `src/lib/payroll/pay-run-core.ts:643` · `waCaresExemptionApprovalDocumentId`
 
 **What happens.** The pay run always passes 'no exemption', even if one is recorded on the employee.
 
@@ -474,7 +474,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-101: Corporate officers may not be covered by state unemployment, and there is no setting for it
 
-**Status:** OPEN
+**Status:** FIXED IN CODE (GW-101 slice, 0409): ready for ESD's answer
 
 **Anchors**
 
@@ -490,13 +490,13 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Fix**
 
 1. Add an officer flag and an 'elected coverage' setting with a document.
-2. If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages need checking first (UNVERIFIED).
+2. If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages were checked in the 2026 Form 940 instructions (line 10 worksheet).
 
 **Tests that must fail before the fix**
 
 - Officer without election: SUTA $0.00.
 
-**Owner does.** Ask ESD whether the company elected officer coverage.
+**Owner does.** Ask ESD whether the company elected officer coverage (status@esd.wa.gov or 855-829-9243). Record the answer on Payroll Rates before the 1/8/2027 payday. If it was not elected, give each officer the written notice.
 
 ---
 
@@ -659,7 +659,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -690,8 +690,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:601` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:234` · `loadWaQuarter`
 
 **What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 
@@ -741,7 +741,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`
 
 **What happens.** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 
@@ -765,7 +765,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:217` · `loadPayRun`
 - `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
 - `src/lib/payroll/timesheet-store.ts:380` · `computeTimesheetForPeriod`
 - `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`
@@ -858,7 +858,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-persist-core.ts:249` · `achEditRefusal`
+- `src/lib/payroll/pay-run-persist-core.ts:252` · `achEditRefusal`
 - `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`
 
 **What happens.** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
@@ -883,8 +883,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:601` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:234` · `loadWaQuarter`
 
 **What happens.** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 
@@ -992,7 +992,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-940-store.ts:136` · `loadForm940`
+- `src/lib/payroll/form-940-store.ts:138` · `loadForm940`
 - `src/app/admin/books/form-940/page.tsx`
 
 **What happens.** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.

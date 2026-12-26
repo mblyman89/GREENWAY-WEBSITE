@@ -261,6 +261,7 @@
     "pay_extra_lines",
     "pay_periods",
     "payee_contacts",
+    "payroll_officer_coverage",
     "payroll_rate_notices",
     "payroll_run_lines",
     "payroll_runs",

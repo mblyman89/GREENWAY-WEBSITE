@@ -265,6 +265,8 @@ export type PayRunEmployeeInput = {
   readonly inputNotes?: readonly string[];
   /** GW-100. The approval letter's row id when this person is exempt. */
   readonly waCaresExemptionDocumentId?: string | null;
+  /** GW-101. An officer ESD does not cover, so no state unemployment tax. */
+  readonly officerNotCovered?: boolean;
 };
 
 /** The company-wide facts every line in the run shares. */
@@ -648,6 +650,7 @@ export function computePayRunLine(args: {
     taxYear: payYear,
     oasdiWageBaseCents: context.oasdiWageBaseCents!,
     sutaWageBaseCents: context.sutaWageBaseCents!,
+    officerNotCovered: input.officerNotCovered === true,
   });
 
   // ── 4. Gross to net, in the only order the law permits ────────────────────

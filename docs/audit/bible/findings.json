@@ -1423,7 +1423,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Corporate officers may not be covered by state unemployment, and there is no setting for it",
-    "status": "OPEN",
+    "status": "FIXED IN CODE (GW-101 slice, 0409): ready for ESD's answer",
     "anchors": [
       "src/lib/payroll/payroll-withholding-core.ts#computeFutaForPeriod",
       "src/lib/payroll/pay-run-core.ts"
@@ -1433,12 +1433,12 @@
     "proof": "Both statutes opened 12/25. If the employer does not elect coverage it must tell the officers in writing. The 2025 Form 940 as filed has $0.00 on line 9 and nothing on line 10, so it left nobody out of state unemployment. That shows how it was filed, not that coverage was elected.",
     "fix": [
       "Add an officer flag and an 'elected coverage' setting with a document.",
-      "If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages need checking first (UNVERIFIED)."
+      "If not elected: no SUTA for officers. FUTA still applies, and the credit rules for uncovered wages were checked in the 2026 Form 940 instructions (line 10 worksheet)."
     ],
     "tests": [
       "Officer without election: SUTA $0.00."
     ],
-    "owner": "Ask ESD whether the company elected officer coverage."
+    "owner": "Ask ESD whether the company elected officer coverage (status@esd.wa.gov or 855-829-9243). Record the answer on Payroll Rates before the 1/8/2027 payday. If it was not elected, give each officer the written notice."
   },
   {
     "id": "GW-102",

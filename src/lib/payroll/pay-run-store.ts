@@ -95,6 +95,8 @@ import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
 import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
 import { loadYtdBeforePayDate } from "@/lib/payroll/ytd-store";
 import { emptyAccumulator } from "@/lib/payroll/ytd-core";
+import { leftOutOfUnemployment } from "@/lib/payroll/officer-coverage-core";
+import { loadOfficerCoverage } from "@/lib/payroll/officer-coverage-store";
 import type { WageOrder } from "@/lib/payroll/garnishment-core";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -282,7 +284,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad, tipLoad] = await Promise.all([
+  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad, tipLoad, officers] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(timesheet.sheets.map((s) => ({ id: s.employee.employeeId, name: s.employee.fullName })), period),
@@ -291,6 +293,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     loadTabFacts(employeeIds, payDateIso),
     loadExtraPay(periodId),
     loadRunTips(period, employeeIds),
+    loadOfficerCoverage(payDateIso),
   ]);
 
   /*
@@ -311,6 +314,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["staff tabs", tabLoad.readFailed],
     ["bonuses and holiday pay", extraLoad.readFailed],
     ["cash tips", tipLoad.readFailed],
+    ["ESD answer about the officers", officers.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -573,6 +577,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       inputRefusals,
       inputNotes,
       waCaresExemptionDocumentId: cares.kind === "exempt" ? cares.documentId : null,
+      officerNotCovered: leftOutOfUnemployment(officers.value, id),
     };
   });
 

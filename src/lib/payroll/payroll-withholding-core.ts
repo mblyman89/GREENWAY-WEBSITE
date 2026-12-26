@@ -1762,6 +1762,8 @@ export type WaSutaResult = {
   employerCents: number;
   /** Always zero: SUTA never comes out of an employee's check in Washington. */
   employeeCents: 0;
+  /** GW-101. True for an officer ESD does not cover (RCW 50.04.165). Goes on the pay line. */
+  officerNotCovered: boolean;
   notes: string[];
 };
 
@@ -1786,7 +1788,21 @@ export function computeWaSutaForPeriod(args: {
    * registry row `wa_suta_wage_base` (2027: $82,000). Defaults to 2026's.
    */
   wageBaseCents?: number;
+  /** GW-101. An officer the company did not elect to cover. No tax, so no rate is needed. */
+  officerNotCovered?: boolean;
 }): Computed<WaSutaResult> {
+  if (args.officerNotCovered === true) {
+    return {
+      ok: true,
+      value: {
+        sutaTaxableCents: 0,
+        employerCents: 0,
+        employeeCents: 0,
+        officerNotCovered: true,
+        notes: ["Officer not covered by state unemployment (RCW 50.04.165), so none is charged. Paid Leave, WA Cares and L&I still count this check."],
+      },
+    };
+  }
   const { ytd, periodWagesCents, combinedRateMilliPct, rateNoticeDocumentId } = args;
   const sutaBase = args.wageBaseCents ?? WA_SUTA_WAGE_BASE_2026_CENTS;
   assertWageBase("computeWaSutaForPeriod", sutaBase);
@@ -1844,6 +1860,7 @@ export function computeWaSutaForPeriod(args: {
       sutaTaxableCents: band.taxableThisPeriodCents,
       employerCents: employer,
       employeeCents: 0,
+      officerNotCovered: false,
       notes,
     },
   };
@@ -2148,6 +2165,12 @@ export function computePaycheckTaxes(args: {
   oasdiWageBaseCents?: number;
   /** WA unemployment taxable wage base for that year. */
   sutaWageBaseCents?: number;
+  /**
+   * GW-101. An officer ESD does not cover. FUTA stays at 0.6%: the federal credit
+   * is worked out on the whole company's state wages, not person by person (26 USC
+   * 3302(b); Form 940 line 10 worksheet), so the yearly form decides if more is owed.
+   */
+  officerNotCovered?: boolean;
 }): PaycheckTaxes {
   const gross = args.grossWagesCents;
   /*
@@ -2211,6 +2234,7 @@ export function computePaycheckTaxes(args: {
     combinedRateMilliPct: args.stateUnemploymentRateMilliPct,
     rateNoticeDocumentId: args.sutaRateNoticeDocumentId,
     wageBaseCents: args.sutaWageBaseCents,
+    officerNotCovered: args.officerNotCovered,
   });
 
   const lni = computeLniForPeriod({

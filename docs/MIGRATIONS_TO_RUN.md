@@ -4665,4 +4665,16 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 
 **Verify:** the last result shows two rows, both `ok = true`.
 
+**Run live 12/26/2026 (Pacific).** 2 of 2 checks ok; 399 tables before, 400 after.
+
 **Rollback:** `supabase/rollbacks/0408_form_940_facts.rollback.sql` removes the table. Export it first.
+
+## GW-101 — 0409 — Are the officers covered by state unemployment
+
+**Why:** Washington leaves corporate officers out of state unemployment unless the company asked ESD to cover them all (RCW 50.04.165, 50.24.160). The books always charged the tax. This keeps ESD's answer and marks each paycheck that was left out. Until an answer is saved, nothing changes.
+
+1. Run `supabase/migrations/0409_officer_coverage.sql`.
+
+**Verify:** the last result shows three rows, all `ok = true`.
+
+**Rollback:** `supabase/rollbacks/0409_officer_coverage.rollback.sql`.

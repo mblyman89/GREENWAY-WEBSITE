@@ -13,9 +13,12 @@ import { RateNoticeForm } from "@/components/admin/payroll/RateNoticeForm";
 import { Badge, Card, CardHeader } from "@/components/admin/ui";
 import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { payDateReadiness } from "@/lib/payroll/net-pay-ui-core";
+import { officerCoverageOn } from "@/lib/payroll/officer-coverage-core";
+import { loadOfficerCard } from "@/lib/payroll/officer-coverage-store";
 import { NOTICE_AGENCIES, NOTICE_SPEC, currentNotices, isNoticeKey, noticeYears, showRate, splitInForce } from "@/lib/payroll/rate-notice-core";
 import { loadRateRegistry } from "@/lib/payroll/rate-notice-store";
 import { pacificDayKey, pacificToday } from "@/lib/reports/timezone";
+import { OfficerCoverageCard } from "./OfficerCoverageCard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Payroll rates | Greenway" };
@@ -38,6 +41,8 @@ export default async function PayrollRatesPage({ searchParams }: { searchParams?
     );
   }
 
+  const officers = await loadOfficerCard();
+  const officerCard = officers.ok ? officers.value : { rows: [], people: [], starts: [] };
   const current = currentNotices(loaded.notices);
   const { years, next } = noticeYears(today, current);
   const asked = Number((await searchParams)?.year);
@@ -105,6 +110,11 @@ export default async function PayrollRatesPage({ searchParams }: { searchParams?
           disabledReason={loaded.note}
         />
       ))}
+
+      <Card>
+        <CardHeader title="Are your officers covered by state unemployment?" subtitle="Only ESD can say. It changes one tax on the officers' own checks." />
+        <OfficerCoverageCard card={officerCard} problem={officers.ok ? null : `This could not be read, so nothing can be saved: ${officers.error}`} now={officerCoverageOn(officerCard.rows, officerCard.starts[0] ?? today)} today={today} />
+      </Card>
 
       <Card>
         <CardHeader title="Notices on file" subtitle="Nothing is ever overwritten. A correction is added on top and the old figure is kept." />
