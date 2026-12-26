@@ -18,6 +18,7 @@
 import type { HealthLevel } from "@/lib/compliance/compliance-health-core";
 import { EMPLOYEE_TAB_ACCOUNT } from "./sale-journal-core";
 import { tieStaffTabs } from "./staff-tab-journal-core";
+import type { UnreconciledAccount } from "./bank-reconcile-core";
 
 export type { HealthLevel };
 
@@ -82,6 +83,8 @@ export type BooksHealthFacts = {
   unmatchedBank: { role: string; count: number; oldest: string | null }[] | Unread;
   /** GW-074: finished days that handed money back with no refund entry. */
   refundDaysMissing: { days: string[]; totalCents: number } | Unread;
+  /** GW-039. Business accounts with a finished month and no signed-off statement. Practice months never count. */
+  unreconciled: UnreconciledAccount[] | Unread;
   refusedSales: { count: number; totalCents: number } | Unread;
   unbilledManifests: { count: number; examples: string[] } | Unread;
   /** ATM transfers out of the ATM account with no entry (draft or posted) yet. */
@@ -167,6 +170,7 @@ const LINK = {
   draftsPurchase: { label: "Waiting to Post → purchases", href: "/admin/books/drafts?kind=purchase" },
   draftsBank: { label: "Waiting to Post → bank", href: "/admin/books/drafts?kind=bank" },
   bank: { label: "Bank & Reconcile", href: "/admin/books/bank" },
+  bankReconcile: { label: "Bank → Reconcile", href: "/admin/books/bank?tab=reconcile" },
   bankDeposits: { label: "Bank → Cash deposits", href: "/admin/books/bank?tab=deposits" },
   bankCharges: { label: "Bank → Bank charges", href: "/admin/books/bank?tab=charges" },
   tb: { label: "Trial Balance", href: "/admin/books/trial-balance" },
@@ -514,6 +518,29 @@ function checkBank(f: BooksHealthFacts): BooksHealthCheck {
       "Charges and card purchases: Bank → Bank charges, pick the account and record them (each becomes a draft; approve it, then Auto-match again).",
     ],
     links: [LINK.draftsBank, LINK.bank, LINK.intercompany, LINK.bankDeposits, LINK.bankCharges],
+  };
+}
+
+function checkReconciled(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "bank_reconciled";
+  const title = "Every bank and card statement is reconciled";
+  const links = [LINK.bankReconcile, LINK.bank];
+  if (isUnread(f.unreconciled)) return unknownCheck(key, title, f.unreconciled, links);
+  const open = f.unreconciled;
+  if (open.length === 0) return { key, title, level: "ok", summary: "No finished month is waiting for a statement. The first one is December 31, 2026.", steps: [], links };
+  return {
+    key,
+    title,
+    level: open.some((a) => a.months.length > 2) ? "critical" : "warning",
+    summary: `${open.length} account${open.length === 1 ? " has" : "s have"} a finished month that nobody has compared with the statement. Until then the balance in the books is not proven.`,
+    details: open.map((a) => `${a.label}: ${shortList(a.months)}`),
+    steps: [
+      "Get the statements ready. Each one shows a closing date and a closing balance.",
+      "Open Bank, Reconcile. Pick the account and the closing date, and type the closing balance.",
+      "Give every bank line it lists an entry and match it, then compare again.",
+      "When it agrees to the penny, sign off. Start with the oldest month.",
+    ],
+    links,
   };
 }
 
@@ -927,6 +954,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkNegativeInventory(f),
     checkBooksVsShelf(f),
     checkBank(f),
+    checkReconciled(f),
     checkSales(f),
     checkRefunds(f),
     checkManifests(f),
@@ -970,7 +998,7 @@ export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly 
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
   { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
-  { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
+  { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched", "bank_reconciled"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },
   { title: "Opening balances", why: "Needs Sage's final numbers, and the entries above to be in.", keys: ["cutover", "cash_on_hand", "negative_inventory", "books_vs_shelf"] },
   { title: "Close the month", why: "Last, because a closed month refuses new entries.", keys: ["month_close"] },

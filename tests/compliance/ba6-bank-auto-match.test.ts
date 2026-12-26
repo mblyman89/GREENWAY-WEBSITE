@@ -136,8 +136,7 @@ describe("BA-6 wiring", () => {
   it("the core is pure", () => {
     expect(core).not.toMatch(/server-only|supabase|from "@\/lib\/supabase/);
   });
-  it("Books Health does not count a dispensed-cash line its settled day explains", () => {
-    expect(health).toContain("planAtmPairing(");
-    expect(health).toContain("explained.has(t.transaction_id)");
+  it("Books Health counts every line with no match, because an ATM day now matches both of its lines", () => {
+    expect(health).not.toMatch(/planAtmPairing\(|explained/);
   });
 });

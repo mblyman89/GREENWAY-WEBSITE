@@ -17,6 +17,7 @@ function green(): BooksHealthFacts {
     chartFlags: [{ code: "10200", name: "Bank — Operating", type: "asset", isContra: false, normalBalance: "debit" }],
     drafts: [],
     unmatchedBank: [],
+    unreconciled: [],
     refundDaysMissing: { days: [], totalCents: 0 },
     refusedSales: { count: 0, totalCents: 0 },
     unbilledManifests: { count: 0, examples: [] },
@@ -46,7 +47,7 @@ describe("BA-10 Books Health core", () => {
     expect(r.overall).toBe("ok");
     expect(r.criticalCount + r.warningCount + r.unknownCount).toBe(0);
     for (const c of r.checks) expect(c.steps).toEqual([]);
-    expect(r.checks.length).toBe(26); // BA-15 added 7, then GW-108 tax payments, GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
+    expect(r.checks.length).toBe(27); // GW-039 statements, BA-15 added 7, then GW-108 tax payments, GW-091 tabs, GW-069 CCRS, GW-109 reversed entries, GW-079 cash, GW-074 refunds
   });
 
   it("every check that is not green has numbered steps and at least one link to a books/admin screen", () => {
