@@ -25,6 +25,8 @@ export type LoadedTipReport = {
   names: Record<string, string>;
   registers: Record<string, string>;
   warnings: string[];
+  /** False when some drawer closes could not be read, so the totals are short. */
+  sessionsComplete: boolean;
 };
 
 function isMissingColumn(e: { code?: string | null; message?: string | null } | null | undefined): boolean {
@@ -126,7 +128,7 @@ export async function loadTipReport(from: string, to: string, onlyEmployeeId?: s
     const { data } = await admin.from("registers").select("id, name").in("id", regIds);
     for (const row of (data as { id: string; name: string }[] | null) ?? []) registers[row.id] = row.name;
   }
-  return { report, names, registers, warnings };
+  return { report, names, registers, warnings, sessionsComplete: res.verdict.complete };
 }
 
 /** The employee record linked to a back-office sign-in (employees.staff_id). */

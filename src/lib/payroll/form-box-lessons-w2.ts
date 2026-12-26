@@ -1070,8 +1070,8 @@ export const FORM_W2_BOX_LESSONS: readonly BoxLesson[] = [
       "Treating box 7 as extra wages to be added to box 1. The tips are already in box 1. Adding " +
       "them again inflates the employee's taxable income and produces a wrong personal return.",
     whatToDo:
-      "For Greenway this box is normally empty - a cannabis retailer's budtenders are paid wages, " +
-      "not tips. If it is ever not empty, confirm the same amount is inside box 1 and box 5 " +
+      "Greenway staff do get cash tips, and they are tracked at each drawer close. This box stays " +
+      "empty while the tip switch on the pay run screen is off. Once it is on and this box fills in, confirm the same amount is inside box 1 and box 5 " +
       "before the W-2 goes out.",
     examples: [
       {

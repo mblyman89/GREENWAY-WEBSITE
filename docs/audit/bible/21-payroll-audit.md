@@ -66,7 +66,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 | Setup for the first run | 9 of 9 without bank details, 9 of 9 without a W-2 name, 10 W-4s on file | `s7_emp`, `s7_counts` | **Finding** GW-104 |
 | Legal names reach the W-2 | Setup threw them away | code, live counts; `gw149-w2-names.test.ts` | **Fixed** GW-149 |
 | Owner's health premium | No screen to enter it | code, live counts, Notice 2008-1 | **Fixed** GW-150 |
-| 2026 W-2 boxes | Codes TT and TP and box 14b are missing | 2026 IRS instructions, code | **Finding** GW-151 |
+| 2026 W-2 boxes | Codes TT and TP are filled in from the pay runs. Box 14b is still missing | 2026 IRS instructions, code; `tip-switch.test.ts` | **Finding** GW-151 |
+| Cash tips | Counted, not taxed on the paycheck. A switch now does it, off by the owner's choice | 26 USC 6053(a), 3121(q); `tip-switch.test.ts` | **Fixed** GW-154 |
 | 2027 minimum wage | 4 of 8 hourly rates are below $17.73. The pay run now stops on them | `s7_pay` | **Finding** GW-104, GW-138 |
 | Hours approved before posting | Not asked | code | **Finding** GW-136 |
 | Every kind of wage order is taken | 2 of the kinds on the form were skipped | form list against engine list | **Finding** GW-139 |
@@ -310,7 +311,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`
-- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
 
 **What happens.** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 
@@ -449,8 +450,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-core.ts:635` · `employeeClaimsWaCaresExemption`
-- `src/lib/payroll/pay-run-core.ts:634` · `waCaresExemptionApprovalDocumentId`
+- `src/lib/payroll/pay-run-core.ts:642` · `employeeClaimsWaCaresExemption`
+- `src/lib/payroll/pay-run-core.ts:641` · `waCaresExemptionApprovalDocumentId`
 
 **What happens.** The pay run always passes 'no exemption', even if one is recorded on the employee.
 
@@ -500,7 +501,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-102: Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck
 
-**Status:** PARTLY FIXED (PR #2053, merged in #2054): tabs, bonuses and holiday pay done; tips and other deductions open
+**Status:** PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open
 
 **Anchors**
 
@@ -519,7 +520,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 2. Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer).
 3. Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check.
 4. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)).
-5. Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
+5. Done 12/25: cash tips can be taxed on the paycheck when the owner turns it on (GW-154).
+6. Still open: other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
 
 **Tests that must fail before the fix**
 
@@ -533,7 +535,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`
+- `src/lib/payroll/form-w2-core.ts:863` · `box4CeilingCentsFor`
 - `src/lib/payroll/ytd-core.ts`
 
 **What happens.** `box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.
@@ -648,7 +650,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
 - `src/lib/payroll/pay-run-salary-core.ts`
 
 **What happens.** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
@@ -679,8 +681,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
 
 **What happens.** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 
@@ -730,7 +732,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
 
 **What happens.** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 
@@ -754,7 +756,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`
+- `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`
 - `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`
 - `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`
 - `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`
@@ -847,7 +849,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`
+- `src/lib/payroll/pay-run-persist-core.ts:249` · `achEditRefusal`
 - `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`
 
 **What happens.** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
@@ -872,8 +874,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`
-- `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`
+- `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`
+- `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`
 
 **What happens.** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 
@@ -922,7 +924,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`
+- `src/lib/payroll/form-w2-store.ts:601` · `loadW2s`
 - `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`
 - `src/lib/payroll/form-w2-core.ts`
 
@@ -947,12 +949,12 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-151: The W-2 does not show overtime premium or cash tips in box 12
 
-**Status:** OPEN
+**Status:** PARTLY FIXED (with GW-154): codes TT and TP done; box 14b open
 
 **Anchors**
 
 - `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`
-- `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`
+- `src/lib/payroll/form-w2-store.ts:601` · `loadW2s`
 
 **What happens.** From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.
 
@@ -962,8 +964,9 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. Save the overtime premium and the cash tips with each pay run.
-2. Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3.
+1. Done 12/25: each pay run saves the overtime premium and any cash tips it taxed.
+2. Done 12/25: the W-2 shows TT for the overtime premium, and TP for tips taxed on the paycheck. Neither goes on the W-3.
+3. Still open: box 14b, the job code for tips. It matters only once tips are taxed. Cannabis tips do not count for the tip deduction today, so the code would be 000 (91 FR 19026, opened 12/25).
 
 **Tests that must fail before the fix**
 
@@ -980,7 +983,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-940-store.ts:163` · `loadForm940`
+- `src/lib/payroll/form-940-store.ts:164` · `loadForm940`
 - `src/app/admin/books/form-940/page.tsx`
 
 **What happens.** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
@@ -1028,6 +1031,39 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
+### 🟠 GW-154: Cash tips are tracked but never taxed on the paycheck, and staff have no monthly tip report to sign
+
+**Status:** FIXED, OFF BY OWNER'S CHOICE: the switch is built and starts off
+
+**Anchors**
+
+- `src/lib/payroll/tip-switch-core.ts:88` · `tipsForRun`
+- `src/lib/payroll/tip-switch-store.ts`
+- `src/app/admin/books/pay-run/TipSwitchCard.tsx`
+- `src/app/admin/staffing/tips/statement/page.tsx`
+
+**What happens.** The drawer count records every tip. None of it reached payroll, the 941, the W-2 or the state reports. Staff signed a paper saying they report tips on their own 1040.
+
+**Why it matters.** Federal law has staff report tips of $20 or more a month to the store in writing by the 10th of the next month (26 USC 6053(a)). The store then withholds tax and pays its own 7.65% (26 USC 3102(c), 3111). A signed paper does not change that. The IRS can bill the store its 7.65% later (26 USC 3121(q)), and can charge staff half of the unpaid tax as a penalty (26 USC 6652(b)).
+
+**Proof.** Read of the pay run, the forms and the law text 12/25.
+
+**Fix**
+
+1. Done: a switch on the Pay Run screen, with a start payday, a reason and a history. It starts off, and nothing changes while it is off.
+2. Done: when on, tips add to income tax, Social Security, Medicare and both unemployment taxes. They stay out of Paid Leave, WA Cares, gross pay and take-home pay.
+3. Done: when on, a pay run with a missing tip count stops. It never uses zero.
+4. Done: a monthly tip report on the Tip Tracker for each person to check and sign.
+
+**Tests that must fail before the fix**
+
+- $100 of tips takes $7.65 of Social Security and Medicare and leaves Paid Leave alone.
+- The 941 moves tips from line 5a to 5b and line 12 stays the same.
+
+**Owner does.** Keeping it off is your choice. Talk it over with your CPA. Handing out the monthly tip report for signing costs nothing and is the first thing the law asks for.
+
+---
+
 ### 🟡 GW-117: The Social Security wage limit defaults to 2026 when the year is not passed
 
 **Status:** FIXED (PR #2045)
@@ -1058,7 +1094,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/form-941-core.ts:284` · `fractionsOfCents`
+- `src/lib/payroll/form-941-core.ts:286` · `fractionsOfCents`
 - `src/lib/payroll/form-941-store.ts`
 
 **What happens.** The pay run withholds the extra 0.9% correctly. The 941 has no line 5d, so the amount looks like a rounding error too large to accept, and the return refuses.

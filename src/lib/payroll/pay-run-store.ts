@@ -89,6 +89,7 @@ import { rateOnDay } from "./pay-rate-core";
 import { belowMinimumWage, orderOnPayday } from "./pay-run-checks-core";
 import { priceExtraPay, type ExtraLine, type ExtraPay } from "./pay-run-extra-core";
 import { loadExtraPay } from "./pay-run-extra-store";
+import { loadRunTips } from "./tip-switch-store";
 import type { SickLeavePolicy } from "@/lib/payroll/sick-leave-core";
 import { salaryForPayday } from "@/lib/payroll/pay-run-salary-core";
 import { computeTimesheetForPeriod, loadPayPeriod, loadPayPeriods } from "@/lib/payroll/timesheet-store";
@@ -162,6 +163,8 @@ export type PayRunLoaded = {
   };
   /** GW-091. Staff tabs coming out of this payday, already inside each net pay. */
   readonly tabs: { readonly takenByEmployeeId: ReadonlyMap<string, readonly PayTab[]> };
+  /** GW-154. Whether cash tips are taxed on this payday. */
+  readonly tipsTaxed: boolean;
 };
 
 export type PayRunLoadResult = PayRunLoaded | PayRunStoreFailure;
@@ -279,7 +282,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
   const employeeIds = timesheet.sheets.map((s) => s.employee.employeeId);
 
   // ── 4. W-4s, pay frequencies, and court orders ───────────────────────────
-  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad] = await Promise.all([
+  const [w4s, frequencies, orders, waCares, sickLoad, tabLoad, extraLoad, tipLoad] = await Promise.all([
     loadCurrentW4s(employeeIds),
     loadPayFrequencies(employeeIds),
     loadActiveOrdersByEmployee(timesheet.sheets.map((s) => ({ id: s.employee.employeeId, name: s.employee.fullName })), period),
@@ -287,6 +290,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     loadSickFacts(employeeIds, period),
     loadTabFacts(employeeIds, payDateIso),
     loadExtraPay(periodId),
+    loadRunTips(period, employeeIds),
   ]);
 
   /*
@@ -306,6 +310,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     ["sick leave records", sickLoad.readFailed],
     ["staff tabs", tabLoad.readFailed],
     ["bonuses and holiday pay", extraLoad.readFailed],
+    ["cash tips", tipLoad.readFailed],
   ] as const) {
     if (why !== null) {
       return fail(
@@ -316,6 +321,10 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       );
     }
   }
+
+  const runTips = tipLoad.value!;
+  if (!runTips.tips.ok) return fail("READ_FAILED", runTips.tips.message, runTips.tips.whatToDo);
+  const tipsByEmployeeId = runTips.tips.byEmployeeId;
 
   const sickFacts = sickLoad.facts!;
   const paidByEmployeeId = new Map<string, SickPayForPerson>();
@@ -475,6 +484,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
      * Hours do not change, and somebody whose own pay could not be worked out
      * is still refused rather than paid the bonus alone.
      */
+    let overtimePremiumCents = hours?.overtimePremiumCents ?? 0;
     const extraLines = extraLoad.linesByEmployee.get(id) ?? [];
     if (extraLines.length > 0) {
       const extra = priceExtraPay({
@@ -489,8 +499,15 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       } else if (grossWagesCents !== null) {
         grossWagesCents += extra.value.cents;
         inputNotes.push(...extra.value.notes);
+        overtimePremiumCents += extra.value.overtimeCents;
         extraByEmployeeId.set(id, extra.value);
       }
+    }
+
+    // GW-154. Never in gross: the person already has the cash.
+    const cashTipsCents = tipsByEmployeeId.get(id) ?? 0;
+    if (cashTipsCents > 0) {
+      inputNotes.push(`Taxes include $${(cashTipsCents / 100).toFixed(2)} of cash tips already taken home, so take-home pay is lower than on wages alone.`);
     }
 
     statementByEmployeeId.set(
@@ -521,6 +538,8 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
       employeeId: id,
       employeeName: sheet.employee.fullName,
       grossWagesCents,
+      cashTipsCents,
+      overtimePremiumCents: sheet.employee.basis === "hourly" ? overtimePremiumCents : 0,
       hundredthHours: hours?.totalHundredthHours ?? null,
       // Carried through verbatim. The timesheet engine already explained itself
       // in Michael's language; rewording it here would produce two different
@@ -607,6 +626,7 @@ export async function loadPayRun(periodId: string): Promise<PayRunLoadResult> {
     sick: { paidByEmployeeId, statementByEmployeeId, workedHundredthHoursByEmployeeId, policy: sickFacts.policy },
     extra: { paidByEmployeeId: extraByEmployeeId, linesByEmployeeId: extraLoad.linesByEmployee, migrationApplied: extraLoad.migrationApplied },
     tabs: { takenByEmployeeId },
+    tipsTaxed: runTips.decision.on,
   };
 }
 

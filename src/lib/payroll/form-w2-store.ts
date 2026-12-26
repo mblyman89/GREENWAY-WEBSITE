@@ -101,6 +101,7 @@ import "server-only";
 import {
   buildW2,
   buildW3,
+  type Box12Entry,
   reconcileW3To941s,
   type Form941YearTotals,
   type ReconciliationResult,
@@ -175,7 +176,7 @@ const FILED_941_COLUMNS =
 
 /** Box 14's Washington figures live only on the pay lines. See §4. */
 const RUN_LINE_BOX_14_COLUMNS =
-  "run_id, employee_id, wa_pfml_employee_cents, wa_cares_employee_cents" as const;
+  "run_id, employee_id, wa_pfml_employee_cents, wa_cares_employee_cents, cash_tips_cents, oasdi_tips_cents, overtime_premium_cents" as const;
 
 type EmployeeRow = {
   readonly id: string;
@@ -231,6 +232,10 @@ type BoxFourteenRow = {
   readonly employee_id: string | null;
   readonly wa_pfml_employee_cents: number | string | null;
   readonly wa_cares_employee_cents: number | string | null;
+  readonly cash_tips_cents: number | string;
+  readonly oasdi_tips_cents: number | string;
+  /** Null = this line was saved before the extra half of overtime was kept. */
+  readonly overtime_premium_cents: number | string | null;
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -359,12 +364,28 @@ export type BoxFourteenTotals = {
   readonly caresEmployeeCents: number;
   /** Pay lines that predate 0199 and cannot state their own split. */
   readonly linesMissingWaDetail: number;
+  /** Cash tips taxed on the pay runs. Box 12 code TP, and box 7 up to the ceiling. */
+  readonly cashTipsCents: number;
+  readonly oasdiTipsCents: number;
+  /** The extra half of overtime. Box 12 code TT. */
+  readonly overtimePremiumCents: number;
 };
+
+/** GW-151, GW-154. Tips and the extra half of overtime, each only when there is some. */
+export function boxTwelveEntries(t: BoxFourteenTotals): readonly Box12Entry[] {
+  const out: Box12Entry[] = [];
+  if (t.cashTipsCents > 0) out.push({ code: "TP", amountCents: t.cashTipsCents });
+  if (t.overtimePremiumCents > 0) out.push({ code: "TT", amountCents: t.overtimePremiumCents });
+  return out;
+}
 
 const ZERO_BOX_14: BoxFourteenTotals = {
   pfmlEmployeeCents: 0,
   caresEmployeeCents: 0,
   linesMissingWaDetail: 0,
+  cashTipsCents: 0,
+  oasdiTipsCents: 0,
+  overtimePremiumCents: 0,
 };
 
 /**
@@ -734,6 +755,13 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
               `employee ${l.employee_id}`,
             ),
           linesMissingWaDetail: 0,
+          cashTipsCents: prior.cashTipsCents + requiredBigint(l.cash_tips_cents, "payroll_run_lines", "cash_tips_cents", `employee ${l.employee_id}`),
+          oasdiTipsCents: prior.oasdiTipsCents + requiredBigint(l.oasdi_tips_cents, "payroll_run_lines", "oasdi_tips_cents", `employee ${l.employee_id}`),
+          overtimePremiumCents:
+            prior.overtimePremiumCents +
+            (l.overtime_premium_cents === null
+              ? 0
+              : requiredBigint(l.overtime_premium_cents, "payroll_run_lines", "overtime_premium_cents", `employee ${l.employee_id}`)),
         });
       } catch (e) {
         return {
@@ -829,7 +857,9 @@ export async function loadW2s(taxYear: number): Promise<W2LoadResult> {
         // 0203 §7: Greenway operates no deferral, health-coverage or HSA
         // arrangement, so there is no table to read. An empty array is a
         // statement about the world, not a hole.
-        box12: [],
+        // Tips and overtime come from the pay lines (GW-151, GW-154).
+        box12: boxTwelveEntries(b14),
+        socialSecurityTipsCents: b14.oasdiTipsCents,
         box14: boxFourteenEntries(b14, premiums.get(e.id) ?? 0),
         // Box 13. All three are false because Greenway has no retirement plan,
         // no statutory employees and no third-party sick pay arrangement, and

@@ -1898,6 +1898,7 @@ export function w3Boxes(w3: W3Form): readonly FormBox[] {
     ["4", w3.box4Cents],
     ["5", w3.box5Cents],
     ["6", w3.box6Cents],
+    ...(w3.box7Cents > 0 ? ([["7", w3.box7Cents]] as const) : []),
     ["12a", w3.box12aCents],
     ["16", w3.box16Cents],
     ["17", w3.box17Cents],

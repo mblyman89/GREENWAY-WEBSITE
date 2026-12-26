@@ -606,6 +606,7 @@ describe("books-48: the check rows compare what they claim to compare", () => {
      * is supposed to be able to produce.
      */
     oasdiTaxableWagesCents: 1_000_000,
+    oasdiTipsCents: 0,
     medicareTaxableWagesCents: 1_000_000,
   };
 

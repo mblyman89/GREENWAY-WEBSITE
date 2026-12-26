@@ -225,6 +225,10 @@ export type PayRunEmployeeInput = {
   readonly grossWagesCents: number | null;
   /** Hours in HUNDREDTHS. Drives the L&I premium, which is per-hour, not percent. */
   readonly hundredthHours: number | null;
+  /** GW-102. Cash tips to tax with this check. Absent or zero while the tip switch is off. */
+  readonly cashTipsCents?: number;
+  /** The extra half paid for overtime, already inside gross. Goes to W-2 box 12 code TT. */
+  readonly overtimePremiumCents?: number;
   /** Why the timesheet could not produce hours. Empty when it did. */
   readonly timesheetRefusals: readonly string[];
 
@@ -399,6 +403,8 @@ export type PayRunLine = {
   readonly netPayCents: number | null;
   readonly grossWagesCents: number | null;
   readonly totalGarnishedCents: number;
+  /** Inside gross. Kept apart only for the W-2. */
+  readonly overtimePremiumCents?: number;
 };
 
 export type PayRunResult = {
@@ -615,6 +621,7 @@ export function computePayRunLine(args: {
     w4,
     payFrequency: input.payFrequency,
     grossWagesCents: input.grossWagesCents,
+    cashTipsCents: input.cashTipsCents ?? 0,
     // The REAL year-to-date. Passing ZERO_YTD here would mean the Social
     // Security wage base could never be reached, and a high earner would be
     // over-withheld all the way to December.
@@ -717,6 +724,7 @@ export function computePayRunLine(args: {
     engineNotes: breakdown.notes,
     netPayCents: breakdown.netPayCents,
     grossWagesCents: breakdown.grossWagesCents,
+    overtimePremiumCents: input.overtimePremiumCents ?? 0,
     totalGarnishedCents: breakdown.totalGarnishedCents,
   };
 }

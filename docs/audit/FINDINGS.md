@@ -296,7 +296,7 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-138 — The pay run never compared a wage with the minimum wage
-- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-checks-core.ts:27` · `belowMinimumWage`; `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Any hourly rate was accepted, even one below the Washington minimum. The first payday, 1/8/2027, includes 1/1 to 1/3, when the minimum rises from $17.13 to $17.73.
 - **Why it matters:** RCW 49.46.020 sets the minimum and RCW 49.46.090 makes the employer liable for the difference, plus the employee's legal fees. An agreement to work for less is no defence.
 - **Recommendation:** Each day worked is compared with the minimum in force on that day. One day below it stops that check, with the date and the rate needed.
@@ -1225,7 +1225,7 @@
 - **Status:** OPEN
 
 ### GW-100 — The WA Cares exemption is ignored
-- **Where:** `src/lib/payroll/pay-run-core.ts:635` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:634` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-core.ts:642` · `employeeClaimsWaCaresExemption`; `src/lib/payroll/pay-run-core.ts:641` · `waCaresExemptionApprovalDocumentId`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The pay run always passes 'no exemption', even if one is recorded on the employee.
 - **Why it matters:** 0.58% would be taken from someone the state has exempted, and must be paid back.
 - **Recommendation:** Read the exemption and its approval document from the employee record and pass them in. The engine already handles them.
@@ -1242,11 +1242,11 @@
 - **Where:** `src/lib/payroll/pay-run-core.ts:220` · `PayRunEmployeeInput`; `src/lib/payroll/pay-run-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Gross pay is worked hours times rate. There is no input for other earnings or deductions, and tips are not included in FICA or W-2 wages.
 - **Why it matters:** A December bonus or a tab paid by payroll would have to be handled outside the system, so it would be missing from W-2s.
-- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)). Still open: tips on the paycheck (staff must report them each month, IRS Pub. 15 section 6), other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
-- **Status:** PARTLY FIXED (PR #2053, merged in #2054): tabs, bonuses and holiday pay done; tips and other deductions open
+- **Recommendation:** Add typed earning and deduction lines (taxable or not, in overtime or not). Washington limits what may be deducted from wages. Keep a written authorization, signed BEFORE the deduction, for a lawful purpose and for the employee's benefit (WAC 296-126-028, opened 12/25; its example is goods bought from the employer). Done 12/25: staff tabs older than the set number of days come out of the paycheck by themselves, only with the written permission saved at the register, whole tabs only, never more than the check. Done 12/25: the owner adds a gift bonus, an earned bonus or holiday pay on the Pay Run (0397). Each joins gross once, so taxes, the books, the W-2, the pay statement and the state hours all see it. An earned bonus adds the extra overtime half (29 CFR 778.209(b), 778.110(b)). Done 12/25: cash tips can be taxed on the paycheck when the owner turns it on (GW-154). Still open: other voluntary deductions such as health insurance, and an earned bonus for longer than one pay period.
+- **Status:** PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open
 
 ### GW-103 — The W-2 Social Security check only works for 2026
-- **Where:** `src/lib/payroll/form-w2-core.ts:822` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-core.ts:863` · `box4CeilingCentsFor`; `src/lib/payroll/ytd-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** `box4CeilingCentsFor` returns null for any year except 2026, so the over-withholding check is skipped for 2027. The year-to-date code also defaults to the 2026 wage base.
 - **Why it matters:** The first W-2s this system makes will be for 2027, without that safety check.
 - **Recommendation:** Derive the limit from the rates registry for the year asked for. Remove the 2026 default in ytd-core. Make the year required.
@@ -1344,14 +1344,14 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-131 — L&I hours for a salaried person are not worked out until the owner picks a method
-- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/pay-run-salary-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** A salaried check has no hours from the time clock, so no L&I premium is worked out on it. The pay run says so on that person's line.
 - **Why it matters:** L&I is charged on hours. WAC 296-17-31021(2) lets an employer report a salaried person's actual hours or an assumed 160 hours a month, but the choice is the employer's and must be used the same way all year.
 - **Recommendation:** Record on the employee: not covered, actual hours, or 160 a month. Use it on the pay run and on the L&I quarterly report.
 - **Status:** OPEN
 
 ### GW-132 — The Washington quarterly return refuses any quarter with a part hour in it
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The return stops with a refusal when anybody's hours for the quarter are not a whole number. Real time punches almost never add up to a whole number.
 - **Why it matters:** The first real quarter (due 4/30/2027) could not be built on that screen.
 - **Recommendation:** Report each person's ESD hours rounded up to the next whole hour, the same as the upload file. Use the exact hours for the L&I premium until L&I's own rounding rule is confirmed on their form. Built 12/25: ESD hours are worked plus paid sick (WAC 192-310-040); L&I hours are worked only. Each person's quarter is rounded up once.
@@ -1372,14 +1372,14 @@
 - **Status:** OPEN
 
 ### GW-137 — A W-4 that could not be read stopped the headline but not the Post button
-- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** When somebody's W-4 record failed to load, the page warned, but the check was still worked out and could be posted.
 - **Why it matters:** The employer owes the federal tax it should have withheld. 26 CFR 31.3402(f)(2)-1 sets what to use when there is no valid W-4; a failed read is not that case.
 - **Recommendation:** An unreadable W-4 is a stop on that person's check, by name.
 - **Status:** FIXED (PR #2057)
 
 ### GW-140 — Hours are paid at today's rate, not the rate on the day worked
-- **Where:** `src/lib/payroll/pay-run-store.ts:212` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:215` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:379` · `computeTimesheetForPeriod`; `src/lib/payroll/pay-rate-core.ts:43` · `rateOnDay`; `src/lib/payroll/pay-rate-store.ts:70` · `saveRaise`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 - **Recommendation:** Payroll setup has a Raises section: a new rate and its first day. The old rate ends the day before and is kept (0398). Each hour is paid at the rate of its day. A shift over midnight is cut at midnight. Overtime in a week with two rates uses the weighted average. The minimum wage check and sick pay use the rate of that day. The pay statement prints each rate. A raise cannot start inside a payday already in the books. Approved hours it touches need approval again. The setup form saves the W-4 and pay record in one database step, and cannot change a rate that is on file. Pay statements are still worked out again from the punches. They stay the same because paid days cannot change, and a difference is called out on the page.
@@ -1400,14 +1400,14 @@
 - **Status:** FIXED (PR #2058)
 
 ### GW-144 — The bank file screen could change what a calculated paycheck comes to
-- **Where:** `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-persist-core.ts:249` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
 - **Why it matters:** The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.
 - **Recommendation:** The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there.
 - **Status:** FIXED (PR #2057)
 
 ### GW-145 — The Washington quarterly return charged WA Cares on people the state has exempted
-- **Where:** `src/lib/payroll/wa-quarterly-core.ts:591` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:231` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/wa-quarterly-core.ts:593` · `buildWaQuarter`; `src/lib/payroll/wa-quarterly-store.ts:232` · `loadWaQuarter`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** GW-100 fixed the paycheck and the upload file. The quarterly total still used everybody's wages.
 - **Why it matters:** The return would be higher than what was withheld, and the company would pay the difference. ESD's Employer Toolkit v26.1 (December 2026) page 19 leaves exempt employees out.
 - **Recommendation:** Use the WA Cares wages saved on each pay line, which are zero for an exempt person.
@@ -1421,21 +1421,21 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-150 — An owner's health premium had no screen, so it could not reach his W-2
-- **Where:** `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`; `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`; `src/lib/payroll/form-w2-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-store.ts:601` · `loadW2s`; `src/lib/payroll/w2-identity-core.ts:65` · `checkPremium`; `src/lib/payroll/form-w2-core.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The W-2 reads an owner's company-paid health premium, but nothing could enter it or say which employee is an owner. An owner with a premium and no payday that year got no W-2. The HSA note said company HSA money is never taxable, which is wrong for an owner of more than 2%.
 - **Why it matters:** A premium the company pays for an owner of more than 2% is pay in box 1, not in boxes 3 and 5. He can deduct it on his own return only if the company paid it and it is on the W-2 (IRS Notice 2008-1). Company HSA money for him is also part of his pay (IRS Notice 2005-8).
 - **Recommendation:** A card on Payroll setup marks the owner and saves the yearly premium, with where the figure came from. It refuses a premium he paid himself. A W-2 is made for an owner with a premium even without a payday.
 - **Status:** FIXED (PR #2059)
 
 ### GW-151 — The W-2 does not show overtime premium or cash tips in box 12
-- **Where:** `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`; `src/lib/payroll/form-w2-store.ts:580` · `loadW2s`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-w2-core.ts:147` · `BOX_12_CODE_SPECS`; `src/lib/payroll/form-w2-store.ts:601` · `loadW2s`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** From 2026 the W-2 has two new box 12 codes: TT for the extra half of time-and-a-half, and TP for cash tips. Tips also need a job code in box 14b, and the old box 14 is now 14a. This system leaves box 12 empty and has no such codes.
 - **Why it matters:** Employees use these figures to deduct overtime and tips on their own return (2026 IRS instructions for W-2 and W-3, codes TP and TT, box 14b).
-- **Recommendation:** Save the overtime premium and the cash tips with each pay run. Print codes TT and TP, and boxes 14a and 14b. Neither code goes on the W-3.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: each pay run saves the overtime premium and any cash tips it taxed. Done 12/25: the W-2 shows TT for the overtime premium, and TP for tips taxed on the paycheck. Neither goes on the W-3. Still open: box 14b, the job code for tips. It matters only once tips are taxed. Cannabis tips do not count for the tip deduction today, so the code would be 000 (91 FR 19026, opened 12/25).
+- **Status:** PARTLY FIXED (with GW-154): codes TT and TP done; box 14b open
 
 ### GW-152 — The yearly unemployment return (Form 940) can never be finished on screen
-- **Where:** `src/lib/payroll/form-940-store.ts:163` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-940-store.ts:164` · `loadForm940`; `src/app/admin/books/form-940/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Form 940 stops until it has the state unemployment tax paid on time and late, the state taxable wages, the state rate, the credit reduction rate, the weeks with an employee, and whether each person is covered by the state. The page asks for them, but no screen saves them. The page only passes in the deposits and the quarters.
 - **Why it matters:** The first return from this system is for 2027, due 1/31/2028. Without the state facts the 5.4% credit cannot be worked out, and the form stays unfinished.
 - **Recommendation:** Fill in what the books already know: the state rate, state taxable wages, state payments by date, and weeks with pay. Give the few remaining facts a place to be typed and saved for the year: credit reduction, last year's figures, and who is not covered.
@@ -1447,6 +1447,13 @@
 - **Why it matters:** The daily tax sheet must match line 12 exactly. Without it, a semiweekly depositor's return is not complete.
 - **Recommendation:** The store's share of the tax is now what line 12 leaves after the money withheld. That is allowed only up to one cent per person plus one. A bigger gap still refuses.
 - **Status:** FIXED (PR #2063)
+
+### GW-154 — Cash tips are tracked but never taxed on the paycheck, and staff have no monthly tip report to sign
+- **Where:** `src/lib/payroll/tip-switch-core.ts:88` · `tipsForRun`; `src/lib/payroll/tip-switch-store.ts`; `src/app/admin/books/pay-run/TipSwitchCard.tsx`; `src/app/admin/staffing/tips/statement/page.tsx`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The drawer count records every tip. None of it reached payroll, the 941, the W-2 or the state reports. Staff signed a paper saying they report tips on their own 1040.
+- **Why it matters:** Federal law has staff report tips of $20 or more a month to the store in writing by the 10th of the next month (26 USC 6053(a)). The store then withholds tax and pays its own 7.65% (26 USC 3102(c), 3111). A signed paper does not change that. The IRS can bill the store its 7.65% later (26 USC 3121(q)), and can charge staff half of the unpaid tax as a penalty (26 USC 6652(b)).
+- **Recommendation:** Done: a switch on the Pay Run screen, with a start payday, a reason and a history. It starts off, and nothing changes while it is off. Done: when on, tips add to income tax, Social Security, Medicare and both unemployment taxes. They stay out of Paid Leave, WA Cares, gross pay and take-home pay. Done: when on, a pay run with a missing tip count stops. It never uses zero. Done: a monthly tip report on the Tip Tracker for each person to check and sign.
+- **Status:** FIXED, OFF BY OWNER'S CHOICE: the switch is built and starts off
 <!-- AUDIT-2026-12:END -->
 
 ---
@@ -1913,7 +1920,7 @@
 - **Status:** OPEN
 
 ### GW-147 — Form 941 has no line for the extra Medicare tax on pay over $200,000
-- **Where:** `src/lib/payroll/form-941-core.ts:284` · `fractionsOfCents`; `src/lib/payroll/form-941-store.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/form-941-core.ts:286` · `fractionsOfCents`; `src/lib/payroll/form-941-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The pay run withholds the extra 0.9% correctly. The 941 has no line 5d, so the amount looks like a rounding error too large to accept, and the return refuses.
 - **Why it matters:** It refuses rather than files a wrong figure, so it is safe, but the return cannot be finished in that quarter.
 - **Recommendation:** Add line 5d: Medicare wages above $200,000 in the calendar year times 0.9%, and include it in 5e and in the line 7 comparison.

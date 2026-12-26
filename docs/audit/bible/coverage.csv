@@ -2939,7 +2939,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2938,6 Payroll,Calculation or rule file,form-940-core.ts,src/lib/payroll/form-940-core.ts,,Pass,Read through 12/25: yearly worksheet and deposit schedule,,2026-12-25
 2939,6 Payroll,Calculation or rule file,form-941-confirmation-core.ts,src/lib/payroll/form-941-confirmation-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2940,6 Payroll,Calculation or rule file,form-941-core.ts,src/lib/payroll/form-941-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-147,2026-12-25
-2941,6 Payroll,Calculation or rule file,form-941-schedule-b-core.ts,src/lib/payroll/form-941-schedule-b-core.ts,,Pass,Read through 12/25: daily tax and the match to line 12,,2026-12-25
+2941,6 Payroll,Calculation or rule file,form-941-schedule-b-core.ts,src/lib/payroll/form-941-schedule-b-core.ts,,Fixed,"Read through 12/25: refused over rounding, now matches line 12 on 200 made-up quarters",GW-153,2026-12-25
 2942,6 Payroll,Calculation or rule file,form-941-ui-core.ts,src/lib/payroll/form-941-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2943,6 Payroll,Calculation or rule file,form-box-core.ts,src/lib/payroll/form-box-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2944,6 Payroll,Calculation or rule file,form-box-teaching-core.ts,src/lib/payroll/form-box-teaching-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3033,14 +3033,14 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3032,6 Payroll,Screen,/admin/books/form-940,src/app/admin/books/form-940/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3033,6 Payroll,Screen,/admin/books/form-940/sheet,src/app/admin/books/form-940/sheet/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3034,6 Payroll,Screen,/admin/books/form-941,src/app/admin/books/form-941/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
-3035,6 Payroll,Screen,/admin/books/form-941/sheet,src/app/admin/books/form-941/sheet/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
+3035,6 Payroll,Screen,/admin/books/form-941/sheet,src/app/admin/books/form-941/sheet/page.tsx,,Fixed,Read through 12/25: Schedule B refusal and line 5b,GW-153,2026-12-25
 3036,6 Payroll,Screen,/admin/books/form-w2,src/app/admin/books/form-w2/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3037,6 Payroll,Screen,/admin/books/form-w2/sheet,src/app/admin/books/form-w2/sheet/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3038,6 Payroll,Screen,/admin/books/garnishments,src/app/admin/books/garnishments/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3039,6 Payroll,Screen,/admin/books/leave,src/app/admin/books/leave/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3040,6 Payroll,Screen,/admin/books/net-pay,src/app/admin/books/net-pay/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, fn:resolveAuthorities, getStaffSession, re. Not used on screen",,2026-12-24
 3041,6 Payroll,Screen,/admin/books/new-hire-report,src/app/admin/books/new-hire-report/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
-3042,6 Payroll,Screen,/admin/books/pay-run,src/app/admin/books/pay-run/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
+3042,6 Payroll,Screen,/admin/books/pay-run,src/app/admin/books/pay-run/page.tsx,,Fixed,Tip switch card added 12/25; it starts off,GW-154,2026-12-25
 3043,6 Payroll,Screen,/admin/books/payroll,src/app/admin/books/payroll/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3044,6 Payroll,Screen,/admin/books/payroll-payments,src/app/admin/books/payroll-payments/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3045,6 Payroll,Screen,/admin/books/payroll-rates,src/app/admin/books/payroll-rates/page.tsx,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
@@ -3091,9 +3091,9 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3090,6 Payroll,Screen,/admin/staffing/schedule,src/app/admin/staffing/schedule/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:staffin. Not used on screen",,2026-12-24
 3091,6 Payroll,Screen,/admin/staffing/sop-library,src/app/admin/staffing/sop-library/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:timeclo. Not used on screen",,2026-12-24
 3092,6 Payroll,Screen,/admin/staffing/sop-library/[slug],src/app/admin/staffing/sop-library/[slug]/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:timeclo. Not used on screen",,2026-12-24
-3093,6 Payroll,Screen,/admin/staffing/tips,src/app/admin/staffing/tips/page.tsx,,,"Who can open it was read: auth.getUser, can:(dynamic), can:staffing.manage, fn:requirePermission, fn:requireStaff, getStaffSession, requ. Not used on screen",,2026-12-24
+3093,6 Payroll,Screen,/admin/staffing/tips,src/app/admin/staffing/tips/page.tsx,,Fixed,Monthly tip report added 12/25,GW-154,2026-12-25
 3094,6 Payroll,Situation to test,"Employee passes the Social Security, unemployment and FUTA wage limits",/admin/books/ytd,,Finding,The check works for 2026 only,GW-103,2026-12-24
-3095,6 Payroll,Situation to test,"New hire, leaver, raise in mid-period, overtime, tips, sick pay, garnishment",/admin/books/pay-run,,Finding,Sick pay and tips are missing,GW-102,2026-12-24
+3095,6 Payroll,Situation to test,"New hire, leaver, raise in mid-period, overtime, tips, sick pay, garnishment",/admin/books/pay-run,,Finding,Tips done 12/25 (GW-154). Other deductions are still missing,GW-102,2026-12-25
 3096,6 Payroll,Situation to test,Pay run voided or corrected after payment,/admin/books/pay-run,,,Not checked,,
 3097,6 Payroll,Situation to test,Payday in a new quarter or year for work done in the old one,/admin/books/pay-run,,,Not checked,,
 3098,6 Payroll,Supporting code file,annual-compare-store.ts,src/lib/payroll/annual-compare-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3167,7 +3167,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3166,6 Payroll,Supporting code file,timesheet-mentor-gates.ts,src/lib/payroll/timesheet-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3167,6 Payroll,Supporting code file,timesheet-mentor.ts,src/lib/payroll/timesheet-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3168,6 Payroll,Supporting code file,timesheet-store.ts,src/lib/payroll/timesheet-store.ts,,Fixed,"Read through 12/25, calculations and reads followed; fixed in PR #2058",GW-148,2026-12-25
-3169,6 Payroll,Supporting code file,tips-store.ts,src/lib/staffing/tips-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3169,6 Payroll,Supporting code file,tips-store.ts,src/lib/staffing/tips-store.ts,,Fixed,Read through 12/25: now says when closes could not all be read,GW-154,2026-12-25
 3170,6 Payroll,Supporting code file,wa-compare-store.ts,src/lib/payroll/wa-compare-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3171,6 Payroll,Supporting code file,wa-quarterly-authorities.ts,src/lib/payroll/wa-quarterly-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3172,6 Payroll,Supporting code file,wa-quarterly-mentor-gates.ts,src/lib/payroll/wa-quarterly-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -5055,3 +5055,10 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 5054,10 Everything else,Supporting code file,writeback-after.ts,src/lib/ai/kb/writeback-after.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 5055,10 Everything else,Supporting code file,writeback.ts,src/lib/ai/kb/writeback.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 5056,10 Everything else,Supporting code file,zip.ts,src/lib/discovery/ccrs-extract/zip.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+5057,6 Payroll,Calculation or rule file,tip-switch-core.ts,src/lib/payroll/tip-switch-core.ts,,Fixed,"New 12/25, tested",GW-154,2026-12-25
+5058,6 Payroll,Supporting code file,tip-switch-store.ts,src/lib/payroll/tip-switch-store.ts,,Fixed,"New 12/25, tested",GW-154,2026-12-25
+5059,6 Payroll,Action (writes or changes),setTipSwitchAction,src/app/admin/books/pay-run/actions.ts,,Fixed,New 12/25. Books access is checked and the change is logged,GW-154,2026-12-25
+5060,6 Payroll,Screen,/admin/staffing/tips/statement,src/app/admin/staffing/tips/statement/page.tsx,,Fixed,New 12/25. Prints no Social Security number,GW-154,2026-12-25
+5061,7 Taxes and returns,Calculation or rule file,tax-records-core.ts,src/lib/accounting/tax-records-core.ts,,Pass,"New 12/25, tested",,2026-12-25
+5062,7 Taxes and returns,Supporting code file,tax-records-store.ts,src/lib/accounting/tax-records-store.ts,,Pass,"New 12/25, tested",,2026-12-25
+5063,7 Taxes and returns,Screen,/admin/books/tax-records,src/app/admin/books/tax-records/page.tsx,,Pass,"New 12/25. Owner only, private file storage",,2026-12-25

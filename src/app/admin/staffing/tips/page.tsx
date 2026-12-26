@@ -153,6 +153,9 @@ export default async function TipTrackerPage({
                   Download CSV
                 </Button>
               ) : null}
+              <Button href={`${HERE}/statement`} variant="neutral" size="sm">
+                Monthly tip report
+              </Button>
               <PrintButton />
             </div>
           </div>

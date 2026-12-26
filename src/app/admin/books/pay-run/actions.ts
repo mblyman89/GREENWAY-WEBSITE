@@ -22,6 +22,7 @@ import { requireBooksAccess } from "@/lib/accounting/books-access";
 import { recordAudit } from "@/lib/auth/audit";
 import { checkExtraEntry } from "@/lib/payroll/pay-run-extra-core";
 import { addExtraPay, takeBackExtraPay } from "@/lib/payroll/pay-run-extra-store";
+import { saveTipChoice } from "@/lib/payroll/tip-switch-store";
 import { postPayrollRun, type PayrollPostOutcome } from "@/lib/accounting/payroll-posting-service";
 
 export async function postPayrollAction(periodId: string): Promise<PayrollPostOutcome> {
@@ -91,4 +92,26 @@ export async function takeBackExtraPayAction(periodId: string, lineId: string, r
   }).catch(() => {});
   refreshPayScreens();
   return { ok: true, message: "Taken back. The paycheck below no longer includes it." };
+}
+
+/* GW-154. The switch for taxing cash tips. The rules are in tip-switch-core.ts. */
+export async function setTipSwitchAction(form: FormData): Promise<ExtraPayActionResult> {
+  const session = await requireBooksAccess();
+  const saved = await saveTipChoice({
+    taxTips: String(form.get("taxTips") ?? ""),
+    fromPayday: String(form.get("fromPayday") ?? ""),
+    reason: String(form.get("reason") ?? ""),
+    actorId: session.profile.id,
+    actorName: session.profile.full_name ?? session.email,
+  });
+  if (!saved.ok) return saved;
+  await recordAudit({
+    actorId: session.profile.id,
+    action: "payroll.tip_switch.set",
+    entityType: "payroll_tip_switch",
+    entityId: saved.fromPayday,
+    after: { taxTips: saved.taxTips, fromPayday: saved.fromPayday, reason: saved.reason },
+  }).catch(() => {});
+  refreshPayScreens();
+  return { ok: true, message: `Saved. Cash tips are ${saved.taxTips ? "taxed" : "not taxed"} starting with the ${saved.fromPayday} payday.` };
 }
