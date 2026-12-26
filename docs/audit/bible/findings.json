@@ -1477,18 +1477,24 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "The first payroll cannot run yet: setup data is missing",
-    "status": "OPEN",
+    "status": "PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in",
     "anchors": [
       "src/lib/payroll/pay-run-store.ts",
-      "src/lib/payroll/rate-notice-core.ts"
+      "src/lib/payroll/rate-notice-core.ts",
+      "src/lib/payroll/payday-ready-core.ts#paydayItems",
+      "src/lib/payroll/payday-ready-store.ts"
     ],
     "what": "Bank details, W-2 names, and the 2027 L&I, ESD and paid family leave rate notices are not entered.",
     "why": "Pay date is 1/8/2027.",
     "proof": "Live 12/24: 9 active employees, 9 missing bank details, 9 missing the W-2 legal name, 0 rate notices, 0 pay runs. Four of the eight hourly rates are below the 2027 minimum wage of $17.73.",
     "fix": [
-      "No fix to the engine: it refuses correctly. Show one 'ready for payday' checklist with these items and links."
+      "Done 12/25: the Pay Run screen opens with a checklist for the next payday. It says what is done, what stops the run and what can wait, and names each person.",
+      "No change to the pay run itself: it refuses correctly."
     ],
-    "tests": [],
+    "tests": [
+      "A rate that falls under the minimum on January 1 stops, and a dated raise clears it.",
+      "Anything that can't be read never shows as done."
+    ],
     "owner": "Before 1/8: enter bank details, type the legal names on Payroll setup (GW-149), upload the 2027 rate letters, raise four wages to at least $17.73 from 1/1."
   },
   {
