@@ -108,17 +108,22 @@ export type BooksHealthFacts = {
   /** Paydays from 2027-01-01 to today, and the ones with no pay run in the books. */
   payRuns: { nextPayday: string | null; missing: string[] } | Unread;
   payrollPayments: { late: PaymentDue[]; due: PaymentDue[] } | Unread;
+  /** GW-108. Months whose excise or DOR payment was due a while ago and is not in the books. */
+  salesTaxPayments: TaxPaymentMissing[] | Unread;
   /** Months still open well after they ended, oldest first. */
   openMonths: { books: string; month: string; drafts: number }[] | Unread;
 };
 
 export type DrawerRef = { id: string; day: string };
+export type TaxPaymentMissing = { form: "LIQ-1295" | "DOR return"; month: string; dueDate: string };
 export type PaymentDue = { label: string; forWhat: string; dueDate: string; cents: number; how: string };
 
 /** A month is due for closing this many days after it ends (late bank lines have settled by then). */
 export const CLOSE_AFTER_DAYS = 10;
 /** A closed drawer is normally reconciled the next morning. */
 export const DRAWER_RECONCILE_DAYS = 2;
+/** GW-108. Days after a tax is due before a payment with no entry is reported. */
+export const TAX_PAYMENT_GRACE_DAYS = 5;
 /** Missing payroll rates turn red this close to the payday they stop. */
 export const PAYDAY_SOON_DAYS = 7;
 
@@ -180,6 +185,7 @@ const LINK = {
   openingInventory: { label: "Opening inventory", href: "/admin/books/conversion#opening-inventory" },
   checklist: { label: "Sage cut-over checklist", href: "/admin/books/conversion#sage-checklist" },
   taxSettings: { label: "Settings → Tax", href: "/admin/settings/tax" },
+  excise: { label: "LIQ-1295 return", href: "/admin/reports/excise" },
   waTaxes: { label: "WA taxes", href: "/admin/books/wa-taxes" },
   regulatory: { label: "Regulatory Watch", href: "/admin/compliance/regulatory" },
   tills: { label: "Registers & Drawers", href: "/admin/registers" },
@@ -835,6 +841,55 @@ function checkPayrollPayments(f: BooksHealthFacts): BooksHealthCheck {
   };
 }
 
+/**
+ * GW-108. The months to look for: every payment due since the books began, so
+ * the month before the first one counts too (its tax was paid from this bank).
+ */
+export function taxPaymentsMissing(input: {
+  todayIso: string;
+  booksStart: string;
+  /** Source refs of the payment entries in the books, drafts included. */
+  refs: readonly string[];
+  liqDue: (month: string) => string;
+  dorDue: (month: string) => string;
+}): TaxPaymentMissing[] {
+  const have = (prefix: string, month: string) => input.refs.some((r) => r === `${prefix}:${month}` || r.startsWith(`${prefix}:${month}:`));
+  const out: TaxPaymentMissing[] = [];
+  let [y, m] = [Number(input.booksStart.slice(0, 4)), Number(input.booksStart.slice(5, 7)) - 1];
+  if (m === 0) [y, m] = [y - 1, 12];
+  for (;;) {
+    const month = `${y}-${String(m).padStart(2, "0")}`;
+    if (month >= input.todayIso.slice(0, 7)) return out;
+    for (const [form, prefix, dueDate] of [["LIQ-1295", "excise-remit", input.liqDue(month)], ["DOR return", "dor-remit", input.dorDue(month)]] as const) {
+      if (dueDate >= input.booksStart && daysBetween(dueDate, input.todayIso) > TAX_PAYMENT_GRACE_DAYS && !have(prefix, month)) out.push({ form, month, dueDate });
+    }
+    [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
+  }
+}
+
+function checkSalesTaxPayments(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "sales_tax_payments";
+  const title = "Excise and sales tax payments are in the books";
+  const links = [LINK.excise, LINK.waTaxes, LINK.drafts];
+  if (isUnread(f.salesTaxPayments)) return unknownCheck(key, title, f.salesTaxPayments, links);
+  const missing = f.salesTaxPayments;
+  if (missing.length === 0) return { key, title, level: "ok", summary: "Every excise and sales tax payment that was due has its entry.", steps: [], links };
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `${missing.length} tax payment${missing.length === 1 ? " has" : "s have"} no entry: ${shortList(missing.map((x) => `${x.form} ${x.month}`))}. Until each is entered, the books say you still owe that tax.`,
+    details: missing.slice(0, 6).map((x) => `${x.form} for ${x.month}, due ${x.dueDate}.`),
+    steps: [
+      "If one of these was never paid, pay it first at the agency.",
+      "LIQ-1295: open that month's return, set it to paid with the amount, the date and the check or confirmation number, and save. Saving drafts the entry.",
+      "DOR return: open WA taxes, pick the month, draft the B&O tax, then record the payment with its confirmation number.",
+      "Open Waiting to Post and approve the drafts.",
+    ],
+    links,
+  };
+}
+
 function checkMonthClose(f: BooksHealthFacts): BooksHealthCheck {
   const key = "month_close";
   const title = "Finished months are closed";
@@ -885,6 +940,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkPayrollRates(f),
     checkPayRuns(f),
     checkPayrollPayments(f),
+    checkSalesTaxPayments(f),
     checkMonthClose(f),
   ];
   // Worst first, keeping the order above within a level.
@@ -912,7 +968,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

@@ -243,7 +243,7 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 
 ### 🟠 GW-108: No tax payment has ever been booked, so the tax liability only grows
 
-**Status:** OPEN
+**Status:** FIXED (PR #2078): Books Health names every excise and DOR payment due more than 5 days ago with no entry
 
 **Anchors**
 
@@ -262,7 +262,7 @@ The last line is a remainder, not an explanation. Prove it after the refunds are
 1. No code change needed to use the doors. Enter the confirmation numbers and book them.
 2. Add a Books Health line: 'a filed return has no payment entry' after 5 days.
 
-**Owner does.** Enter the check number on the November LIQ-1295. Record the DOR payment when it clears.
+**Owner does.** Enter the check number on the November LIQ-1295. Record the October and November DOR payments on WA taxes.
 
 ---
 
