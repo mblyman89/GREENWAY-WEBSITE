@@ -57,7 +57,7 @@ M = [
     ("page open to admins", PAGE, '  const session = await requirePermission("finances.view");', '  const session = await requirePermission("settings.manage");'),
     ("admin sees rule forms", PAGE, '  const isOwner = can(session.profile.role, "ach.act");', '  const isOwner = can(session.profile.role, "finances.view");'),
     # --- cron ---
-    ("cron syncs every item", CRON, '.select("item_id, role, active").eq("role", "main")', '.select("item_id, role, active")'),
+    ("cron stops refreshing the business card (GW-048)", CRON, "for (const id of await businessItemIds())", "for (const id of [] as string[])"),
     ("failed read reads as all clear", CRON, "Nothing was checked, so this is NOT an all clear.", "Nothing new."),
     ("email every day", CRON, "dedupeKey: `ach-bank-watch:${report.findingsKey.slice(0, 24)}:${weekKeyOf(day)}`", "dedupeKey: `ach-bank-watch:${report.findingsKey.slice(0, 24)}:${day}`"),
     ("claim kept after a failed send", CRON, '      await db.from("compliance_reminder_log").delete().eq("dedupe_key", planned.dedupeKey);\n', ""),
