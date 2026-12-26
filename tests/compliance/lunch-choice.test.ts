@@ -25,7 +25,12 @@ describe("GW-155: working through lunch", () => {
     }
   });
   it("nothing that works out hours or pay reads the choices", () => {
-    for (const f of ["src/lib/payroll/timesheet-core.ts", "src/lib/payroll/pay-run-store.ts", "src/lib/payroll/pay-run-core.ts", "src/lib/staffing/store.ts"]) expect(src(f), f).not.toMatch(/lunch-choice/);
+    for (const f of ["src/lib/payroll/timesheet-core.ts", "src/lib/payroll/pay-run-store.ts", "src/lib/payroll/pay-run-core.ts"]) expect(src(f), f).not.toMatch(/lunch-choice/);
+    // GW-105: the time clock uses them only to decide whether to ask the meal question.
+    const clock = src("src/lib/staffing/store.ts");
+    expect(clock.match(/^import .*lunch-choice.*$/gm)).toEqual(['import { readMealWatch } from "@/lib/staffing/lunch-choice-store";']);
+    expect(clock).toMatch(/\{ clock_out_at: nowISO, minutes, \.\.\.\(ask \? \{ meal_answer: meal \} : \{\}\) \}/);
+    expect(clock).not.toMatch(/minutes\s*=[^;]*(watch|ask|meal)/);
   });
   it("the form says the rest breaks stay and the person can change their mind", () => {
     const text = LUNCH_REQUEST_LINES.join(" ");
