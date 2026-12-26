@@ -283,7 +283,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 ### 🟠 GW-099: Paper checks cannot be matched to the bills they pay
 
-**Status:** OPEN
+**Status:** FIXED (PR #2077); payments typed on the print-checks page are still dated by the day they were typed, and none exist yet
 
 **Anchors**
 
@@ -307,7 +307,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 - One check pays two bills: both closed, payables down by the check.
 - A check typed 1/3 with date 12/30 posts in December.
 
-**Owner does.** Export the Sage check register for 11/1 to 12/31 before closing Sage.
+**Owner does.** Open Vendor payments, file the suggested checks, then pick the bills for the rest. Approve the drafts.
 
 ---
 
@@ -344,8 +344,8 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 **Anchors**
 
-- `src/lib/accounting/bank-expense-service.ts:172` · `recordBankExpenseLines`
-- `src/lib/accounting/bank-expense-service.ts:434` · `alreadyExplained`
+- `src/lib/accounting/bank-expense-service.ts:173` · `recordBankExpenseLines`
+- `src/lib/accounting/bank-expense-service.ts:435` · `alreadyExplained`
 
 **What happens.** Not a code fault: a worklist, so nothing is forgotten when the doors open.
 

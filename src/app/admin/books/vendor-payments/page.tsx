@@ -10,20 +10,22 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { formatCents } from "@/lib/accounting/cutover-core";
 import { booksStartDay } from "@/lib/accounting/books-start";
 import { listVendorPaymentsForBooks } from "@/lib/accounting/vendor-payment-service";
+import { readVendorChecks } from "@/lib/accounting/vendor-check-service";
 import { draftVendorPaymentAction } from "./actions";
+import { ChecksSection } from "./checks-section";
 
 export const dynamic = "force-dynamic";
 
 const btn = "rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-white hover:bg-white/10";
 
-export default async function BooksVendorPaymentsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function BooksVendorPaymentsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; check?: string }> }) {
   await requireBooksAccess();
   const sp = await searchParams;
   if (!isSupabaseServiceConfigured) {
     return <div className="p-6 text-sm text-white/50">Supabase isn&apos;t configured, so the books are unavailable.</div>;
   }
   const booksStart = await booksStartDay();
-  const rows = await listVendorPaymentsForBooks();
+  const [rows, board] = await Promise.all([listVendorPaymentsForBooks(), readVendorChecks()]);
 
   return (
     <div className="space-y-6">
@@ -37,6 +39,8 @@ export default async function BooksVendorPaymentsPage({ searchParams }: { search
       </div>
       {sp.ok ? <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-4 py-2 text-xs font-bold text-emerald-200">{sp.ok}</div> : null}
       {sp.error ? <div className="rounded-xl border border-[var(--admin-orange)]/45 bg-[var(--admin-orange)]/[0.08] px-4 py-2 text-xs font-bold text-white/85">{sp.error}</div> : null}
+      <ChecksSection board={board} picked={sp.check ?? null} />
+      <h2 className="text-base font-semibold text-white">Payments made in this system</h2>
       {rows.length === 0 ? <p className="text-sm text-white/50">No manifest payments recorded since {booksStart}.</p> : (
         <table className="w-full text-left text-xs text-white/75">
           <thead className="text-white/45"><tr><th className="py-1">Paid</th><th>Vendor</th><th>Manifest</th><th>Method</th><th>Amount</th><th>Bill</th><th></th></tr></thead>

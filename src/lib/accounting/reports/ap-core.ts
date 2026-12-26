@@ -8,6 +8,7 @@
  *   manifest:<n>        the vendor bill (the accepted manifest IS the invoice)
  *   vendor-pay:<id>     a payment; its memo names the manifest it pays, so it
  *                       is applied to that bill ("… — <vendor> manifest <n>")
+ *   check-paid:<id>     a paper check; each line names the bill it pays
  *   freight:<…>         a freight bill owed to a carrier
  *   anything else       kept as its own line under "Other", so the total ties
  *
@@ -17,6 +18,8 @@
  *
  * Pure. Integer cents. Read-only.
  */
+
+import { billKeyFromLine } from "@/lib/accounting/vendor-check-core";
 
 export const AP_ACCOUNT = "30000";
 
@@ -75,6 +78,9 @@ const BILL_MEMO = /^Bill\s+—\s+(.+?)\s+—\s+invoice\s+(.+)$/;
 const PAY_MEMO = /^Vendor payment\s*(?:\([^)]*\))?\s+—\s+(.+?)\s+manifest\s+(\S+)\s*$/;
 const FREIGHT_OWED = /^Owed to\s+(.+?)\.?$/;
 
+const OPENING_KEY = "opening-balance:greenway";
+const BEFORE_BOOKS = "Bills from before these books";
+
 /** Which document a line belongs to, and what it tells us about the vendor. */
 export function classifyApLine(l: ApLine): { key: string; kind: ApDocKind; vendor: string | null; ref: string } {
   const ref = (l.source_ref ?? "").trim();
@@ -89,6 +95,13 @@ export function classifyApLine(l: ApLine): { key: string; kind: ApDocKind; vendo
     if (m) return { key: `manifest:${m[2]}`, kind: "payment", vendor: m[1].trim(), ref: m[2] };
     return { key: ref, kind: "payment", vendor: null, ref: "" };
   }
+  const paid = billKeyFromLine(l.description);
+  if (paid) {
+    // Bills from before these books are one figure inside the opening balance.
+    if (paid.startsWith("sage:")) return { key: OPENING_KEY, kind: "payment", vendor: BEFORE_BOOKS, ref: "" };
+    return { key: paid, kind: "payment", vendor: null, ref: paid.replace(/^manifest:/, "") };
+  }
+  if (ref === OPENING_KEY) return { key: ref, kind: "other", vendor: BEFORE_BOOKS, ref: "Opening balance" };
   if (ref.startsWith("freight:")) {
     const m = FREIGHT_OWED.exec((l.description ?? "").trim());
     const parts = ref.split(":");
@@ -132,6 +145,10 @@ export function buildOpenBills(lines: readonly ApLine[], asOf: string): ApReport
       if (c.kind === "payment" && (!d.lastPay || l.journal_date > d.lastPay)) d.lastPay = l.journal_date;
     }
   }
+
+  // A practice-month bill paid later is owed inside the opening balance, not a credit.
+  const opening = docs.get(OPENING_KEY);
+  if (opening) for (const [k, d] of docs) if (d.kind === "payment" && d.billed === 0 && k.startsWith("manifest:")) { opening.paid += d.paid; docs.delete(k); }
 
   const out: ApDoc[] = [];
   for (const d of docs.values()) {

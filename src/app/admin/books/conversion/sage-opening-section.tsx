@@ -5,6 +5,7 @@
  */
 import { formatCents, BOOKS_OPENING_DATE } from "@/lib/accounting/cutover-core";
 import { mapTies, type SageQuestion } from "@/lib/accounting/sage-opening-map-core";
+import type { SagePaidView } from "@/lib/accounting/vendor-check-service";
 import type { SageOpeningView } from "@/lib/accounting/sage-opening-map";
 import { stageOpeningRowAction } from "./actions";
 
@@ -27,7 +28,7 @@ function Left({ title, rows }: { title: string; rows: readonly SageQuestion[] })
   );
 }
 
-export function SageOpeningSection({ view, entity, staged, locked }: { view: SageOpeningView; entity: string; staged: Readonly<Record<string, number>>; locked: boolean }) {
+export function SageOpeningSection({ view, paid, entity, staged, locked }: { view: SageOpeningView; paid: SagePaidView | { error: string } | null; entity: string; staged: Readonly<Record<string, number>>; locked: boolean }) {
   return (
     <section id="sage-opening" className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
       <h2 className="text-base font-semibold text-white">Opening balances from Sage, one account at a time</h2>
@@ -59,6 +60,21 @@ export function SageOpeningSection({ view, entity, staged, locked }: { view: Sag
                       Sage&apos;s Aged Payables lists {formatCents(view.unpaidBillsCents)} of unpaid bills, {formatCents(Math.abs(view.unpaidBillsCents + t.sageCents))} away from the account.
                     </p>
                   )}
+                  {t.code === "30000" && paid && ("error" in paid ? (
+                    <p className="text-sm text-[var(--admin-orange)]">The bank&apos;s checks could not be compared: {paid.error}</p>
+                  ) : paid.listed > 0 && (
+                    <div className="space-y-1 text-sm text-white/75">
+                      <p>
+                        The bank paid a check for exactly the amount of {paid.paidCount} of those {paid.listed} bills, {formatCents(paid.paidCents)} in all. They look paid but never marked paid in Sage. That leaves {paid.open.length} {paid.open.length === 1 ? "bill" : "bills"}, {formatCents(paid.openCents)}, that may still be owed.
+                      </p>
+                      <details>
+                        <summary className="cursor-pointer">The {paid.open.length} without a check</summary>
+                        <ul className="mt-1 space-y-0.5">
+                          {paid.open.map((b) => <li key={b.key}>{b.vendor}, invoice {b.ref}: <span className="font-mono">{formatCents(b.openCents)}</span></li>)}
+                        </ul>
+                      </details>
+                    </div>
+                  ))}
                   {t.warnings.map((w) => <p key={w} className="text-sm text-[var(--admin-orange)]">{w}</p>)}
                   <details className="text-sm text-white/55">
                     <summary className="cursor-pointer">{t.lines.length} Sage {t.lines.length === 1 ? "account" : "accounts"}</summary>

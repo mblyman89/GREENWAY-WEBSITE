@@ -15,6 +15,7 @@
  * Every report states its tie-out. Pure. Integer cents. Read-only.
  */
 
+import { CHECK_REF_PREFIX, checkFromMemo } from "@/lib/accounting/vendor-check-core";
 import { AP_ACCOUNT, classifyApLine, type ApLine } from "./ap-core";
 import { centsToCsv } from "./pl-columns-core";
 
@@ -315,6 +316,8 @@ export function payeeFor(j: Journal, debits: HistLine[]): { payee: string; metho
   const memo = j.memo.trim();
   const m = PAY_MEMO.exec(memo);
   if (m) return { payee: m[2].trim(), method: METHOD_TEXT[m[1].trim().toLowerCase()] ?? m[1].trim() };
+  const check = checkFromMemo(memo);
+  if (check) return { payee: check.vendor, method: `Check #${check.number}` };
   const feed = BANK_FEED_MEMO.exec(memo);
   if (feed) return { payee: feed[1].trim(), method: "Bank feed" };
   if (j.ref.startsWith("card-payment:")) return { payee: "Shop credit card", method: "Bank transfer" };
@@ -347,7 +350,7 @@ export function buildPaymentHistory(lines: readonly HistLine[], from: string, to
         ? "cleared"
         : out.account_code === "10100" || out.account_code === "10110"
           ? "cash"
-          : baseMethod === "Bank feed" || j.ref.startsWith("card-payment:")
+          : baseMethod === "Bank feed" || j.ref.startsWith("card-payment:") || j.ref.startsWith(CHECK_REF_PREFIX)
             ? "bank_feed"
             : "waiting";
       rows.push({
