@@ -15,7 +15,7 @@ manifest accepted ─► postManifestVendorBill ─┬─ `manifest:<number>#rec
                                              └─ `manifest:<no>` bill    Dr 20800 (+ freight 60800, discounts 60900)   Cr 30000 Payable
 sale              ─► `order:<id>#cogs`                                  Dr 60xxx                 Cr 20xxx
 restocked refund  ─► `refunds:<day>#cogs`                               Dr 20xxx                 Cr 60xxx     (button only, GW-074)
-count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60810 Shrink & Destruction
+count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/2027   Dr 60810   Cr 20xxx     (draft each morning, GW-078)
 ```
 
 - Cost comes from the lot's `unit_cost_minor_units`, set at receiving from the state's manifest.
@@ -163,7 +163,7 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 ### 🟠 GW-078: Inventory corrections never reach the ledger
 
-**Status:** OPEN
+**Status:** FIXED. From 1/1/2027 each morning's job drafts one entry per finished day for shrink, damage, theft, destruction and count corrections: 60810 against the lot's inventory account. Paid samples and vendor returns are named and left out. 2026 is not backfilled.
 
 **Anchors**
 
@@ -217,12 +217,12 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 ### 🟠 GW-094: The system adds units to sell more than the shelf count
 
-**Status:** OPEN
+**Status:** FIXED. A product sold past its lot is proposed for a count (Audits, Exceptions) until it is counted, its added cost comes back out of cost of goods from 1/1/2027, and Counts lists the added units by vendor.
 
 **Anchors**
 
-- `src/lib/accounting/sale-posting-service.ts:674` · `AUTO_TOP_UP_NOTE`
-- `src/lib/accounting/sale-posting-service.ts:677` · `findTopUpLot`
+- `src/lib/accounting/sale-posting-service.ts:45` · `AUTO_TOP_UP_NOTE`
+- `src/lib/accounting/sale-posting-service.ts:678` · `findTopUpLot`
 
 **What happens.** When a sale is larger than the lot's count, the system adds the missing units so that the sale can go through (owner decision D261). Each top-up is inventory nobody received.
 
@@ -242,7 +242,7 @@ count, shrink, damage, destroy ─► NO ENTRY TODAY (GW-078). Account ready: 60
 
 - Sale of 2 from a lot of 1 completes and creates one open count task.
 
-**Owner does.** Accepted as an operating choice. The follow-up count is what is missing.
+**Owner does.** Look at the vendor list on Counts now and then. A vendor near the top again and again is being received short.
 
 ---
 

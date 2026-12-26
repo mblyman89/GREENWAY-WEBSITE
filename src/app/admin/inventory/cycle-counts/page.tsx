@@ -67,11 +67,14 @@ import {
 } from "@/lib/inventory/audit-hub-store";
 import { LABELS } from "@/lib/inventory/inventory-audit-post-core";
 import { listCycleCounts } from "@/lib/inventory/cycle-counts";
+import { topUpsByVendor } from "@/lib/accounting/inventory-corrections-core";
+import { readOpenTopUps } from "@/lib/accounting/inventory-corrections-service";
 import { loadOversoldReport } from "@/lib/inventory/oversold-report-store";
 import { formatDateTime } from "@/lib/pos/format";
 
 export const dynamic = "force-dynamic";
 
+const ADDED_DAYS = 30;
 const CARD = "rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5";
 const H2 = "mb-4 text-sm font-black uppercase tracking-[0.14em] text-[var(--admin-text)]";
 
@@ -87,7 +90,7 @@ export default async function CycleCountsPage({
   await requirePermission("inventory.count");
   const sp = await searchParams;
 
-  const [queue, legacy, oversold] = await Promise.all([
+  const [queue, legacy, oversold, added] = await Promise.all([
     listAuditSessions({ statuses: COUNT_QUEUE_STATUSES, limit: 50 }),
     // The old sessions, for history only. Read with the same helper as before;
     // nothing here can apply, cancel or edit them.
@@ -95,6 +98,11 @@ export default async function CycleCountsPage({
     // SLICE 15 — products the register sold past their tracked count. Read
     // only; this section reports, it never adjusts.
     loadOversoldReport({ limit: 200 }),
+    // GW-094: a failed read is shown, never turned into "none".
+    readOpenTopUps(new Date(Date.now() - ADDED_DAYS * 86_400_000).toISOString()).then(
+      (rows) => ({ rows: topUpsByVendor(rows), error: null }),
+      (e: unknown) => ({ rows: [], error: e instanceof Error ? e.message : "unknown error" }),
+    ),
   ]);
 
   const jobs = queue.ok ? queue.data : [];
@@ -226,6 +234,48 @@ export default async function CycleCountsPage({
             Nothing on this list can be corrected from here. Fixing a count is still a count: plan it on the Inventory
             Auditing screen so it is recorded blind and approved like every other adjustment.
           </p>
+        </section>
+      ) : null}
+
+      {/* GW-094: the same vendor again and again means a receiving mistake. */}
+      {added.error ? (
+        <div className="rounded-xl border border-[var(--admin-danger)]/30 bg-[var(--admin-danger)]/[0.06] px-4 py-3 text-sm text-[var(--admin-danger)]">
+          The units added for sales could not be read: {added.error}
+        </div>
+      ) : added.rows.length > 0 ? (
+        <section className={CARD}>
+          <h2 className={H2}>Units added so a sale could go through</h2>
+          <p className="mb-3 text-xs text-[var(--admin-text-muted)]">
+            In the last {ADDED_DAYS} days the register sold more than these vendors&apos; lots held, so the system added
+            the difference. A vendor near the top again and again usually means its deliveries are being counted short
+            when they arrive. Counting the product clears it.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-[var(--admin-text)]">
+              <thead>
+                <tr className="text-left text-xs text-[var(--admin-text-muted)]">
+                  <th scope="col" className="py-1 pr-3 font-medium">Vendor</th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium">Units</th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium">Products</th>
+                  <th scope="col" className="py-1 text-right font-medium">Sales</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {added.rows.slice(0, 15).map((v) => (
+                  <tr key={v.vendor}>
+                    <td className="py-1.5 pr-3">{v.vendor}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{v.units}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{v.products}</td>
+                    <td className="py-1.5 text-right tabular-nums">{v.times}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {added.rows.length > 15 ? <p className="mt-2 text-xs text-[var(--admin-text-faint)]">And {added.rows.length - 15} more vendors with fewer units.</p> : null}
+          <Link href="/admin/inventory/audits/new?gen=exceptions" className="mt-3 inline-block text-sm font-semibold text-[var(--admin-accent)] hover:underline">
+            Plan a count of the products still on the shelf
+          </Link>
         </section>
       ) : null}
 

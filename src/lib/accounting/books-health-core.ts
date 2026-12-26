@@ -83,6 +83,8 @@ export type BooksHealthFacts = {
   unmatchedBank: { role: string; count: number; oldest: string | null }[] | Unread;
   /** GW-074: finished days that handed money back with no refund entry. */
   refundDaysMissing: { days: string[]; totalCents: number } | Unread;
+  /** GW-078: finished 2027 days with an inventory correction and no entry. */
+  correctionDaysMissing: string[] | Unread;
   /** GW-039. Business accounts with a finished month and no signed-off statement. Practice months never count. */
   unreconciled: UnreconciledAccount[] | Unread;
   refusedSales: { count: number; totalCents: number } | Unread;
@@ -563,6 +565,30 @@ function checkRefunds(f: BooksHealthFacts): BooksHealthCheck {
   };
 }
 
+function checkCorrections(f: BooksHealthFacts): BooksHealthCheck {
+  const key = "inventory_corrections";
+  const title = "Every inventory correction is in the books";
+  const links = [LINK.drafts];
+  if (isUnread(f.correctionDaysMissing)) return unknownCheck(key, title, f.correctionDaysMissing, links);
+  const days = f.correctionDaysMissing;
+  if (days.length === 0) {
+    const summary = f.todayIso < "2027-01-02" ? "Starts 1/1/2027. Corrections before then are inside the opening inventory." : "Every finished day with shrink, damage or a count correction has its entry.";
+    return { key, title, level: "ok", summary, steps: [], links };
+  }
+  return {
+    key,
+    title,
+    level: "warning",
+    summary: `${days.length} day${days.length === 1 ? " has" : "s have"} inventory corrections with no entry: ${days.slice(0, 5).join(", ")}${days.length > 5 ? " and more" : ""}. Inventory is off by that much, and shrink is missing from cost of goods.`,
+    steps: [
+      "Nothing to do on the first morning: the daily job drafts these by itself.",
+      "Still here the next day? A corrected lot has no cost or no category. Open the lot, fill it in, and the next morning's job drafts the day.",
+      "Then approve the draft on Waiting to Post.",
+    ],
+    links,
+  };
+}
+
 function checkSales(f: BooksHealthFacts): BooksHealthCheck {
   const title = "Every sale is in the books";
   if (isUnread(f.refusedSales)) return unknownCheck("sales", title, f.refusedSales, [LINK.unbooked]);
@@ -957,6 +983,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
     checkReconciled(f),
     checkSales(f),
     checkRefunds(f),
+    checkCorrections(f),
     checkManifests(f),
     checkIntercompany(f),
     checkTaxRates(f),
@@ -996,7 +1023,7 @@ export function buildBooksHealth(f: BooksHealthFacts): BooksHealthReport {
  */
 export const WALKTHROUGH: readonly { title: string; why: string; keys: readonly string[] }[] = [
   { title: "Foundations", why: "If these are off, everything built on them is off.", keys: ["tb_balanced", "chart_setup", "tax_rates"] },
-  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
+  { title: "Get everything in", why: "Each of these writes drafts, so do them before approving.", keys: ["sales", "refunds", "inventory_corrections", "drawers", "manifests", "unclassified", "intercompany", "staff_tabs", "ccrs_reported", "reversed_open", "sales_tax_payments"] },
   { title: "Approve", why: "A draft counts in no report until you approve it.", keys: ["drafts", "in_transit"] },
   { title: "Match the bank", why: "A bank line only matches an entry that is approved.", keys: ["vendor_rules", "bank_unmatched", "bank_reconciled"] },
   { title: "Payroll", why: "Rates first, then the pay run, then paying the taxes it created.", keys: ["payroll_setup", "payroll_rates", "pay_run", "payroll_payments"] },

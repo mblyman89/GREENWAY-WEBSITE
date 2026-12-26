@@ -8,6 +8,7 @@ import "server-only";
 import { draftRefundsForDay } from "@/lib/accounting/refund-posting-service";
 import { REFUND_DAY_SOURCE_PREFIX } from "@/lib/accounting/refund-journal-core";
 import { refundDaysWithoutEntry, type RefundDayGap, type RefundEvent } from "@/lib/accounting/refund-catch-up-core";
+import { draftCorrectionsForDay, readCorrectionDaysWithoutEntry } from "@/lib/accounting/inventory-corrections-service";
 import { repostUnbooked } from "@/lib/accounting/unbooked-sales-store";
 import { booksStartIso } from "@/lib/accounting/books-start";
 import { auditRefundMinor } from "@/lib/pos/day-report-core";
@@ -44,12 +45,12 @@ export async function readRefundDaysWithoutEntry(admin: Admin = createSupabaseAd
   return refundDaysWithoutEntry(events, new Set(refs.map((r) => r.source_ref ?? "")), today);
 }
 
-export type BooksCatchUp = { ok: boolean; refundDays: number; refundsDrafted: number; salesPosted: number; problems: string[] };
+export type BooksCatchUp = { ok: boolean; refundDays: number; refundsDrafted: number; correctionsDrafted: number; salesPosted: number; problems: string[] };
 
 const MAX_DAYS = 40;
 
 export async function catchUpBooks(): Promise<BooksCatchUp> {
-  const out: BooksCatchUp = { ok: true, refundDays: 0, refundsDrafted: 0, salesPosted: 0, problems: [] };
+  const out: BooksCatchUp = { ok: true, refundDays: 0, refundsDrafted: 0, correctionsDrafted: 0, salesPosted: 0, problems: [] };
   try {
     const days = await readRefundDaysWithoutEntry();
     out.refundDays = days.length;
@@ -69,6 +70,17 @@ export async function catchUpBooks(): Promise<BooksCatchUp> {
   } catch (e) {
     out.ok = false;
     out.problems.push(e instanceof Error ? e.message : "The sales catch-up failed.");
+  }
+  // GW-078: after the sales, so a day's shortage sits beside the cost it caused.
+  try {
+    for (const day of (await readCorrectionDaysWithoutEntry()).slice(0, MAX_DAYS)) {
+      const r = await draftCorrectionsForDay(day);
+      if (r.kind === "drafted") out.correctionsDrafted += 1;
+      else if (r.kind === "refused" || r.kind === "failed") out.problems.push(`Inventory ${day}: ${r.message}`.slice(0, 240));
+    }
+  } catch (e) {
+    out.ok = false;
+    out.problems.push(e instanceof Error ? e.message : "The inventory corrections catch-up failed.");
   }
   return out;
 }

@@ -171,6 +171,8 @@ export type ExceptionInputs = {
   recentAdjustments: ReadonlyMap<string, readonly string[]>;
   /** pos_product_key of products marked unavailable (86) while stock shows. */
   unavailableWithStockKeys: readonly string[];
+  /** GW-094: pos_product_key -> units the system added so a sale could go through, and when it last did. */
+  addedForSales?: ReadonlyMap<string, { units: number; lastAt: string }>;
 };
 
 /** Exceptions: where the books are already doubtful. Most reasons first. */
@@ -192,6 +194,11 @@ export function pickExceptions(
     if (adj && adj.length > 0) {
       const kinds = [...new Set(adj)].sort();
       r.push(`Adjusted in the last ${RECENT_ADJUSTMENT_DAYS} days (${kinds.join(", ")}).`);
+    }
+    const added = l.posProductKey ? inputs.addedForSales?.get(l.posProductKey) : undefined;
+    // A count since the last one answers the question.
+    if (added && !(l.lastCountedAt && Date.parse(l.lastCountedAt) > Date.parse(added.lastAt))) {
+      r.push(`The system added ${added.units} unit${added.units === 1 ? "" : "s"} so sales could go through.`);
     }
     if (l.posProductKey && unavailable.has(l.posProductKey)) {
       r.push("Marked unavailable on the menu while the books show stock.");
@@ -534,6 +541,12 @@ export function __runCountGeneratorsCoreTests(): number {
   ok(exc.lotIds[0] === "u1" && exc.why.u1!.length === 2, "most reasons first");
   ok(exc.lotIds.includes("o1") && exc.lotIds.includes("z0") && !exc.lotIds.includes("ok1"), "oversold by name, zero on hand; clean lot left out");
   ok(exc.why.u1![0] === "Adjusted in the last 30 days (damage, shrink).", "adjustment kinds listed");
+  const added = pickExceptions(
+    [lot("t1", { posProductKey: "pt" }), lot("t2", { posProductKey: "pc", lastCountedAt: "2026-12-05T00:00:00Z" })],
+    none,
+    { oversoldProductNames: [], recentAdjustments: new Map(), unavailableWithStockKeys: [], addedForSales: new Map([["pt", { units: 1, lastAt: "2026-12-04T00:00:00Z" }], ["pc", { units: 2, lastAt: "2026-12-04T00:00:00Z" }]]) },
+  );
+  ok(added.lotIds.join() === "t1" && added.why.t1![0]!.includes("added 1 unit so"), "GW-094: one proposed count for a product sold past its lot, cleared by a count");
 
   // Budget defers whole products.
   const many = Array.from({ length: 5 }, (_, i) => lot(`m${i}`, { expiresOn: "2026-10-31" }));

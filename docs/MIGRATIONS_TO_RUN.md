@@ -4627,6 +4627,7 @@ select status, count(*) from public.gl_journals where source_ref like 'atm-settl
 **Why:** the bank reconciliation counted only one month at a time, so an uncashed check from November broke December. Now it counts everything up to the statement date. ATM days and cash deposits can be matched line by line. Signing off checks the numbers again first.
 
 1. Run `supabase/migrations/0405_reconcile_by_month_end.sql`.
+   **Run live 12/25/2026 (Pacific).** 4 of 4 checks ok; 17,659 entries, 0 matches and 0 reconciliations before and after.
 
 **Verify:** the last result shows four rows, all `ok = true`.
 
