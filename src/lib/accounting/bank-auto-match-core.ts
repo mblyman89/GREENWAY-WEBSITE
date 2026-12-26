@@ -12,9 +12,8 @@
  *      the surcharge, one for the dispensed cash), one to five days later.
  *        - The surcharge line is MATCHED to the entry (the amount equals the
  *          entry's net cash, so gl_post_bank_match accepts it).
- *        - The dispensed line is EXPLAINED by the same entry's dispensed leg.
- *          The database allows one live match per entry, and the leg nets to
- *          zero in 10300, so it is reported as explained, never force-matched.
+ *        - The dispensed line is MATCHED to the entry's own dispensed leg.
+ *          0405 lets each line of an entry carry its own bank line.
  *
  *   2. ATM sweeps and distributions  (`atm-sweep:<date>:<to>:<cents>#<n>:<side>`)
  *      Each half of the intercompany pair is matched to its own bank line:
@@ -49,12 +48,10 @@ export type AtmSettleEntry = {
   journalId: string;
   journalDate: string;
   sourceRef: string;
-  /** Net of every 10300 line (ledger sign: + = money in). */
-  netCashCents: number;
   /** Each positive (money in) 10300 line on the entry. */
   inLegsCents: number[];
-  /** The bank line this entry is already matched to, if any. */
-  matchedTransactionId: string | null;
+  /** The bank lines this entry is already matched to, with the ledger amount of each. */
+  matched: { transactionId: string; cents: number }[];
 };
 
 export type SweepEntry = {
@@ -70,8 +67,6 @@ export type AutoPair = {
   transactionId: string;
   eventKind: "atm_vault" | "own_transfer" | "owner_draw";
 };
-
-export type ExplainedLine = { transactionId: string; date: string; journalId: string; sourceRef: string };
 
 function dayNo(iso: string): number {
   return Math.floor(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
@@ -104,19 +99,14 @@ const byDateThenId = (a: AutoBankLine, b: AutoBankLine) =>
  * only free entries are paired, and only with free lines. Returned pairs are
  * NEW matches to write.
  */
-export function pairAtmSettlements(
-  entries: readonly AtmSettleEntry[],
-  lines: readonly AutoBankLine[],
-): { pairs: AutoPair[]; explained: ExplainedLine[] } {
+export function pairAtmSettlements(entries: readonly AtmSettleEntry[], lines: readonly AutoBankLine[]): { pairs: AutoPair[] } {
   const pool = lines.filter((l) => l.role === "atm").slice().sort(byDateThenId);
-  const used = new Set<string>(entries.map((e) => e.matchedTransactionId).filter((x): x is string => !!x));
+  const used = new Set<string>(entries.flatMap((e) => e.matched.map((m) => m.transactionId)));
   const pairs: AutoPair[] = [];
-  const explained: ExplainedLine[] = [];
-  const take = (terminal: string, from: string, ledgerCents: number, freeOnly: boolean): AutoBankLine | null => {
+  const take = (terminal: string, from: string, ledgerCents: number): AutoBankLine | null => {
     const start = dayNo(from);
     for (const l of pool) {
-      if (used.has(l.transactionId)) continue;
-      if (freeOnly && l.matched) continue;
+      if (used.has(l.transactionId) || l.matched) continue;
       if (-l.amountCents !== ledgerCents) continue;
       if (!l.name.toUpperCase().includes("SETTLE") || !l.name.toUpperCase().includes(terminal)) continue;
       const gap = dayNo(l.date) - start;
@@ -129,22 +119,18 @@ export function pairAtmSettlements(
   const ordered = entries.slice().sort((a, b) => (a.journalDate < b.journalDate ? -1 : a.journalDate > b.journalDate ? 1 : a.journalId < b.journalId ? -1 : 1));
   for (const e of ordered) {
     const terminal = atmSettleTerminal(e.sourceRef);
-    if (!terminal || e.netCashCents <= 0) continue;
-    if (!e.matchedTransactionId) {
-      const hit = take(terminal, e.journalDate, e.netCashCents, true);
+    if (!terminal) continue;
+    const legs = e.inLegsCents.filter((v) => v > 0);
+    for (const m of e.matched) {
+      const i = legs.indexOf(m.cents);
+      if (i >= 0) legs.splice(i, 1);
+    }
+    for (const leg of legs) {
+      const hit = take(terminal, e.journalDate, leg);
       if (hit) pairs.push({ journalId: e.journalId, transactionId: hit.transactionId, eventKind: "atm_vault" });
     }
-    // Every other money-in leg (the dispensed cash) is explained by this entry.
-    const legs = e.inLegsCents.slice();
-    const i = legs.indexOf(e.netCashCents);
-    if (i >= 0) legs.splice(i, 1);
-    for (const leg of legs) {
-      if (leg <= 0) continue;
-      const l = take(terminal, e.journalDate, leg, true);
-      if (l) explained.push({ transactionId: l.transactionId, date: l.date, journalId: e.journalId, sourceRef: e.sourceRef });
-    }
   }
-  return { pairs, explained };
+  return { pairs };
 }
 
 /** Pair each posted half of an ATM sweep / distribution with its bank line. */
