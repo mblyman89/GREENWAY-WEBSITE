@@ -37,7 +37,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { authenticateDevice } from "@/lib/pos/sync-store";
-import { getEmployee, getEmployeeByPin, openPunchAny, toggleClock, startBreak, onClockAfter } from "@/lib/staffing/store";
+import { getEmployee, getEmployeeByPin, readOpenPunch, toggleClock, startBreak, onClockAfter } from "@/lib/staffing/store";
 import { isValidPin } from "@/lib/staffing/time";
 import { pinPadBlocked, notePinFailure, notePinSuccess, deviceThrottleScope } from "@/lib/security/pin-throttle-store";
 import { recordAudit } from "@/lib/auth/audit";
@@ -99,7 +99,9 @@ async function handlePost(req: NextRequest): Promise<NextResponse> {
 
   // D161 — a PIN-proven punch also arms offline unlock (PIN path only).
   const offline = pin ? await offlineArmFor(auth.device, employee) : null;
-  const open = await openPunchAny(employee.id);
+  const now = await readOpenPunch(employee.id);
+  if (!now.ok) return NextResponse.json({ error: now.error }, { status: 503 });
+  const open = now.punch;
   const state = clockStateOf(open);
   const decision = decideClockAction(intent, state);
   const employeeState = (clockedIn: boolean, onBreak: boolean, breakReason: string | null = null) => ({

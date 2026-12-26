@@ -15,6 +15,14 @@
  *   (c) "no more than one check per two week period"
  *        → PERIOD_CADENCE hard block (one generated file per 14-day window).
  *
+ * GW-142, what "every two weeks" means when a payday moves or somebody leaves:
+ *   - Two paydays on the pay calendar are two pay periods, even when a bank
+ *     holiday puts them 10 to 13 days apart.
+ *   - One extra check (a final or corrected one) may go out early with the
+ *     owner's written reason. Never on the same payday, never for the same
+ *     amount as the last payment, and never for more than EXTRA_CHECK_MAX_PEOPLE.
+ *   - A payroll this system worked out and posted is its own source document.
+ *
  * Expert, research-backed additions (Nacha 2026 Risk Management Rules require
  * originators to run risk-based, LAYERED fraud monitoring; RMAG best practices):
  *   - DUPLICATE payment detection (same employee + same net + within window).
@@ -27,6 +35,15 @@
 
 /** The pay cadence window in days. Owner said "every two weeks" = 14 days. */
 export const CADENCE_DAYS = 14;
+
+/** A holiday can pull a payday forward by a long weekend at most. Closer than this is never two paydays. */
+export const HOLIDAY_MIN_GAP_DAYS = 10;
+
+/** An extra check is for somebody leaving or a correction, not a second payroll. */
+export const EXTRA_CHECK_MAX_PEOPLE = 3;
+
+/** The shortest reason that can say anything. */
+export const EXTRA_CHECK_MIN_REASON = 10;
 
 /** Default sanity ceilings (cents). Not legal limits — fraud red flags only.
  * Chosen high enough not to nag on normal pay; tune later if needed. */
@@ -56,6 +73,8 @@ export type GuardrailFinding = {
   /** Whether an admin may consciously override this finding. Blocks (a-c) are
    * NOT overridable; red-flag warnings are. */
   overridable: boolean;
+  /** GW-142: a block the owner may release as an extra check, with a written reason. */
+  extraCheck?: boolean;
 };
 
 /** A minimal record of a past payment to one employee, for history checks. */
@@ -87,6 +106,8 @@ export type GuardrailInput = {
   /** ISO dates (YYYY-MM-DD) of any OTHER generated runs in the ±window. Used
    * for the "one check per two-week period" period cadence block. */
   otherGeneratedRunDates: string[];
+  /** Paydays on the pay calendar, one per pay period (YYYY-MM-DD). */
+  calendarPayDates?: readonly string[];
   /** Per-employee payment history (last generated payment). */
   history: EmployeePaymentHistory[];
   /** Dual control: is the releaser the same person who created the run? */
@@ -102,6 +123,8 @@ export type GuardrailReport = {
   hasHardBlock: boolean;
   /** True when there are only overridable warnings (no hard blocks). */
   hasWarnings: boolean;
+  /** GW-142: the only blocks left are ones an extra check may release. */
+  canBeExtraCheck: boolean;
   totalNetCents: number;
 };
 
@@ -111,6 +134,14 @@ export function daysBetween(a: string, b: string): number {
   const db = Date.parse(`${b}T00:00:00Z`);
   if (Number.isNaN(da) || Number.isNaN(db)) return Number.POSITIVE_INFINITY;
   return Math.abs(Math.round((da - db) / 86_400_000));
+}
+
+/** Is a payment on `other` too close to this payday to be a different pay period? */
+export function tooClose(other: string, payDate: string, calendarPayDates: readonly string[]): boolean {
+  const gap = daysBetween(other, payDate);
+  if (gap >= CADENCE_DAYS) return false;
+  const twoPaydays = calendarPayDates.includes(other) && calendarPayDates.includes(payDate);
+  return !(twoPaydays && gap >= HOLIDAY_MIN_GAP_DAYS);
 }
 
 /** Normalise banking for change detection (ignore spaces/leading zeros noise). */
@@ -130,6 +161,15 @@ export function evaluatePayrollGuardrails(input: GuardrailInput): GuardrailRepor
   const historyById = new Map(input.history.map((h) => [h.employeeId, h]));
   const totalNetCents = input.lines.reduce((s, l) => s + (l.netPayCents || 0), 0);
 
+  const calendar = input.calendarPayDates ?? [];
+  const fewPeople = input.lines.length <= EXTRA_CHECK_MAX_PEOPLE;
+  const sameNet = (l: GuardrailLine) => historyById.get(l.employeeId)?.lastPaidNetCents === l.netPayCents;
+  const repeats = input.lines.some((l) => {
+    const last = historyById.get(l.employeeId)?.lastPaidDate;
+    return !!last && tooClose(last, input.payDate, calendar) && sameNet(l);
+  });
+  const extraCheck = fewPeople && !repeats && !input.otherGeneratedRunDates.includes(input.payDate);
+
   // (a) SOURCE DOCUMENT — hard block. Owner: "block payments unless there is a
   //     source document to tie it to."
   if (!input.hasSourceDocument) {
@@ -138,21 +178,20 @@ export function evaluatePayrollGuardrails(input: GuardrailInput): GuardrailRepor
       severity: "block",
       overridable: false,
       message:
-        "No payroll source document is attached. Upload the payroll data (your Sage register / paystub export) and tie it to this run before generating the file.",
+        "No payroll source document is attached. A payroll posted from the Pay Run needs none. For a payroll typed in by hand, upload the payroll data (your Sage register / paystub export) before generating the file.",
     });
   }
 
   // (c) PERIOD CADENCE — hard block. Owner: "no more than one check per two
   //     week period." If ANOTHER run already produced a file within 14 days of
   //     this pay date, block.
-  const collidingPeriod = input.otherGeneratedRunDates.find(
-    (d) => daysBetween(d, input.payDate) < CADENCE_DAYS,
-  );
+  const collidingPeriod = input.otherGeneratedRunDates.find((d) => tooClose(d, input.payDate, calendar));
   if (collidingPeriod) {
     findings.push({
       code: "PERIOD_CADENCE",
       severity: "block",
       overridable: false,
+      extraCheck,
       message: `Another payroll file was already generated on ${collidingPeriod}, which is within ${CADENCE_DAYS} days of this pay date. Only one payroll file is allowed per two-week period.`,
     });
   }
@@ -165,14 +204,15 @@ export function evaluatePayrollGuardrails(input: GuardrailInput): GuardrailRepor
     //     employee every two weeks."
     if (h?.lastPaidDate) {
       const gap = daysBetween(h.lastPaidDate, input.payDate);
-      if (gap < CADENCE_DAYS) {
+      if (tooClose(h.lastPaidDate, input.payDate, calendar)) {
         findings.push({
           code: "EMPLOYEE_CADENCE",
           severity: "block",
           overridable: false,
+          extraCheck,
           employeeId: line.employeeId,
           employeeName: line.employeeName,
-          message: `${line.employeeName} was last paid on ${h.lastPaidDate} (${gap} day${gap === 1 ? "" : "s"} ago). Employees can only be paid once every ${CADENCE_DAYS} days.`,
+          message: `${line.employeeName} was last paid on ${h.lastPaidDate} (${gap} day${gap === 1 ? "" : "s"} apart). Employees can only be paid once every ${CADENCE_DAYS} days.`,
         });
 
         // DUPLICATE within the window with the SAME net amount is an extra red
@@ -244,16 +284,20 @@ export function evaluatePayrollGuardrails(input: GuardrailInput): GuardrailRepor
 
   const hasHardBlock = findings.some((f) => f.severity === "block" && !f.overridable);
   const hasWarnings = findings.some((f) => f.severity === "warn");
-  return { findings, hasHardBlock, hasWarnings, totalNetCents };
+  const canBeExtraCheck = hasHardBlock && findings.every((f) => f.severity !== "block" || f.extraCheck === true);
+  return { findings, hasHardBlock, hasWarnings, canBeExtraCheck, totalNetCents };
 }
 
 /** Does this report permit generation, given whether the admin turned on an
- * override for the soft warnings? Hard blocks are NEVER bypassable. */
+ * override for the soft warnings? Hard blocks are not bypassable, except the
+ * two-week ones for an extra check with a written reason (GW-142). */
 export function guardrailsPermitGeneration(
   report: GuardrailReport,
   overrideWarnings: boolean,
+  extraCheckReason: string | null = null,
 ): boolean {
-  if (report.hasHardBlock) return false;
+  const released = report.canBeExtraCheck && (extraCheckReason ?? "").trim().length >= EXTRA_CHECK_MIN_REASON;
+  if (report.hasHardBlock && !released) return false;
   if (report.hasWarnings && !overrideWarnings) return false;
   return true;
 }
@@ -359,6 +403,29 @@ export function __runPayrollGuardrailsCoreTests(): { passed: number; failed: num
     history: [],
   });
   ok(!periodOk.findings.some((f) => f.code === "PERIOD_CADENCE"), "14-days-apart period allowed");
+
+  // GW-142: a holiday payday, an extra check, and what stays refused
+  const thursday = (calendarPayDates: string[], over: Partial<GuardrailInput> = {}) =>
+    evaluatePayrollGuardrails({
+      payDate: "2027-12-23",
+      lines: [baseLine],
+      hasSourceDocument: true,
+      otherGeneratedRunDates: ["2027-12-10"],
+      history: [{ employeeId: "e1", lastPaidDate: "2027-12-10", lastPaidNetCents: 150000, lastRouting: "021000021", lastAccountNumber: "123456789" }],
+      calendarPayDates,
+      ...over,
+    });
+  ok(!thursday(["2027-12-10", "2027-12-23"]).hasHardBlock, "a payday moved a day early for a holiday passes");
+  ok(thursday(["2027-12-10"]).hasHardBlock, "a date that is not a payday on the calendar is refused");
+  ok(thursday(["2027-12-10", "2027-12-15"], { payDate: "2027-12-15" }).hasHardBlock, "five days apart is never two paydays");
+  const extra = (over: Partial<GuardrailInput> = {}) => thursday([], { payDate: "2027-12-14", lines: [{ ...baseLine, netPayCents: 40000 }], ...over });
+  const why = "Final pay, last day was 12/12";
+  ok(!guardrailsPermitGeneration(extra(), true) && !guardrailsPermitGeneration(extra(), true, "final"), "an extra check needs a real reason");
+  ok(guardrailsPermitGeneration(extra(), false, why), "a final check goes out with a reason");
+  ok(!guardrailsPermitGeneration(extra({ lines: [baseLine] }), true, why), "the same amount again is refused");
+  ok(!guardrailsPermitGeneration(extra({ payDate: "2027-12-10" }), true, why), "the same payday again is refused");
+  ok(!guardrailsPermitGeneration(extra({ hasSourceDocument: false }), true, why), "a reason does not replace the source document");
+  ok(!guardrailsPermitGeneration(extra({ lines: ["a", "b", "c", "d"].map((employeeId) => ({ ...baseLine, employeeId })) }), true, why), "a second whole payroll is refused");
 
   // amount ceilings (per employee + per run)
   const bigLine: GuardrailLine = { ...baseLine, netPayCents: 3_000_000 };

@@ -12,7 +12,7 @@ import {
   updatePunchTimes,
   createManualPunch,
   startBreak,
-  openPunchAny,
+  readOpenPunch,
   type ClockResult,
   type ClockSource,
 } from "@/lib/staffing/store";
@@ -51,7 +51,9 @@ async function clockStep(formData: FormData, employeeId: string, source: ClockSo
   if (!rawReason) return toggleClock(employeeId, source);
   const parsed = parseBreakRequest(rawReason, str(formData, "break_note"));
   if (!parsed.ok) return { ok: false, error: parsed.error };
-  const open = await openPunchAny(employeeId);
+  const now = await readOpenPunch(employeeId);
+  if (!now.ok) return now;
+  const open = now.punch;
   const decision = decideClockAction("break", clockStateOf(open));
   if (decision.kind === "already" || decision.kind === "refuse") return { ok: false, error: `This person ${decision.message}` };
   return startBreak(employeeId, parsed.value, source);
@@ -271,8 +273,9 @@ export async function editPunchAction(input: {
   });
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
-  const existing = await getPunch(input.id);
-  if (!existing) return { ok: false, error: "Punch not found." };
+  const found = await getPunch(input.id);
+  if (!found.ok) return found;
+  const existing = found.punch;
 
   const clockInUtc = wallToUtc(parsed.value.inWall);
   const clockOutUtc = parsed.value.outWall ? wallToUtc(parsed.value.outWall) : null;

@@ -1,5 +1,5 @@
 import { Button } from "@/components/admin/ui";
-import type { GuardrailFinding } from "@/lib/payroll/payroll-guardrails-core";
+import { EXTRA_CHECK_MIN_REASON, type GuardrailFinding } from "@/lib/payroll/payroll-guardrails-core";
 
 const SEVERITY_STYLE: Record<
   GuardrailFinding["severity"],
@@ -32,15 +32,16 @@ const SEVERITY_STYLE: Record<
  * The payroll GUARDRAIL review — the compliance gate before generating the ACH
  * file. Renders every finding (blocks, warnings, notes), and only enables the
  * "Generate" button when the run is clear. Soft warnings require an explicit,
- * recorded override; hard blocks (missing source document, employee paid within
- * two weeks, another file already generated this two-week period) can never be
- * bypassed here.
+ * recorded override; hard blocks (missing source document, a second payment in
+ * one pay period) cannot be bypassed, except that the owner may release one
+ * final or corrected check with a written reason (GW-142).
  */
 export function PayrollGuardrailPanel({
   runId,
   findings,
   hasHardBlock,
   hasWarnings,
+  canBeExtraCheck,
   settingsComplete,
   generateAction,
 }: {
@@ -48,6 +49,7 @@ export function PayrollGuardrailPanel({
   findings: GuardrailFinding[];
   hasHardBlock: boolean;
   hasWarnings: boolean;
+  canBeExtraCheck: boolean;
   settingsComplete: boolean;
   generateAction: (runId: string, formData: FormData) => void | Promise<void>;
 }) {
@@ -62,9 +64,9 @@ export function PayrollGuardrailPanel({
     <section className="rounded-[var(--admin-radius-lg)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5">
       <h2 className="mb-1 text-sm font-bold text-[var(--admin-text)]">Payroll guardrails</h2>
       <p className="mb-4 text-xs text-[var(--admin-text-muted)]">
-        Before a file can be generated we check: a source document is attached, each employee is
-        paid at most once every two weeks, only one file is produced per two-week period, and we
-        flag duplicates, unusual amounts, and changed bank accounts.
+        Before a file can be generated we check: the payroll came from the Pay Run or has a source
+        document, each employee is paid once per pay period, only one file is made per pay period,
+        and we flag duplicates, unusual amounts, and changed bank accounts.
       </p>
 
       {clean ? (
@@ -87,7 +89,7 @@ export function PayrollGuardrailPanel({
                   <p className={`text-xs font-semibold uppercase tracking-wide ${s.text}`}>
                     {s.label}
                     {f.overridable && f.severity === "warn" ? " · can override" : ""}
-                    {!f.overridable && f.severity === "block" ? " · cannot be bypassed" : ""}
+                    {f.severity === "block" ? (f.extraCheck ? " · unless this is an extra check" : " · cannot be bypassed") : ""}
                   </p>
                   <p className="mt-0.5 text-sm text-[var(--admin-text)]">{f.message}</p>
                 </div>
@@ -108,8 +110,22 @@ export function PayrollGuardrailPanel({
       ) : null}
 
       <form action={generateAction.bind(null, runId)} className="space-y-3">
+        {canBeExtraCheck ? (
+          <label className="block rounded-[var(--admin-radius)] border border-[var(--admin-gold,#c99a2e)] bg-[rgba(201,154,46,0.08)] p-3 text-sm text-[var(--admin-text)]">
+            Is this a final check for somebody who left, or a corrected check? Say why. Your reason is
+            kept with the file. Otherwise leave this alone: it stops a second payroll.
+            <input
+              name="extra_check_reason"
+              required
+              minLength={EXTRA_CHECK_MIN_REASON}
+              placeholder="Example: final pay, last day was December 12"
+              className="mt-2 w-full rounded-[var(--admin-radius)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-2 text-sm text-[var(--admin-text)]"
+            />
+          </label>
+        ) : null}
+
         {/* Override is only meaningful when there are warnings and no hard block. */}
-        {hasWarnings && !hasHardBlock ? (
+        {hasWarnings && (!hasHardBlock || canBeExtraCheck) ? (
           <div className="rounded-[var(--admin-radius)] border border-[var(--admin-gold,#c99a2e)] bg-[rgba(201,154,46,0.08)] p-3">
             <label className="flex items-start gap-2 text-sm text-[var(--admin-text)]">
               <input type="checkbox" name="override_warnings" className="mt-1" />
@@ -130,11 +146,11 @@ export function PayrollGuardrailPanel({
           type="submit"
           variant="primary"
           size="sm"
-          disabled={hasHardBlock || !settingsComplete}
+          disabled={(hasHardBlock && !canBeExtraCheck) || !settingsComplete}
         >
           Generate ACH file
         </Button>
-        {hasHardBlock ? (
+        {hasHardBlock && !canBeExtraCheck ? (
           <span className="ml-3 text-xs text-[var(--admin-danger)]">
             Resolve the blocked item(s) above to enable generation.
           </span>

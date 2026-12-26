@@ -276,8 +276,8 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 - `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`
 - `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`
 - `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`
-- `src/lib/staffing/store.ts:792` · `updatePunchTimes`
-- `src/lib/staffing/store.ts:829` · `createManualPunch`
+- `src/lib/staffing/store.ts:809` · `updatePunchTimes`
+- `src/lib/staffing/store.ts:846` · `createManualPunch`
 - `src/app/admin/staffing/actions.ts`
 
 **What happens.** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
@@ -673,7 +673,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`
 
 **What happens.** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 
@@ -723,7 +723,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 - `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`
 - `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`
-- `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`
+- `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`
 
 **What happens.** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 
@@ -774,17 +774,17 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
-### 🟠 GW-142: A holiday payday or a final check is refused by the bank file, with no way past it
+### 🟠 GW-142: A holiday payday or a final check was refused by the bank file, with no way past it
 
-**Status:** OPEN
+**Status:** FIXED (PR #2058)
 
 **Anchors**
 
-- `src/lib/payroll/payroll-guardrails-core.ts:29` · `CADENCE_DAYS`
-- `src/lib/payroll/payroll-guardrails-core.ts:126` · `evaluatePayrollGuardrails`
-- `src/lib/payroll/payroll-store.ts:634` · `generatePayrollNacha`
+- `src/lib/payroll/payroll-guardrails-core.ts:37` · `CADENCE_DAYS`
+- `src/lib/payroll/payroll-guardrails-core.ts:157` · `evaluatePayrollGuardrails`
+- `src/lib/payroll/payroll-store.ts:652` · `generatePayrollNacha`
 
-**What happens.** The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.
+**What happens.** The bank file needed 14 full days between paydays, for the run and for each person, and nobody could override it. Paying a day early because of a bank holiday made 13. A final check a few days after a payday was refused too. It also demanded an uploaded Sage register even for a payroll this system worked out itself.
 
 **Why it matters.** RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.
 
@@ -792,16 +792,15 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. Compare with the pay calendar: one payment per person per pay period, on that period's payday.
-2. Let the owner release a final or corrected check with a written reason.
-3. For a calculated run, the saved run is the source document.
+1. Two paydays that are both on the pay calendar may be as close as 10 days, so a holiday move passes. The same period twice, or an off-calendar payment, is still refused.
+2. The owner can release a final or corrected check for up to 3 people by typing a reason. The reason is kept with the bank file.
+3. A posted payroll this system calculated is its own source document. No Sage register is needed.
 
 **Tests that must fail before the fix**
 
-- A Friday payday moved to Thursday passes.
-- The same period twice is still refused.
+- `gw142-holiday-and-final-check.test.ts`: a Friday payday moved to Thursday passes; the same period twice is refused; an extra check needs a reason and 3 people or fewer.
 
-**Owner does.** None now. If somebody leaves before this is built, pay the final check on paper.
+**Owner does.** If somebody leaves, type the reason on the payroll page when it asks, then make the bank file.
 
 ---
 
@@ -812,7 +811,7 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 **Anchors**
 
 - `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`
-- `src/lib/payroll/payroll-store.ts:447` · `savePayrollLines`
+- `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`
 
 **What happens.** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
 
@@ -931,17 +930,17 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ---
 
-### 🟡 GW-148: Some payroll screens hide a read that failed, or leave out people who left
+### 🟡 GW-148: Some payroll screens hid a read that failed, or left out people who left
 
-**Status:** OPEN
+**Status:** FIXED (PR #2058)
 
 **Anchors**
 
-- `src/lib/payroll/timesheet-store.ts:608` · `loadTimesheetProgress`
+- `src/lib/payroll/timesheet-store.ts:607` · `loadTimesheetProgress`
 - `src/lib/payroll/time-card-store.ts`
 - `src/app/admin/staffing/actions.ts`
 
-**What happens.** The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.
+**What happens.** The timesheet progress panel hid a failed calculation. A failed read of a break reason was ignored. The time card page read active employees only and did not read in pages. The time clock treated a failed check for an open shift as no open shift, so it could have opened a second one. The bank file list treated a failed read as no file.
 
 **Why it matters.** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
 
@@ -949,12 +948,13 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. Say in words what could not be read. Include people who worked in the period. Read in pages.
+1. Each screen now says in words what it could not read. The clock refuses to punch until it can check for an open shift.
+2. Time cards include people who left but worked in the period, and read in pages.
+3. The search for a live bank file, and the list of payrolls, stop on a failed read.
 
 **Tests that must fail before the fix**
 
-- A failed read shows a message, never an empty list.
-- Somebody who left mid-period has a time card.
+- `gw148-failed-reads-say-so.test.ts`: a failed read never opens a second shift or looks like an empty list; somebody who left mid-period has a time card.
 
 <!-- FINDINGS:END -->
 

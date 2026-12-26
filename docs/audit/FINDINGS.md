@@ -289,7 +289,7 @@
 - **Status:** PARTLY FIXED: posting is now refused; the year-end step itself is not built yet
 
 ### GW-136 — Payroll could be posted for hours nobody approved, and hours could change after they were paid
-- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:792` · `updatePunchTimes`; `src/lib/staffing/store.ts:829` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/hours-edit-store.ts:12` · `openHoursForEdit`; `src/lib/payroll/pay-run-checks-core.ts:99` · `tooEarlyToApprove`; `src/lib/payroll/pay-run-checks-core.ts:114` · `planHoursEdit`; `src/lib/accounting/payroll-posting-core.ts:223` · `PAYROLL_HOURS_NOT_APPROVED`; `src/lib/staffing/store.ts:809` · `updatePunchTimes`; `src/lib/staffing/store.ts:846` · `createManualPunch`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Posting never asked whether the pay period was approved. A pay period could be approved before it was over. A manager could change a punch in an approved or already paid period and nothing said so. The change log kept the new times but not the old ones.
 - **Why it matters:** Approval is the main control over wages. An unapproved or later-changed punch means the paycheck, the books and the time card disagree. WAC 296-126-050(2)(a) (opened 12/25) requires three years of hours worked, rates and amounts paid.
 - **Recommendation:** Posting stops unless the period is approved. Approval is refused until the day after the period ends. A punch in a period already in the books cannot be edited. In an approved period it can, and the approval comes off so it must be approved again. The change log now keeps the old times beside the new ones.
@@ -1351,7 +1351,7 @@
 - **Status:** FIXED (PR #2046, 42544a6)
 
 ### GW-133 — Somebody who leaves in the middle of a pay period is left off that pay run
-- **Where:** `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** The timesheet read active employees only. When a person is marked as left, their hours from earlier in the same period disappear from the timesheet and from the pay run, with no message.
 - **Why it matters:** RCW 49.48.010(2) (opened 12/25) requires the wages of a person who leaves to be paid at the end of the established pay period. Missing them is a wage claim.
 - **Recommendation:** Include everyone who clocked in during the period, active or not. Read punches in pages so a busy period can never be cut short.
@@ -1372,7 +1372,7 @@
 - **Status:** FIXED (PR #2057)
 
 ### GW-140 — Hours are paid at today's rate, not the rate on the day worked
-- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:376` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts:211` · `loadPayRun`; `src/lib/payroll/timesheet-core.ts:441` · `computePeriodHours`; `src/lib/payroll/timesheet-store.ts:375` · `computeTimesheetForPeriod`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** There is one current rate per person. A raise in the middle of a period pays every day at the new rate. The pay record keeps the hire date as its start date, and an old rate gets no end date, so the day of a raise cannot be found later. Replacing a rate or a W-4 is two writes; if the second fails, the person has none.
 - **Why it matters:** WAC 296-126-050(2)(a) requires the rates of pay to be kept three years. With two rates in one week, overtime uses their weighted average (29 CFR 778.115). An old pay statement worked out again shows the new rate.
 - **Recommendation:** Add an effective date to the rate form. Close the old rate the day before. Pay each day at its own rate, with weighted overtime in a week that has two. Make the replacement one database step. Print pay statements from the saved run, never from a new calculation.
@@ -1385,15 +1385,15 @@
 - **Recommendation:** After February 15 of the next year the pay run stops using it, withholds as single, and says so on the line. From January 1 the line asks for a new one.
 - **Status:** FIXED (PR #2058)
 
-### GW-142 — A holiday payday or a final check is refused by the bank file, with no way past it
-- **Where:** `src/lib/payroll/payroll-guardrails-core.ts:29` · `CADENCE_DAYS`; `src/lib/payroll/payroll-guardrails-core.ts:126` · `evaluatePayrollGuardrails`; `src/lib/payroll/payroll-store.ts:634` · `generatePayrollNacha`. Fix card: `bible/21-payroll-audit.md`.
-- **What:** The bank file needs 14 full days between paydays, for the run and for each person, and nobody can override it. Paying a day early because of a bank holiday makes 13. A final check a few days after a payday is refused too. It also demands an uploaded Sage register even for a payroll this system worked out itself.
+### GW-142 — A holiday payday or a final check was refused by the bank file, with no way past it
+- **Where:** `src/lib/payroll/payroll-guardrails-core.ts:37` · `CADENCE_DAYS`; `src/lib/payroll/payroll-guardrails-core.ts:157` · `evaluatePayrollGuardrails`; `src/lib/payroll/payroll-store.ts:652` · `generatePayrollNacha`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The bank file needed 14 full days between paydays, for the run and for each person, and nobody could override it. Paying a day early because of a bank holiday made 13. A final check a few days after a payday was refused too. It also demanded an uploaded Sage register even for a payroll this system worked out itself.
 - **Why it matters:** RCW 49.48.010 requires final pay by the end of the pay period. A late payroll is a wage complaint. The rule was the owner's own fraud control, so it should be loosened with care, not removed.
-- **Recommendation:** Compare with the pay calendar: one payment per person per pay period, on that period's payday. Let the owner release a final or corrected check with a written reason. For a calculated run, the saved run is the source document.
-- **Status:** OPEN
+- **Recommendation:** Two paydays that are both on the pay calendar may be as close as 10 days, so a holiday move passes. The same period twice, or an off-calendar payment, is still refused. The owner can release a final or corrected check for up to 3 people by typing a reason. The reason is kept with the bank file. A posted payroll this system calculated is its own source document. No Sage register is needed.
+- **Status:** FIXED (PR #2058)
 
 ### GW-144 — The bank file screen could change what a calculated paycheck comes to
-- **Where:** `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:447` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-persist-core.ts:241` · `achEditRefusal`; `src/lib/payroll/payroll-store.ts:446` · `savePayrollLines`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** On a payroll the system worked out, the bank file screen refused changes to gross, taxes and deductions but let the net be typed over.
 - **Why it matters:** The bank would pay one amount while the books and the pay statement show another. It is also the easiest way for a dishonest person to raise one deposit.
 - **Recommendation:** The net is refused too, unless it puts a wrong net back to gross less taxes and deductions. Bank details can still be changed there.
@@ -1884,12 +1884,12 @@
 - **Recommendation:** Add line 5d: Medicare wages above $200,000 in the calendar year times 0.9%, and include it in 5e and in the line 7 comparison.
 - **Status:** OPEN
 
-### GW-148 — Some payroll screens hide a read that failed, or leave out people who left
-- **Where:** `src/lib/payroll/timesheet-store.ts:608` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
-- **What:** The timesheet progress panel hides a failed calculation. A failed read of a break reason is ignored. The time card page reads active employees only and does not read in pages. Some punch actions ignore a read error.
+### GW-148 — Some payroll screens hid a read that failed, or left out people who left
+- **Where:** `src/lib/payroll/timesheet-store.ts:607` · `loadTimesheetProgress`; `src/lib/payroll/time-card-store.ts`; `src/app/admin/staffing/actions.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **What:** The timesheet progress panel hid a failed calculation. A failed read of a break reason was ignored. The time card page read active employees only and did not read in pages. The time clock treated a failed check for an open shift as no open shift, so it could have opened a second one. The bank file list treated a failed read as no file.
 - **Why it matters:** A blank looks like 'nothing to do'. The pay run itself is not affected: it includes people who left (GW-133) and stops on a failed read.
-- **Recommendation:** Say in words what could not be read. Include people who worked in the period. Read in pages.
-- **Status:** OPEN
+- **Recommendation:** Each screen now says in words what it could not read. The clock refuses to punch until it can check for an open shift. Time cards include people who left but worked in the period, and read in pages. The search for a live bank file, and the list of payrolls, stop on a failed read.
+- **Status:** FIXED (PR #2058)
 <!-- AUDIT-2026-12:END -->
 
 ---

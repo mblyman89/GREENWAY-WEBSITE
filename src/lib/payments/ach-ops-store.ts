@@ -614,7 +614,12 @@ export async function markCheckFileSent(input: {
   now: Date;
 }): Promise<{ ok: true; count: number; plan: CheckFilePlan } | Fail> {
   if (!/^[0-9a-f]{16}$/.test(input.fingerprint)) return { ok: false, error: "Download the file first, then confirm it was uploaded." };
-  const live = await findLiveFile(input.method, checkFileSourceId(input.method, input.effective, input.fingerprint));
+  let live: Awaited<ReturnType<typeof findLiveFile>>;
+  try {
+    live = await findLiveFile(input.method, checkFileSourceId(input.method, input.effective, input.fingerprint));
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
   if (!live) return { ok: false, error: "This file has not been released yet (or it was voided). Release it, download it, upload it, then confirm." };
   const built = await buildCheckFile({ method: input.method, effective: input.effective, todayIso: input.todayIso, now: input.now, fileIdModifier: live.file_id_modifier, expect: input.fingerprint });
   if (!built.ok) return built;
