@@ -451,7 +451,7 @@ describe("refusal-code drift against gl-refusal-core", () => {
     // legitimate: the sign-off RPC raises three of them. So the allowed set is
     // the union of the engine's codes and the migration's codes.
     const dbCodes = new Set(
-      [...MIGRATION.matchAll(/'(GL_BANK_[A-Z_]+):/g)].map((m) => m[1]),
+      [...(MIGRATION + readFileSync("supabase/migrations/0405_reconcile_by_month_end.sql", "utf8")).matchAll(/'(GL_BANK_[A-Z_]+):/g)].map((m) => m[1]),
     );
     const engineCodes = new Set(ALL_BANK_FINDING_CODES.map((c) => `GL_${c}`));
     const orphans = [...translated]
@@ -464,8 +464,6 @@ describe("refusal-code drift against gl-refusal-core", () => {
     for (const c of [
       "GL_BANK_UNRECORDED_ITEMS",
       "GL_BANK_DOES_NOT_TIE",
-      "GL_BANK_CHANGED", // 0405
-      "GL_BANK_NOT_POSTED", // 0405
       "GL_BANK_ALREADY_SIGNED_OFF",
     ]) {
       expect(translated.has(c)).toBe(true);

@@ -38,7 +38,7 @@ bank-match-service ─► gl_post_bank_match (0189) ─► gl_bank_matches ─�
 
 | Check | Result | Evidence | Verdict |
 |---|---|---|---|
-| **Tie-out 8.** Ledger = statement | Cannot be done yet: 0 of about 5,900 lines matched | `s6_lines`, `s6_rules` | Screen built 12/26 (PR pending). First real statement: 12/31/2026 |
+| **Tie-out 8.** Ledger = statement | Cannot be done yet: 0 of about 5,900 lines matched | `s6_lines`, `s6_rules` | Screen built 12/26 (#2079). First real statement: 12/31/2026 |
 | Card payment 11/12 | $10,000.00 to 33000 and $6,507.66 to 41000, as the owner confirmed | `s6_citipay` | Pass |
 | Deposit clearing | Query asks for a column that does not exist | `s4_plaidcols`, code | **Finding** GW-080 |
 | Bills paid for the landholding company | Refused by design, no other door | `s6_out` | **Finding** GW-096 |
