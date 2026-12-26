@@ -5062,3 +5062,5 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 5061,7 Taxes and returns,Calculation or rule file,tax-records-core.ts,src/lib/accounting/tax-records-core.ts,,Pass,"New 12/25, tested",,2026-12-25
 5062,7 Taxes and returns,Supporting code file,tax-records-store.ts,src/lib/accounting/tax-records-store.ts,,Pass,"New 12/25, tested",,2026-12-25
 5063,7 Taxes and returns,Screen,/admin/books/tax-records,src/app/admin/books/tax-records/page.tsx,,Pass,"New 12/25. Owner only, private file storage",,2026-12-25
+5064,6 Payroll,Calculation or rule file,payday-ready-core.ts,src/lib/payroll/payday-ready-core.ts,,Pass,"New 12/25, tested",,2026-12-25
+5065,6 Payroll,Supporting code file,payday-ready-store.ts,src/lib/payroll/payday-ready-store.ts,,Pass,"New 12/25, read only",,2026-12-25

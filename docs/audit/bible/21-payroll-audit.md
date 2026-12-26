@@ -557,12 +557,14 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 ### 🟠 GW-104: The first payroll cannot run yet: setup data is missing
 
-**Status:** OPEN
+**Status:** PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in
 
 **Anchors**
 
 - `src/lib/payroll/pay-run-store.ts`
 - `src/lib/payroll/rate-notice-core.ts`
+- `src/lib/payroll/payday-ready-core.ts:56` · `paydayItems`
+- `src/lib/payroll/payday-ready-store.ts`
 
 **What happens.** Bank details, W-2 names, and the 2027 L&I, ESD and paid family leave rate notices are not entered.
 
@@ -572,7 +574,13 @@ form-940/941/w2 stores, wa-quarterly        ledger 31xxx liabilities        payr
 
 **Fix**
 
-1. No fix to the engine: it refuses correctly. Show one 'ready for payday' checklist with these items and links.
+1. Done 12/25: the Pay Run screen opens with a checklist for the next payday. It says what is done, what stops the run and what can wait, and names each person.
+2. No change to the pay run itself: it refuses correctly.
+
+**Tests that must fail before the fix**
+
+- A rate that falls under the minimum on January 1 stops, and a dated raise clears it.
+- Anything that can't be read never shows as done.
 
 **Owner does.** Before 1/8: enter bank details, type the legal names on Payroll setup (GW-149), upload the 2027 rate letters, raise four wages to at least $17.73 from 1/1.
 

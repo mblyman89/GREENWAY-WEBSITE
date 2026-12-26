@@ -78,6 +78,8 @@ import { loadPayRun } from "@/lib/payroll/pay-run-store";
 import { EXTRA_PAY_MIGRATION_MISSING } from "@/lib/payroll/pay-run-extra-store";
 import { ExtraPayCard } from "./ExtraPayCard";
 import { TipSwitchCard } from "./TipSwitchCard";
+import { PaydayReadyCard } from "./PaydayReadyCard";
+import { loadNextPaydayReady } from "@/lib/payroll/payday-ready-store";
 import { tipSwitchOn } from "@/lib/payroll/tip-switch-core";
 import { loadOpenPaydays, loadTipSwitch } from "@/lib/payroll/tip-switch-store";
 import { PAY_RUN_RECOVERIES } from "@/lib/payroll/pay-run-mentor";
@@ -188,8 +190,10 @@ export default async function PayRunPage({
   // about, and every number on this screen would be for the wrong fortnight.
   const selectedId = sp.period ?? null;
   if (!selectedId) {
+    const ready = await loadNextPaydayReady();
     return (
       <Shell taxYear={taxYear}>
+        <PaydayReadyCard load={ready} />
         <Card>
           <CardHeader
             title="Pick the pay period you want to run"

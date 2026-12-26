@@ -26,7 +26,7 @@
 | `01` to `14` | Older chapters on how each area works. Where 15 to 25 disagree, trust 15 to 25 |
 | [`15`](15-access.md) Access · [`16`](16-database.md) Database · [`17`](17-sales-to-ledger.md) Sales · [`18`](18-drawers-and-cash.md) Cash · [`19`](19-inventory-and-cogs.md) Inventory · [`20`](20-bank-and-cards.md) Bank · [`21`](21-payroll-audit.md) Payroll · [`22`](22-taxes.md) Taxes · [`23`](23-ledger-and-reports.md) Ledger · [`24`](24-ccrs-audit.md) CCRS · [`25`](25-jobs-and-operations.md) Jobs | This audit: map, checks, what is right, fix cards, what was not checked |
 | [`atlas/`](atlas/) | Every screen, action and route with its guard, tables and database functions |
-| [`coverage.csv`](coverage.csv) | The 5,063-row checklist, with result and evidence per row |
+| [`coverage.csv`](coverage.csv) | The 5,065-row checklist, with result and evidence per row |
 | [`evidence/queries.md`](evidence/queries.md) | Every live query, read only, so any number can be read again |
 | `scripts/audit-bible/` | `scan`, `atlas`, `columns`, `rpcs`, `findings` |
 
@@ -114,7 +114,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 
 ## 7. What was not checked
 
-**This audit is not finished in the strict sense of the strategy report.** That plan asks for seven steps on each of 5,063 rows. The money was added up in full. Most code files were not read line by line. See section 8 of this page for the counts.
+**This audit is not finished in the strict sense of the strategy report.** That plan asks for seven steps on each of 5,065 rows. The money was added up in full. Most code files were not read line by line. See section 8 of this page for the counts.
 
 The main gaps, so nobody assumes otherwise:
 
@@ -139,12 +139,12 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
 | 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
-| 6 Payroll | 370 | 8 | 36 | 19 | 0 | 7 | 176 | 124 |
+| 6 Payroll | 372 | 10 | 36 | 19 | 0 | 7 | 176 | 124 |
 | 7 Taxes and returns | 124 | 7 | 19 | 1 | 0 | 3 | 44 | 50 |
 | 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,063 | 587 | 294 | 23 | 0 | 23 | 1,846 | 2,290 |
+| **All** | 5,065 | 589 | 294 | 23 | 0 | 23 | 1,846 | 2,290 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -218,7 +218,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-101 | Corporate officers may not be covered by state unemployment, and there is no setting for it | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
-| 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in |
 | 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | OPEN |
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052, merged in #2054) |

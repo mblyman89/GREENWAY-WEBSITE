@@ -646,6 +646,7 @@ import { __runWaCaresExemptionCoreTests } from "../../src/lib/payroll/wa-cares-e
 import { __runPayRunChecksTests } from "../../src/lib/payroll/pay-run-checks-core"; // GW-136
 import { __runSameSitePathTests } from "../../src/lib/security/same-site-path-core";
 import { __runTipSwitchCoreTests } from "../../src/lib/payroll/tip-switch-core";
+import { __runPaydayReadyCoreTests } from "../../src/lib/payroll/payday-ready-core";
 import { __runPayRunExtraTests } from "../../src/lib/payroll/pay-run-extra-core";
 import { __runPayRateTests } from "../../src/lib/payroll/pay-rate-core"; // GW-140
 import { __runW2IdentityTests } from "../../src/lib/payroll/w2-identity-core";
@@ -3253,6 +3254,7 @@ assertRan("ad-check-core", __runAdCheckCoreTests(), 30); // D234 C-8 (G-104, G-1
   assertRan("pay-run-checks-core", { passed: __runPayRunChecksTests(), failed: 0 }, 23); // GW-136: may this be paid
   assertRan("same-site-path-core", __runSameSitePathTests(), 12); // GW-124: no link leaves our site after sign-in
   assertRan("tip-switch-core", __runTipSwitchCoreTests(), 14); // GW-154: the cash tip switch
+  assertRan("payday-ready-core", __runPaydayReadyCoreTests(), 15); // GW-104: ready for payday
   assertRan("pay-run-extra-core", __runPayRunExtraTests(), 14); // GW-102: bonuses and holiday pay
   assertRan("pay-run-tabs-core", __runPayRunTabsTests(), 10); // GW-091: which tabs come out of a check
   assertRan("runs-in-books-core", __runRunsInBooksTests(), 8); // GW-143: which payrolls count

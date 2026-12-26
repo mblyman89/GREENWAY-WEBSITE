@@ -1253,11 +1253,11 @@
 - **Status:** FIXED (PR #2045)
 
 ### GW-104 — The first payroll cannot run yet: setup data is missing
-- **Where:** `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/rate-notice-core.ts`. Fix card: `bible/21-payroll-audit.md`.
+- **Where:** `src/lib/payroll/pay-run-store.ts`; `src/lib/payroll/rate-notice-core.ts`; `src/lib/payroll/payday-ready-core.ts:56` · `paydayItems`; `src/lib/payroll/payday-ready-store.ts`. Fix card: `bible/21-payroll-audit.md`.
 - **What:** Bank details, W-2 names, and the 2027 L&I, ESD and paid family leave rate notices are not entered.
 - **Why it matters:** Pay date is 1/8/2027.
-- **Recommendation:** No fix to the engine: it refuses correctly. Show one 'ready for payday' checklist with these items and links.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: the Pay Run screen opens with a checklist for the next payday. It says what is done, what stops the run and what can wait, and names each person. No change to the pay run itself: it refuses correctly.
+- **Status:** PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in
 
 ### GW-105 — Long shifts show almost no meal breaks, and some punches are clearly wrong
 - **Where:** `src/lib/payroll/timesheet-core.ts:453` · `computePeriodHours`; `src/lib/payroll/timesheet-core.ts:165` · `LONGEST_PUNCH_MINUTES`. Fix card: `bible/21-payroll-audit.md`.
