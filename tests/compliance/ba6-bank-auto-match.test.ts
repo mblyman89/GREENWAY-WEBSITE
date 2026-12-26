@@ -15,9 +15,8 @@ const settle = (id: string, date: string, surcharge: number, dispensed: number, 
   journalId: id,
   journalDate: date,
   sourceRef: `atm-settle:HG26499:${date}`,
-  netCashCents: surcharge,
   inLegsCents: [surcharge, dispensed].filter((v) => v > 0),
-  matchedTransactionId,
+  matched: matchedTransactionId ? [{ transactionId: matchedTransactionId, cents: surcharge }] : [],
 });
 const line = (id: string, role: string, date: string, amountCents: number, name = "DLY SETTLE MVNT - HG26499 CCD", matched = false): AutoBankLine => ({
   transactionId: id,
@@ -35,13 +34,19 @@ describe("BA-6 ATM settled days", () => {
     expect(atmSettleTerminal("atm-settle:HG26499")).toBeNull();
   });
 
-  it("matches the surcharge line to the entry and explains the dispensed line", () => {
+  it("matches the surcharge line to the entry and the dispensed line to its own leg", () => {
     const r = pairAtmSettlements([settle("j1", "2026-11-01", 19250, 730000)], [
       line("t-disp", "atm", "2026-11-02", -730000),
       line("t-sur", "atm", "2026-11-02", -19250),
     ]);
-    expect(r.pairs).toEqual([{ journalId: "j1", transactionId: "t-sur", eventKind: "atm_vault" }]);
-    expect(r.explained.map((e) => e.transactionId)).toEqual(["t-disp"]);
+    expect(r.pairs).toEqual([
+      { journalId: "j1", transactionId: "t-sur", eventKind: "atm_vault" },
+      { journalId: "j1", transactionId: "t-disp", eventKind: "atm_vault" },
+    ]);
+    // With the surcharge already matched, only the dispensed line is new.
+    expect(pairAtmSettlements([settle("j1", "2026-11-01", 19250, 730000, "t-sur")], [
+      line("t-disp", "atm", "2026-11-02", -730000), line("t-sur", "atm", "2026-11-02", -19250, undefined, true),
+    ]).pairs.map((p) => p.transactionId)).toEqual(["t-disp"]);
   });
 
   it("never pairs a wrong sign, a wrong terminal, an early line or one past the window", () => {

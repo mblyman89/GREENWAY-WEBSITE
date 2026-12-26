@@ -24,7 +24,6 @@ import { previewOpeningInventory } from "@/lib/accounting/opening-balance-servic
 import { loadTaxRateReport } from "@/lib/accounting/tax-rate-verification";
 import type { TaxRateReport } from "@/lib/accounting/tax-rate-verification-core";
 import { ROLE_TO_CASH_ACCOUNT } from "@/lib/accounting/bank-expense-core";
-import { planAtmPairing } from "@/lib/accounting/bank-match-service";
 import { listPeriods } from "@/lib/accounting/period-service";
 import { payeesToSetUp } from "@/lib/accounting/vendor-rule-core";
 import { loadPastCharges, loadVendorRules } from "@/lib/accounting/vendor-rule-store";
@@ -159,12 +158,6 @@ async function readUnmatchedBank(db: Admin, since: string) {
   const business = ((accts ?? []) as { account_id: string; role: string | null; books_entity: string | null }[]).filter(
     (a) => a.role && Object.prototype.hasOwnProperty.call(ROLE_TO_CASH_ACCOUNT, a.role) && (a.books_entity === "greenway" || a.books_entity === "atm"),
   );
-  // BA-6: an ATM dispensed-cash line is explained by its settled day's entry
-  // (the database allows one match per entry; that leg nets to zero in 10300).
-  // It is in the books, so it is not counted as missing.
-  const plan = await planAtmPairing(db as unknown as Parameters<typeof planAtmPairing>[0]);
-  if (!plan.ok) throw new Error(plan.message);
-  const explained = new Set(plan.explained.map((e) => e.transactionId));
   const out: { role: string; count: number; oldest: string | null }[] = [];
   for (const a of business) {
     let count = 0;
@@ -175,7 +168,6 @@ async function readUnmatchedBank(db: Admin, since: string) {
         .order("transaction_id").range(from, from + 999);
       if (cErr) throw new Error(cErr.message);
       for (const t of (data ?? []) as { transaction_id: string; date: string }[]) {
-        if (explained.has(t.transaction_id)) continue;
         count += 1;
         if (!oldest || t.date < oldest) oldest = t.date;
       }

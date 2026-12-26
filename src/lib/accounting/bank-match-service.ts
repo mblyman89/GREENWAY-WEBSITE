@@ -27,7 +27,7 @@ import { createBooksClient } from "@/lib/supabase/books-client";
 import { BANK_PAIR_PAYER_LIKE, bankPairTransaction } from "@/lib/accounting/related-company-core";
 import { checkRefTransaction } from "@/lib/accounting/vendor-check-core";
 import { parsePaymentRef } from "@/lib/payroll/payroll-payee-core";
-import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type ExplainedLine, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
+import { pairAtmSettlements, pairSweeps, type AtmSettleEntry, type AutoBankLine, type AutoPair, type SweepEntry } from "@/lib/accounting/bank-auto-match-core";
 
 type BooksDb = Awaited<ReturnType<typeof createBooksClient>>;
 
@@ -105,7 +105,7 @@ async function matchOneLine(transactionId: string, entityCode: string, journalNo
 }
 
 /** Match every posted bank-door journal whose source ref names its Plaid line. */
-export async function autoMatchPosted(): Promise<MatchResult & { matched?: number; refused?: number; explained?: number }> {
+export async function autoMatchPosted(): Promise<MatchResult & { matched?: number; refused?: number }> {
   const db = await createBooksClient();
   const liveByJournal = new Map<string, string>();
   const liveTxns = new Set<string>();
@@ -163,17 +163,14 @@ export async function autoMatchPosted(): Promise<MatchResult & { matched?: numbe
   //    planned against the live state AFTER step 1.
   const plan = await planAtmPairing(db);
   if (!plan.ok) return { ok: false, message: plan.message };
-  const explained = plan.explained.length;
   for (const p of plan.pairs) await post(p.transactionId, p.journalId, p.eventKind);
   return {
     ok: true,
     matched,
     refused,
-    explained,
     message:
       `Matched ${matched} bank line(s) to their entries` +
       (refused ? `; ${refused} refused by the database (amount, sign, pending or already matched)` : "") +
-      (explained ? `; ${explained} ATM dispensed-cash line(s) are explained by their settled day's entry` : "") +
       ".",
   };
 }
@@ -181,25 +178,25 @@ export async function autoMatchPosted(): Promise<MatchResult & { matched?: numbe
 /**
  * BA-6. Plan the ATM pairing from the live database: posted ATM settled days
  * and ATM sweep halves, their 10300 lines, the ATM + main bank lines, and the
- * live matches. Pure decisions live in bank-auto-match-core. Read-only; also
- * used by Books Health so a dispensed-cash line explained by its settled day
- * is not reported as missing.
+ * live matches. Pure decisions live in bank-auto-match-core. Read-only.
  */
 export async function planAtmPairing(
   db: BooksDb,
-): Promise<{ ok: true; pairs: AutoPair[]; explained: ExplainedLine[] } | { ok: false; message: string }> {
+): Promise<{ ok: true; pairs: AutoPair[] } | { ok: false; message: string }> {
   const liveByJournal = new Map<string, string>();
+  const settled = new Map<string, { transactionId: string; cents: number }[]>();
   const liveTxns = new Set<string>();
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from("gl_bank_matches")
-      .select("journal_id, transaction_id")
+      .select("journal_id, transaction_id, ledger_cash_cents")
       .is("superseded_at", null)
       .order("id")
       .range(from, from + 999);
     if (error) return { ok: false, message: msg(error) };
-    for (const r of (data ?? []) as Array<{ journal_id: string; transaction_id: string }>) {
+    for (const r of (data ?? []) as Array<{ journal_id: string; transaction_id: string; ledger_cash_cents: number | string }>) {
       liveByJournal.set(r.journal_id, r.transaction_id);
+      settled.set(r.journal_id, [...(settled.get(r.journal_id) ?? []), { transactionId: r.transaction_id, cents: Number(r.ledger_cash_cents) }]);
       liveTxns.add(r.transaction_id);
     }
     if (!data || data.length < 1000) break;
@@ -220,7 +217,7 @@ export async function planAtmPairing(
       if (!data || data.length < 1000) break;
     }
   }
-  if (settle.length + sweeps.length === 0) return { ok: true, pairs: [], explained: [] };
+  if (settle.length + sweeps.length === 0) return { ok: true, pairs: [] };
   const cash = new Map<string, number[]>();
   const ids = settle.map((c) => c.id);
   for (let i = 0; i < ids.length; i += 200) {
@@ -273,9 +270,8 @@ export async function planAtmPairing(
       journalId: c.id,
       journalDate: c.journal_date,
       sourceRef: c.source_ref,
-      netCashCents: legs.reduce((s, v) => s + v, 0),
       inLegsCents: legs.filter((v) => v > 0),
-      matchedTransactionId: liveByJournal.get(c.id) ?? null,
+      matched: settled.get(c.id) ?? [],
     };
   });
   const sweepEntries: SweepEntry[] = sweeps.map((c) => ({
@@ -286,7 +282,7 @@ export async function planAtmPairing(
   }));
   const s = pairAtmSettlements(settleEntries, lines);
   const w = pairSweeps(sweepEntries, lines);
-  return { ok: true, pairs: [...s.pairs, ...w], explained: s.explained };
+  return { ok: true, pairs: [...s.pairs, ...w] };
 }
 
 export async function unmatchBankLine(transactionId: string, reason: string): Promise<MatchResult> {

@@ -47,8 +47,8 @@ type Spec = Pick<SageTarget, "label" | "side" | "evidence" | "proof">;
 const T: Record<string, Spec> = {
   "10100": { label: "Cash in the vault", side: "debit", evidence: "other", proof: "Count the vault at close on 12/31 and type what was counted." },
   "10110": { label: "Cash in the tills", side: "debit", evidence: "other", proof: "The starting cash counted into each drawer at close on 12/31, added together." },
-  "10200": { label: "Main bank account", side: "debit", evidence: "bank_statement", proof: "The ending balance on the December bank statement, less checks that had not cleared yet." },
-  "10300": { label: "ATM bank account and cash in the machine", side: "debit", evidence: "bank_statement", proof: "The ending balance on the December ATM bank statement, plus the cash counted in the machine." },
+  "10200": { label: "Main bank account", side: "debit", evidence: "bank_statement", proof: "Enter the ending balance on the December bank statement. Then add one credit row, evidence \"other\", for each check that had not cleared by 12/31, with its check number. Each one can then be matched when it is cashed." },
+  "10300": { label: "ATM bank account and cash in the machine", side: "debit", evidence: "bank_statement", proof: "Two rows. The ending balance on the December ATM bank statement, and, with evidence \"other\", the cash counted in the machine." },
   "10900": { label: "ATM money on its way to the bank", side: "debit", evidence: "bank_statement", proof: "ATM withdrawals from December that reached the bank in January." },
   "21000": { label: "Land and building", side: "debit", evidence: "fixed_asset_schedule", proof: "Your CPA's depreciation schedule. Enter land (21100), buildings (21300) and depreciation so far (21900) as separate rows, because land is never depreciated." },
   "30000": { label: "Bills owed to vendors", side: "credit", evidence: "ap_aging", proof: "The total on Sage's Aged Payables report as of 12/31, after removing bills already paid." },
@@ -58,7 +58,7 @@ const T: Record<string, Spec> = {
   "31300": { label: "Child support and garnishments not yet sent in", side: "credit", evidence: "payroll_report", proof: "Amounts taken from December paychecks and sent in after 12/31." },
   "32000": { label: "Cannabis excise tax owed", side: "credit", evidence: "tax_notice", proof: "The December excise report, which is paid in January." },
   "32100": { label: "Sales tax owed", side: "credit", evidence: "tax_notice", proof: "The December combined excise return, which is filed in January." },
-  "33000": { label: "Business credit card", side: "credit", evidence: "other", proof: "The balance on the card statement as of 12/31." },
+  "33000": { label: "Business credit card", side: "credit", evidence: "bank_statement", proof: "What the card company says you owed at the end of 12/31. Pending charges are not included." },
   "34000": { label: "Loans", side: "credit", evidence: "loan_statement", proof: "The principal still owed on the lender's 12/31 statement." },
 };
 
