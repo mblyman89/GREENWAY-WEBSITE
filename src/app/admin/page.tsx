@@ -1,3 +1,5 @@
+import { destructionReminder, summarizeDestructionQueue } from "@/lib/inventory/destruction-queue-core";
+import { listOpenDestructionEvents } from "@/lib/inventory/disposition";
 import { vendorOfDayReminder } from "@/lib/inventory/count-generators-core";
 import { vendorCountPlannedToday } from "@/lib/inventory/count-generators-store";
 import { fullCountReminder } from "@/lib/inventory/full-count-core";
@@ -209,7 +211,7 @@ async function CockpitAttention({
   todayPacific: string;
   wantsFullCountCheck: boolean;
 }) {
-  const [ops, refunds, lowStockCount, intakeInputs, auditsInReview, vendorToday, fullCountPlanned] = await Promise.all([
+  const [ops, refunds, lowStockCount, intakeInputs, auditsInReview, vendorToday, fullCountPlanned, openDestructions] = await Promise.all([
     cockpitOps(),
     cockpitRefunds(basis),
     cockpitLowStock(),
@@ -219,6 +221,10 @@ async function CockpitAttention({
     canReviewAudits ? vendorCountPlannedToday().catch(() => null) : Promise.resolve(null),
     wantsFullCountCheck
       ? hasFullCountForYear(Number(todayPacific.slice(0, 4))).catch(() => null)
+      : Promise.resolve(null),
+    // GW-093: product waiting to be destroyed, for everyone who can record it.
+    canWorkIntake
+      ? listOpenDestructionEvents().catch(() => ({ ok: false as const, error: "Could not read the open destructions." }))
       : Promise.resolve(null),
   ]);
   const snap = { ...ops, ...refunds, lowStockCount };
@@ -244,6 +250,11 @@ async function CockpitAttention({
         auditsInReview && auditsInReview.ok
           ? auditsInReview.data.map((a) => ({ id: a.id, label: a.label }))
           : [],
+      destructions: !openDestructions
+        ? null
+        : openDestructions.ok
+          ? destructionReminder(summarizeDestructionQueue(openDestructions.rows, Date.now()))
+          : openDestructions.error,
     }),
     ...workQueueAttentionFlags(intakeInputs),
     ...(vendorReminder

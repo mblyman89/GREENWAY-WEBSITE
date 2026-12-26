@@ -193,12 +193,12 @@ count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/202
 
 ### 🟠 GW-093: Seventeen returned items have waited for destruction since 11/2
 
-**Status:** OPEN
+**Status:** FIXED 12/26/2026 (branch destroy-queue): the Admin home page counts destructions waiting 7 days or more (a store reminder; WAC 314-55-097 sets no number of days), every open one shows its next step and days waiting, none can fall off the list, and several done together are recorded with one form
 
 **Anchors**
 
 - `src/lib/inventory/destruction-lot-status-core.ts:50` · `OPEN_DESTRUCTION_STATUSES`
-- `src/lib/inventory/disposition.ts:187` · `pending_quarantine`
+- `src/lib/inventory/disposition.ts:188` · `pending_quarantine`
 
 **What happens.** Returns marked 'destroy' create a destruction record that starts in quarantine. No one has moved any of them on.
 
@@ -211,7 +211,7 @@ count, shrink, damage, destroy ─► `inventory-corrections:<day>` from 1/1/202
 1. Add a count of overdue destructions to the daily owner list.
 2. Show the exact next step on each one.
 
-**Owner does.** Destroy the 19 units, record it for all 17, and keep the log.
+**Owner does.** Destroy the 19 units on camera with a witness, then record all 17 with the 'Record them together' form.
 
 ---
 

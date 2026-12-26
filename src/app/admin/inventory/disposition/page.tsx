@@ -23,6 +23,7 @@ import { listLots } from "@/lib/inventory/store";
 import {
   listVendorReturns,
   listDestructionEvents,
+  listOpenDestructionEvents,
   listCustomerReturns,
   dispositionSummary,
   getDispositionSettings,
@@ -66,6 +67,8 @@ import { listVendors } from "@/lib/vendors/store";
 import { pacificParts } from "@/lib/reports/timezone";
 import { heldReleaseMessage } from "@/lib/inventory/held-stock-core";
 import { formatDestructionPacific } from "@/lib/inventory/destruction-record-core";
+import { canRecordTogether, destructionNextStep, isOverdue } from "@/lib/inventory/destruction-queue-core";
+import { PendingSubmit } from "@/components/admin/compliance/PendingSubmit";
 import { listEmployees } from "@/lib/staffing/store";
 // Fix Phase 7.1 (G-46, G-49, G-50, G-45): readable errors, the legal-minimum
 // hold wording, both CCRS files named, and the Sale correction download only
@@ -115,6 +118,10 @@ function fmtQty(q: number, unit: string | null): string {
   return `${n}${unit ? ` ${unit}` : ""}`;
 }
 
+function isOpenDestruction(status: string): boolean {
+  return status === "pending_quarantine" || status === "ready";
+}
+
 function destructionTone(status: string): "neutral" | "green" | "gold" | "orange" | "danger" {
   if (status === "completed") return "green";
   if (status === "cancelled") return "neutral";
@@ -138,6 +145,78 @@ function manifestTone(status: string): "neutral" | "green" | "gold" | "orange" |
   return "neutral";
 }
 
+/** How it was destroyed, who watched and which camera: one item or a group (GW-093). */
+function DestructionRecordFields({ roster, today }: { roster: readonly { id: string; full_name: string }[]; today: string }) {
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Rendering method" help="How it's made unusable (WAC 314-55-097)" required>
+          <Select name="rendering_method" required defaultValue="grind_mix_compostable">
+            {RENDERING_METHODS.map((m) => (
+              <option key={m} value={m}>
+                {RENDERING_METHOD_LABELS[m]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Mixed with" help="e.g. food waste, cardboard, plastic waste">
+          <Input name="mix_material" placeholder="Coffee grounds / shredded cardboard…" />
+        </Field>
+      </div>
+      <label className="flex items-start gap-2 text-xs text-white/70">
+        <input type="checkbox" name="fifty_percent" className="mt-0.5" />
+        <span>
+          The mixture is at least <strong>50% non-cannabis waste by volume</strong> (required for
+          grind-and-mix methods).
+        </span>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Final destination" help="Where the waste goes">
+          <Input name="final_destination" placeholder="Dumpster / compost / landfill…" />
+        </Field>
+        <Field label="Disposal facility" help="Hauler or facility name">
+          <Input name="disposal_facility" placeholder="Waste Management…" />
+        </Field>
+      </div>
+      {/* Fix Phase 1.6a (G-43; D64): witness from the roster, not you; on camera. */}
+      <div className="grid gap-3 sm:grid-cols-2" data-testid="destruction-record-fields">
+        <Field label="Witness (from the roster)" help="Anyone on staff except you (D64)" required>
+          <Select name="witness_employee_id" required defaultValue="">
+            <option value="">Choose the witness…</option>
+            {roster.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.full_name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Camera" help="The camera that recorded it (WAC 314-55-083(3)(a))" required>
+          <Input name="camera_name" required placeholder="e.g. Cam 4 vault" />
+        </Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Camera date (Pacific)" required>
+          <Input name="camera_date" type="date" required defaultValue={pacificToday} />
+        </Field>
+        <Field label="Start time (Pacific)" required>
+          <Input name="camera_start" type="time" required />
+        </Field>
+        <Field label="End time (Pacific)" required>
+          <Input name="camera_end" type="time" required />
+        </Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="LCB approval reference" help="Only for Other method: the LCB's prior written approval">
+          <Input name="other_approval_ref" placeholder="Email subject or letter number" />
+        </Field>
+        <Field label="LCB approval date" help="Only for Other method">
+          <Input name="other_approval_date" type="date" />
+        </Field>
+      </div>
+    </>
+  );
+}
+
 export default async function DispositionPage({
   searchParams,
 }: {
@@ -151,7 +230,7 @@ export default async function DispositionPage({
   const canCancelVendorReturn = can(session.profile.role, "inventory.vendor_return.cancel");
   const sp = await searchParams;
 
-  const [lots, quarantineLots, recalledLots, vendors, returns, destructions, customerReturns, summary, dispositionSettings, correctionRoute, roster] =
+  const [lots, quarantineLots, recalledLots, vendors, returns, recentDestructions, openDestructions, customerReturns, summary, dispositionSettings, correctionRoute, roster] =
     await Promise.all([
       listLots({ status: "active", limit: 500 }),
       // Fix Phase 1.3 (G-28 req 1, F-05a-17): the destruction picker also lists
@@ -164,6 +243,8 @@ export default async function DispositionPage({
       listVendors({ active: true }),
       listVendorReturns(50),
       listDestructionEvents(50),
+      // GW-093: every open one, however old, so none can fall off the list.
+      listOpenDestructionEvents(),
       listCustomerReturns(20),
       dispositionSummary(),
       getDispositionSettings(),
@@ -172,6 +253,10 @@ export default async function DispositionPage({
       // Fix Phase 1.6a (G-43; D64): the witness is chosen from the staff roster.
       listEmployees(),
     ]);
+  const openRows = openDestructions.ok ? openDestructions.rows : recentDestructions.filter((d) => isOpenDestruction(d.status));
+  const destructions = [...openRows, ...recentDestructions.filter((d) => !isOpenDestruction(d.status))];
+  const nowMs = Date.now();
+  const together = openRows.filter((d) => canRecordTogether(d, nowMs));
   const pacificToday = pacificInputs(new Date().toISOString()).date;
   // Fix Phase 1.7a (G-43 req 7): the evidence already kept for each event.
   const evidence = await listEvidenceForEvents(destructions.map((d) => d.id));
@@ -442,13 +527,48 @@ export default async function DispositionPage({
             Destruction log (print)
           </Link>
         </div>
+        {!openDestructions.ok ? (
+          <p className="mb-3 text-sm text-[var(--admin-danger)]">{openDestructions.error} Older open ones may be missing below.</p>
+        ) : null}
+        {together.length > 1 ? (
+          <details className="mb-4 rounded-xl border border-[var(--admin-gold)]/40 bg-[var(--admin-gold-soft)] p-4" data-testid="destroy-together">
+            <summary className="cursor-pointer text-sm font-bold text-white/90">
+              Destroyed several in one go? Record them together ({together.length} ready)
+            </summary>
+            <form action={completeDestructionAction.bind(null, null)} className="mt-3 space-y-3">
+              <p className="text-xs text-white/70">
+                Tick only what you ground and mixed together, on the same camera recording. Each one gets its own record.
+              </p>
+              <ul className="grid gap-1.5 sm:grid-cols-2">
+                {together.map((d) => (
+                  <li key={d.id}>
+                    <label className="flex items-start gap-2 text-sm text-white/80">
+                      <input type="checkbox" name="event_ids" value={d.id} className="mt-1" />
+                      <span>
+                        {fmtQty(d.quantity, d.unit)} · {d.product_name ?? "—"}{" "}
+                        <span className="font-mono text-xs text-white/40">{d.lot_code ?? d.lot_id.slice(0, 8)}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <DestructionRecordFields roster={roster} today={pacificToday} />
+              <PendingSubmit
+                busy="Recording…"
+                className="rounded-lg bg-[var(--admin-accent)] px-4 py-2 text-sm font-bold text-black"
+              >
+                Record the ticked items as destroyed
+              </PendingSubmit>
+            </form>
+          </details>
+        ) : null}
         {destructions.length === 0 ? (
           <EmptyState title="No destruction events" description="Scheduled destructions appear here." />
         ) : (
           <ul className="space-y-3">
             {destructions.map((d: DestructionEventWithLot) => {
               const holdElapsed = d.hold_elapsed;
-              const isOpen = d.status === "pending_quarantine" || d.status === "ready";
+              const isOpen = isOpenDestruction(d.status);
               const isRecall = d.reason === "recall";
               return (
                 <li key={d.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
@@ -464,6 +584,11 @@ export default async function DispositionPage({
                           ? ` · hold ends ${formatDestructionPacific(d.earliest_destroy_at)}`
                           : ""}
                       </p>
+                      {isOpen ? (
+                        <p className={`mt-1 text-xs ${isOverdue(d, nowMs) ? "text-[var(--admin-gold)]" : "text-white/70"}`} data-testid="destruction-next-step">
+                          {destructionNextStep(d, nowMs)}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex items-center gap-2">
                       {isRecall && isOpen ? <Badge tone="danger">recall — coordinate with LCB</Badge> : null}
@@ -472,72 +597,10 @@ export default async function DispositionPage({
                   </div>
 
                   {isOpen ? (
-                    <div className="mt-3 space-y-3">
+                    <details className="mt-3 space-y-3" open={openRows.length === 1}>
+                      <summary className="mb-3 cursor-pointer text-sm font-semibold text-[var(--admin-accent)]">Record or cancel this one</summary>
                       <form action={completeDestructionAction.bind(null, d.id)} className="space-y-3">
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="Rendering method" help="How it's made unusable (WAC 314-55-097)" required>
-                            <Select name="rendering_method" required defaultValue="grind_mix_compostable">
-                              {RENDERING_METHODS.map((m) => (
-                                <option key={m} value={m}>
-                                  {RENDERING_METHOD_LABELS[m]}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          <Field label="Mixed with" help="e.g. food waste, cardboard, plastic waste">
-                            <Input name="mix_material" placeholder="Coffee grounds / shredded cardboard…" />
-                          </Field>
-                        </div>
-                        <label className="flex items-start gap-2 text-xs text-white/70">
-                          <input type="checkbox" name="fifty_percent" className="mt-0.5" />
-                          <span>
-                            The mixture is at least <strong>50% non-cannabis waste by volume</strong> (required for
-                            grind-and-mix methods).
-                          </span>
-                        </label>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <Field label="Final destination" help="Where the waste goes">
-                            <Input name="final_destination" placeholder="Dumpster / compost / landfill…" />
-                          </Field>
-                          <Field label="Disposal facility" help="Hauler or facility name">
-                            <Input name="disposal_facility" placeholder="Waste Management…" />
-                          </Field>
-                        </div>
-                        {/* Fix Phase 1.6a (G-43; D64): witness from the roster, not you; on camera. */}
-                        <div className="grid gap-3 sm:grid-cols-2" data-testid="destruction-record-fields">
-                          <Field label="Witness (from the roster)" help="Anyone on staff except you (D64)" required>
-                            <Select name="witness_employee_id" required defaultValue="">
-                              <option value="">Choose the witness…</option>
-                              {roster.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.full_name}
-                                </option>
-                              ))}
-                            </Select>
-                          </Field>
-                          <Field label="Camera" help="The camera that recorded it (WAC 314-55-083(3)(a))" required>
-                            <Input name="camera_name" required placeholder="e.g. Cam 4 vault" />
-                          </Field>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <Field label="Camera date (Pacific)" required>
-                            <Input name="camera_date" type="date" required defaultValue={pacificToday} />
-                          </Field>
-                          <Field label="Start time (Pacific)" required>
-                            <Input name="camera_start" type="time" required />
-                          </Field>
-                          <Field label="End time (Pacific)" required>
-                            <Input name="camera_end" type="time" required />
-                          </Field>
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="LCB approval reference" help="Only for Other method: the LCB's prior written approval">
-                            <Input name="other_approval_ref" placeholder="Email subject or letter number" />
-                          </Field>
-                          <Field label="LCB approval date" help="Only for Other method">
-                            <Input name="other_approval_date" type="date" />
-                          </Field>
-                        </div>
+                        <DestructionRecordFields roster={roster} today={pacificToday} />
                         {isRecall ? (
                           <div className="rounded-lg border border-[#ff6b6b]/30 bg-[#ff6b6b]/[0.06] px-3 py-2.5">
                             <p className="text-xs font-semibold text-[#ff6b6b]">
@@ -575,7 +638,7 @@ export default async function DispositionPage({
                           Only the owner can cancel a scheduled destruction (SOP-15 §2 rule 3).
                         </p>
                       )}
-                    </div>
+                    </details>
                   ) : d.status === "cancelled" ? (
                     <p className="mt-2 text-xs text-white/40">
                       Cancelled {formatDestructionPacific(d.cancelled_at)}

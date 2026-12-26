@@ -13,6 +13,7 @@
  * Staff-only via the service-role client behind RLS.
  */
 import "server-only";
+import { readAll } from "@/lib/accounting/vendor-rule-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
@@ -1284,6 +1285,32 @@ export async function listDestructionEvents(limit = 100): Promise<DestructionEve
     ...d,
     hold_elapsed: !d.earliest_destroy_at || new Date(d.earliest_destroy_at).getTime() <= now,
   }));
+}
+
+/** GW-093: EVERY open destruction, oldest first; a failed read says so, never "none waiting". */
+export async function listOpenDestructionEvents(): Promise<
+  { ok: true; rows: DestructionEventWithLot[] } | { ok: false; error: string }
+> {
+  if (!isSupabaseServiceConfigured) return { ok: true, rows: [] };
+  const admin = createSupabaseAdminClient();
+  const read = await readAll<Record<string, unknown>>("the open destructions", (from, to) =>
+    admin
+      .from("destruction_events")
+      .select("*, lot:inventory_lots(lot_code, product_name, unit)")
+      .in("status", [...OPEN_DESTRUCTION_STATUSES])
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  if (!read.ok) return read;
+  const now = Date.now();
+  return {
+    ok: true,
+    rows: (normaliseLot(read.value) as unknown as (DestructionEvent & WithLot)[]).map((d) => ({
+      ...d,
+      hold_elapsed: !d.earliest_destroy_at || new Date(d.earliest_destroy_at).getTime() <= now,
+    })),
+  };
 }
 
 /**
