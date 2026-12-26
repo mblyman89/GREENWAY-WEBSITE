@@ -52,6 +52,7 @@ import { tooEarlyToApprove } from "./pay-run-checks-core";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { dayBreakFlags, type BreakPunch, type DayBreakFlag } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 
 import {
   computePeriodHours,
@@ -507,7 +508,7 @@ export async function computeTimesheetForPeriod(
     if (!reasons.ok) return { ok: false, code: "READ_FAILED", message: reasons.error };
     for (const r of reasons.value) breakReasonById.set(r.id, r.break_reason);
   }
-  const breakFlags = dayBreakFlags(
+  const breakFlags = await dropAgreedLunches(dayBreakFlags(
     punches.value
       .filter((r) => r.clock_in_at)
       .map(
@@ -519,7 +520,7 @@ export async function computeTimesheetForPeriod(
           clockOutIso: r.clock_out_at,
         }),
       ),
-  );
+  ));
 
   const engineSettings: TimesheetSettings = {
     workweekStartsOn: settingsRes.workweekStartsOn,

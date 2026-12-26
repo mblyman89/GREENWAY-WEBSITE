@@ -9,6 +9,7 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { addPacificDays, pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { BREAK_FLAG_TEXT, dayBreakFlags } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 import {
   classifyPunches,
   groupProblemDays,
@@ -66,9 +67,9 @@ export async function loadProblemDays(from: string, to: string, today: string): 
     }));
   const items: ProblemItem[] = classifyPunches(punches, today);
   const nameBy = new Map(punches.map((p) => [p.employeeId, p.employeeName]));
-  for (const f of dayBreakFlags(
+  for (const f of await dropAgreedLunches(dayBreakFlags(
     punches.map((p) => ({ employeeId: p.employeeId, kind: p.kind, reason: p.reason, clockInIso: p.clockInIso, clockOutIso: p.clockOutIso })),
-  )) {
+  ))) {
     // An open break today is someone on lunch right now, not a problem.
     if (f.code === "OPEN_BREAK" && f.day >= today) continue;
     items.push({

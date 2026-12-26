@@ -219,7 +219,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-102 | Holiday pay, bonuses, tips, tab deductions and other voluntary deductions cannot go on a paycheck | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2053, #2054, and the tip switch GW-154): tabs, bonuses, holiday pay and tips done; other deductions open |
 | 🟠 | GW-103 | The W-2 Social Security check only works for 2026 | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟠 | GW-104 | The first payroll cannot run yet: setup data is missing | [21](21-payroll-audit.md) | PARTLY FIXED 12/25: the checklist is built, the data still has to be typed in |
-| 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open |
+| 🟠 | GW-105 | Long shifts show almost no meal breaks, and some punches are clearly wrong | [21](21-payroll-audit.md) | PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open |
 | 🟠 | GW-106 | An LIQ-1295 can be produced from sales that failed to load | [22](22-taxes.md) | FIXED 12/25 |
 | 🟠 | GW-107 | The DOR figures do not subtract refunds, but the LIQ-1295 does | [22](22-taxes.md) | FIXED (PR #2052, merged in #2054) |
 | 🟠 | GW-108 | No tax payment has ever been booked, so the tax liability only grows | [22](22-taxes.md) | OPEN |
@@ -247,6 +247,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-152 | The yearly unemployment return (Form 940) can never be finished on screen | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-153 | Schedule B (Form 941) refused to print in many ordinary quarters over a cent or two | [21](21-payroll-audit.md) | FIXED (PR #2063) |
 | 🟠 | GW-154 | Cash tips are tracked but never taxed on the paycheck, and staff have no monthly tip report to sign | [21](21-payroll-audit.md) | FIXED, OFF BY OWNER'S CHOICE: the switch is built and starts off |
+| 🟠 | GW-155 | Staff agreed to work through lunch, but nothing recorded who agreed | [21](21-payroll-audit.md) | FIXED: the switch is built and starts off |
 | 🟡 | GW-045 | Two completed sales have no ledger entry ($76.20) | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
 | 🟡 | GW-046 | The store's checking account pays a personal Visa | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |
 | 🟡 | GW-047 | The store's checking account pays Synchrony and Capital One | [20](20-bank-and-cards.md) | NOT-A-BUG (owner confirmed: owner draw) |

@@ -14,6 +14,7 @@ import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { pagedAllChecked } from "@/lib/supabase/chunked-in";
 import { addPacificDays, pacificDayKey, pacificWallTimeToUtcISO } from "@/lib/reports/timezone";
 import { dayBreakFlags } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 import type { WeekdayIndex } from "@/lib/payroll/timesheet-core";
 import { computeStats, weekRange, type SickLedgerRow, type StatsPunch, type StatsResult } from "@/lib/payroll/payroll-stats-core";
 
@@ -86,9 +87,9 @@ export async function loadPayrollStats(today: string, weeks: number): Promise<Pa
       clockOutIso: r.clock_out_at,
     }));
 
-  const flags = dayBreakFlags(
+  const flags = (await dropAgreedLunches(dayBreakFlags(
     punches.map((p) => ({ employeeId: p.employeeId, kind: p.kind, reason: reasonBy.get(`${p.employeeId}|${p.clockInIso}`) ?? null, clockInIso: p.clockInIso, clockOutIso: p.clockOutIso })),
-  ).map((f) => ({ employeeId: f.employeeId, day: f.day }));
+  ))).map((f) => ({ employeeId: f.employeeId, day: f.day }));
 
   let sickLedger: SickLedgerRow[] = [];
   let sickWarning: string | null = null;

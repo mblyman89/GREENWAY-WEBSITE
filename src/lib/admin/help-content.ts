@@ -290,8 +290,13 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         q: "Where do I see breaks and meal-break checks?",
-        a: "Time Clock, the phone clock, Register Activity and the dashboard list who is On break now. Hours shows each break with its reason and lets a manager add a Break punch. Reports \u2192 Employees (and its export) shows lunch and other break minutes per person and the meal-break checks: more than 5 hours without a lunch, a lunch under 30 minutes, a lunch after the 5th hour, a short Other break, or a break never ended (WAC 296-126-092). Timesheets in Books show the same checks beside the payroll numbers. They are reminders only; fix a punch on Hours with a reason. Break time is unpaid.",
+        a: "Time Clock, the phone clock, Register Activity and the dashboard list who is On break now. Hours shows each break with its reason and lets a manager add a Break punch. Reports \u2192 Employees (and its export) shows lunch and other break minutes per person and the meal-break checks: more than 5 hours without a lunch, a lunch under 30 minutes, a lunch after the 5th hour, a short Other break, or a break never ended (WAC 296-126-092). Timesheets in Books show the same checks beside the payroll numbers. They are reminders only; fix a punch on Hours with a reason. Break time is unpaid. A person who asked to work through lunch is left out of the no-lunch checks.",
         href: "/admin/reports/employees",
+      },
+      {
+        q: "Can an employee work through lunch?",
+        a: "Yes, if they ask and the owner agrees (L&I policy ES.C.6.1). Employees \u2192 Lunch breaks has a store switch, a choice for each person, and a request form to print and sign. Both the store and the person must be on. It never changes pay: time on the clock is paid. They can still clock out for lunch on any day, and can change their mind at any time; a manager can record that. Nobody can give up the paid 10-minute rest breaks.",
+        href: "/admin/staffing/lunch",
       },
       {
         q: "Where do I manage the employee list?",

@@ -1508,7 +1508,7 @@
     "severity": "MODERATE",
     "chapter": "21-payroll-audit.md",
     "title": "Long shifts show almost no meal breaks, and some punches are clearly wrong",
-    "status": "PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open",
+    "status": "PARTLY FIXED (PR #2057 and GW-155): a punch over 16 hours is no longer paid, and staff can ask to work through lunch; the question at clock-out is open",
     "anchors": [
       "src/lib/payroll/timesheet-core.ts#computePeriodHours",
       "src/lib/payroll/timesheet-core.ts#LONGEST_PUNCH_MINUTES"
@@ -1517,15 +1517,15 @@
     "why": "WAC 296-126-092 requires a 30-minute meal period on shifts over five hours. Without a record, the employer has to prove it was given, and missed meals must be paid.",
     "proof": "Live 11/1 to 12/24: 257 shifts, 207 longer than five hours, about 12 with a break punch. Longest punches: 32.25 h (11/7), two of 15.25 h (11/1), breaks of 16.3 h and 16.5 h. Manager edits: 31.",
     "fix": [
-      "Warn the employee and manager at 4.5 hours.",
-      "Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer.",
-      "Refuse to finalize a pay run with an open or over-14-hour punch until a manager explains it.",
-      "Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it."
+      "Warn the employee and manager at 4.5 hours, unless the person asked to work through lunch.",
+      "Ask at clock-out: 'Did you get your 30-minute meal?' and store the answer, unless the person asked to work through lunch.",
+      "Done 12/25: a punch or break longer than 16 hours stops that person's hours until a manager corrects it.",
+      "Done 12/25: each person's request to work through lunch is recorded, with a form to sign (GW-155)."
     ],
     "tests": [
       "A 6-hour shift with no break cannot be clocked out without an answer."
     ],
-    "owner": "Fix the four long punches. Remind staff to clock meals."
+    "owner": "Fix the four long punches. Have each person who wants to skip lunch sign the form, then turn it on for them."
   },
   {
     "id": "GW-106",
@@ -2634,5 +2634,32 @@
       "The 941 moves tips from line 5a to 5b and line 12 stays the same."
     ],
     "owner": "Keeping it off is your choice. Talk it over with your CPA. Handing out the monthly tip report for signing costs nothing and is the first thing the law asks for."
+  },
+  {
+    "id": "GW-155",
+    "severity": "MODERATE",
+    "chapter": "21-payroll-audit.md",
+    "title": "Staff agreed to work through lunch, but nothing recorded who agreed",
+    "status": "FIXED: the switch is built and starts off",
+    "anchors": [
+      "src/lib/staffing/lunch-choice-core.ts#worksThroughLunch",
+      "src/lib/staffing/lunch-choice-store.ts",
+      "src/app/admin/staffing/lunch/page.tsx",
+      "supabase/migrations/0401_lunch_choices.sql"
+    ],
+    "what": "The owner says all employees agreed to work through lunch. The agreement was only spoken, so every long shift showed as a missed lunch.",
+    "why": "Washington allows it when the employee and the employer both agree, and the employee can end it at any time. L&I recommends a written request (WAC 296-126-092; L&I policy ES.C.6.1 question 8). Without a record the store has to prove it from memory. The paid 10-minute rest breaks can never be given up (question 9).",
+    "proof": "Both texts opened 12/25. Live 11/1 to 12/24: 207 of 257 shifts were over five hours and about 12 had a break punch.",
+    "fix": [
+      "Done: a store switch and one choice per person, each with a first day, a note and a history. Both must be on. No choice can be made for past days.",
+      "Done: only the owner can turn a lunch off. A manager can turn one back on, because that is the employee's right.",
+      "Done: a request form for each person to print and sign.",
+      "Done: the no-lunch warnings leave out people who asked, on all six screens. A lunch under 30 minutes and an open break still show. Pay is not touched."
+    ],
+    "tests": [
+      "A 7-hour shift is flagged until the store and the person both agree.",
+      "Nothing that works out hours or pay reads the choices."
+    ],
+    "owner": "Print the forms, have each person sign, then turn on the store switch and each person."
   }
 ]

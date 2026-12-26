@@ -12,6 +12,7 @@ import { saleTaxDay, salesTaxRatesOn } from "@/lib/tax/sales-tax-schedule-core";
 import { pagedAll } from "@/lib/supabase/chunked-in";
 import { isMissingColumn } from "@/lib/payments/payee-banking-store";
 import { dayBreakFlags, summarizeBreaks, EMPTY_BREAK_SUMMARY, type BreakFlagCode, type BreakPunch } from "@/lib/staffing/break-clock-core";
+import { dropAgreedLunches } from "@/lib/staffing/lunch-choice-store";
 import { LOYALTY_REWARDS, MIN_REWARD_POINTS } from "@/lib/loyalty/loyalty-reward-core";
 import { resolveEndorsement, type RawEndorsementRow } from "@/lib/medical/endorsement-switch-core";
 
@@ -505,7 +506,7 @@ export async function getEmployeeReport(fromDate: string, toDate: string): Promi
     clockOutIso: p.clock_out_at,
   }));
   const breakSummary = summarizeBreaks(breakPunches);
-  const rawFlags = dayBreakFlags(breakPunches);
+  const rawFlags = await dropAgreedLunches(dayBreakFlags(breakPunches));
   const flagDays = new Map<string, Set<string>>();
   for (const f of rawFlags) {
     const set = flagDays.get(f.employeeId) ?? new Set<string>();
