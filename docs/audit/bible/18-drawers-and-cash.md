@@ -59,7 +59,7 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 ### 🔴 GW-079: The vault in the books only grows: ATM loads and bank deposits never take cash out of it
 
-**Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait
+**Status:** PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; 96 old ATM loads drafted 12/26 UTC; 9 bags wait
 
 **Anchors**
 
@@ -72,14 +72,14 @@ All physical cash from the first float of the day to the bank deposit. This stor
 
 **Why it matters.** The balance sheet says the store holds over a quarter of a million dollars in the vault that is not there. For a cash business under audit this is the first number an examiner would ask about.
 
-**Proof.** Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone.
+**Proof.** Live 12/24: vault posted +$257,455.36. ATM loads 94 for $247,100 with 0 entries. Bank deposits 11/27 $88,660 and 12/21 $77,060 with 0 entries (11/3 $51,900 belongs to October). Deposit bags: 25 made, none sealed, 29 of 54 days have no bag. Update 12/25: ba5b ran. 16 bags sealed for $109,178.16 (debit 10400, credit 10100). 9 bags, $53,692.91, were left alone. Update 12/26 (UTC): ba5c ran, 96 loads for $253,220.00 as drafts, both halves paired. ba5d ran, 4 bank withdrawals for $14,630.00 as drafts. Nothing posts until the owner approves.
 
 **What a fix touches.** The ATM drop at the drawer (99 drops, $94,960) already moves till to vault. The load must leave the VAULT (store: debit 36000, credit 10100; ATM company: debit 10300, credit 36000), not the till, or cash is taken out twice.
 
 **Fix**
 
 1. Fix the deposit door (GW-080) first.
-2. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql is written and not run; it expects 94 loads for $247,100.00 (more if the machine was filled since).
+2. Old bags: ba5b_seal_and_bank_old_bags.sql ran 12/25 and matched what it promised. Old loads: ba5c_draft_atm_loads.sql ran 12/26 (UTC): 96 pairs, $253,220.00, two more than on 12/24 because the machine was filled since. They wait on the Drafts page.
 3. New loads: draft one pair per load after each ATM sync, through draftAtmLoad. Do not post for the owner.
 4. Deposit bags: sealing should be part of the closing screen, not a separate task nobody does.
 5. Add to Books Health: vault balance against the last safe count, and ATM cash against the machine's own balance.

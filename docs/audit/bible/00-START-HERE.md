@@ -71,7 +71,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 | 13 | Card refunds, personal charges, checks, card refresh | GW-097, GW-098, GW-099, GW-048, GW-115 | Needed before the first card reconciliation |
 | 14 | Doors: reports, cron, forms, sign-in link, webhook key | GW-083, GW-084, GW-085, GW-086, GW-124, GW-125 | Hardening |
 | 15 | Job alarm and a restore test | GW-116, GW-055 | So a stop is noticed |
-| 16 | Payroll after the first payday: which runs count and how to void one (done), dated raises, holiday paydays and final checks, yearly exempt W-4 | GW-143, GW-140, GW-142, GW-141, GW-147, GW-148 | GW-141 before 2/15/2027 |
+| 16 | Payroll after the first payday: which runs count and how to void one (done), dated raises, holiday paydays and final checks, yearly exempt W-4 (done) | GW-143, GW-140, GW-142, GW-141, GW-147, GW-148 | GW-142 before the first holiday payday or final check |
 | 17 | Everything left | The table below | Batches |
 
 ## 5. The numbers that must match
@@ -105,7 +105,7 @@ Dates first, then risk. Slices are grouped to save build minutes.
 |---|---|
 | `ba5_till_close_tolerance_25` | Done 12/25: $5 to $25 |
 | `ba5b_seal_and_bank_old_bags` | Done 12/25: 16 bags sealed, $109,178.16. 9 bags, $53,692.91, left for a recount |
-| `ba5c_draft_atm_loads`, `ba5d_draft_cash_withdrawals` | **Not run.** ba5c expects 94 loads for $247,100 |
+| `ba5c_draft_atm_loads`, `ba5d_draft_cash_withdrawals` | **Run 12/26 (UTC).** 96 loads, $253,220.00; 4 withdrawals, $14,630.00. All drafts |
 | `ba4c_credit_bills_and_check_7182` | Leaves 3 bills in draft |
 | `ba10_bank_accounts_debit_normal` | Done |
 | `bk1`, `bk2`, `bk3` | Done in effect |
@@ -139,12 +139,12 @@ Counted from `coverage.csv` by `scripts/audit-bible/coverage.py`. **Partly** mea
 | 3 Sales, drawers and cash | 857 | 2 | 24 | 0 | 0 | 0 | 273 | 558 |
 | 4 Inventory, purchasing and COGS | 963 | 0 | 14 | 0 | 0 | 0 | 528 | 421 |
 | 5 Bank, cards and loans | 140 | 3 | 12 | 0 | 0 | 1 | 39 | 85 |
-| 6 Payroll | 366 | 5 | 43 | 0 | 0 | 7 | 179 | 132 |
+| 6 Payroll | 366 | 8 | 41 | 4 | 0 | 7 | 179 | 127 |
 | 7 Taxes and returns | 121 | 4 | 19 | 1 | 0 | 3 | 44 | 50 |
 | 8 Ledger, reports and month-end | 337 | 27 | 33 | 3 | 0 | 5 | 112 | 157 |
 | 9 LCB and CCRS compliance | 197 | 0 | 8 | 0 | 0 | 0 | 80 | 109 |
 | 10 Everything else | 1,214 | 0 | 16 | 0 | 0 | 0 | 486 | 712 |
-| **All** | 5,056 | 581 | 301 | 4 | 0 | 23 | 1,849 | 2,298 |
+| **All** | 5,056 | 584 | 299 | 8 | 0 | 23 | 1,849 | 2,293 |
 
 **Next audit work,** after the fixes in section 4: the calculation and rule files in passes 3, 4 and 5, then the actions, then the screens in a browser.
 <!-- COVERAGE:END -->
@@ -174,7 +174,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🔴 | GW-073 | An admin can make himself owner | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🔴 | GW-074 | Refunds have never reached the ledger | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054); drafts are made the next morning, the owner approves them |
 | 🔴 | GW-075 | Seven sales that customers paid for never completed | [17](17-sales-to-ledger.md) | FIXED (PR #2052, merged in #2054) |
-| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; old ATM loads and 9 bags wait |
+| 🔴 | GW-079 | The vault in the books only grows: ATM loads and bank deposits never take cash out of it | [18](18-drawers-and-cash.md) | PARTLY FIXED (PR #2049, merged in #2054); 16 old bags sealed 12/25; 96 old ATM loads drafted 12/26 UTC; 9 bags wait |
 | 🔴 | GW-080 | The bank deposit clearing screen can never work | [20](20-bank-and-cards.md) | FIXED (PR #2049, merged in #2054) |
 | 🔴 | GW-081 | A salaried person is paid $0.00 with no warning | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🔴 | GW-082 | The payroll entry will be refused, because managers have no saved time split and there is no screen to enter one | [21](21-payroll-audit.md) | FIXED (PR #2045) |
@@ -236,7 +236,7 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟠 | GW-135 | The store site cannot take the newest Next.js security release until the register menu download is changed | [15](15-access.md) | OPEN |
 | 🟠 | GW-137 | A W-4 that could not be read stopped the headline but not the Post button | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-140 | Hours are paid at today's rate, not the rate on the day worked | [21](21-payroll-audit.md) | OPEN |
-| 🟠 | GW-141 | A W-4 claiming exemption never runs out | [21](21-payroll-audit.md) | OPEN |
+| 🟠 | GW-141 | A W-4 claiming exemption never ran out | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🟠 | GW-142 | A holiday payday or a final check is refused by the bank file, with no way past it | [21](21-payroll-audit.md) | OPEN |
 | 🟠 | GW-144 | The bank file screen could change what a calculated paycheck comes to | [21](21-payroll-audit.md) | FIXED (PR #2057) |
 | 🟠 | GW-145 | The Washington quarterly return charged WA Cares on people the state has exempted | [21](21-payroll-audit.md) | FIXED (PR #2057) |

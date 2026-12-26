@@ -135,6 +135,9 @@ describe("GW-132 state filing hours", () => {
       { ...usage("u1", "2026-12-28"), pay_period_id: P1.id, paid_amount_cents: 16_000 },
       { ...usage("u2", "2027-04-10"), pay_period_id: null },
     ]);
+    // It counts once its payday is in the books (GW-143).
+    st.db.tables.set("gl_journals", [{ id: "j1", status: "posted" }]);
+    st.db.tables.set("payroll_runs", [{ id: P1.id, pay_date: P1.pay_date, status: "approved", label: null, entry_count: 1, gl_journal_id: "j1" }]);
     const q1 = await loadPaidSickMinutes({ start: "2027-01-01", end: "2027-03-31" });
     expect(q1).toMatchObject({ ok: true });
     const minutes = q1.ok ? (q1.minutesByEmployee.get(DANA) ?? 0) : 0;

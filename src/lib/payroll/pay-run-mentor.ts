@@ -401,6 +401,18 @@ export const W4_PROVENANCE_LESSONS: readonly W4ProvenanceLesson[] = [
       "otherwise complete, so this is one signature, not a new W-4.",
     authorityId: "pay-run-cfr-31-3402-f2-1-invalid-certificate",
   },
+  {
+    provenance: "statutory_default_exempt_ended",
+    headline: "The claim of exemption ran out on February 15",
+    whatItMeans:
+      "A W-4 that says 'exempt' only counts for its own year, plus until February 15 of the " +
+      "next. No new one came in, so this person is withheld as single with no adjustments. " +
+      "That is the legally correct treatment (IRS Publication 15, section 9).",
+    whatToDo:
+      "Pay the cheque - it is correct - and ask for a new signed W-4. If it claims exemption " +
+      "again it applies to later paydays only. Do not give back tax already withheld.",
+    authorityId: "pay-run-cfr-31-3402-f2-1-no-certificate",
+  },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════════════

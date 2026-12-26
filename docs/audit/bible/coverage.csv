@@ -2936,10 +2936,10 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2935,6 Payroll,Calculation or rule file,esd-5208-worksheet-core.ts,src/lib/payroll/esd-5208-worksheet-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2936,6 Payroll,Calculation or rule file,esd-eams-csv-core.ts,src/lib/payroll/esd-eams-csv-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2937,6 Payroll,Calculation or rule file,esd-paid-leave-csv-core.ts,src/lib/payroll/esd-paid-leave-csv-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-146,2026-12-25
-2938,6 Payroll,Calculation or rule file,form-940-core.ts,src/lib/payroll/form-940-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2938,6 Payroll,Calculation or rule file,form-940-core.ts,src/lib/payroll/form-940-core.ts,,Pass,Read through 12/25: yearly worksheet and deposit schedule,,2026-12-25
 2939,6 Payroll,Calculation or rule file,form-941-confirmation-core.ts,src/lib/payroll/form-941-confirmation-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2940,6 Payroll,Calculation or rule file,form-941-core.ts,src/lib/payroll/form-941-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-147,2026-12-25
-2941,6 Payroll,Calculation or rule file,form-941-schedule-b-core.ts,src/lib/payroll/form-941-schedule-b-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2941,6 Payroll,Calculation or rule file,form-941-schedule-b-core.ts,src/lib/payroll/form-941-schedule-b-core.ts,,Pass,Read through 12/25: daily tax and the match to line 12,,2026-12-25
 2942,6 Payroll,Calculation or rule file,form-941-ui-core.ts,src/lib/payroll/form-941-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2943,6 Payroll,Calculation or rule file,form-box-core.ts,src/lib/payroll/form-box-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2944,6 Payroll,Calculation or rule file,form-box-teaching-core.ts,src/lib/payroll/form-box-teaching-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -2954,7 +2954,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 2953,6 Payroll,Calculation or rule file,hours-nav-core.ts,src/lib/staffing/hours-nav-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2954,6 Payroll,Calculation or rule file,net-pay-core.ts,src/lib/payroll/net-pay-core.ts,,Finding,Read for its finding,GW-129,2026-12-24
 2955,6 Payroll,Calculation or rule file,net-pay-ui-core.ts,src/lib/payroll/net-pay-ui-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-2956,6 Payroll,Calculation or rule file,new-hire-report-core.ts,src/lib/payroll/new-hire-report-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+2956,6 Payroll,Calculation or rule file,new-hire-report-core.ts,src/lib/payroll/new-hire-report-core.ts,,Pass,Read through 12/25: 20-day deadline,,2026-12-25
 2957,6 Payroll,Calculation or rule file,offboarding-core.ts,src/lib/staffing/offboarding-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2958,6 Payroll,Calculation or rule file,pay-preview-core.ts,src/lib/payroll/pay-preview-core.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 2959,6 Payroll,Calculation or rule file,pay-run-core.ts,src/lib/payroll/pay-run-core.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-141,2026-12-25
@@ -3103,7 +3103,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3102,6 Payroll,Supporting code file,esd-upload-store.ts,src/lib/payroll/esd-upload-store.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-146,2026-12-25
 3103,6 Payroll,Supporting code file,form-940-authorities.ts,src/lib/payroll/form-940-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3104,6 Payroll,Supporting code file,form-940-checks.ts,src/lib/payroll/form-940-checks.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3105,6 Payroll,Supporting code file,form-940-store.ts,src/lib/payroll/form-940-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3105,6 Payroll,Supporting code file,form-940-store.ts,src/lib/payroll/form-940-store.ts,,Fixed,"Read through 12/25, fixed in PR #2058",GW-143,2026-12-25
 3106,6 Payroll,Supporting code file,form-941-authorities.ts,src/lib/payroll/form-941-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3107,6 Payroll,Supporting code file,form-941-checks.ts,src/lib/payroll/form-941-checks.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3108,6 Payroll,Supporting code file,form-941-confirmation-lessons.ts,src/lib/payroll/form-941-confirmation-lessons.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3122,7 +3122,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3121,6 Payroll,Supporting code file,form-w2-authorities.ts,src/lib/payroll/form-w2-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3122,6 Payroll,Supporting code file,form-w2-mentor-gates.ts,src/lib/payroll/form-w2-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3123,6 Payroll,Supporting code file,form-w2-mentor.ts,src/lib/payroll/form-w2-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3124,6 Payroll,Supporting code file,form-w2-store.ts,src/lib/payroll/form-w2-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
+3124,6 Payroll,Supporting code file,form-w2-store.ts,src/lib/payroll/form-w2-store.ts,,Fixed,"Read through 12/25, fixed in PR #2058",GW-143,2026-12-25
 3125,6 Payroll,Supporting code file,garnishment-authorities.ts,src/lib/payroll/garnishment-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3126,6 Payroll,Supporting code file,garnishment-mentor-gates.ts,src/lib/payroll/garnishment-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3127,6 Payroll,Supporting code file,garnishment-mentor.ts,src/lib/payroll/garnishment-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3147,7 +3147,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3146,6 Payroll,Supporting code file,payroll-onboarding-authorities.ts,src/lib/payroll/payroll-onboarding-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3147,6 Payroll,Supporting code file,payroll-onboarding-mentor.ts,src/lib/payroll/payroll-onboarding-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3148,6 Payroll,Supporting code file,payroll-onboarding-store.ts,src/lib/payroll/payroll-onboarding-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3149,6 Payroll,Supporting code file,payroll-payment-store.ts,src/lib/payroll/payroll-payment-store.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-143,2026-12-25
+3149,6 Payroll,Supporting code file,payroll-payment-store.ts,src/lib/payroll/payroll-payment-store.ts,,Fixed,"Read through 12/25, fixed in PR #2058",GW-143,2026-12-25
 3150,6 Payroll,Supporting code file,payroll-rates-2026.ts,src/lib/payroll/payroll-rates-2026.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3151,6 Payroll,Supporting code file,payroll-reports-store.ts,src/lib/payroll/payroll-reports-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3152,6 Payroll,Supporting code file,payroll-stats-store.ts,src/lib/payroll/payroll-stats-store.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
@@ -3185,7 +3185,7 @@ No,Audit pass,Kind,Item,File,Schedule,"Result (Pass, Fixed, Finding, Not used, B
 3184,6 Payroll,Supporting code file,ytd-authorities.ts,src/lib/payroll/ytd-authorities.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3185,6 Payroll,Supporting code file,ytd-mentor-gates.ts,src/lib/payroll/ytd-mentor-gates.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
 3186,6 Payroll,Supporting code file,ytd-mentor.ts,src/lib/payroll/ytd-mentor.ts,,,Mapped in the atlas. Not read line by line,,2026-12-24
-3187,6 Payroll,Supporting code file,ytd-store.ts,src/lib/payroll/ytd-store.ts,,Finding,"Read through 12/25, calculations and reads followed",GW-143,2026-12-25
+3187,6 Payroll,Supporting code file,ytd-store.ts,src/lib/payroll/ytd-store.ts,,Fixed,"Read through 12/25, fixed in PR #2058",GW-143,2026-12-25
 3188,7 Taxes and returns,Action (writes or changes),accrueBoAction,src/app/admin/books/wa-taxes/actions.ts,,,"Who can open it was read: auth.getUser, canReadBooks, fn:requireBooksAccess, fn:requireStaff, getStaffSession, requireBooksAccess, requi. Not used on screen",,2026-12-24
 3189,7 Taxes and returns,Action (writes or changes),analyzeItemAction,src/app/admin/compliance/regulatory/actions.ts,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:setting. Not used on screen",,2026-12-24
 3190,7 Taxes and returns,Action (writes or changes),attachScanAction,src/app/admin/medical/actions.ts,,,"Who can open it was read: auth.getUser, can:(dynamic), fn:requirePermission, fn:requireStaff, getStaffSession, requirePermission:medical. Not used on screen",,2026-12-24

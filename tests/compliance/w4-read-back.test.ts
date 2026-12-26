@@ -135,7 +135,7 @@ describe("THE SIGNATURE TRAP: signed_on is NOT NULL, so it cannot mean 'signed'"
       filing_status: "married_filing_jointly",
       step3_annual_credit_cents: "200000",
     });
-    const chosen = chooseW4({ employeeId: "emp-1", onFile: rowToW4(row), payYear: 2027 });
+    const chosen = chooseW4({ employeeId: "emp-1", onFile: rowToW4(row), payDateIso: "2027-01-08" });
     expect(chosen.provenance).toBe("statutory_default_unsigned");
     // The elections on the unsigned paper are disregarded entirely.
     expect(chosen.w4.filingStatus).toBe("single_or_married_filing_separately");
@@ -143,11 +143,23 @@ describe("THE SIGNATURE TRAP: signed_on is NOT NULL, so it cannot mean 'signed'"
     expect(chosen.w4).toEqual(defaultW4WhenNoneFurnished("emp-1", 2027));
   });
 
+  it("an exempt form lasts until February 15 of the next year, then single (GW-141)", () => {
+    const onFile = { ...rowToW4(signedModernRow()), formYear: 2026, exemptFromFederalIncomeTax: true };
+    const on = (payDateIso: string) => chooseW4({ employeeId: "emp-1", onFile, payDateIso });
+    expect(on("2027-02-05").w4.exemptFromFederalIncomeTax).toBe(true);
+    expect(on("2027-02-15").provenance).toBe("furnished");
+    expect(on("2027-02-19").provenance).toBe("statutory_default_exempt_ended");
+    expect(on("2027-02-19").w4).toEqual(defaultW4WhenNoneFurnished("emp-1", 2027));
+    // This year's claim, and an old form that claims nothing, are untouched.
+    expect(chooseW4({ employeeId: "emp-1", onFile: { ...onFile, formYear: 2027 }, payDateIso: "2027-12-24" }).provenance).toBe("furnished");
+    expect(chooseW4({ employeeId: "emp-1", onFile: { ...onFile, exemptFromFederalIncomeTax: false }, payDateIso: "2027-12-24" }).provenance).toBe("furnished");
+  });
+
   it("a SIGNED form is honoured as furnished", () => {
     const chosen = chooseW4({
       employeeId: "emp-1",
       onFile: rowToW4(signedModernRow()),
-      payYear: 2027,
+      payDateIso: "2027-01-08",
     });
     expect(chosen.provenance).toBe("furnished");
     expect(chosen.w4.filingStatus).toBe("married_filing_jointly");
