@@ -18,14 +18,14 @@ export type ForecastInsightsResult =
 /**
  * Generate the AI forecast outlook for the chosen horizon. Read-only / advisory
  * — it re-reads the same statistical forecast the page renders and narrates it.
- * Gated on reports.view. Drafts-only spirit: it informs, it never changes
+ * Owner only: gated on financials.view (GW-083). Drafts-only spirit: it informs, it never changes
  * anything.
  */
 export async function generateForecastInsightsAction(
   horizon: number,
   sourceRaw: string = "greenway",
 ): Promise<ForecastInsightsResult> {
-  const session = await requirePermission("reports.view");
+  const session = await requirePermission("financials.view");
   // CVB-9: the Cultivera choices are owner-only (cultivera.benchmark); anyone else gets Greenway only.
   const source = parseForecastSource(sourceRaw, can(session.profile.role, "cultivera.benchmark"));
 

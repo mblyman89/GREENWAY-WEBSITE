@@ -261,7 +261,7 @@ export const adminNav: AdminNavItem[] = [
   // page, which is inventory.manage. Listing work the reader cannot action is a
   // dead end, so the two permissions must match.
   { label: "Sales-Limit Classification", href: "/admin/compliance/classification", permission: "inventory.manage", icon: "\ud83c\udff7\ufe0f", group: "Admin" }, // 🏷️ classify products
-  { label: "AI Usage", href: "/admin/ai-usage", permission: "reports.view", icon: "\ud83e\udde0", group: "Admin" }, // 🧠 AI
+  { label: "AI Usage", href: "/admin/ai-usage", permission: "financials.view", icon: "\ud83e\udde0", group: "Admin" }, // 🧠 AI
   { label: "Settings", href: "/admin/settings", permission: "settings.manage", icon: "\u2699\ufe0f", group: "Admin" }, // ⚙️ settings
   { label: "Help & FAQ", href: "/admin/help", permission: "dashboard.view", icon: "\ud83d\udca1", group: "Admin" }, // 💡 help
   { label: "Menu Imports", href: "/admin/menu-imports", permission: "menu.import", icon: "\ud83d\udce5", group: "Admin" }, // 📥 import

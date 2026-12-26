@@ -36,7 +36,7 @@ function fmt(n: number) {
 }
 
 export default async function AiUsagePage() {
-  await requirePermission("reports.view");
+  await requirePermission("financials.view");
   const [summary, budget, acceptReport, spendRes] = await Promise.all([
     getAiUsageSummary(30),
     getBudgetStatus(),

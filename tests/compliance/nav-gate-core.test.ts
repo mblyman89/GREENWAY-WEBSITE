@@ -272,6 +272,9 @@ describe("N3b owner-only pages that are NOT in the menu", () => {
       // Reports tab strip, which hides them from everyone else.
       "/admin/reports/cogs",
       "/admin/reports/net-income",
+      // GW-083, owner 12/25 ("make the owner only please"): same strip, same reason.
+      "/admin/reports/benchmarks",
+      "/admin/reports/forecast",
       // books-23: the "new audit" form. Owner-only by design and deliberately
       // NOT a menu item -- it is reached from a button on the audit hub, which
       // IS in the menu. Giving "start a new audit" its own top-level link would

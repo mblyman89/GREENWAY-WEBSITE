@@ -32,7 +32,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 |---|---|---|---|
 | Every admin page, action and route has a guard | 3 without their own: set-password, content/carousel, settings/payees. All three are by design | atlas, scan.cjs | Pass |
 | Books screens are owner only | 71 screens call requireBooksAccess | atlas | Pass |
-| Older financial reports are owner only | Cost of goods, net income and the AI briefing: owner only since 12/25. Benchmarks, forecast, AI cost and the tax pages still use reports.view | roles.ts, access-2.test.ts | **Partly fixed** GW-083 |
+| Older financial reports are owner only | Cost of goods, net income and the AI briefing: owner only since 12/25. Benchmarks, forecast and AI cost: owner only by his decision of 12/25. The tax pages stay on reports.view on purpose (D183) | roles.ts, access-2.test.ts | **Fixed** GW-083 |
 | Cron routes need the secret | Secret, or an owner or admin login, 24 of 24 | code, access-2.test.ts | Fixed GW-084 |
 | Public forms are limited | No limiter in code | code search | **Finding** GW-085 |
 | Active staff logins are expected people | 2 owners, 1 admin, 3 managers, 1 content editor, 1 inactive readonly; 8 logins, 0 without a profile | `s2_staff` | Pass |
@@ -53,7 +53,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 ### 🟠 GW-083: Managers and read-only logins can open financial reports the owner reserved for himself
 
-**Status:** PARTLY FIXED 12/25: cost of goods, net income and the AI briefing are owner only
+**Status:** FIXED: cost, income, benchmarks, forecast and AI cost are owner only
 
 **Anchors**
 
@@ -74,7 +74,7 @@ public ─ no login ──► /api/orders, loyalty-signup, unsubscribe, estimato
 
 1. Done 12/25: cost of goods (page, actions and CSV export), net income and the AI briefing need financials.view, which only an owner holds. The tabs are hidden from everyone else.
 2. Left open on purpose: taxes owed, sales tax and excise stay on reports.view because the owner decided that earlier (D183).
-3. Owner to decide: should managers keep benchmarks, forecast and AI cost?
+3. Done 12/25, owner decision: benchmarks (page and export), forecast (page and AI outlook) and AI cost are owner only. Tabs, menu row and links are hidden from everyone else.
 
 **Tests that must fail before the fix**
 
