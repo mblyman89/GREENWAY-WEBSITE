@@ -192,11 +192,11 @@ iPad cart ─► payment ─► POST /api/pos/sync ─► sync-store ─► runC
 
 ### 🟡 GW-111: The website price estimator shows medical prices when its settings cannot be read
 
-**Status:** OPEN
+**Status:** FIXED 12/25
 
 **Anchors**
 
-- `src/app/api/estimator/route.ts:74` · `endorsed: true`
+- `src/app/api/estimator/route.ts:76` · `endorsed: false, exciseActive: false`
 
 **What happens.** If the settings read fails, the fallback says the store IS medically endorsed and the excise exemption is active. The normal path says the opposite, correctly.
 

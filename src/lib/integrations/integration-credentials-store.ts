@@ -45,6 +45,9 @@ const TABLE = "integration_credentials";
 const SECRET_COLUMNS = [
   "leafly_menu_integration_key",
   "leafly_client_secret",
+  // GW-125: migration 0225 said both of these were encrypted; the list missed them.
+  "leafly_hmac_key",
+  "leafly_order_integration_key",
   "weedmaps_client_secret",
   "weedmaps_access_token",
   "flux_api_key",

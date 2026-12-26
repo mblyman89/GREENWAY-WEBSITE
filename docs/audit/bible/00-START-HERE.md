@@ -259,14 +259,14 @@ Older findings, GW-001 to GW-036, are in [`../FINDINGS.md`](../FINDINGS.md).
 | 🟡 | GW-076 | The tax on a sale is worked out two ways that can differ by up to three cents | [17](17-sales-to-ledger.md) | OPEN |
 | 🟡 | GW-089 | Some reference fields of a posted entry can still be edited, and three books tables can be emptied by the server key | [16](16-database.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🟡 | GW-092 | Many cash drops have no witness recorded | [18](18-drawers-and-cash.md) | OPEN |
-| 🟡 | GW-111 | The website price estimator shows medical prices when its settings cannot be read | [17](17-sales-to-ledger.md) | OPEN |
+| 🟡 | GW-111 | The website price estimator shows medical prices when its settings cannot be read | [17](17-sales-to-ledger.md) | FIXED 12/25 |
 | 🟡 | GW-114 | One half of an entry between two companies can be approved without the other | [23](23-ledger-and-reports.md) | FIXED (PR #2050, merged in #2054); live since 12/25 |
 | 🟡 | GW-117 | The Social Security wage limit defaults to 2026 when the year is not passed | [21](21-payroll-audit.md) | FIXED (PR #2045) |
 | 🟡 | GW-118 | One cannabis sale line is in no file and in no held list | [24](24-ccrs-audit.md) | FIXED (PR #2048, merged in #2054) |
 | 🟡 | GW-119 | Smaller ledger points | [23](23-ledger-and-reports.md) | PARTLY FIXED (PR #2050, merged in #2054); the month checklist is not tied to the close button yet |
 | 🟡 | GW-120 | The books status page is out of date | [23](23-ledger-and-reports.md) | OPEN |
 | 🟡 | GW-121 | Crypto prices are never saved | [25](25-jobs-and-operations.md) | OPEN |
-| 🟡 | GW-125 | The Leafly webhook key is stored without encryption | [15](15-access.md) | OPEN |
+| 🟡 | GW-125 | The Leafly webhook key is stored without encryption | [15](15-access.md) | FIXED 12/25 (owner: press Save once on Integrations) |
 | 🟡 | GW-147 | Form 941 has no line for the extra Medicare tax on pay over $200,000 | [21](21-payroll-audit.md) | OPEN |
 | 🟡 | GW-148 | Some payroll screens hid a read that failed, or left out people who left | [21](21-payroll-audit.md) | FIXED (PR #2058) |
 | 🔵 | GW-077 | The completion check does not look at lab results | [17](17-sales-to-ledger.md) | OPEN |
