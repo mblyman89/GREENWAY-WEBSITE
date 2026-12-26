@@ -107,12 +107,14 @@ export async function getExciseDraft(month: number, year: number): Promise<Excis
   if (!error) return (data as ExciseReturnDraft | null) ?? null;
 
   // Fallback: pre-0153 schema (sent_* columns not present).
-  const { data: base } = await admin
+  const { data: base, error: baseError } = await admin
     .from("excise_return_drafts")
     .select(DRAFT_COLUMNS_BASE)
     .eq("report_year", year)
     .eq("report_month", month)
     .maybeSingle();
+  // The draft holds the owner's corrections. Without them the form would be wrong (GW-106).
+  if (baseError) throw new Error(`Could not load your saved draft: ${baseError.message}`);
   return withNullSentFields((base as Record<string, unknown> | null) ?? null);
 }
 

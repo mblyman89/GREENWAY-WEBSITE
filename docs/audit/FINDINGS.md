@@ -1267,14 +1267,14 @@
 - **Status:** PARTLY FIXED (PR #2057): a punch over 16 hours is no longer paid; meal breaks open
 
 ### GW-106 — An LIQ-1295 can be produced from sales that failed to load
-- **Where:** `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:425` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:278` · `getTaxSettings`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/excise-return.ts:441` · `logExciseReturnBatch`; `src/lib/reports/tax.ts:343` · `readCannabisCategorySet`. Fix card: `bible/22-taxes.md`.
 - **What:** If the orders query fails, the function adds a warning and carries on, so Box 1 is $0.00 and the return still builds and exports. The medical-exemption read ignores its error. `getTaxSettings` falls back to defaults without saying so. `logExciseReturnBatch` ignores a failed insert, so there may be no record that a return was exported.
 - **Why it matters:** A zero or short return looks finished. The warning is text the owner can miss.
-- **Recommendation:** If any read needed for a box fails, return a refusal, not a return. Copy the behaviour of wa-tax.ts. Disable the export and sign-off buttons while there is a read failure. Surface the failed insert in `logExciseReturnBatch`. Make `getTaxSettings` report when it used defaults, like `getBoRates` already does with `fromDefaults`.
-- **Status:** OPEN
+- **Recommendation:** Done 12/25: when any read behind a box fails, no form is made, the download and send buttons are off, and the page says why. It no longer says 'no sales' then. Done 12/25: the medical lines, license details, saved draft and cannabis category list now report a failed read. The state sales tax report and the CCRS sales file stop on a failed category list too. Done 12/25: a download with no saved record stops. A sent email whose record failed says it was sent and not to send it again. No change needed in getTaxSettings: its rates come from code, and a failed medical read already means 'not endorsed'.
+- **Status:** FIXED 12/25
 
 ### GW-107 — The DOR figures do not subtract refunds, but the LIQ-1295 does
-- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:132` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:100` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
+- **Where:** `src/lib/reports/wa-tax.ts`; `src/lib/compliance/excise-return.ts:129` · `computeExciseReturnForMonth`; `src/lib/compliance/taxes-owed-core.ts:100` · `buildTaxMonths`. Fix card: `bible/22-taxes.md`.
 - **What:** The LIQ-1295 calculation subtracts returns (by the date of the return). The DOR sales tax and B&O figures do not, so the two returns for the same month start from different sales.
 - **Why it matters:** The store overpays sales tax and B&O by a little each month, and the two returns do not agree with each other or with a ledger that books refunds.
 - **Recommendation:** Subtract refunds in wa-tax.ts using the same reader the excise return uses. Do not write a second one. Date basis must match GW-074 (refund day). Show returns as their own deduction line, because the DOR return asks for deductions separately. A partial refund is NOT automatically deductible under WAC 458-20-278. Flag it for review.

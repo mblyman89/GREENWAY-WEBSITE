@@ -159,7 +159,7 @@ export async function sendExciseToWslcbAction(formData: FormData) {
     redirect(`${BASE}?${qs}&error=${encodeURIComponent(`Could not send: ${result.reason} You can still Download the form and email it manually.`)}`);
   }
 
-  await markExciseSent({
+  const stamped = await markExciseSent({
     month,
     year,
     sentBy: session.profile.id,
@@ -171,7 +171,9 @@ export async function sendExciseToWslcbAction(formData: FormData) {
   });
 
   // Log the batch as an actual SEND (distinct from a plain download "generated").
-  await logExciseReturnBatch(data, fileName, session.profile.id);
+  const logged = await logExciseReturnBatch(data, fileName, session.profile.id);
+  // The email is already gone, so say it was sent AND that the record failed. Never invite a second send.
+  const unsaved = [stamped.ok ? null : stamped.error, logged.ok ? null : logged.message].filter(Boolean);
 
   await recordAudit({
     actorId: session.profile.id,
@@ -192,5 +194,6 @@ export async function sendExciseToWslcbAction(formData: FormData) {
   });
 
   revalidatePath(BASE);
-  redirect(`${BASE}?${qs}&sent=1`);
+  const note = unsaved.length > 0 ? `&error=${encodeURIComponent(`It was sent, so do not send it again. But the record of sending could not be saved: ${unsaved.join("; ")}`)}` : "";
+  redirect(`${BASE}?${qs}&sent=1${note}`);
 }

@@ -339,6 +339,20 @@ export async function getBoRates(): Promise<{ rates: BoRates; fromDefaults: bool
   }
 }
 
+/** The same list for a tax form: a failed read throws, so no form is built on the built-in list by accident (GW-106). */
+export async function readCannabisCategorySet(): Promise<Set<string> | null> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("tax_category_rules")
+    .select("category, is_cannabis");
+  if (error) throw new Error(`the cannabis category list: ${error.message}`);
+  if (!data || data.length === 0) return null;
+  const set = new Set<string>();
+  for (const row of data) {
+    if (row.is_cannabis) set.add(String(row.category));
+  }
+  return set;
+}
+
 /**
  * Load the set of category values that are cannabis (excise-eligible). Returns a
  * Set of category strings; if the table is empty/unavailable, returns null so
@@ -346,16 +360,7 @@ export async function getBoRates(): Promise<{ rates: BoRates; fromDefaults: bool
  */
 export async function getCannabisCategorySet(): Promise<Set<string> | null> {
   try {
-    const admin = createSupabaseAdminClient();
-    const { data } = await admin
-      .from("tax_category_rules")
-      .select("category, is_cannabis");
-    if (!data || data.length === 0) return null;
-    const set = new Set<string>();
-    for (const row of data) {
-      if (row.is_cannabis) set.add(String(row.category));
-    }
-    return set;
+    return await readCannabisCategorySet();
   } catch {
     return null;
   }

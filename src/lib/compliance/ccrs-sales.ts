@@ -28,7 +28,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseServiceConfigured } from "@/lib/supabase/env";
 import { loadLatestMenuFacts } from "@/lib/menu/latest-menu-facts";
 import { ADMIN_PAGED_CONCURRENCY, chunkedIn, pagedAll } from "@/lib/supabase/chunked-in";
-import { getCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
+import { readCannabisCategorySet, isCannabisCategory } from "@/lib/reports/tax";
 import { salesTaxRatesAt } from "@/lib/tax/sales-tax-schedule-core";
 import { ccrsSaleLineMoney } from "@/lib/reports/tax-base-core";
 import {
@@ -228,7 +228,7 @@ export async function buildCcrsSaleCsv(
   // PERF P3: the category lookup waits for the sold lines (below) and reads
   // only their keys; the rest start now.
   const [cannabisSet, lotIndex] = await Promise.all([
-    getCannabisCategorySet(),
+    readCannabisCategorySet(),
     buildLotIndex(admin),
   ]);
 
